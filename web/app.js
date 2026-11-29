@@ -2301,6 +2301,10 @@
   montrerCadeau();
   if (entree.has("essai") || entree.has("acheter") || entree.has("ref") || entree.has("installer")) history.replaceState(null, "", location.pathname + location.hash);
   $("#hai").addEventListener("click", async (e) => {
+    // Sur téléphone : d'abord l'écran d'accueil, puis le compte depuis l'icône (l'iPhone ne partage pas la connexion de Safari).
+    if (!Installer.demander({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
+      marque: "#575E21", douce: "#E5E0CC", tu: false,
+      raison: "Pour commencer votre essai, mettez d'abord Le Commis sur votre écran d'accueil; vous créerez votre compte en l'ouvrant." })) return;
     e.target.disabled = true; loginStatus("");
     try { await HoldingAI.connecter(); } catch (err) { loginStatus("La connexion L’Établi n'a pas pu démarrer. Réessayez."); e.target.disabled = false; }
   });
@@ -2453,19 +2457,20 @@
   // Démarrage : au retour de compte.letabli.ai, échanger le code contre les jetons, puis ouvrir la session.
   (async () => {
     // Démarrage commun à toutes les apps HoldingAI (holdingai.js) : retour de chez Philippe, puis le compte suit.
-    // Sur téléphone : l'app s'utilise depuis l'écran d'accueil (règle commune de L'Établi). Le retour de connexion passe toujours.
-    if (!verifierInstallation()) return;
-    const dep = await HoldingAI.demarrer({ obligatoire: true });
+    // « Résultat d'abord » : pas de connexion forcée. Sans compte, l'écran d'essai montre un exemple tout de suite.
+    const dep = await HoldingAI.demarrer({ obligatoire: false });
     if (dep.redirection) return;
     const erreur = dep.erreur ? (dep.erreur.message || "La connexion L’Établi n'a pas fonctionné.") : "";
     const session = await sessionHAI();
+    // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (le retour de connexion passe toujours).
+    if (session && !verifierInstallation()) return;
     window.HOLDINGAI_PORTE = { app: "le-commis", nomApp: "Le Commis", prenom: session ? session.user.nom : "",
       liens: [{ texte: "Mon foyer, membres et forfait", action: () => { const b = $("#open-compte"); if (b && $("#compte").hidden) b.click(); } }],
       surDeconnexion: () => deconnecter() };
     // Première connexion HoldingAI : reprendre ce qui était lié à l'ancien compte du Commis (propriétaire, idées…)
     if (session) { try { await sb.rpc("reprendre_compte"); } catch (e) { /* rien */ } }
     current = session ? session.user.id : null;
-    if (!session) { window.HOLDINGAI_PORTE.personnage = "Catherine"; window.HOLDINGAI_PORTE = Object.assign(window.HOLDINGAI_PORTE || {}, { barriere: true }); if (window.HoldingAIPorte) HoldingAIPorte.barriere(); }
+    if (!session) window.HOLDINGAI_PORTE.personnage = "Catherine";
     await onSession(session);
     if (erreur) loginStatus(erreur);
   })();

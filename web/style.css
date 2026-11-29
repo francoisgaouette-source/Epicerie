@@ -531,3 +531,19 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 /* Compte HoldingAI : Philippe en haut à droite (comme dans toutes les apps HoldingAI) */
 .title-row .hai-porte-btn{margin-left:auto}
 .compte-btn[hidden]{display:none}
+
+/* « Résultat d'abord » : l'exemple de souper montré sans compte */
+.login:has(#f-login:not([hidden])){padding-block:6vh 40px}
+.essai-cath{display:flex;gap:12px;align-items:center;background:var(--best);border-radius:16px 16px 16px 4px;padding:12px 14px}
+.essai-cath img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;background:var(--surface)}
+.essai-cath p{margin:0;font-size:.98rem}
+.essai-carte{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px}
+.essai-puce{position:absolute;top:14px;right:14px;font:600 .7rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;background:var(--tag);color:var(--tag-ink);border-radius:999px;padding:2px 9px}
+.essai-q{margin:0 0 10px;padding-right:76px;font-style:italic;color:var(--muted)}
+.essai-ingr{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 12px;padding:0}
+.essai-ingr li{border:1.5px solid var(--accent);color:var(--accent);border-radius:999px;padding:3px 12px;font-weight:600;font-size:.9rem}
+.essai-ingr li.prio{border-color:var(--tag);color:var(--ink);background:var(--soft)}
+.essai-carte h2{font-family:var(--f-display);font-weight:800;font-size:1.35rem;line-height:1.15;margin:0;color:var(--accent)}
+.essai-meta{margin:4px 0 10px;color:var(--muted);font-size:.9rem}
+.essai-etapes{margin:0 0 10px;padding-left:22px;display:grid;gap:4px}
+.essai-note{margin:0;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:.92rem}

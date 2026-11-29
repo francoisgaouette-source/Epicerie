@@ -1,9 +1,11 @@
 // installer.js — l'écran « Mets l'app sur ton écran d'accueil », commun à toutes les apps de L'Établi.
-// Règle de Francois (28 novembre 2026) : sur téléphone et tablette, l'app s'utilise seulement depuis son icône
-// sur l'écran d'accueil. Sur ordinateur, elle s'ouvre normalement dans le navigateur. Les liens reçus par des
+// Règles de Francois : sur téléphone et tablette, l'app s'utilise depuis son icône sur l'écran d'accueil (28 novembre 2026),
+// mais le premier essai se fait dans le navigateur, sans compte ni installation (« résultat d'abord », 29 novembre 2026). Sur ordinateur, elle s'ouvre normalement dans le navigateur. Les liens reçus par des
 // invités (une tâche, une fiche, un lien privé) restent utilisables sans installer : l'app le dit avec `exception`.
 // Garder ce fichier IDENTIQUE dans toutes les apps ; chaque app ne change que les réglages passés à Installer.verifier().
 //
+//   Installer.demander({ nom, personnage, portrait, marque, douce, tu, raison }) → au moment de créer son compte après l'essai :
+//     true si on peut continuer (ordinateur ou app installée), sinon l'écran s'affiche avec « Revenir à l'essai ».
 //   Installer.verifier({ nom, personnage, portrait, marque, douce, tu, exception })
 //     → true si l'app peut continuer, false si l'écran d'installation est affiché (l'app s'arrête là).
 //   nom : « Le Coup de main » · personnage : « Emma » · portrait : URL du visage · marque / douce : couleurs de l'app
@@ -50,8 +52,9 @@
     const d = document.createElement("div");
     d.id = "inst"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "inst-titre");
     d.innerHTML = `<div class="in"><div class="tete">${o.portrait ? `<img src="${esc(o.portrait)}" alt="${esc(o.personnage || "")}">` : ""}<h1 id="inst-titre">${T ? "Mets" : "Mettez"} ${esc(o.nom)} sur ${T ? "ton" : "votre"} écran d'accueil</h1></div>
-<div class="bulle"><p>${o.personnage ? `C'est ${esc(o.personnage)}. ` : ""}${esc(o.nom)} s'utilise comme une vraie app, depuis son icône. ${T ? "Ça prend dix secondes, et tu" : "Ça prend dix secondes, et vous"} ${T ? "me retrouves" : "me retrouvez"} d'un seul toucher. Rien à télécharger dans un magasin d'apps.</p></div>
+<div class="bulle"><p>${o.raison ? esc(o.raison) + " " : (o.personnage ? `C'est ${esc(o.personnage)}. ` : "")}${esc(o.nom)} s'utilise comme une vraie app, depuis son icône. ${T ? "Ça prend dix secondes, et tu" : "Ça prend dix secondes, et vous"} ${T ? "me retrouves" : "me retrouvez"} d'un seul toucher. Rien à télécharger dans un magasin d'apps.</p></div>
 <div class="carte">${etapes(o)}<div id="inst-message" class="ok" hidden>C'est installé. Ouvre${T ? "" : "z"} ${esc(o.nom)} depuis ${T ? "ton" : "votre"} écran d'accueil.</div></div>
+${o.fermable ? `<button id="inst-fermer" class="inst-btn" type="button" style="background:#fff;color:${o.marque};border:1.5px solid ${o.marque}">${T ? "Revenir à l'essai" : "Revenir à l'essai"}</button>` : ""}
 <p class="petit">Sur un ordinateur, ${esc(o.nom)} s'ouvre directement dans le navigateur.</p></div>`;
     document.body.appendChild(d);
     const b = document.getElementById("inst-bouton");
@@ -59,6 +62,8 @@
       if (invite) b.hidden = false;
       b.addEventListener("click", async () => { if (!invite) return; invite.prompt(); try { await invite.userChoice; } catch (e) { /* rien */ } invite = null; b.hidden = true; });
     }
+    const f = document.getElementById("inst-fermer");
+    if (f) f.addEventListener("click", () => { d.remove(); st.remove(); document.documentElement.style.overflow = ""; });
     document.documentElement.style.overflow = "hidden";
   }
 
@@ -68,6 +73,15 @@
       o = o || {};
       if (o.exception || !estMobile || installee()) return true;
       afficher(Object.assign({ tu: true, marque: "#26221d", douce: "#f2eadb" }, o));
+      return false;
+    },
+    // « Résultat d'abord » (29 novembre 2026) : l'essai se fait dans le navigateur, sans compte ni installation.
+    // Au moment de garder le résultat (créer son compte), on demande l'écran d'accueil sur téléphone, avec un bouton
+    // « Revenir à l'essai ». Renvoie true si on peut continuer tout de suite (ordinateur, ou app déjà installée).
+    demander(o) {
+      o = o || {};
+      if (!estMobile || installee()) return true;
+      afficher(Object.assign({ tu: true, marque: "#26221d", douce: "#f2eadb", fermable: true }, o));
       return false;
     },
   };

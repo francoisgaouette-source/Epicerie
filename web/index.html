@@ -25,8 +25,25 @@
   <h1>Le Commis</h1>
   <p class="slogan">Votre commis d'épicerie, à la maison.</p>
   <form id="f-login" class="login-form">
-    <button class="btn" type="button" id="hai">Continuer avec L’Établi</button>
-    <p class="hint">Un seul compte pour toutes les apps de L’Établi : Le Commis, Le Tiroir, Le Fanion… Première fois? Vous le créerez en un instant avec votre cellulaire. Invité par quelqu'un? Utilisez le cellulaire qu'il a inscrit.</p>
+    <!-- « Résultat d'abord » : sans compte, un vrai exemple tout de suite. Le compte se demande quand on veut commencer. -->
+    <div class="essai-cath"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="52" height="52"><p><b>Bonjour, c'est Catherine.</b> Trois ingrédients que vous avez déjà, et voilà un souper faisable ce soir. Regardez.</p></div>
+    <div class="essai-carte" aria-label="Exemple de souper">
+      <span class="essai-puce">Exemple</span>
+      <p class="essai-q">« On est deux, on a 20 minutes, et il faut passer la courgette. »</p>
+      <ul class="essai-ingr" aria-label="Ingrédients à la maison"><li>Poulet</li><li class="prio">Courgette</li><li>Pâtes</li></ul>
+      <h2>Pâtes au poulet et à la courgette</h2>
+      <p class="essai-meta">20 minutes · 2 portions · tout est à la maison</p>
+      <ol class="essai-etapes">
+        <li>Faites cuire les pâtes.</li>
+        <li>Pendant ce temps, faites dorer le poulet en lanières, 6 minutes.</li>
+        <li>Ajoutez la courgette en demi-lunes, 4 minutes, avec sel, poivre et un filet d'huile.</li>
+        <li>Mêlez avec les pâtes et un peu d'eau de cuisson. C'est prêt.</li>
+      </ol>
+      <p class="essai-note"><b>À passer en priorité :</b> la courgette, qui expire demain. <b>Il manque :</b> rien.</p>
+    </div>
+    <p class="hint">Les soupers à partir de ce que vous avez arrivent bientôt dans Le Commis. Dès aujourd'hui : la liste partagée de la maison, l'inventaire du garde-manger et les spéciaux du jeudi.</p>
+    <button class="btn" type="button" id="hai">Commencer mon essai gratuit</button>
+    <p class="hint">30 jours gratuits, sans carte de crédit. Un seul compte pour toutes les apps de L’Établi. Déjà client? Le même bouton vous connecte.</p>
     <p class="login-cadeau" id="login-cadeau" hidden></p>
     <button class="btn ghost login-installer" type="button" data-installer hidden>📲 Installer l'app sur ce téléphone</button>
   </form>
