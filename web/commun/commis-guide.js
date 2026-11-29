@@ -66,7 +66,7 @@
 .cg-bulle{position:relative;background:#fff;border:1.5px solid #DCDFD8;border-radius:16px 16px 16px 4px;padding:14px 16px;min-height:96px}
 .cg-bulle::before{content:"";position:absolute;left:-9px;bottom:10px;width:14px;height:14px;background:#fff;border-left:1.5px solid #DCDFD8;border-bottom:1.5px solid #DCDFD8;transform:rotate(45deg)}
 .cg-puce{display:inline-flex;align-items:center;gap:6px;font:600 11px 'DM Mono',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#1F5B3A;background:#DCEBDF;border-radius:999px;padding:4px 10px 4px 8px;margin:0 0 8px}
-.cg-titre{font-family:'Bricolage Grotesque','Familjen Grotesk',system-ui,sans-serif;font-weight:800;font-size:22px;line-height:1.1;letter-spacing:-.01em;margin:0 0 6px}
+.cg-titre{font-family:'Fraunces',Georgia,serif;font-weight:800;font-size:22px;line-height:1.1;letter-spacing:-.01em;margin:0 0 6px}
 .cg-texte{margin:0;font-size:16.5px;line-height:1.5}
 .cg-points{display:flex;gap:6px;justify-content:center;margin:16px 0 12px}
 .cg-points span{width:8px;height:8px;border-radius:50%;background:#C9CFC6}

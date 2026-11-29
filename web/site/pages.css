@@ -3,7 +3,7 @@
   --vert-nuit: #173F2A; --epicerie: #1F5B3A; --vert-pale: #DCEBDF;
   --etiquette: #F2C230; --sur-etiquette: #2A2000; --prix-etiquette: #8A1F17;
   --creme: #F6F5EF; --ink: #1D2520; --muted: #59635C; --ligne: #DCDFD8; --blanc: #FFFFFF;
-  --display: 'Bricolage Grotesque', 'Familjen Grotesk', system-ui, sans-serif;
+  --display: 'Fraunces', Georgia, serif;
   --body: 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'DM Mono', ui-monospace, Menlo, monospace;
 }

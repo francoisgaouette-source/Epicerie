@@ -5,7 +5,7 @@
   --bg:#F6F5EF; --surface:#FFFFFF; --ink:#1D2520; --muted:#59635C; --line:#DCDFD8;
   --accent:#1F5B3A; --accent-ink:#FFFFFF; --tag:#F2C230; --tag-ink:#2A2000; --danger:#A3271F;
   --soft:#E9EEE6; --best:#DCEBDF; --best-ink:#1F5B3A; --kraft:#D6BB8E; --prix-tag:#8A1F17;
-  --f-display:"Bricolage Grotesque", "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --f-display:"Fraunces", Georgia, serif;
   --f-body:"Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
   --f-mono:"DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
