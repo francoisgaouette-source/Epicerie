@@ -1265,54 +1265,18 @@
   if (new URLSearchParams(location.search).has("installer")) setTimeout(montrerEcran, 600);
   majInstall();
 
-  // ---------- Installation obligatoire sur cellulaire (comme Le Gousset) ----------
-  // Sur téléphone ou tablette, tant que Le Commis n'est pas ouvert depuis son icône, un écran plein montre comment l'installer.
-  // Sur ordinateur, rien ne change.
-  const MOBILE = IOS || ANDROID || /Mobile/.test(UA);
-  function renderGate() {
-    const g = $("#install-gate"); if (!g || g.hidden) return;
-    if (window.CommisGuide) $("#gate-av").innerHTML = CommisGuide.avatar();
-    const code = refGet();
-    const cadeau = code ? `<p class="gate-cadeau">🎁 Votre code cadeau : <b>${esc(code)}</b>. ${IOS ? "Notez-le : entrez-le à l'inscription, dans l'app installée (« J'ai un code cadeau »)." : "Il vous suivra dans l'app."}</p>` : "";
-    if (promptInstall) {
-      $("#gate-body").innerHTML = `${cadeau}<button class="btn gate-btn" type="button" id="gate-installer">📲 Installer Le Commis</button>
-        <p class="hint">Ensuite, ouvrez Le Commis depuis sa nouvelle icône.</p>`;
-      $("#gate-installer").onclick = async () => {
-        const e = promptInstall; promptInstall = null;
-        try { await e.prompt(); const r = await e.userChoice; if (r && r.outcome === "accepted") { gateInstallee(); return; } } catch (err) {}
-        renderGate();
-      };
-      return;
-    }
-    let avant = "", etapes;
-    if (IOS && (DANS_APP || PAS_SAFARI)) {
-      avant = `<p class="ec-alerte">Sur iPhone, l'installation se fait seulement dans <b>Safari</b>. Cette page est ouverte dans une autre app.</p>`;
-      etapes = `<li>Touchez <b>Copier le lien</b> ci-dessous.</li><li>Ouvrez <b>Safari</b> et collez le lien dans la barre d'adresse.</li><li>Suivez ensuite les 3 étapes qui s'afficheront.</li>`;
-    } else if (IOS) {
-      etapes = `<li>Touchez le bouton <b>Partager</b> ${PARTAGE_SVG} en bas de l'écran (ou <b>⋯</b> puis <b>Partager</b>).</li><li>Descendez et choisissez <b>Sur l'écran d'accueil</b>.</li><li>Touchez <b>Ajouter</b>, puis ouvrez Le Commis depuis sa nouvelle icône.</li>`;
-    } else if (DANS_APP) {
-      avant = `<p class="ec-alerte">Cette page est ouverte dans une autre app. Ouvrez-la dans <b>Chrome</b> pour l'installer.</p>`;
-      etapes = `<li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>Ouvrir dans Chrome</b> (ou <b>Ouvrir dans le navigateur</b>).</li><li>Touchez ensuite <b>Installer Le Commis</b>.</li>`;
-    } else if (/SamsungBrowser/.test(UA)) {
-      etapes = `<li>Touchez le menu <b>≡</b> en bas à droite.</li><li>Choisissez <b>Ajouter page à</b> puis <b>Écran d'accueil</b>.</li><li>Touchez <b>Ajouter</b>, puis ouvrez Le Commis depuis sa nouvelle icône.</li>`;
-    } else {
-      etapes = `<li>Touchez le menu <b>⋮</b> en haut à droite du navigateur.</li><li>Choisissez <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>).</li><li>Confirmez, puis ouvrez Le Commis depuis sa nouvelle icône.</li>`;
-    }
-    const copier = IOS && (DANS_APP || PAS_SAFARI);
-    $("#gate-body").innerHTML = `${cadeau}${avant}<ol class="bv-steps">${etapes}</ol>
-      ${copier ? `<button class="btn gate-btn" type="button" id="gate-copier">Copier le lien</button>` : ""}
-      ${IOS ? `<p class="hint">Dans l'app installée, touchez « Continuer avec L’Établi » pour vous connecter.</p>` : ""}`;
-    const c = $("#gate-copier");
-    if (c) c.onclick = async () => { const l = APP_URL + (code ? "?ref=" + code : ""); try { await navigator.clipboard.writeText(l); c.textContent = "Lien copié ✓"; } catch (err) { c.textContent = l; } };
-  }
-  function gateInstallee() {
-    $("#gate-body").innerHTML = `<p class="gate-ok">✓ C'est installé!</p><p>Fermez cette page et ouvrez <b>Le Commis</b> depuis sa nouvelle icône sur votre écran d'accueil.</p>`;
-  }
-  if (MOBILE && !installee()) {
-    $("#install-gate").hidden = false; document.documentElement.classList.add("gate-on");
-    setTimeout(renderGate, 0); // après le reste du script (code cadeau lu plus bas)
-    window.addEventListener("beforeinstallprompt", () => setTimeout(renderGate, 0));
-    window.addEventListener("appinstalled", gateInstallee);
+  // ---------- Installation obligatoire sur cellulaire (règle commune de L'Établi, installer.js) ----------
+  // Sur téléphone ou tablette, tant que Le Commis n'est pas ouvert depuis son icône, l'écran commun montre comment l'installer.
+  // Sur ordinateur, rien ne change. Le retour de connexion du compte passe toujours.
+  function verifierInstallation() {
+    const ok = Installer.verifier({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
+      marque: "#1F5B3A", douce: "#DCEBDF", tu: false, exception: HoldingAI.estRetour && HoldingAI.estRetour() });
+    if (ok) return true;
+    document.documentElement.classList.add("gate-on");
+    // Code cadeau reçu d'un proche : le rappeler sur l'écran (sur iPhone, l'app installée ne le voit pas)
+    const code = refGet(), carte = document.querySelector("#inst .carte");
+    if (code && carte) carte.insertAdjacentHTML("afterbegin", `<p class="gate-cadeau">🎁 Votre code cadeau : <b>${esc(code)}</b>. ${IOS ? "Notez-le : entrez-le à l'inscription, dans l'app installée (« J'ai un code cadeau »)." : "Il vous suivra dans l'app."}</p>`);
+    return false;
   }
 
 
@@ -2489,8 +2453,9 @@
   // Démarrage : au retour de compte.letabli.ai, échanger le code contre les jetons, puis ouvrir la session.
   (async () => {
     // Démarrage commun à toutes les apps HoldingAI (holdingai.js) : retour de chez Philippe, puis le compte suit.
-    const installee = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-    const dep = await HoldingAI.demarrer({ obligatoire: installee || !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) });
+    // Sur téléphone : l'app s'utilise depuis l'écran d'accueil (règle commune de L'Établi). Le retour de connexion passe toujours.
+    if (!verifierInstallation()) return;
+    const dep = await HoldingAI.demarrer({ obligatoire: true });
     if (dep.redirection) return;
     const erreur = dep.erreur ? (dep.erreur.message || "La connexion L’Établi n'a pas fonctionné.") : "";
     const session = await sessionHAI();
@@ -2500,7 +2465,7 @@
     // Première connexion HoldingAI : reprendre ce qui était lié à l'ancien compte du Commis (propriétaire, idées…)
     if (session) { try { await sb.rpc("reprendre_compte"); } catch (e) { /* rien */ } }
     current = session ? session.user.id : null;
-    if (!session && (installee || !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))) { window.HOLDINGAI_PORTE.personnage = "Catherine"; window.HOLDINGAI_PORTE = Object.assign(window.HOLDINGAI_PORTE || {}, { barriere: true }); if (window.HoldingAIPorte) HoldingAIPorte.barriere(); }
+    if (!session) { window.HOLDINGAI_PORTE.personnage = "Catherine"; window.HOLDINGAI_PORTE = Object.assign(window.HOLDINGAI_PORTE || {}, { barriere: true }); if (window.HoldingAIPorte) HoldingAIPorte.barriere(); }
     await onSession(session);
     if (erreur) loginStatus(erreur);
   })();

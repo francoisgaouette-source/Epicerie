@@ -401,20 +401,12 @@
 <div class="lightbox" id="lightbox" hidden><img id="lightbox-img" alt=""><button class="btn ghost" type="button" id="lightbox-close">Fermer</button></div>
 <div class="bienvenue" id="bienvenue" hidden role="dialog" aria-modal="true" aria-labelledby="bv-title"></div>
 <div class="bienvenue" id="ecran-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ec-title"></div>
-<!-- Sur cellulaire, Le Commis s'utilise installé (comme Le Gousset) : cet écran bloque tant que l'app n'est pas sur l'écran d'accueil -->
-<div class="gate" id="install-gate" hidden role="dialog" aria-modal="true" aria-labelledby="gate-title">
-  <div class="gate-in">
-    <div class="gate-av" id="gate-av" aria-hidden="true"></div>
-    <h1 id="gate-title">Installez Le Commis sur votre téléphone</h1>
-    <p class="bv-lead">Le Commis s'utilise comme une vraie app : une icône sur votre écran d'accueil, en plein écran, et le rappel du soir peut vous joindre. Ça prend 10 secondes.</p>
-    <div id="gate-body"></div>
-  </div>
-</div>
 <input id="in-prod-photo" type="file" accept="image/*" capture="environment" hidden>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="holdingai.js"></script>
+<script src="installer.js"></script>
 <script src="https://compte.letabli.ai/porte.js" charset="utf-8" defer></script>
 <script src="/commun/commis-guide.js"></script>
 <script src="app.js"></script>
