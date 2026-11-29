@@ -2,21 +2,21 @@
 
 /* Layout: one narrow column like a till receipt; tabs on top, quick-add bar, list rows */
 :root{
-  --bg:#F6F5EF; --surface:#FFFFFF; --ink:#1D2520; --muted:#59635C; --line:#DCDFD8;
-  --accent:#1F5B3A; --accent-ink:#FFFFFF; --tag:#F2C230; --tag-ink:#2A2000; --danger:#A3271F;
-  --soft:#E9EEE6; --best:#DCEBDF; --best-ink:#1F5B3A; --kraft:#D6BB8E; --prix-tag:#8A1F17;
+  --bg:#FAF3E6; --surface:#FFFFFF; --ink:#1D1B18; --muted:#6B665E; --line:#E6DED2;
+  --accent:#575E21; --accent-ink:#FFFFFF; --tag:#D9662F; --tag-ink:#FFFFFF; --danger:#A3271F;
+  --soft:#EDE7D6; --best:#E5E0CC; --best-ink:#575E21; --kraft:#D6BB8E; --prix-tag:#FFFFFF;
   --f-display:"Fraunces", Georgia, serif;
   --f-body:"Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
   --f-mono:"DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121613; --surface:#1B201C; --ink:#EDF1EC; --muted:#A1ABA4; --line:#2E3631;
-  --accent:#62BC88; --accent-ink:#0D1F14; --tag:#E9B82A; --tag-ink:#2A2000; --danger:#FF8A7E;
-  --soft:#1F2A23; --best:#1E3428; --best-ink:#A9E3BD; --kraft:#7A6141; --prix-tag:#8A1F17; color-scheme:dark}}
+  --bg:#16170F; --surface:#1F2116; --ink:#EFEADB; --muted:#ABA58F; --line:#33362A;
+  --accent:#B5BE6E; --accent-ink:#1E220C; --tag:#E0773F; --tag-ink:#FFFFFF; --danger:#FF8A7E;
+  --soft:#24271A; --best:#2C3118; --best-ink:#D3DA9A; --kraft:#7A6141; --prix-tag:#FFFFFF; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#121613; --surface:#1B201C; --ink:#EDF1EC; --muted:#A1ABA4; --line:#2E3631;
-  --accent:#62BC88; --accent-ink:#0D1F14; --tag:#E9B82A; --tag-ink:#2A2000; --danger:#FF8A7E;
-  --soft:#1F2A23; --best:#1E3428; --best-ink:#A9E3BD; --kraft:#7A6141; --prix-tag:#8A1F17; color-scheme:dark}
+  --bg:#16170F; --surface:#1F2116; --ink:#EFEADB; --muted:#ABA58F; --line:#33362A;
+  --accent:#B5BE6E; --accent-ink:#1E220C; --tag:#E0773F; --tag-ink:#FFFFFF; --danger:#FF8A7E;
+  --soft:#24271A; --best:#2C3118; --best-ink:#D3DA9A; --kraft:#7A6141; --prix-tag:#FFFFFF; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45}
 .wrap{max-width:680px;margin:0 auto;padding-block:20px 48px;
@@ -213,7 +213,7 @@ html,body{min-height:100%}
 .fchip{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 .85rem var(--f-body);padding:7px 12px;border-radius:999px;cursor:pointer}
 .fchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .star{appearance:none;border:0;background:transparent;font-size:1.35rem;line-height:1;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px;flex:none}
-.star.on{color:#c99700}
+.star.on{color:#D9662F}
 .star:hover{background:var(--soft)}
 
 /* Bilan du soir */
@@ -240,7 +240,7 @@ html,body{min-height:100%}
 .bell:hover{border-color:var(--accent)}
 
 .bell.off{background:var(--danger);border-color:var(--danger);color:#fff}
-.bell.on{background:#2e8b57;border-color:#2e8b57;color:#fff}
+.bell.on{background:#575E21;border-color:#575E21;color:#fff}
 .bell.on .bell-shape,.bell.off .bell-shape{stroke:#fff}
 .bell.on .bell-shape{fill:#fff}
 .bell .bell-txt{font-family:var(--f-body);font-size:.78rem}
@@ -329,7 +329,7 @@ html,body{min-height:100%}
 /* Le Commis : titres de panneaux en police d'enseigne, prix des spéciaux en rouge d'étiquette */
 h2,.bv-card h1,.bienvenue h1{font-family:var(--f-display);letter-spacing:-.01em}
 .bv-brand{font-family:var(--f-display);font-weight:800;font-size:1rem;letter-spacing:-.01em;text-transform:none;opacity:1}
-.title-row h1{white-space:nowrap}
+.title-row h1{white-space:nowrap;color:var(--accent)}
 @media (max-width:420px){.title-row h1{font-size:1.6rem}}
 
 /* Avis : demandé une fois, après deux semaines */
@@ -363,7 +363,7 @@ h2,.bv-card h1,.bienvenue h1{font-family:var(--f-display);letter-spacing:-.01em}
 .eco-plus{font:500 .95rem var(--f-mono);color:var(--accent);white-space:nowrap}
 
 /* Avatar de Catherine dans l'aide */
-#commis-av{overflow:hidden;background:#DCEBDF;width:40px;height:40px}
+#commis-av{overflow:hidden;background:#E5E0CC;width:40px;height:40px}
 #commis-av svg{width:100%;height:100%;display:block}
 
 /* Place pour le visage de Catherine, toujours dans le coin */
@@ -401,7 +401,7 @@ h2,.bv-card h1,.bienvenue h1{font-family:var(--f-display);letter-spacing:-.01em}
 /* Offrir un mois (parrainage) */
 .offrir-lien{font-weight:600}
 .offrir p{margin:.2em 0 .6em}
-.offrir-score{background:var(--accent-soft,#FFF6D6);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.offrir-score{background:var(--accent-soft,#FBEBDD);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .offrir-h{font-size:1rem;margin:12px 0 6px}
 .offrir-idees{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .offrir-idees .fchip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -412,11 +412,11 @@ h2,.bv-card h1,.bienvenue h1{font-family:var(--f-display);letter-spacing:-.01em}
 .offrir-btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
 .offrir-btns .btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .btn.line{background:var(--soft);color:var(--ink)}
-.offrir-carte{border:1.5px solid var(--accent);background:var(--accent-soft,#FFF6D6);border-radius:16px;padding:14px 16px;margin:0 0 14px}
+.offrir-carte{border:1.5px solid var(--accent);background:var(--accent-soft,#FBEBDD);border-radius:16px;padding:14px 16px;margin:0 0 14px}
 .offrir-carte-txt{display:flex;flex-direction:column;gap:4px}
 .offrir-carte .row-actions{margin-top:10px}
 .eco-partage{margin-top:10px;font-weight:600}
-.login-cadeau{background:#FFF6D6;border:1.5px solid #F2C230;border-radius:12px;padding:10px 12px;margin:12px 0 0}
+.login-cadeau{background:#FBEBDD;border:1.5px solid #D9662F;border-radius:12px;padding:10px 12px;margin:12px 0 0}
 #invite-sms{text-decoration:none;display:inline-flex;align-items:center}
 
 /* Boucle de retour : idées, réponses, nouveautés, sondage */
@@ -430,8 +430,8 @@ h2,.bv-card h1,.bienvenue h1{font-family:var(--f-display);letter-spacing:-.01em}
 .idee-tete{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;color:var(--muted)}
 .idee-statut{font-weight:700;border-radius:999px;padding:1px 9px;background:var(--soft);color:var(--ink)}
 .idee-statut.prevue{background:#E4EEF9;color:#1F4E80}
-.idee-statut.faite{background:#DCEBDF;color:#1E5A35}
-.idee-statut.etude{background:#FFF6D6;color:#6B5200}
+.idee-statut.faite{background:#E5E0CC;color:#575E21}
+.idee-statut.etude{background:#FBEBDD;color:#8A3A12}
 .idee-rep{background:var(--soft);border-radius:10px;padding:8px 10px}
 .retour-carte{border:1.5px solid var(--line);background:var(--card,var(--bg));border-radius:16px;padding:14px 16px;margin:0 0 14px}
 .retour-carte p{margin:6px 0}
@@ -464,7 +464,7 @@ h2,.bv-card h1,.bienvenue h1{font-family:var(--f-display);letter-spacing:-.01em}
 .login-installer{width:100%;margin-top:12px}
 .ec-icone{align-self:center;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .ec-ico{width:20px;height:20px;vertical-align:-4px;color:#1a73e8}
-.ec-alerte{background:#FFF6D6;border:1.5px solid #F2C230;border-radius:12px;padding:10px 12px;margin:0;color:#3a2f00}
+.ec-alerte{background:#FBEBDD;border:1.5px solid #D9662F;border-radius:12px;padding:10px 12px;margin:0;color:#5A2A10}
 [data-installer][hidden]{display:none!important}
 .chip [data-store]{min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;margin:-8px -8px -8px -2px}
 body:has(#ecran-sheet:not([hidden])) .cg-lanceur,body:has(.bienvenue:not([hidden])) .cg-lanceur{display:none}
@@ -482,7 +482,7 @@ body:has(#ecran-sheet:not([hidden])) .cg-lanceur,body:has(.bienvenue:not([hidden
 .ailleurs .hint{width:100%;margin:0}
 /* Ajouter un produit à la liste d'épicerie, directement depuis sa ligne */
 .cart{appearance:none;flex:none;min-width:40px;min-height:40px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;font-size:1.05rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
-.cart.on{background:#DCEBDF;border-color:#9CC5A8;color:#1E5A35;font-weight:800}
+.cart.on{background:#E5E0CC;border-color:#C3BF8E;color:#575E21;font-weight:800}
 .cart:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* Menu sous le titre : élément actif en vert */
 .who .link{border-radius:999px;padding:3px 9px;margin:0 -4px;transition:background .15s,color .15s}
@@ -522,7 +522,7 @@ body:has(#ecran-sheet:not([hidden])) .cg-lanceur,body:has(.bienvenue:not([hidden
 .lieu-global .lg-ajout{border-style:dashed;color:var(--accent);font-weight:700}
 .lieu-global .lg-ajout[aria-pressed="true"]{border-style:solid}
 /* Installation obligatoire sur cellulaire */
-.gate-cadeau{background:#FFF6D6;border:1.5px solid #F2C230;border-radius:12px;padding:10px 12px;margin:12px 0 0;color:#3a2f00}
+.gate-cadeau{background:#FBEBDD;border:1.5px solid #D9662F;border-radius:12px;padding:10px 12px;margin:12px 0 0;color:#5A2A10}
 html.gate-on body{overflow:hidden}
 html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 .code-cadeau{margin:2px 0 6px}

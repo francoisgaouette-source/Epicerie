@@ -6,19 +6,19 @@
   "use strict";
 
   const AVATAR = `<svg class="cg-av" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
-  <circle cx="100" cy="100" r="98" fill="#DCEBDF"/>
+  <circle cx="100" cy="100" r="98" fill="#E5E0CC"/>
   <clipPath id="cg-clip"><circle cx="100" cy="100" r="98"/></clipPath>
   <g clip-path="url(#cg-clip)">
-    <path d="M30 200 C32 160 60 142 100 142 C140 142 168 160 170 200 Z" fill="#1F5B3A"/>
+    <path d="M30 200 C32 160 60 142 100 142 C140 142 168 160 170 200 Z" fill="#575E21"/>
     <path d="M84 142 L100 172 L116 142 Z" fill="#F4EFE3"/>
-    <path d="M84 142 L94 166 L86 200 M116 142 L106 166 L114 200" stroke="#174A2F" stroke-width="3" fill="none" stroke-linejoin="round"/>
-    <g transform="translate(118 160) rotate(-8)"><path d="M0 6 L5 0 H18 V12 H5 Z" fill="#F2C230"/><circle cx="5.5" cy="6" r="1.6" fill="#1F5B3A"/></g>
-    <g class="cg-bras"><path d="M164 200 C166 178 170 162 176 148" stroke="#1F5B3A" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="178" cy="140" r="11" fill="#D7A07C"/></g>
+    <path d="M84 142 L94 166 L86 200 M116 142 L106 166 L114 200" stroke="#3D4520" stroke-width="3" fill="none" stroke-linejoin="round"/>
+    <g transform="translate(118 160) rotate(-8)"><path d="M0 6 L5 0 H18 V12 H5 Z" fill="#D9662F"/><circle cx="5.5" cy="6" r="1.6" fill="#575E21"/></g>
+    <g class="cg-bras"><path d="M164 200 C166 178 170 162 176 148" stroke="#575E21" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="178" cy="140" r="11" fill="#D7A07C"/></g>
     <g transform="translate(36 150) rotate(-10)">
       <rect x="0" y="0" width="40" height="52" rx="4" fill="#B98A5A"/>
       <rect x="4" y="6" width="32" height="42" rx="2" fill="#fff"/>
-      <rect x="13" y="-3" width="14" height="7" rx="2" fill="#59635C"/>
-      <path d="M8 15 l2.5 2.5 l4.5 -5 M8 25 l2.5 2.5 l4.5 -5 M8 35 l2.5 2.5 l4.5 -5" stroke="#1F5B3A" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="13" y="-3" width="14" height="7" rx="2" fill="#6B665E"/>
+      <path d="M8 15 l2.5 2.5 l4.5 -5 M8 25 l2.5 2.5 l4.5 -5 M8 35 l2.5 2.5 l4.5 -5" stroke="#575E21" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M19 15 H31 M19 25 H31 M19 35 H28" stroke="#C9CFC6" stroke-width="2.2" stroke-linecap="round"/>
       <circle cx="40" cy="30" r="9" fill="#D7A07C"/>
     </g>
@@ -29,12 +29,12 @@
       <path d="M66 92 C62 110 66 124 72 130 L76 104 Z M134 92 C138 110 134 124 128 130 L124 104 Z" fill="#3B2418"/>
       <ellipse cx="100" cy="94" rx="33" ry="37" fill="#D7A07C"/>
       <path d="M67 84 C70 66 84 58 100 58 C116 58 130 66 133 84 C124 72 110 66 98 70 C88 66 76 72 67 84 Z" fill="#3B2418"/>
-      <circle cx="67" cy="103" r="3" fill="#F2C230"/><circle cx="133" cy="103" r="3" fill="#F2C230"/>
+      <circle cx="67" cy="103" r="3" fill="#D9662F"/><circle cx="133" cy="103" r="3" fill="#D9662F"/>
       <ellipse cx="79" cy="109" rx="7.5" ry="5.5" fill="#E9806F" opacity=".55"/><ellipse cx="121" cy="109" rx="7.5" ry="5.5" fill="#E9806F" opacity=".55"/>
-      <g class="cg-yeux"><ellipse cx="87" cy="96" rx="4.6" ry="5" fill="#1D2520"/><ellipse cx="113" cy="96" rx="4.6" ry="5" fill="#1D2520"/>
+      <g class="cg-yeux"><ellipse cx="87" cy="96" rx="4.6" ry="5" fill="#1D1B18"/><ellipse cx="113" cy="96" rx="4.6" ry="5" fill="#1D1B18"/>
         <circle cx="88.8" cy="94" r="1.6" fill="#fff"/><circle cx="114.8" cy="94" r="1.6" fill="#fff"/>
         <path d="M81.5 100.5 Q87 104.5 92.5 100.5 M107.5 100.5 Q113 104.5 118.5 100.5" stroke="#D7A07C" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>
-      <path d="M81.5 91 L79.6 89 M118.5 91 L120.4 89" stroke="#1D2520" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M81.5 91 L79.6 89 M118.5 91 L120.4 89" stroke="#1D1B18" stroke-width="1.6" stroke-linecap="round"/>
       <path d="M80.5 83.5 Q87 79.5 93.5 82.5 M106.5 82.5 Q113 79.5 119.5 83.5" stroke="#3B2418" stroke-width="2.2" fill="none" stroke-linecap="round"/>
       <path d="M100 100 Q102.5 105.5 99 107" stroke="#B57B58" stroke-width="2" fill="none" stroke-linecap="round"/>
       <g class="cg-bouche"><path d="M88 113 Q100 129 112 113 Q100 117 88 113 Z" fill="#8E2F36"/>
@@ -59,27 +59,27 @@
   const CSS = `
 .cg-fond{position:fixed;inset:0;z-index:1000;background:rgba(14,32,22,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;animation:cg-in .2s ease-out}
 @media (min-width:700px){.cg-fond{align-items:center}}
-.cg-boite{width:100%;max-width:560px;background:#F6F5EF;color:#1D2520;border-radius:22px;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:'Familjen Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;max-height:calc(100vh - 32px);overflow:auto}
+.cg-boite{width:100%;max-width:560px;background:#FAF3E6;color:#1D1B18;border-radius:22px;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:'Familjen Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;max-height:calc(100vh - 32px);overflow:auto}
 .cg-haut{display:grid;grid-template-columns:136px 1fr;gap:16px;align-items:end}
 @media (max-width:420px){.cg-haut{grid-template-columns:108px 1fr;gap:10px}}
 .cg-av{width:100%;height:auto;display:block}
-.cg-bulle{position:relative;background:#fff;border:1.5px solid #DCDFD8;border-radius:16px 16px 16px 4px;padding:14px 16px;min-height:96px}
-.cg-bulle::before{content:"";position:absolute;left:-9px;bottom:10px;width:14px;height:14px;background:#fff;border-left:1.5px solid #DCDFD8;border-bottom:1.5px solid #DCDFD8;transform:rotate(45deg)}
-.cg-puce{display:inline-flex;align-items:center;gap:6px;font:600 11px 'DM Mono',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#1F5B3A;background:#DCEBDF;border-radius:999px;padding:4px 10px 4px 8px;margin:0 0 8px}
+.cg-bulle{position:relative;background:#fff;border:1.5px solid #E6DED2;border-radius:16px 16px 16px 4px;padding:14px 16px;min-height:96px}
+.cg-bulle::before{content:"";position:absolute;left:-9px;bottom:10px;width:14px;height:14px;background:#fff;border-left:1.5px solid #E6DED2;border-bottom:1.5px solid #E6DED2;transform:rotate(45deg)}
+.cg-puce{display:inline-flex;align-items:center;gap:6px;font:600 11px 'DM Mono',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#575E21;background:#E5E0CC;border-radius:999px;padding:4px 10px 4px 8px;margin:0 0 8px}
 .cg-titre{font-family:'Fraunces',Georgia,serif;font-weight:800;font-size:22px;line-height:1.1;letter-spacing:-.01em;margin:0 0 6px}
 .cg-texte{margin:0;font-size:16.5px;line-height:1.5}
 .cg-points{display:flex;gap:6px;justify-content:center;margin:16px 0 12px}
 .cg-points span{width:8px;height:8px;border-radius:50%;background:#C9CFC6}
-.cg-points span.on{background:#1F5B3A;width:22px;border-radius:999px}
+.cg-points span.on{background:#575E21;width:22px;border-radius:999px}
 .cg-actions{display:flex;align-items:center;gap:10px}
 .cg-actions .cg-plein{margin-left:auto}
-.cg-btn{font:600 16px 'Familjen Grotesk',system-ui,sans-serif;border-radius:10px;min-height:46px;padding:0 18px;cursor:pointer;border:1.5px solid #1F5B3A;background:#fff;color:#1F5B3A}
-.cg-btn.cg-plein{background:#1F5B3A;color:#fff}
-.cg-btn.cg-jaune{background:#F2C230;border-color:#F2C230;color:#2A2000}
-.cg-btn:focus-visible,.cg-lien:focus-visible{outline:3px solid #F2C230;outline-offset:2px}
-.cg-voix{background:#fff;border:1.5px solid #DCDFD8;border-radius:10px;min-width:46px;min-height:46px;font-size:20px;cursor:pointer}
-.cg-voix:focus-visible{outline:3px solid #F2C230;outline-offset:2px}
-.cg-lien{background:none;border:0;color:#59635C;font:500 15px 'Familjen Grotesk',system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 2px}
+.cg-btn{font:600 16px 'Familjen Grotesk',system-ui,sans-serif;border-radius:10px;min-height:46px;padding:0 18px;cursor:pointer;border:1.5px solid #575E21;background:#fff;color:#575E21}
+.cg-btn.cg-plein{background:#575E21;color:#fff}
+.cg-btn.cg-jaune{background:#D9662F;border-color:#D9662F;color:#2A2000}
+.cg-btn:focus-visible,.cg-lien:focus-visible{outline:3px solid #D9662F;outline-offset:2px}
+.cg-voix{background:#fff;border:1.5px solid #E6DED2;border-radius:10px;min-width:46px;min-height:46px;font-size:20px;cursor:pointer}
+.cg-voix:focus-visible{outline:3px solid #D9662F;outline-offset:2px}
+.cg-lien{background:none;border:0;color:#6B665E;font:500 15px 'Familjen Grotesk',system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 2px}
 .cg-yeux{transform-origin:100px 96px;animation:cg-cligne 4.5s infinite}
 .cg-parle .cg-bouche{transform-origin:100px 116px;animation:cg-parle .22s ease-in-out infinite alternate}
 .cg-salue .cg-bras{transform-origin:170px 175px;animation:cg-salue .5s ease-in-out 3 alternate}
@@ -92,17 +92,17 @@
 @media (prefers-reduced-motion:reduce){.cg-yeux,.cg-tete,.cg-parle .cg-bouche,.cg-salue .cg-bras,.cg-fond{animation:none}}
 .cg-lanceur{position:fixed;right:16px;bottom:16px;z-index:900;display:flex;align-items:flex-end;gap:8px;max-width:calc(100vw - 32px)}
 .cg-lanceur .cg-mini.cg-parle .cg-bouche,.cg-lanceur .cg-mini .cg-parle .cg-bouche{transform-origin:100px 116px;animation:cg-parle .22s ease-in-out infinite alternate}
-.cg-lanceur .cg-mini{width:72px;height:72px;border-radius:50%;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.25);background:#DCEBDF;padding:0;cursor:pointer;flex:none;overflow:hidden}
+.cg-lanceur .cg-mini{width:72px;height:72px;border-radius:50%;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.25);background:#E5E0CC;padding:0;cursor:pointer;flex:none;overflow:hidden}
 .cg-lanceur .cg-mini svg{width:100%;height:100%}
 .cg-lanceur[hidden],.cg-lanceur .cg-dit[hidden]{display:none}
 body:has(.cg-fond) .cg-lanceur{display:none}
 .cg-lanceur{padding-bottom:env(safe-area-inset-bottom)}
 @media (max-width:520px){.cg-lanceur .cg-mini{width:60px;height:60px}}
 @media print{.cg-lanceur{display:none}}
-.cg-lanceur .cg-dit{background:#fff;color:#1D2520;border-radius:14px 14px 4px 14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18);font:500 15px 'Familjen Grotesk',system-ui,sans-serif;max-width:240px;position:relative}
+.cg-lanceur .cg-dit{background:#fff;color:#1D1B18;border-radius:14px 14px 4px 14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18);font:500 15px 'Familjen Grotesk',system-ui,sans-serif;max-width:240px;position:relative}
 .cg-lanceur .cg-dit b{display:block}
-.cg-lanceur .cg-dit button.cg-go{all:unset;cursor:pointer;color:#1F5B3A;font-weight:600;text-decoration:underline;margin-top:4px;display:inline-block}
-.cg-lanceur .cg-ferme{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:#1D2520;color:#fff;font-size:13px;cursor:pointer;line-height:24px;padding:0}
+.cg-lanceur .cg-dit button.cg-go{all:unset;cursor:pointer;color:#575E21;font-weight:600;text-decoration:underline;margin-top:4px;display:inline-block}
+.cg-lanceur .cg-ferme{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:#1D1B18;color:#fff;font-size:13px;cursor:pointer;line-height:24px;padding:0}
 `;
 
 

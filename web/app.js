@@ -1270,7 +1270,7 @@
   // Sur ordinateur, rien ne change. Le retour de connexion du compte passe toujours.
   function verifierInstallation() {
     const ok = Installer.verifier({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
-      marque: "#1F5B3A", douce: "#DCEBDF", tu: false, exception: HoldingAI.estRetour && HoldingAI.estRetour() });
+      marque: "#575E21", douce: "#E5E0CC", tu: false, exception: HoldingAI.estRetour && HoldingAI.estRetour() });
     if (ok) return true;
     document.documentElement.classList.add("gate-on");
     // Code cadeau reçu d'un proche : le rappeler sur l'écran (sur iPhone, l'app installée ne le voit pas)

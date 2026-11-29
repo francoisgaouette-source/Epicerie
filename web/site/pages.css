@@ -1,8 +1,8 @@
 /* Pages secondaires du Commis : achat, merci, conditions, confidentialité */
 :root {
-  --vert-nuit: #173F2A; --epicerie: #1F5B3A; --vert-pale: #DCEBDF;
-  --etiquette: #F2C230; --sur-etiquette: #2A2000; --prix-etiquette: #8A1F17;
-  --creme: #F6F5EF; --ink: #1D2520; --muted: #59635C; --ligne: #DCDFD8; --blanc: #FFFFFF;
+  --vert-nuit: #323915; --epicerie: #575E21; --vert-pale: #E5E0CC;
+  --etiquette: #C4511B; --sur-etiquette: #FFFFFF; --prix-etiquette: #FFFFFF;
+  --creme: #FAF3E6; --ink: #1D1B18; --muted: #6B665E; --ligne: #E6DED2; --blanc: #FFFFFF;
   --display: 'Fraunces', Georgia, serif;
   --body: 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'DM Mono', ui-monospace, Menlo, monospace;
@@ -10,16 +10,16 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--creme); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.55; }
 a { color: var(--epicerie); }
-a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--etiquette); outline-offset: 3px; border-radius: 4px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
 .top { background: var(--vert-nuit); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; }
 .mark { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.01em; color: var(--blanc); text-decoration: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
-.mark img { width: 24px; height: 27px; }
+.mark img { width: 32px; height: 32px; background: var(--creme); border-radius: 8px; padding: 3px; }
 .top nav { display: flex; gap: 18px; }
 .top nav a { white-space: nowrap; }
 @media (max-width: 520px) { .top nav a[href*='questions'] { display: none; } }
-.top nav a { color: #CFDCD3; text-decoration: none; font-weight: 500; }
+.top nav a { color: #E5E0CC; text-decoration: none; font-weight: 500; }
 .top nav a:hover { color: var(--blanc); }
 main { padding: 56px 0 80px; }
 h1 { font-family: var(--display); font-weight: 800; font-size: clamp(38px, 6.5vw, 60px); line-height: 1; margin: 0 0 16px; letter-spacing: -.02em; }
@@ -36,7 +36,7 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 26px; line-height
 .box .sub { color: var(--muted); margin: 0 0 18px; }
 .incl { list-style: none; padding: 0; margin: 0; }
 .incl li { padding: 9px 0 9px 28px; border-top: 1px solid var(--ligne); position: relative; }
-.incl li::before { content: ''; position: absolute; left: 4px; top: 18px; width: 10px; height: 10px; border-radius: 50%; background: var(--etiquette); }
+.incl li::before { content: ''; position: absolute; left: 4px; top: 18px; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
 .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
 .steps li { counter-increment: s; position: relative; padding: 0 0 20px 52px; }
 .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--vert-nuit); color: var(--etiquette); font-family: var(--display); font-weight: 800; font-size: 19px; display: grid; place-items: center; }
@@ -48,11 +48,11 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 26px; line-height
 .etiq .prix { font: 500 32px/1.05 var(--mono); color: var(--prix-etiquette); font-variant-numeric: tabular-nums; }
 .etiq .reg { font: 500 12px var(--mono); }
 .pour { background: var(--vert-pale); border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; }
-.soon { background: #E9EEE6; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+.soon { background: #EDE7D6; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
 .agree { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; margin: 0 0 16px; }
 .agree input { width: 20px; height: 20px; accent-color: var(--epicerie); flex: none; margin-top: 3px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 10px; font-weight: 600; font-size: 18px; text-decoration: none; background: var(--epicerie); color: var(--blanc); }
-.btn:hover { background: #184B30; }
+.btn:hover { background: #4A501C; }
 .btn.pay { width: 100%; }
 .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .hint { color: var(--muted); font-size: 15px; margin: 12px 0 0; }
@@ -60,9 +60,9 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 26px; line-height
 
 .centre { text-align: center; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .centre img { width: 72px; height: 72px; }
-.foot { background: var(--vert-nuit); color: #B3C8BA; padding: 36px 0; font-size: 15px; }
+.foot { background: var(--vert-nuit); color: #CBC5A8; padding: 36px 0; font-size: 15px; }
 .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; }
-.foot a { color: #E3ECE6; }
+.foot a { color: #ECE6D3; }
 .foot .links { display: flex; gap: 20px; flex-wrap: wrap; }
 /* Petits téléphones : l'en-tête tient sur une ligne */
 @media (max-width: 400px) { .mark { font-size: 22px; gap: 8px; } .top nav { gap: 12px; } .top .wrap { gap: 10px; } }
