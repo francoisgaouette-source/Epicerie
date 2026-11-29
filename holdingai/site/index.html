@@ -198,6 +198,30 @@ footer{padding-block:24px 36px;display:flex;justify-content:space-between;gap:16
 @media (max-width:420px){.facts{grid-template-columns:1fr 1fr} nav{gap:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
+
+/* --- Boîte à idées de Philippe --- */
+.idee{display:grid;grid-template-columns:.8fr 1.2fr;gap:40px;align-items:start;background:var(--nuit);color:var(--papier);border-radius:22px;padding:48px}
+.idee h2{font-size:clamp(32px,4.4vw,52px);color:var(--papier)}
+.idee .i-phil{display:flex;flex-direction:column;gap:16px}
+.idee .i-phil img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid var(--chene)}
+.idee .i-bulle{background:var(--papier);color:var(--nuit);border-radius:16px 16px 16px 4px;padding:14px 16px;font-size:17px;line-height:1.45}
+.idee .i-bulle b{font-family:var(--f-display)}
+.idee form{background:var(--papier);color:var(--encre);border-radius:16px;padding:22px}
+.idee label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+.idee label:first-of-type{margin-top:0}
+.idee textarea,.idee input[type=text],.idee input[type=email],.idee select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--filet);border-radius:10px;background:#fff;color:var(--encre)}
+.idee textarea{min-height:110px;resize:vertical}
+.idee .i-plus{display:none}.idee .i-plus.ouvert{display:block}
+.idee .i-rang{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.idee .i-vis{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:15px}
+.idee .i-vis input{accent-color:var(--chene)}
+.idee .i-envoyer{margin-top:18px;background:var(--bouton);color:#fff;border:0;border-radius:12px;padding:13px 22px;font:700 18px var(--f-display);cursor:pointer}
+.idee .i-envoyer:disabled{opacity:.6;cursor:default}
+.idee .i-note{font-size:13px;color:var(--gris);margin:10px 0 0}
+.idee .i-merci{display:none;background:var(--papier);color:var(--nuit);border-radius:16px;padding:22px;font-size:17px}
+.idee .i-pot{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:860px){.idee{grid-template-columns:1fr;padding:30px 20px}.idee .i-rang{grid-template-columns:1fr}}
+
 /* --- En-tête avec du punch --- */
 header .mark{font-size:32px;gap:12px}
 header .mark svg{width:46px;height:46px}
@@ -238,6 +262,7 @@ header .mark svg{width:46px;height:46px}
     <nav aria-label="Navigation principale">
       <a href="#apps">Nos apps</a>
       <a href="#approche">Notre approche</a>
+      <a href="#idee">Une idée?</a>
       <a href="#contact">Contact</a>
       <a class="console" href="https://console.letabli.ai/">Console</a>
     </nav>
@@ -453,6 +478,44 @@ header .mark svg{width:46px;height:46px}
     </div>
   </section>
 
+  <section id="idee" aria-labelledby="idee-h">
+    <div class="idee">
+      <div class="i-phil">
+        <h2 id="idee-h">Une idée pour L’Établi?</h2>
+        <img src="personnages/philippe.webp" alt="Philippe" width="120" height="120" loading="lazy">
+        <div class="i-bulle"><b>Philippe :</b> Il y a sûrement quelque chose dans votre quotidien que vous trouvez inutilement compliqué. Racontez-moi. On pourrait bien en faire notre prochaine application!</div>
+      </div>
+      <div>
+        <form id="f-idee" novalidate>
+          <label for="i-probleme">Qu’est-ce qui vous complique la vie?</label>
+          <textarea id="i-probleme" maxlength="2000" required placeholder="Racontez la situation, pas le logiciel. Ex. : « Chaque printemps, on cherche qui a prêté la remorque à qui. »"></textarea>
+          <div class="i-plus" id="i-plus">
+            <label for="i-contexte">Quand est-ce que ça arrive?</label>
+            <input id="i-contexte" type="text" maxlength="1000" placeholder="Ex. : quand on prépare le chalet avec mes frères">
+            <div class="i-rang">
+              <div><label for="i-frequence">À quelle fréquence?</label>
+                <select id="i-frequence"><option value="">—</option><option>chaque jour</option><option>chaque semaine</option><option>chaque mois</option><option>quelques fois par année</option></select></div>
+              <div><label for="i-solution">Comment faites-vous aujourd’hui?</label>
+                <input id="i-solution" type="text" maxlength="1000" placeholder="Ex. : un groupe de textos"></div>
+            </div>
+            <div class="i-rang">
+              <div><label for="i-prenom">Votre prénom (facultatif)</label><input id="i-prenom" type="text" maxlength="60" autocomplete="given-name"></div>
+              <div><label for="i-courriel">Votre courriel (facultatif, pour vous répondre)</label><input id="i-courriel" type="email" maxlength="200" autocomplete="email"></div>
+            </div>
+            <div class="i-vis" role="radiogroup" aria-label="Qui peut voir votre idée?">
+              <label style="margin:0;font-weight:400"><input type="radio" name="i-vis" value="privee" checked> Seulement l’équipe de L’Établi</label>
+              <label style="margin:0;font-weight:400"><input type="radio" name="i-vis" value="publiable"> L’équipe, et peut-être publiée plus tard (sans votre nom ni votre courriel)</label>
+            </div>
+          </div>
+          <div class="i-pot" aria-hidden="true"><label for="i-site">Site web</label><input id="i-site" type="text" tabindex="-1" autocomplete="off"></div>
+          <button class="i-envoyer" type="submit">Envoyer mon idée à Philippe</button>
+          <p class="i-note">On lit toutes les idées. On ne promet pas d’en faire une app, mais on vous répond si vous laissez votre courriel.</p>
+        </form>
+        <div class="i-merci" id="i-merci" role="status"><b>Merci!</b> Philippe a bien reçu votre idée. On la regarde avec l’équipe; si vous avez laissé votre courriel, on vous écrit.</div>
+      </div>
+    </div>
+  </section>
+
   <section id="contact" aria-labelledby="contact-h">
     <div class="contact">
       <div>
@@ -589,6 +652,29 @@ document.getElementById('copy').addEventListener('click', function(){
   document.getElementById('f-fermer').addEventListener('click', function(){ dlg.close(); });
   dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', function(){ taire(); marquer(-1); if (dernier) dernier.focus(); });
+})();
+</script>
+<script>
+// Boîte à idées : dépôt dans la table « idees » du compte commun (dépôt seulement, aucune lecture publique).
+(function () {
+  var f = document.getElementById('f-idee'); if (!f) return;
+  var URL_API = 'https://wwakxuzuhmdmweluafiz.supabase.co/rest/v1/idees';
+  var CLE = 'sb_publishable_OyU2dc38EwE-kS8qdbkqpg_w2g-rTYd';
+  var pb = document.getElementById('i-probleme'), plus = document.getElementById('i-plus');
+  pb.addEventListener('input', function () { if (pb.value.trim().length >= 20) plus.classList.add('ouvert'); });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = function (id) { return document.getElementById(id).value.trim(); };
+    if (v('i-site')) return; // pot de miel : un robot a rempli le champ caché
+    if (v('i-probleme').length < 20) { pb.focus(); pb.setCustomValidity('Racontez-en un peu plus (20 caractères au moins).'); pb.reportValidity(); pb.setCustomValidity(''); return; }
+    var c = v('i-courriel'); if (c && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) { document.getElementById('i-courriel').focus(); return; }
+    var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Envoi…';
+    fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CLE, Authorization: 'Bearer ' + CLE, Prefer: 'return=minimal' },
+      body: JSON.stringify({ probleme: v('i-probleme'), contexte: v('i-contexte'), frequence: v('i-frequence'), solution_actuelle: v('i-solution'), prenom: v('i-prenom'), courriel: c,
+        visibilite: (f.querySelector('input[name=i-vis]:checked') || {}).value || 'privee', source: 'letabli.ai' }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); f.style.display = 'none'; document.getElementById('i-merci').style.display = 'block'; })
+      .catch(function () { b.disabled = false; b.textContent = 'Envoyer mon idée à Philippe'; alert('L’envoi n’a pas fonctionné. Réessayez dans un instant, ou écrivez à bonjour@letabli.ai.'); });
+  });
 })();
 </script>
 </body>
