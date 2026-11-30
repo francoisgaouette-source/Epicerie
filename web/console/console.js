@@ -1455,7 +1455,9 @@
     e.preventDefault();
     courriel = $("#in-courriel").value.trim().toLowerCase();
     const b = e.target.querySelector("button"); b.disabled = true; msg("Envoi du code…");
-    const { error } = await sb.auth.signInWithOtp({ email: courriel, options: { shouldCreateUser: false } });
+    // Le lien du courriel ramène à la console (sinon Supabase envoie vers l'adresse par défaut du projet : app.lecommis.ai).
+    // console.letabli.ai/** est dans les Redirect URLs du projet « Notre épicerie ».
+    const { error } = await sb.auth.signInWithOtp({ email: courriel, options: { shouldCreateUser: false, emailRedirectTo: location.origin + "/" } });
     b.disabled = false;
     // Même message que le courriel existe ou non : la page ne dit pas qui a un compte
     if (error && /rate|seconds|trop/i.test(error.message)) return msg("Un code vient d'être envoyé. Attendez une minute avant d'en demander un autre.", true);
