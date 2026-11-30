@@ -158,9 +158,15 @@
     view = v;
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === v)));
     document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
+    // Menu latéral (ordinateur) et barre d'onglets du bas (téléphone) : même choix que les onglets
+    document.querySelectorAll("[data-nav-view]").forEach((b) => { const on = b.dataset.navView === v; b.classList.toggle("actif", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    document.body.dataset.vue = v;
     try { localStorage.setItem("vue", v); } catch (e) {}
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
+  document.querySelectorAll("[data-nav-view]").forEach((b) => b.addEventListener("click", () => { showView(b.dataset.navView); scrollTo(0, 0); }));
+  // Téléphone : le gros bouton à portée du pouce mène au champ d'ajout de la liste
+  $("#ajouter-pouce").addEventListener("click", () => { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); });
   showView(view);
 
   // ---------- render
@@ -201,7 +207,17 @@
     renderListes();
     const lid = idListeActive();
     $("#in-liste").placeholder = `Ajouter à « ${state.listes.length ? nomListe(lid) : "la liste"} »`;
-    const liste = state.liste.filter((i) => i.liste_id === lid || (!i.liste_id && lid === (listesTriees()[0] || {}).id)).sort((a, b) => (a.fait - b.fait) || (a.cree < b.cree ? -1 : 1));
+    // Rangée par rayon (ordre des rayons de CATS), les articles achetés à la fin
+    const rayonDe = (i) => { const p = pm.get(norm(i.nom)); const c = (p && p.categorie && p.categorie !== "Autre") ? p.categorie : devinerCategorie(i.nom); return c || "Autre"; };
+    const rangRayon = (i) => { const k = CATS.indexOf(rayonDe(i)); return k < 0 ? CATS.length : k; };
+    const liste = state.liste.filter((i) => i.liste_id === lid || (!i.liste_id && lid === (listesTriees()[0] || {}).id)).sort((a, b) => (a.fait - b.fait) || (a.fait ? 0 : rangRayon(a) - rangRayon(b)) || (a.cree < b.cree ? -1 : 1));
+    let rayonCourant = null;
+    const enTete = (i) => {
+      const r = i.fait ? "Dans le panier" : rayonDe(i);
+      if (r === rayonCourant) return "";
+      rayonCourant = r;
+      return `<li class="cat-head" style="display:block">${esc(r)}</li>`;
+    };
     const restants = liste.filter((i) => !i.fait);
     const lidsLieu = new Set(listesTriees().map((l) => l.id));
     $("#c-liste").textContent = state.liste.filter((i) => !i.fait && lidsLieu.has(i.liste_id)).length;
@@ -216,7 +232,7 @@
         const ph = photoOf(i, pm);
         if (i.id === editListe && brouillonListe) {
           const d = brouillonListe, autres = listesTriees();
-          return `<li class="edit-item"><form class="f-edit-liste" data-id="${i.id}">
+          return `${enTete(i)}<li class="edit-item"><form class="f-edit-liste" data-id="${i.id}">
             <label class="mf" for="el-nom">Article</label>
             <input id="el-nom" data-el="nom" value="${esc(d.nom)}" required maxlength="80" autocomplete="off">
             <div class="el-ligne">
@@ -226,7 +242,7 @@
             <div class="row-actions"><button class="btn" type="submit">Enregistrer</button><button class="link muted" type="button" data-el-annuler>Annuler</button></div>
           </form></li>`;
         }
-        return `<li class="${i.fait ? "done" : ""}">
+        return `${enTete(i)}<li class="${i.fait ? "done" : ""}">
           <input type="checkbox" class="check" id="chk-${i.id}" data-id="${i.id}" ${i.fait ? "checked" : ""} aria-label="Acheté : ${esc(i.nom)}">
           ${thumb(ph, i.nom)}
           <div class="main editable" data-editliste="${i.id}" role="button" tabindex="0" aria-label="Corriger ${esc(i.nom)}"><div class="name">${esc(i.nom)}${i.qte ? ` <span class="meta">× ${esc(i.qte)}</span>` : ""}${onSale ? '<span class="sale">en spécial</span>' : ""}</div>

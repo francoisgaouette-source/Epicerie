@@ -532,18 +532,102 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 .title-row .hai-porte-btn{margin-left:auto}
 .compte-btn[hidden]{display:none}
 
-/* « Résultat d'abord » : l'exemple de souper montré sans compte */
-.login:has(#f-login:not([hidden])){padding-block:6vh 40px}
-.essai-cath{display:flex;gap:12px;align-items:center;background:var(--best);border-radius:16px 16px 16px 4px;padding:12px 14px}
-.essai-cath img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;background:var(--surface)}
-.essai-cath p{margin:0;font-size:.98rem}
-.essai-carte{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px}
-.essai-puce{position:absolute;top:14px;right:14px;font:600 .7rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;background:var(--tag);color:var(--tag-ink);border-radius:999px;padding:2px 9px}
-.essai-q{margin:0 0 10px;padding-right:76px;font-style:italic;color:var(--muted)}
-.essai-ingr{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 12px;padding:0}
-.essai-ingr li{border:1.5px solid var(--accent);color:var(--accent);border-radius:999px;padding:3px 12px;font-weight:600;font-size:.9rem}
-.essai-ingr li.prio{border-color:var(--tag);color:var(--ink);background:var(--soft)}
-.essai-carte h2{font-family:var(--f-display);font-weight:800;font-size:1.35rem;line-height:1.15;margin:0;color:var(--accent)}
-.essai-meta{margin:4px 0 10px;color:var(--muted);font-size:.9rem}
-.essai-etapes{margin:0 0 10px;padding-left:22px;display:grid;gap:4px}
-.essai-note{margin:0;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:.92rem}
+/* ================================================================ L'app selon l'appareil (gabarit commun de L'Établi)
+   Ordinateur >= 1100 px : menu latéral olive, espace de travail, comparaison du panier à droite dans la liste.
+   iPad 700-1099 : en-tête commun et onglets en haut, une colonne (liste + comparaison côte à côte en paysage).
+   Téléphone < 700 : une colonne, barre d'onglets en bas, gros bouton « Ajouter un article » à portée du pouce. */
+:root{--marque:#575E21;--creme:#FAF3E6;--orange:#D9662F;--bouton:#C4511B}
+.menu-lateral,.onglets-bas,.ajouter-pouce{display:none}
+
+/* En-tête commun : visage + nom + promesse à gauche, « Mon compte » à droite, sur la couleur de l'app */
+#app>header{position:relative;margin-inline:calc(50% - 50vw);padding:10px max(16px,calc(50vw - 50% + 0px));background:var(--marque);color:var(--creme)}
+#app>header .title-row{max-width:680px;margin:0 auto;gap:10px;min-height:48px}
+#app>header .av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--creme);background:#E5E0CC}
+#app>header .id{min-width:0;flex:1}
+#app>header h1{color:var(--creme);font-size:1.35rem;line-height:1.1}
+#app>header .promesse{margin:2px 0 0;font-size:.8rem;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app>header .bell{min-height:44px}
+#app>header .hai-porte-btn{margin-left:0;min-width:44px;min-height:44px}
+@media (max-width:420px){#app>header .promesse{display:none}#app>header .bell-txt{display:none}}
+
+/* Première visite : Catherine, la promesse, le bouton orange, le résultat ; puis l'exemple de liste rangée par rayon */
+.login:has(#f-login:not([hidden])){max-width:1040px;padding-block:5vh 40px}
+.login:has(#f-login:not([hidden]))>.tag-logo,.login:has(#f-login:not([hidden]))>h1,.login:has(#f-login:not([hidden]))>.slogan{display:none}
+.essai-haut{display:grid;grid-template-columns:minmax(200px,320px) minmax(0,1fr);grid-template-areas:"portrait texte" "portrait resultat";gap:18px 36px;align-items:center;padding:6px 0 26px}
+.essai-portrait{grid-area:portrait;width:100%;height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover;border:6px solid var(--surface);box-shadow:0 0 0 1px var(--line);background:#E5E0CC}
+.essai-texte{grid-area:texte;align-self:end;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.essai-nom{display:inline-block;background:#E5E0CC;border-radius:999px;padding:4px 12px;font-weight:600;font-size:.9rem}
+.essai-texte h1{font-size:clamp(2rem,4.4vw,3.3rem);line-height:1.04;color:var(--marque);margin:0}
+.essai-texte .hint{margin:0;max-width:34em}
+.btn-essai{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:440px;min-height:56px;padding:0 20px;border:0;border-radius:12px;background:var(--bouton);color:#fff;font:700 1.25rem var(--f-display);cursor:pointer}
+.btn-essai:hover{background:#A9461A}
+.btn-essai:disabled{opacity:.7}
+.carte-resultat{grid-area:resultat;align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 18px;max-width:440px}
+.carte-resultat b{font-family:var(--f-display);font-size:1.1rem}
+.coches{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.coches li{position:relative;padding-left:30px}
+.coches li::before{content:"";position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:var(--marque)}
+.coches li::after{content:"";position:absolute;left:6px;top:6px;width:8px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.essai-exemple{max-width:620px;margin:0 auto;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.ex-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ex-tete h2{font-family:var(--f-display);font-weight:800;font-size:1.4rem;margin:0;color:var(--marque)}
+.essai-puce{font:600 .7rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;background:var(--tag);color:var(--tag-ink);border-radius:999px;padding:2px 9px}
+.ex-meta{margin:2px 0 10px;color:var(--muted);font-size:.9rem}
+.ex-rayon{background:#E5E0CC;border-radius:8px;padding:6px 10px;font:700 .95rem var(--f-display);margin:10px 0 2px}
+.ex-art{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.ex-art.fait{text-decoration:line-through;color:var(--muted)}
+.cc{width:18px;height:18px;border:1.5px solid #9B8F80;border-radius:4px;flex:none;display:grid;place-items:center}
+.cc.on{background:var(--orange);border-color:var(--orange)}
+.cc.on::after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.ex-note{margin:12px 0 0;font-size:.9rem;color:var(--muted)}
+.fait-etabli{text-align:center;font:italic 500 .85rem var(--f-display);color:var(--muted);margin:22px 0 0}
+
+/* Téléphone : la promesse et le bouton d'abord, puis le petit portrait et le résultat ; barre d'onglets en bas */
+@media (max-width:699px){
+  .essai-haut{grid-template-columns:76px minmax(0,1fr);grid-template-areas:"texte texte" "portrait resultat";gap:16px 14px}
+  .essai-portrait{border-width:3px}
+  .essai-texte h1{font-size:2.1rem}
+  .btn-essai{max-width:none}
+  .carte-resultat{padding:12px 14px}
+  body:has(#app:not([hidden])){padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+  body:has(#app:not([hidden])) .onglets-bas{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .onglets-bas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;border:0;background:none;color:var(--muted);font:600 .72rem var(--f-body);cursor:pointer;padding:0 2px}
+  .onglets-bas button.actif{color:var(--accent)}
+  .onglets-bas .hai-porte-btn{all:unset}
+  body:has(#app:not([hidden])) #app .tabs{display:none}
+  body[data-vue="liste"]:has(#app:not([hidden])) .ajouter-pouce{display:flex;align-items:center;justify-content:center;gap:8px;position:fixed;left:16px;right:16px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:39;min-height:52px;border:0;border-radius:12px;background:var(--bouton);color:#fff;font:700 1.1rem var(--f-display);box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}
+}
+
+/* iPad paysage : la liste et la comparaison du panier côte à côte */
+@media (min-width:900px){
+  #app{max-width:1000px}
+  #app>header .title-row{max-width:1000px}
+  #v-liste .stack{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:24px;align-items:start}
+  #v-liste .stack>*{grid-column:1}
+  #v-liste .stack>#compare{grid-column:2;grid-row:1 / span 20;position:sticky;top:16px}
+}
+
+/* Ordinateur : menu latéral à la couleur de l'app, espace de travail au centre */
+@media (min-width:1100px){
+  body:has(#app:not([hidden])){padding-left:248px}
+  body:has(#app:not([hidden])) .menu-lateral{display:flex;flex-direction:column;gap:4px;position:fixed;top:0;left:0;bottom:0;width:248px;z-index:30;padding:22px 14px;background:var(--marque);color:var(--creme);overflow-y:auto}
+  .menu-lateral .ml-marque{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:4px 8px;min-height:52px;color:var(--creme);text-decoration:none}
+  .menu-lateral .ml-marque .av{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--creme)}
+  .menu-lateral .ml-marque span{display:flex;flex-direction:column;line-height:1.1}
+  .menu-lateral .ml-marque b{font:800 1.2rem var(--f-display)}
+  .menu-lateral .ml-marque i{font:italic 500 .78rem var(--f-display);opacity:.85;margin-top:3px}
+  .menu-lateral button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--creme);font:600 1rem var(--f-body);text-align:left;cursor:pointer}
+  .menu-lateral button:hover{background:rgba(250,243,230,.08)}
+  .menu-lateral button.actif{background:rgba(250,243,230,.16)}
+  .menu-lateral .ml-compte{margin-top:auto}
+  body:has(#app:not([hidden])) #app .tabs{display:none}
+  #app{max-width:1060px;padding-inline:32px}
+  #app>header{margin-inline:0;padding:0;background:none;color:var(--ink)}
+  #app>header .av,#app>header h1{display:none}
+  #app>header .promesse{font:700 1.5rem var(--f-display);color:var(--marque);opacity:1}
+  #app>header .title-row{max-width:none}
+}
+.menu-lateral button:focus-visible,.onglets-bas button:focus-visible,.btn-essai:focus-visible,.ajouter-pouce:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.login .login-installer{align-self:center;width:100%;max-width:440px}
+@media (max-width:1099px){#app{padding-top:0}}

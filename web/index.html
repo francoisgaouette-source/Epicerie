@@ -25,27 +25,37 @@
   <h1>Le Commis</h1>
   <p class="slogan">Votre commis d'épicerie, à la maison.</p>
   <form id="f-login" class="login-form">
-    <!-- « Résultat d'abord » : sans compte, un vrai exemple tout de suite. Le compte se demande quand on veut commencer. -->
-    <div class="essai-cath"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="52" height="52"><p><b>Bonjour, c'est Catherine.</b> Trois ingrédients que vous avez déjà, et voilà un souper faisable ce soir. Regardez.</p></div>
-    <div class="essai-carte" aria-label="Exemple de souper">
-      <span class="essai-puce">Exemple</span>
-      <p class="essai-q">« On est deux, on a 20 minutes, et il faut passer la courgette. »</p>
-      <ul class="essai-ingr" aria-label="Ingrédients à la maison"><li>Poulet</li><li class="prio">Courgette</li><li>Pâtes</li></ul>
-      <h2>Pâtes au poulet et à la courgette</h2>
-      <p class="essai-meta">20 minutes · 2 portions · tout est à la maison</p>
-      <ol class="essai-etapes">
-        <li>Faites cuire les pâtes.</li>
-        <li>Pendant ce temps, faites dorer le poulet en lanières, 6 minutes.</li>
-        <li>Ajoutez la courgette en demi-lunes, 4 minutes, avec sel, poivre et un filet d'huile.</li>
-        <li>Mêlez avec les pâtes et un peu d'eau de cuisson. C'est prêt.</li>
-      </ol>
-      <p class="essai-note"><b>À passer en priorité :</b> la courgette, qui expire demain. <b>Il manque :</b> rien.</p>
+    <!-- « Résultat d'abord » (gabarit « L'app selon l'appareil ») : Catherine, la promesse, le bouton orange et un vrai résultat,
+         sans compte. Sur téléphone : la promesse et le bouton d'abord, puis le petit portrait et le résultat. -->
+    <div class="essai-haut">
+      <img class="essai-portrait" src="https://compte.letabli.ai/personnages/catherine.webp" alt="Catherine" width="320" height="320">
+      <div class="essai-texte">
+        <span class="essai-nom">Catherine, votre commis</span>
+        <h1>Votre épicerie, organisée par rayon.</h1>
+        <button class="btn-essai" type="button" id="hai">Essayer une liste <span aria-hidden="true">→</span></button>
+        <p class="hint">30 jours gratuits, sans carte de crédit. Vous créerez votre compte en un instant ; un seul compte pour toutes les apps de L’Établi. Déjà client? Le même bouton vous connecte.</p>
+      </div>
+      <div class="carte-resultat">
+        <b>Résultat en un clin d'œil</b>
+        <ul class="coches"><li>Liste triée par rayon</li><li>Moins d'allers-retours</li><li>Un panier plus simple</li></ul>
+      </div>
     </div>
-    <p class="hint">Les soupers à partir de ce que vous avez arrivent bientôt dans Le Commis. Dès aujourd'hui : la liste partagée de la maison, l'inventaire du garde-manger et les spéciaux du jeudi.</p>
-    <button class="btn" type="button" id="hai">Commencer mon essai gratuit</button>
-    <p class="hint">30 jours gratuits, sans carte de crédit. Un seul compte pour toutes les apps de L’Établi. Déjà client? Le même bouton vous connecte.</p>
     <p class="login-cadeau" id="login-cadeau" hidden></p>
     <button class="btn ghost login-installer" type="button" data-installer hidden>📲 Installer l'app sur ce téléphone</button>
+    <div class="essai-exemple" aria-label="Exemple de liste triée par rayon">
+      <div class="ex-tete"><h2>Épicerie du samedi</h2><span class="essai-puce">Exemple</span></div>
+      <p class="ex-meta">12 articles · tapés dans le désordre, rangés par le Commis</p>
+      <div class="ex-rayon">Fruits et légumes (3)</div>
+      <div class="ex-art fait"><i class="cc on"></i>Bananes</div><div class="ex-art"><i class="cc"></i>Pommes</div><div class="ex-art"><i class="cc"></i>Carottes</div>
+      <div class="ex-rayon">Produits laitiers et œufs (3)</div>
+      <div class="ex-art"><i class="cc"></i>Lait 2 %</div><div class="ex-art"><i class="cc"></i>Yogourt nature</div><div class="ex-art"><i class="cc"></i>Fromage cheddar</div>
+      <div class="ex-rayon">Boulangerie (2)</div>
+      <div class="ex-art"><i class="cc"></i>Pain tranché</div><div class="ex-art"><i class="cc"></i>Bagels</div>
+      <div class="ex-rayon">Épicerie sèche (4)</div>
+      <div class="ex-art"><i class="cc"></i>Pâtes fusilli</div><div class="ex-art"><i class="cc"></i>Tomates en dés</div><div class="ex-art"><i class="cc"></i>Riz basmati</div><div class="ex-art"><i class="cc"></i>Café moulu</div>
+      <p class="ex-note">Toute la maison voit la même liste, en direct. Les spéciaux du jeudi et le garde-manger sont dans l'app aussi.</p>
+    </div>
+    <p class="fait-etabli">Fait à L’Établi</p>
   </form>
 
   <form id="f-foyer" class="login-form" hidden>
@@ -68,11 +78,21 @@
 </section>
 
 <!-- APP -->
+<!-- L'app selon l'appareil (gabarit commun de L'Établi) : menu latéral (ordinateur), espace de travail, comparaison à droite
+     dans la liste (ordinateur), barre d'onglets en bas et bouton « Ajouter un article » à portée du pouce (téléphone). -->
+<nav class="menu-lateral" aria-label="Menu">
+  <a class="ml-marque" href="#"><img class="av" src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="40" height="40"><span><b>Le Commis</b><i>Fait à L’Établi</i></span></a>
+  <button type="button" data-nav-view="liste"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8M5 20h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Mes listes</button>
+  <button type="button" data-nav-view="produits"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 7c-1-2.5-4.5-3-6-1-1.8 2.3-.5 7 2 10 1.5 1.8 2.6 2 4 1.3 1.4.7 2.5.5 4-1.3 2.5-3 3.8-7.7 2-10-1.5-2-5-1.5-6 1zM12 7c0-2 1-3.5 3-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Mes articles</button>
+  <button type="button" data-nav-view="maison"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Espace</button>
+  <button type="button" data-nav-view="speciaux"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12V4h8l9.5 9.5-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/></svg>Spéciaux</button>
+  <button type="button" class="ml-compte" data-hai-porte><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Mon compte</button>
+</nav>
 <div class="wrap" id="app" hidden>
   <header>
     <div class="title-row">
-      <img src="icons/marque.svg" alt="" class="marque">
-      <h1>Le Commis</h1>
+      <img class="av" src="https://compte.letabli.ai/personnages/catherine.webp" alt="Catherine" width="40" height="40">
+      <div class="id"><h1>Le Commis</h1><p class="promesse">L’épicerie de la maison, bien tenue.</p></div>
       <button class="bell off" type="button" id="open-rappel" aria-label="Rappel du bilan à 21 h" title="Rappel du bilan à 21 h">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="bell-shape" d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.4 15.5a2.5 2.5 0 0 0 4.8 0Z"/></svg>
         <span class="bell-txt">Rappel pas activé</span>
@@ -414,6 +434,15 @@
     </div>
   </section>
 </div>
+
+<button type="button" class="ajouter-pouce" id="ajouter-pouce"><span aria-hidden="true">＋</span> Ajouter un article</button>
+<nav class="onglets-bas" aria-label="Menu">
+  <button type="button" data-nav-view="liste"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8M5 20h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Listes</span></button>
+  <button type="button" data-nav-view="produits"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 7c-1-2.5-4.5-3-6-1-1.8 2.3-.5 7 2 10 1.5 1.8 2.6 2 4 1.3 1.4.7 2.5.5 4-1.3 2.5-3 3.8-7.7 2-10-1.5-2-5-1.5-6 1zM12 7c0-2 1-3.5 3-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Articles</span></button>
+  <button type="button" data-nav-view="maison"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Espace</span></button>
+  <button type="button" data-nav-view="speciaux"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12V4h8l9.5 9.5-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/></svg><span>Spéciaux</span></button>
+  <button type="button" data-hai-porte><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Compte</span></button>
+</nav>
 
 <div class="lightbox" id="lightbox" hidden><img id="lightbox-img" alt=""><button class="btn ghost" type="button" id="lightbox-close">Fermer</button></div>
 <div class="bienvenue" id="bienvenue" hidden role="dialog" aria-modal="true" aria-labelledby="bv-title"></div>
