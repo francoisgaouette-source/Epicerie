@@ -1154,14 +1154,13 @@
     ["pourquoi", "lepourquoi.ai", "app.lepourquoi.ai", "Cloudflare Pages", "Le Pourquoi", "pret", ""],
     ["escale", "lescale.ai", "app.lescale.ai", "Worker lescale", "L'Escale", "corrige", "Pages Conditions et Confidentialité ajoutées."],
     ["vestibule", "levestibule.ai", "app.levestibule.ai", "Cloudflare Pages + Worker levestibule-courriel", "Le Vestibule", "pret", ""],
-    ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "HoldingAI Compte", "detail", "Le menu du site montre « Console » au public."],
+    ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "HoldingAI Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
   const INFRA_A_FAIRE = [
     ["Nommer la personne responsable des renseignements personnels", "La Loi 25 demande de publier son titre et ses coordonnées. Les pages de confidentialité renvoient seulement à bonjour@letabli.ai pour l'instant."],
     ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre."],
     ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
     ["Activer l'envoi de courriels pour letabli.ai dans Cloudflare", "Aucun envoi n'a encore réussi depuis la console (réponses et CRM). Ensuite, envoyer un courriel d'essai."],
-    ["Retirer le bouton « Console » du site letabli.ai", "La console refuse les autres comptes, mais ce lien n'a pas sa place devant le public."],
     ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
     ["Décider du sort de holdingai.app", "Il ne sert plus qu'à rediriger et à recevoir en silence les courriels écrits à @holdingai.app (≈ 15 $ par an)."],
   ];
