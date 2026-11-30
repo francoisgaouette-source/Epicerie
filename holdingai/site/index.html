@@ -50,6 +50,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 nav{display:flex;gap:10px 24px;flex-wrap:wrap;align-items:center;font-size:15px}
 nav a{text-decoration:none;color:var(--muted);font-weight:500}
 nav a:hover{color:var(--ink)}
+nav a.avec-ico{display:inline-flex;align-items:center;gap:6px}
+nav .ico{width:18px;height:18px;flex:none;color:var(--etau,#D9662F)}
+.contact h2 .ico{width:.9em;height:.9em;vertical-align:-.08em;margin-right:.25em;color:var(--etau,#D9662F)}
+.idee h2 .ico{width:.9em;height:.9em;vertical-align:-.08em;margin-right:.25em;color:#F2B48C}
 
 /* Héros */
 .hero{padding-block:72px 80px;display:grid;grid-template-columns:1.2fr .8fr;gap:56px;align-items:end}
@@ -260,8 +264,8 @@ header .mark svg{width:46px;height:46px}
     <nav aria-label="Navigation principale">
       <a href="#apps">Nos apps</a>
       <a href="#approche">Notre approche</a>
-      <a href="#idee">Une idée?</a>
-      <a href="#contact">Contact</a>
+      <a class="avec-ico" href="#idee"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Une idée?</a>
+      <a class="avec-ico" href="#contact"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg>Questions et pépins</a>
     </nav>
   </header>
 
@@ -494,7 +498,7 @@ header .mark svg{width:46px;height:46px}
   <section id="idee" aria-labelledby="idee-h">
     <div class="idee">
       <div class="i-phil">
-        <h2 id="idee-h">Une idée pour L’Établi?</h2>
+        <h2 id="idee-h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Une idée pour L’Établi?</h2>
         <img src="personnages/philippe.webp" alt="Philippe" width="120" height="120" loading="lazy">
         <div class="i-bulle"><b>Philippe :</b> Il y a sûrement quelque chose dans votre quotidien que vous trouvez inutilement compliqué. Racontez-moi. On pourrait bien en faire notre prochaine application!</div>
       </div>
@@ -532,8 +536,8 @@ header .mark svg{width:46px;height:46px}
   <section id="contact" aria-labelledby="contact-h">
     <div class="contact">
       <div>
-        <h2 id="contact-h">Une idée d’app? Écrivez-nous.</h2>
-        <p>Une question sur une de nos apps, une suggestion ou une idée d’app : on répond à tous les courriels.</p>
+        <h2 id="contact-h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg>Une question? Un pépin? Écrivez-nous.</h2>
+        <p>Une question sur une de nos apps, quelque chose qui ne marche pas comme prévu, ou une suggestion : on répond à tous les courriels.</p>
       </div>
       <div class="mail">
         <span id="email">bonjour@letabli.ai</span>
