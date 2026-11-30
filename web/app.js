@@ -1459,7 +1459,10 @@
           $("#offrir-prenom").value = prenom(choisis[0].name[0]); $("#offrir-msg").value = msgOffrir(); majLiensOffrir();
         }
         notePartage("contacts");
-        location.href = `sms:${tels.map((t) => t.replace(/[^\d+]/g, "")).join(",")}?&body=${encodeURIComponent($("#offrir-msg").value)}`;
+        const href = `sms:${tels.map((t) => t.replace(/[^\d+]/g, "")).join(",")}?&body=${encodeURIComponent($("#offrir-msg").value)}`;
+        // Si l’envoi par L’Établi est prêt, l’app envoie elle-même (porte.js); sinon, Messages s’ouvre
+        if (window.HoldingAIPorte && HoldingAIPorte.relais && await HoldingAIPorte.relais(href)) return;
+        location.href = href;
       } catch (err) {}
       return;
     }
