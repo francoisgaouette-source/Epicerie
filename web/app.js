@@ -2432,6 +2432,7 @@
   // Mes articles : un bouton par lieu (avec son nombre d'articles) pour voir ses articles, et « ＋ Lieu » pour en créer un
   let lieuProdEdition = false;
   function renderProdLieux() {
+    const t = $("#prod-lieu-titre"); if (t) t.textContent = state.lieux.length ? nomLieu() : "";
     const box = $("#prod-lieux"); if (!box) return;
     const ls = lieuxTries(), act = idLieu();
     box.innerHTML = ls.map((l) => {

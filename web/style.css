@@ -745,3 +745,5 @@ body[data-vue="produits"] #lieu-global{display:none}
 .prod-ajout-btn{min-height:48px}
 @media (min-width:1100px){.prod-ajout-btn{display:none}}
 .lieu-rangements{display:flex;flex-wrap:wrap;gap:8px}
+.prod-lieu-titre{font:800 1.3rem var(--f-display);color:var(--accent);margin:6px 0 0}
+.prod-lieu-titre:empty{display:none}
