@@ -761,3 +761,13 @@ body[data-vue="produits"] #lieu-global{display:none}
 #f-prod .photo-btn{display:none!important}
 .af-grille[hidden],.af-intro[hidden]{display:none}
 .af-retour{margin:0 0 6px;min-height:44px}
+
+/* « Ce que vous voulez acheter à bon prix » : les articles choisis et la liste pour en choisir */
+.sp-choix{margin-top:10px;display:grid;gap:8px}
+.sp-choisis{display:flex;flex-wrap:wrap;gap:6px}
+.sp-choisis .fchip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.sp-choisir summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;display:flex;align-items:center}
+.sp-choisir .field{width:100%;margin:4px 0 8px}
+.sp-cands{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto}
+.sp-cands .fchip,.sp-choisis .fchip{min-height:40px}
+.sp-cands .fchip[hidden]{display:none}

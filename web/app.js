@@ -187,6 +187,35 @@
     const l = e.target.closest("[data-ml-liste-lieu]");
     if (l) { showView("liste"); choisirLieu(l.dataset.mlListeLieu); scrollTo(0, 0); }
   });
+  // « Ce que vous voulez acheter à bon prix » : les articles choisis (★ sans prix cible), et la liste pour en choisir d'autres
+  let spChoixOuvert = false;
+  function choixBonPrix() {
+    const ici = state.prod.filter((p) => dansLieu(p)).sort((x, y) => norm(x.nom).localeCompare(norm(y.nom)));
+    const choisis = ici.filter((p) => p.surveiller && p.prix_cible == null);
+    const autres = ici.filter((p) => !p.surveiller);
+    return `<div class="sp-choix">
+      <div class="sp-choisis">${choisis.length ? choisis.map((p) => `<button class="fchip on" type="button" data-sp-retirer="${p.id}" aria-label="Ne plus surveiller ${esc(p.nom)}">★ ${esc(p.nom)} <span aria-hidden="true">✕</span></button>`).join("") : '<span class="hint">Aucun article choisi pour l\'instant.</span>'}</div>
+      <details class="sp-choisir" id="sp-choisir" ${spChoixOuvert ? "open" : ""}><summary>＋ Choisir des articles</summary>
+        ${autres.length ? `<input type="search" id="in-sp-filtre" class="field" placeholder="Filtrer vos articles" aria-label="Filtrer vos articles" autocomplete="off">
+        <div class="sp-cands">${autres.map((p) => `<button class="fchip" type="button" data-sp-choisir="${p.id}" data-nom="${esc(norm(p.nom))}">☆ ${esc(p.nom)}</button>`).join("")}</div>`
+          : '<p class="hint">Tous vos articles de ce lieu sont déjà surveillés. Ajoutez-en un nouveau plus haut.</p>'}
+      </details></div>`;
+  }
+  document.addEventListener("toggle", (e) => { if (e.target && e.target.id === "sp-choisir") spChoixOuvert = e.target.open; }, true);
+  document.addEventListener("input", (e) => {
+    if (e.target.id !== "in-sp-filtre") return;
+    const q = norm(e.target.value);
+    document.querySelectorAll("[data-sp-choisir]").forEach((b) => { b.hidden = !!q && !b.dataset.nom.includes(q); });
+  });
+  document.addEventListener("click", async (e) => {
+    const c = e.target.closest("[data-sp-choisir]"), x = e.target.closest("[data-sp-retirer]");
+    if (!c && !x) return;
+    const p = state.prod.find((y) => y.id === (c ? c.dataset.spChoisir : x.dataset.spRetirer)); if (!p) return;
+    p.surveiller = !!c; if (c) p.prix_cible = null;
+    render();
+    await run(sb.from("produits").update(c ? { surveiller: true, prix_cible: null } : { surveiller: false }).eq("id", p.id),
+      c ? `★ « ${p.nom} » : Catherine guettera ses rabais chaque jeudi.` : `« ${p.nom} » n'est plus surveillé.`);
+  });
   // Mes spéciaux : ajouter un article à surveiller (★), avec un prix cible facultatif; l'article est créé s'il n'existe pas
   document.querySelector("[data-sp-ajout-ouvrir]").addEventListener("click", () => {
     showView("speciaux"); const i = $("#in-sp-nom"); i.scrollIntoView({ block: "center" }); i.focus();
@@ -529,7 +558,7 @@
       + partie("Sous votre prix cible", "Vos produits ★ avec un prix cible : seulement quand le prix descend sous votre cible.", sousCible.length, sousCible.map(carteSpecial).join(""),
         "Rien sous vos prix cibles cette semaine. Pour en mettre un : touchez un produit dans Mes articles, puis « Prix cible ».")
       + partie("Ce que vous voulez acheter à bon prix", "Vos produits ★ sans prix cible : tous leurs rabais.", voulus.length, voulus.map(carteSpecial).join(""),
-        "Aucun rabais cette semaine. Touchez l'étoile ☆ d'un produit dans Mes articles pour le guetter.");
+        "Aucun rabais cette semaine sur vos articles choisis.").replace(/<\/section>$/, choixBonPrix() + "</section>");
 
     renderLieuGlobal();
     renderEco();
