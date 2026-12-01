@@ -756,3 +756,6 @@ body[data-vue="produits"] #lieu-global{display:none}
 .sp-ajout-form{flex-wrap:wrap}
 .sp-ajout-form #in-sp-nom{flex:1 1 220px}
 .sp-ajout-form #in-sp-cible{flex:0 0 110px}
+
+/* Mes articles : sans le bouton appareil photo à côté du champ (la photo passe par « Ajouter des articles ») */
+#f-prod .photo-btn{display:none!important}
