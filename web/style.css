@@ -759,3 +759,5 @@ body[data-vue="produits"] #lieu-global{display:none}
 
 /* Mes articles : sans le bouton appareil photo à côté du champ (la photo passe par « Ajouter des articles ») */
 #f-prod .photo-btn{display:none!important}
+.af-grille[hidden],.af-intro[hidden]{display:none}
+.af-retour{margin:0 0 6px;min-height:44px}

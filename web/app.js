@@ -237,16 +237,19 @@
   const fermerAjout = () => { $("#ajout-feuille").hidden = true; };
   // Sur ordinateur, le champ d'ajout de Mes articles est caché; on le montre quand la personne choisit la photo ou le nom
   const montrerChampAjout = () => { showView("produits"); document.body.classList.add("ajout-ouvert"); };
-  function ouvrirAjout() { $("#af-web").hidden = true; $("#ajout-feuille").hidden = false; }
+  // Le choix « Depuis le web » remplace les quatre façons par ses explications; « Retour » les remontre
+  const choixVisibles = (oui) => { document.querySelector("#ajout-feuille .af-grille").hidden = !oui; document.querySelector("#ajout-feuille .af-intro").hidden = !oui; $("#af-web").hidden = oui; };
+  function ouvrirAjout() { choixVisibles(true); $("#ajout-feuille").hidden = false; }
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-ajout-ouvrir]")) { ouvrirAjout(); return; }
     if (e.target.closest("[data-ajout-fermer]") || e.target === $("#ajout-feuille")) { fermerAjout(); return; }
+    if (e.target.closest("[data-ajout-retour]")) { choixVisibles(true); return; }
     const c = e.target.closest("[data-ajout-choix]"); if (!c) return;
     const k = c.dataset.ajoutChoix;
     if (k === "facture") { showView("produits"); fermerAjout(); return; } // l'étiquette ouvre l'appareil photo
     if (k === "photo") { montrerChampAjout(); fermerAjout(); return; }
     if (k === "nom") { montrerChampAjout(); fermerAjout(); setTimeout(() => { const i = $("#in-pnom"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30); return; }
-    if (k === "web") { $("#af-web").hidden = false; setTimeout(() => $("#in-ajout-lien").focus(), 30); }
+    if (k === "web") { choixVisibles(false); setTimeout(() => $("#in-ajout-lien").focus(), 30); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#ajout-feuille").hidden) fermerAjout(); });
   // Le nom d'un produit à partir de sa page web : le titre de la page, sinon les mots de l'adresse (ex. …/lait-2--/p/… → « Lait 2 »)

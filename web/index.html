@@ -483,7 +483,7 @@
 <div class="ajout-fond" id="ajout-feuille" hidden>
   <section class="ajout-boite" role="dialog" aria-modal="true" aria-labelledby="af-titre">
     <div class="af-tete"><h2 id="af-titre">Ajouter des articles</h2><button class="icon" type="button" data-ajout-fermer aria-label="Fermer">✕</button></div>
-    <p class="hint">Quatre façons, au choix. L'article s'ajoute au lieu ouvert.</p>
+    <p class="hint af-intro">Quatre façons, au choix. L'article s'ajoute au lieu ouvert.</p>
     <div class="af-grille">
       <label class="af-choix" for="in-facture" data-ajout-choix="facture"><span class="af-ico" aria-hidden="true">🧾</span><b>Lire une facture</b><small>Photographiez le reçu : tous vos achats d'un coup, avec leur prix.</small></label>
       <label class="af-choix" for="in-pphoto" data-ajout-choix="photo"><span class="af-ico" aria-hidden="true">📷</span><b>Prendre une photo</b><small>Le Commis reconnaît le produit, sa marque et son format.</small></label>
@@ -491,6 +491,7 @@
       <button class="af-choix" type="button" data-ajout-choix="web"><span class="af-ico" aria-hidden="true">🌐</span><b>Depuis le web</b><small>Sur le site de votre épicerie, envoyez la page du produit au Commis.</small></button>
     </div>
     <div class="af-web" id="af-web" hidden>
+      <button class="link af-retour" type="button" data-ajout-retour>← Retour aux quatre façons</button>
       <h3>Depuis le site de votre épicerie</h3>
       <p><b>Sur téléphone (Android)</b> : sur la page du produit, touchez « Partager », puis « Le Commis ».</p>
       <p><b>Sur ordinateur</b> : glissez ce bouton dans votre barre de favoris, une seule fois. Ensuite, sur la page d'un produit, cliquez dessus.</p>
