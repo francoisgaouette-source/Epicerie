@@ -21,6 +21,19 @@
   const estSafariIOS = estIOS && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
   const installee = () => window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches || window.navigator.standalone === true;
 
+  // Lien « Ajouter à mon écran d'accueil » du site (?ecran-accueil=tu|vous, 1er décembre 2026) : on montre les étapes
+  // tout de suite, même pendant l'essai, avec un bouton « Plus tard ». Le paramètre est retiré de l'adresse.
+  let duSite = null;
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has("ecran-accueil")) {
+      duSite = u.searchParams.get("ecran-accueil") === "vous" ? "vous" : "tu";
+      u.searchParams.delete("ecran-accueil");
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    }
+  } catch (e) { /* rien */ }
+  let affiche = false;
+
   let invite = null; // Android : la fenêtre d'installation que Chrome garde pour nous
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; const b = document.getElementById("inst-bouton"); if (b) b.hidden = false; });
   window.addEventListener("appinstalled", () => { const m = document.getElementById("inst-message"); if (m) m.hidden = false; const b = document.getElementById("inst-bouton"); if (b) b.hidden = true; });
@@ -37,6 +50,8 @@
   }
 
   function afficher(o) {
+    if (document.getElementById("inst")) return;
+    affiche = true;
     const T = o.tu;
     const st = document.createElement("style");
     st.textContent = `#inst{position:fixed;inset:0;z-index:2147483000;background:${o.douce};color:#1d1b18;overflow:auto;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:calc(24px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom))}
@@ -54,7 +69,7 @@
     d.innerHTML = `<div class="in"><div class="tete">${o.portrait ? `<img src="${esc(o.portrait)}" alt="${esc(o.personnage || "")}">` : ""}<h1 id="inst-titre">${T ? "Mets" : "Mettez"} ${esc(o.nom)} sur ${T ? "ton" : "votre"} écran d'accueil</h1></div>
 <div class="bulle"><p>${o.raison ? esc(o.raison) + " " : (o.personnage ? `C'est ${esc(o.personnage)}. ` : "")}${esc(o.nom)} s'utilise comme une vraie app, depuis son icône. ${T ? "Ça prend dix secondes, et tu" : "Ça prend dix secondes, et vous"} ${T ? "me retrouves" : "me retrouvez"} d'un seul toucher. Rien à télécharger dans un magasin d'apps.</p></div>
 <div class="carte">${etapes(o)}<div id="inst-message" class="ok" hidden>C'est installé. Ouvre${T ? "" : "z"} ${esc(o.nom)} depuis ${T ? "ton" : "votre"} écran d'accueil.</div></div>
-${o.fermable ? `<button id="inst-fermer" class="inst-btn" type="button" style="background:#fff;color:${o.marque};border:1.5px solid ${o.marque}">${T ? "Revenir à l'essai" : "Revenir à l'essai"}</button>` : ""}
+${o.fermable ? `<button id="inst-fermer" class="inst-btn" type="button" style="background:#fff;color:${o.marque};border:1.5px solid ${o.marque}">${esc(o.fermer || "Revenir à l'essai")}</button>` : ""}
 <p class="petit">Sur un ordinateur, ${esc(o.nom)} s'ouvre directement dans le navigateur.</p></div>`;
     document.body.appendChild(d);
     const b = document.getElementById("inst-bouton");
@@ -65,6 +80,16 @@ ${o.fermable ? `<button id="inst-fermer" class="inst-btn" type="button" style="b
     const f = document.getElementById("inst-fermer");
     if (f) f.addEventListener("click", () => { d.remove(); st.remove(); document.documentElement.style.overflow = ""; });
     document.documentElement.style.overflow = "hidden";
+  }
+
+  // Venu du site : si l'app n'a pas encore montré l'écran (essai sans compte), on le montre avec les infos de la page
+  if (duSite && estMobile && !installee()) {
+    setTimeout(() => {
+      if (affiche || document.getElementById("inst")) return;
+      const meta = (n) => { const m = document.querySelector(`meta[name="${n}"]`); return m ? m.getAttribute("content") : ""; };
+      const nom = meta("apple-mobile-web-app-title") || meta("application-name") || document.title.split(/\s[·:|-]\s/)[0];
+      afficher({ nom, tu: duSite === "tu", marque: meta("theme-color") || "#26221d", douce: "#f2eadb", fermable: true, fermer: "Plus tard" });
+    }, 1500);
   }
 
   window.Installer = {
