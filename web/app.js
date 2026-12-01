@@ -165,26 +165,16 @@
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
   document.querySelectorAll("[data-nav-view]").forEach((b) => b.addEventListener("click", () => { showView(b.dataset.navView); scrollTo(0, 0); }));
-  // Sous « Lieu » dans le menu de gauche : un bouton par lieu (Maison, Chalet…), puis « Ajouter un lieu » et « Ajouter un rangement »
+  // Sous « Lieu » dans le menu de gauche : un bouton par lieu (Maison, Chalet…). Ajouter un lieu ou un rangement se fait
+  // depuis « Préparer votre maison » (Accueil) ou l'écran du lieu.
   function renderMenuLieux() {
     const box = $("#ml-lieux"); if (!box) return;
     const act = idLieu(), surLieu = view === "maison";
-    box.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${surLieu && l.id === act ? " actif" : ""}" data-ml-lieu="${l.id}">${esc(l.nom)}</button>`).join("")
-      + `<button type="button" class="ml-sous ml-ajout" data-ml-ajout="lieu">＋ Ajouter un lieu</button>`
-      + `<button type="button" class="ml-sous ml-ajout" data-ml-ajout="rangement">＋ Ajouter un rangement</button>`;
+    box.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${surLieu && l.id === act ? " actif" : ""}" data-ml-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
   }
   $("#ml-lieux").addEventListener("click", (e) => {
     const l = e.target.closest("[data-ml-lieu]");
-    if (l) { showView("maison"); choisirLieu(l.dataset.mlLieu); scrollTo(0, 0); return; }
-    const a = e.target.closest("[data-ml-ajout]"); if (!a) return;
-    showView("maison");
-    if (a.dataset.mlAjout === "lieu") {
-      lieuEnEdition = true; render();
-      setTimeout(() => { const i = $("#in-nouveau-lieu"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
-    } else {
-      const d = $("#gerer-espaces"); d.open = true;
-      setTimeout(() => { const i = $("#in-espace"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
-    }
+    if (l) { showView("maison"); choisirLieu(l.dataset.mlLieu); scrollTo(0, 0); }
   });
   // Téléphone : le gros bouton à portée du pouce mène au champ d'ajout de la liste
   $("#ajouter-pouce").addEventListener("click", () => { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); });
