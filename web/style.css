@@ -708,7 +708,7 @@ body[data-vue="produits"] #lieu-global{display:none}
 @media (max-width:1099px){body[data-vue="maison"] #lieu-global:not([hidden]){display:flex!important}}
 
 /* Accueil : les épiceries à vérifier du lieu ouvert */
-.acc-epiceries{margin-top:14px}
+.sp-epiceries{margin-bottom:4px}
 
 /* Mes spéciaux : trois parties */
 .sp-partie{margin-top:18px}

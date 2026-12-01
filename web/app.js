@@ -373,7 +373,7 @@
         : `<p class="hint">Rien pour l'instant. Dans l'onglet Produits, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
       <button class="link" type="button" data-survajout>${surv.length ? "Changer ce que je surveille" : "Choisir des produits à surveiller"}</button>
       <ol class="surv-etapes">
-        <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (ajoutez celles de ce lieu plus bas)"}.</li>
+        <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (ajoutez celles de ce lieu plus haut)"}.</li>
         <li><b>Je mets à jour vos prix :</b> jusqu'à 30 produits par semaine. Vos produits ★ d'abord, puis ceux de la liste, puis ceux dont le prix est le plus ancien.</li>
         <li><b>Je vous montre ici</b> trois choses : vos achats habituels en rabais, vos produits ★ sous leur prix cible, et vos autres produits ★ en spécial.</li>
       </ol>
@@ -2347,7 +2347,7 @@
     const { data: li } = await sb.from("listes").insert({ nom: "Épicerie", ordre: 1, lieu_id: data.id }).select("*").single();
     if (li) state.listes.push(li);
     lieuEnEdition = false; choisirLieu(data.id);
-    status(`Lieu « ${nom} » créé avec ses rangements et sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries sur l'Accueil.`);
+    status(`Lieu « ${nom} » créé avec ses rangements et sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries dans Mes spéciaux.`);
     return true;
   }
   $("#f-nouveau-lieu").addEventListener("submit", async (e) => {
