@@ -664,3 +664,6 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 .acc-go{margin-top:auto;min-height:44px;align-self:flex-start}
 @media (max-width:699px){.acc-grille{grid-template-columns:minmax(0,1fr)}body[data-vue="accueil"] .acc-ajouter{display:none}}
 @media (max-width:699px){body[data-vue="accueil"]:has(#app:not([hidden])) .ajouter-pouce{display:flex;align-items:center;justify-content:center;gap:8px;position:fixed;left:16px;right:16px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:39;min-height:52px;border:0;border-radius:12px;background:var(--bouton);color:#fff;font:700 1.1rem var(--f-display);box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}}
+
+/* Sous « Espace » dans le menu de gauche : Gérer les lieux, Gérer les espaces */
+.menu-lateral .ml-sous{min-height:44px;padding-left:48px;font-weight:500;font-size:.92rem;opacity:.9}

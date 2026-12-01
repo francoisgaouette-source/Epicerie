@@ -164,6 +164,11 @@
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
   document.querySelectorAll("[data-nav-view]").forEach((b) => b.addEventListener("click", () => { showView(b.dataset.navView); scrollTo(0, 0); }));
+  // Sous « Espace » dans le menu de gauche : « Gérer les lieux » et « Gérer les espaces » ouvrent leur section
+  document.querySelectorAll("[data-sous]").forEach((b) => b.addEventListener("click", () => {
+    showView("maison"); const d = document.getElementById(b.dataset.sous); if (!d) return;
+    d.open = true; d.scrollIntoView({ block: "start" }); const s = d.querySelector("summary"); if (s) s.focus();
+  }));
   // Téléphone : le gros bouton à portée du pouce mène au champ d'ajout de la liste
   $("#ajouter-pouce").addEventListener("click", () => { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); });
   showView(view);
