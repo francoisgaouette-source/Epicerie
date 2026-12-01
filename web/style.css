@@ -675,3 +675,7 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 .prod-lieux .pl-ajout{border-style:dashed;color:var(--accent);font-weight:700}
 .prod-lieux .pl-ajout[aria-pressed="true"]{border-style:solid;background:var(--soft)}
 body[data-vue="produits"] #lieu-global{display:none}
+
+/* Sous « Lieu » : les lieux et les boutons pour ajouter */
+.menu-lateral .ml-sous.actif{background:rgba(250,243,230,.16);opacity:1}
+.menu-lateral .ml-ajout{opacity:.8;font-size:.86rem}

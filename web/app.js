@@ -160,15 +160,32 @@
     // Menu latéral (ordinateur) et barre d'onglets du bas (téléphone) : même choix que les onglets
     document.querySelectorAll("[data-nav-view]").forEach((b) => { const on = b.dataset.navView === v; b.classList.toggle("actif", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     document.body.dataset.vue = v;
+    try { renderMenuLieux(); } catch (e) { /* avant le chargement */ }
     try { localStorage.setItem("vue", v); } catch (e) {}
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
   document.querySelectorAll("[data-nav-view]").forEach((b) => b.addEventListener("click", () => { showView(b.dataset.navView); scrollTo(0, 0); }));
-  // Sous « Espace » dans le menu de gauche : « Gérer les lieux » et « Gérer les espaces » ouvrent leur section
-  document.querySelectorAll("[data-sous]").forEach((b) => b.addEventListener("click", () => {
-    showView("maison"); const d = document.getElementById(b.dataset.sous); if (!d) return;
-    d.open = true; d.scrollIntoView({ block: "start" }); const s = d.querySelector("summary"); if (s) s.focus();
-  }));
+  // Sous « Lieu » dans le menu de gauche : un bouton par lieu (Maison, Chalet…), puis « Ajouter un lieu » et « Ajouter un rangement »
+  function renderMenuLieux() {
+    const box = $("#ml-lieux"); if (!box) return;
+    const act = idLieu(), surLieu = view === "maison";
+    box.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${surLieu && l.id === act ? " actif" : ""}" data-ml-lieu="${l.id}">${esc(l.nom)}</button>`).join("")
+      + `<button type="button" class="ml-sous ml-ajout" data-ml-ajout="lieu">＋ Ajouter un lieu</button>`
+      + `<button type="button" class="ml-sous ml-ajout" data-ml-ajout="rangement">＋ Ajouter un rangement</button>`;
+  }
+  $("#ml-lieux").addEventListener("click", (e) => {
+    const l = e.target.closest("[data-ml-lieu]");
+    if (l) { showView("maison"); choisirLieu(l.dataset.mlLieu); scrollTo(0, 0); return; }
+    const a = e.target.closest("[data-ml-ajout]"); if (!a) return;
+    showView("maison");
+    if (a.dataset.mlAjout === "lieu") {
+      lieuEnEdition = true; render();
+      setTimeout(() => { const i = $("#in-nouveau-lieu"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
+    } else {
+      const d = $("#gerer-espaces"); d.open = true;
+      setTimeout(() => { const i = $("#in-espace"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
+    }
+  });
   // Téléphone : le gros bouton à portée du pouce mène au champ d'ajout de la liste
   $("#ajouter-pouce").addEventListener("click", () => { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); });
   showView(view);
@@ -200,7 +217,7 @@
       <button class="btn acc-ajouter" type="button" data-acc-ajouter><span aria-hidden="true">＋</span> Ajouter un article</button>
       <div class="acc-grille">
         ${carte("À acheter", aAcheter.length, aAcheter.slice(0, 5).map((i) => ligne(esc(i.nom), i.qte ? "× " + esc(i.qte) : "")), "La liste est vide.", "liste", "Ouvrir la liste")}
-        ${carte("À manger en premier", exp.length, exp.slice(0, 5).map((p) => ligne(esc(p.nom), quand(p))), "Rien ne passe date d'ici 3 jours.", "maison", "Voir l'espace")}
+        ${carte("À manger en premier", exp.length, exp.slice(0, 5).map((p) => ligne(esc(p.nom), quand(p))), "Rien ne passe date d'ici 3 jours.", "maison", "Voir le lieu")}
         ${carte("Spéciaux de la semaine", spec.length, spec.slice(0, 5).map((x) => ligne(esc(x.item), esc(x.magasin) + (num(x.prix) ? " · " + money(num(x.prix)) : ""))), "Aucun spécial sur vos produits surveillés pour l'instant.", "speciaux", "Voir les spéciaux")}
         ${carte("Sous le minimum", bas.length, bas.slice(0, 5).map((p) => ligne(esc(p.nom), "reste " + Number(p.stock || 0))), "Rien sous le minimum.", "produits", "Voir les articles")}
       </div>`;
@@ -340,6 +357,7 @@
     renderEco();
     renderProducts();
     renderProdLieux();
+    renderMenuLieux();
     renderMaison();
     renderAccueil();
     if (state.userId) renderDemarrer();
@@ -470,7 +488,7 @@
   });
   function renderLieux() {
     const act = idLieu(), ls = lieuxTries();
-    $("#tab-lieu-nom").textContent = "Espace";
+    $("#tab-lieu-nom").textContent = "Lieu";
     $("#lieux-bar").innerHTML = ""; $("#lieux-bar").hidden = true; // le choix du lieu et « ＋ Lieu » sont dans la barre 📍 en haut
     $("#f-nouveau-lieu").hidden = !lieuEnEdition;
     const a2 = document.activeElement;
@@ -1719,7 +1737,7 @@
   });
 
   // ---------- le Commis : l'agent qui répond aux questions
-  const ECRANS = { accueil: "Accueil", produits: "Produits", maison: "Espace", liste: "Liste épicerie", speciaux: "Spéciaux", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
+  const ECRANS = { accueil: "Accueil", produits: "Produits", maison: "Lieu", liste: "Liste épicerie", speciaux: "Spéciaux", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
   const commis = { msgs: [], busy: false };
   function allerA(k) {
     $("#commis").hidden = true;
