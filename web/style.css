@@ -706,3 +706,6 @@ body[data-vue="produits"] #lieu-global{display:none}
 /* La barre des lieux en haut : jamais sur ordinateur (le menu de gauche liste les lieux); sur iPad et téléphone, seulement sur l'écran Lieu */
 #lieu-global{display:none!important}
 @media (max-width:1099px){body[data-vue="maison"] #lieu-global:not([hidden]){display:flex!important}}
+
+/* Accueil : les épiceries à vérifier du lieu ouvert */
+.acc-epiceries{margin-top:14px}

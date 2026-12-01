@@ -269,7 +269,7 @@
 
     <div class="help-item">
       <h3>Spéciaux</h3>
-      <p>Chaque jeudi matin, un agent parcourt les circulaires et affiche ici les produits surveillés (★ dans l'onglet Produits) qui sont en rabais, avec le magasin, le prix et les dates. Touchez « Ajouter à la liste » pour l'acheter, ou « Masquer » si ça ne vous intéresse pas. En bas, choisissez les épiceries à vérifier.</p>
+      <p>Chaque jeudi matin, un agent parcourt les circulaires et affiche ici les produits surveillés (★ dans l'onglet Produits) qui sont en rabais, avec le magasin, le prix et les dates. Touchez « Ajouter à la liste » pour l'acheter, ou « Masquer » si ça ne vous intéresse pas. Les épiceries à vérifier se choisissent sur l'Accueil.</p>
     </div>
 
     <div class="help-item">
@@ -314,6 +314,16 @@
 
   <section id="v-accueil" class="view" hidden>
     <div id="accueil-corps"></div>
+    <details class="acc-epiceries" id="acc-epiceries" open>
+      <summary id="stores-titre">Épiceries à vérifier</summary>
+      <div class="inner">
+        <div class="stores" id="stores"></div>
+        <form class="add" id="f-store">
+          <input id="in-store" placeholder="Ajouter une épicerie" autocomplete="off" aria-label="Épicerie">
+          <button class="btn" type="submit">Ajouter</button>
+        </form>
+      </div>
+    </details>
   </section>
 
   <section id="v-liste" class="view">
@@ -362,16 +372,6 @@
       <div id="economies"></div>
       <div class="agent" id="agent-info"></div>
       <div id="list-spec"></div>
-      <details>
-        <summary id="stores-titre">Épiceries à vérifier</summary>
-        <div class="inner">
-          <div class="stores" id="stores"></div>
-          <form class="add" id="f-store">
-            <input id="in-store" placeholder="Ajouter une épicerie" autocomplete="off" aria-label="Épicerie">
-            <button class="btn" type="submit">Ajouter</button>
-          </form>
-        </div>
-      </details>
     </div>
   </section>
 

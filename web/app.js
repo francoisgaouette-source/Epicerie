@@ -2319,7 +2319,7 @@
     const { data: li } = await sb.from("listes").insert({ nom: "Épicerie", ordre: 1, lieu_id: data.id }).select("*").single();
     if (li) state.listes.push(li);
     lieuEnEdition = false; choisirLieu(data.id);
-    status(`Lieu « ${nom} » créé avec ses rangements et sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries dans Mes spéciaux.`);
+    status(`Lieu « ${nom} » créé avec ses rangements et sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries sur l'Accueil.`);
     return true;
   }
   $("#f-nouveau-lieu").addEventListener("submit", async (e) => {
