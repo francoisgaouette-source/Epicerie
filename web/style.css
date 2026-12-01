@@ -702,3 +702,7 @@ body[data-vue="produits"] #lieu-global{display:none}
 
 /* Mes articles : sans la rangée des lieux, le texte d'aide ni les filtres (demande de Francois) */
 #prod-lieux,#f-lieu-prod,#v-produits .prod-aide,#v-produits .prod-filtres{display:none!important}
+
+/* La barre des lieux en haut : jamais sur ordinateur (le menu de gauche liste les lieux); sur iPad et téléphone, seulement sur l'écran Lieu */
+#lieu-global{display:none!important}
+@media (max-width:1099px){body[data-vue="maison"] #lieu-global:not([hidden]){display:flex!important}}
