@@ -152,8 +152,7 @@
   const prodMap = () => { const m = new Map(); state.prod.forEach((p) => m.set(norm(p.nom), p)); return m; };
 
   // ---------- tabs
-  let view = "produits";
-  try { const v = localStorage.getItem("vue"); if (v && document.getElementById("v-" + v)) view = v; } catch (e) {}
+  let view = "accueil"; // l'app s'ouvre toujours sur l'Accueil
   function showView(v) {
     view = v;
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === v)));
@@ -168,6 +167,43 @@
   // Téléphone : le gros bouton à portée du pouce mène au champ d'ajout de la liste
   $("#ajouter-pouce").addEventListener("click", () => { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); });
   showView(view);
+
+  // ---------- Accueil : ce qui compte aujourd'hui, en un coup d'œil (rien de calculé par l'IA)
+  function renderAccueil() {
+    const box = $("#accueil-corps"); if (!box) return;
+    const h = new Date().getHours(), salut = h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
+    const nom = prenom((moiMembre() || {}).nom);
+    const lid = idListeActive();
+    const aAcheter = state.liste.filter((i) => !i.fait && (i.liste_id === lid || (!i.liste_id && lid === (listesTriees()[0] || {}).id)));
+    const exp = bientot();
+    const bas = state.prod.filter((p) => dansLieu(p) && estBas(p));
+    const magsLieu = new Set(stores().map(norm));
+    const spec = state.spec.filter((s) => !s.ignore && magsLieu.has(norm(s.magasin)) && (!s.fin || s.fin >= today()));
+    let phrase;
+    if (exp.length) phrase = `${exp.length} produit${exp.length > 1 ? "s passent" : " passe"} date d'ici 3 jours. On les mange en premier?`;
+    else if (spec.length) phrase = `${spec.length} spécia${spec.length > 1 ? "ux" : "l"} sur vos produits cette semaine.`;
+    else if (aAcheter.length) phrase = `${aAcheter.length} article${aAcheter.length > 1 ? "s" : ""} sur « ${esc(nomListe(lid))} ».`;
+    else phrase = "Tout est en ordre. Ajoutez un article dès qu'il manque quelque chose.";
+    const ligne = (t, d) => `<li><span>${t}</span>${d ? `<small>${d}</small>` : ""}</li>`;
+    const carte = (titre, n, items, vide, vue, bouton) => `<section class="acc-carte">
+      <div class="acc-tete"><h2>${titre}</h2><b class="acc-n">${n}</b></div>
+      ${items.length ? `<ul class="acc-liste">${items.join("")}</ul>` : `<p class="hint">${vide}</p>`}
+      <button class="btn ghost acc-go" type="button" data-acc-vue="${vue}">${bouton} →</button></section>`;
+    const quand = (p) => { const j = joursAvant(p.peremption); return j < 0 ? "périmé" : j === 0 ? "aujourd'hui" : j === 1 ? "demain" : "dans " + j + " jours"; };
+    box.innerHTML = `<div class="acc-bonjour"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="Catherine" width="56" height="56">
+        <div class="acc-bulle"><b>${salut}${nom ? ", " + esc(nom) : ""}!</b> ${phrase}</div></div>
+      <button class="btn acc-ajouter" type="button" data-acc-ajouter><span aria-hidden="true">＋</span> Ajouter un article</button>
+      <div class="acc-grille">
+        ${carte("À acheter", aAcheter.length, aAcheter.slice(0, 5).map((i) => ligne(esc(i.nom), i.qte ? "× " + esc(i.qte) : "")), "La liste est vide.", "liste", "Ouvrir la liste")}
+        ${carte("À manger en premier", exp.length, exp.slice(0, 5).map((p) => ligne(esc(p.nom), quand(p))), "Rien ne passe date d'ici 3 jours.", "maison", "Voir l'espace")}
+        ${carte("Spéciaux de la semaine", spec.length, spec.slice(0, 5).map((x) => ligne(esc(x.item), esc(x.magasin) + (num(x.prix) ? " · " + money(num(x.prix)) : ""))), "Aucun spécial sur vos produits surveillés pour l'instant.", "speciaux", "Voir les spéciaux")}
+        ${carte("Sous le minimum", bas.length, bas.slice(0, 5).map((p) => ligne(esc(p.nom), "reste " + Number(p.stock || 0))), "Rien sous le minimum.", "produits", "Voir les articles")}
+      </div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const v = e.target.closest("[data-acc-vue]"); if (v) { showView(v.dataset.accVue); scrollTo(0, 0); return; }
+    if (e.target.closest("[data-acc-ajouter]")) { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); }
+  });
 
   // ---------- render
   // ---------- plusieurs listes
@@ -299,6 +335,7 @@
     renderEco();
     renderProducts();
     renderMaison();
+    renderAccueil();
     if (state.userId) renderDemarrer();
     ensureUrls([...state.liste.map((i) => photoOf(i, pm)), ...state.prod.map((p) => p.photo)]);
   }
@@ -1676,7 +1713,7 @@
   });
 
   // ---------- le Commis : l'agent qui répond aux questions
-  const ECRANS = { produits: "Produits", maison: "Espace", liste: "Liste épicerie", speciaux: "Spéciaux", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
+  const ECRANS = { accueil: "Accueil", produits: "Produits", maison: "Espace", liste: "Liste épicerie", speciaux: "Spéciaux", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
   const commis = { msgs: [], busy: false };
   function allerA(k) {
     $("#commis").hidden = true;
