@@ -747,3 +747,5 @@ body[data-vue="produits"] #lieu-global{display:none}
 .lieu-rangements{display:flex;flex-wrap:wrap;gap:8px}
 .prod-lieu-titre{font:800 1.3rem var(--f-display);color:var(--accent);margin:6px 0 0}
 .prod-lieu-titre:empty{display:none}
+.acc-economies{margin-top:14px}
+.acc-economies:empty{display:none}
