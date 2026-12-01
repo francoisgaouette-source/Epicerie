@@ -366,7 +366,21 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
 .sp-partage .sp-prix { font-weight: 800; font-size: 20px; color: var(--epicerie, #575E21); }
 .sp-partage .sp-det { grid-column: 1 / -1; font-size: 15px; opacity: .8; }
 .sp-partage .sp-pied { margin: 10px 0 0; font-size: 15px; }
-.installer-site { margin: 14px 0 0; font-size: 16px; color: #E5E0CC; }
+.installer-site { display: none; margin: 14px 0 0; font-size: 16px; color: #E5E0CC; }
+.ecran-mobile .installer-site { display: block; }
+/* Fenêtre « écran d'accueil » : téléphone et iPad seulement */
+#ecran-pop { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: flex-end; justify-content: center; background: rgba(29,27,24,.45); opacity: 0; pointer-events: none; transition: opacity .25s; }
+#ecran-pop.ouvert { opacity: 1; pointer-events: auto; }
+#ecran-pop .ep-carte { position: relative; width: 100%; max-width: 480px; background: var(--creme); color: #1D1B18; border-radius: 22px 22px 0 0; padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); transform: translateY(40px); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+#ecran-pop.ouvert .ep-carte { transform: none; }
+@media (min-width: 700px) { #ecran-pop { align-items: center; } #ecran-pop .ep-carte { border-radius: 22px; padding-bottom: 22px; } }
+#ecran-pop .ep-tete { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; padding-right: 30px; }
+#ecran-pop .ep-tete img { width: 60px; height: 60px; border-radius: 14px; flex: none; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+#ecran-pop h2 { font: 800 23px/1.15 var(--display); color: var(--epicerie); margin: 0; letter-spacing: -.01em; }
+#ecran-pop p { margin: 0 0 16px; font-size: 17px; line-height: 1.45; }
+#ecran-pop .ep-oui { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: 14px; background: var(--etiquette); color: #fff; font: 700 19px var(--display); text-decoration: none; }
+#ecran-pop .ep-non { display: block; width: 100%; min-height: 48px; margin-top: 6px; border: 0; background: none; color: #5C574E; font: 600 16px var(--body); cursor: pointer; }
+#ecran-pop .ep-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; background: none; font-size: 26px; line-height: 1; color: #5C574E; cursor: pointer; }
 .installer-site a { color: var(--orange-clair); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .cadeau { color: #1D1B18; background: #FBEBDD; border: 1.5px solid #D9662F; border-radius: 12px; padding: 10px 14px; margin: 0 0 16px; font-size: 17px; }
 .demo-q { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
@@ -855,12 +869,14 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
     // Catherine reste dans le coin; elle salue à l'arrivée
     var rosalie = CommisGuide.presence({ surFace: visite, label: "Faire la visite avec Catherine, votre commis" });
     var vu = null; try { vu = localStorage.getItem("commis.visite"); } catch (e) {}
-    setTimeout(function () {
+    var saluer = function () {
       if (document.querySelector('.cg-fond')) return;
       if (!vu) rosalie.dire({ titre: "Bonjour! Moi, c'est Catherine, votre commis.", texte: "Je vous fais visiter en une minute?", bouton: "Faire la visite", action: visite,
         onFermer: function () { try { localStorage.setItem("commis.visite", "1"); } catch (e) {} } });
       else rosalie.dire({ titre: "Re-bonjour!", texte: "Touchez mon visage pour refaire la visite.", duree: 6000 });
-    }, 2000);
+    };
+    // Si la fenêtre « écran d'accueil » est ouverte, Catherine attend qu'on la ferme
+    setTimeout(function () { if (document.getElementById('ecran-pop')) window.apresEcranAccueil = saluer; else saluer(); }, 2000);
   }
   // Lien de parrainage : lecommis.ai/?ref=CODE → 60 jours gratuits, et le code suit jusqu'à l'app
   var ref = null, spBrut = null;
@@ -871,6 +887,41 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
     else ref = localStorage.getItem('commis.ref');
   } catch (e) {}
   if (c.appUrl) document.getElementById('lien-installer').href = c.appUrl + '?installer' + (ref ? '&ref=' + ref : '');
+  // « Mettre Le Commis sur mon écran d'accueil » : une fenêtre bien visible, seulement sur téléphone et iPad
+  // (1er décembre 2026). Sur ordinateur, ni fenêtre ni lien. « Plus tard » la fait revenir dans 3 jours.
+  (function () {
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var mobile = ios || /Android|Mobi|Tablet|Silk|Kindle/i.test(ua);
+    var installee = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (!mobile || installee) return;
+    document.documentElement.classList.add('ecran-mobile');
+    var CLE = 'commis.ecran.plustard', DELAI = 3 * 24 * 3600e3, quand = 0;
+    try { quand = +localStorage.getItem(CLE) || 0; } catch (e) {}
+    if (Date.now() - quand < DELAI || new URLSearchParams(location.search).has('sp')) return;
+    var lien = document.getElementById('lien-installer').href;
+    var d = document.createElement('div');
+    d.id = 'ecran-pop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'ep-titre');
+    d.innerHTML = '<div class="ep-carte"><button class="ep-x" type="button" aria-label="Fermer">×</button>' +
+      '<div class="ep-tete"><img src="apple-touch-icon.png" alt="" width="60" height="60"><h2 id="ep-titre">Mettez Le Commis sur votre écran d\'accueil</h2></div>' +
+      '<p>Il s\'ouvre comme une vraie app, depuis son icône, à côté de vos autres apps. Ça prend dix secondes, et rien à télécharger.</p>' +
+      '<a class="ep-oui" href="' + lien + '">📲 Ajouter à mon écran d\'accueil</a>' +
+      '<button class="ep-non" type="button">Plus tard</button></div>';
+    var fermer = function () {
+      try { localStorage.setItem(CLE, String(Date.now())); } catch (e) {}
+      d.classList.remove('ouvert');
+      setTimeout(function () { d.remove(); if (window.apresEcranAccueil) { var f = window.apresEcranAccueil; window.apresEcranAccueil = null; setTimeout(f, 600); } }, 260);
+      document.removeEventListener('keydown', echap);
+    };
+    var echap = function (e) { if (e.key === 'Escape') fermer(); };
+    d.querySelector('.ep-x').addEventListener('click', fermer);
+    d.querySelector('.ep-non').addEventListener('click', fermer);
+    d.querySelector('.ep-oui').addEventListener('click', function () { try { localStorage.setItem(CLE, String(Date.now())); } catch (e) {} });
+    d.addEventListener('click', function (e) { if (e.target === d) fermer(); });
+    document.addEventListener('keydown', echap);
+    document.body.appendChild(d);
+    setTimeout(function () { d.classList.add('ouvert'); d.querySelector('.ep-oui').focus({ preventScroll: true }); }, 1200);
+  })();
   if (c.appUrl) document.querySelectorAll('.app-link').forEach(function (a) {
     a.href = c.appUrl + (a.classList.contains('essai') ? '?essai' + (ref ? '&ref=' + ref : '') : (ref ? '?ref=' + ref : ''));
     if (ref && /30 jours/.test(a.textContent)) a.textContent = a.textContent.replace('30 jours', '60 jours');
