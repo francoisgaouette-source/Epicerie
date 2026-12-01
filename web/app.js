@@ -179,6 +179,11 @@
     if (l) { showView("maison"); choisirLieu(l.dataset.mlLieu); scrollTo(0, 0); return; }
     if (e.target.closest("[data-ml-ajout-lieu]")) ouvrirAjoutLieu();
   });
+  // Sous « Mes listes » dans le menu de gauche : « Ajouter une liste » ouvre le champ du nom de la nouvelle liste
+  document.querySelector("[data-ml-ajout-liste]").addEventListener("click", () => {
+    showView("liste"); listeEnEdition = true; renderListes();
+    setTimeout(() => { const i = $("#in-nouvelle-liste"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
+  });
   // Téléphone : le gros bouton à portée du pouce mène au champ d'ajout de la liste
   $("#ajouter-pouce").addEventListener("click", () => { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); });
   showView(view);
