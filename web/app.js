@@ -154,6 +154,8 @@
   // ---------- tabs
   let view = "accueil"; // l'app s'ouvre toujours sur l'Accueil
   function showView(v) {
+    // « Gérer les lieux » et « Gérer les espaces » restent cachés, sauf quand on vient d'« Ajouter un rangement »
+    document.querySelectorAll("#gerer-lieux, #gerer-espaces").forEach((d) => d.classList.remove("montrer"));
     view = v;
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === v)));
     document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
@@ -250,7 +252,7 @@
     setTimeout(() => { const i = $("#in-nouveau-lieu"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
   }
   function ouvrirAjoutRangement() {
-    showView("maison"); const d = $("#gerer-espaces"); if (d) d.open = true;
+    showView("maison"); const d = $("#gerer-espaces"); if (d) { d.classList.add("montrer"); d.open = true; }
     setTimeout(() => { const i = $("#in-espace"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
   }
   document.addEventListener("click", async (e) => {
@@ -936,7 +938,7 @@
     const q = norm($("#in-msearch").value);
     const match = (p) => !q || norm([p.nom, p.marque, p.format].join(" ")).includes(q);
     if (!esp.length) {
-      $("#list-maison").innerHTML = emptyBox("Aucun espace", "Créez vos espaces (garde-manger, frigo, congélateur…) dans « Gérer les espaces » ci-dessous.");
+      $("#list-maison").innerHTML = emptyBox("Aucun rangement", "Ajoutez vos rangements : garde-manger, frigo, congélateur…") + `<button class="btn" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button>`;
     } else {
       $("#list-maison").innerHTML = esp.map((e) => {
         const items = state.prod.filter((p) => p.espace_id === e.id && Number(p.stock || 0) > 0 && match(p)).sort((a, b) => norm(a.nom).localeCompare(norm(b.nom)));

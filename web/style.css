@@ -695,3 +695,7 @@ body[data-vue="produits"] #lieu-global{display:none}
 .prep-rang li{display:list-item;padding:2px 0}
 .prep-actions{display:flex;flex-wrap:wrap;gap:8px}
 .prep-actions .btn{min-height:44px}
+
+/* Écran du lieu : « Gérer les lieux » et « Gérer les espaces » cachés (on les montre seulement pour ajouter un rangement) */
+#gerer-lieux,#gerer-espaces{display:none}
+#gerer-lieux.montrer,#gerer-espaces.montrer{display:block}
