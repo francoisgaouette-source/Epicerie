@@ -184,6 +184,8 @@
     showView("liste"); listeEnEdition = true; renderListes();
     setTimeout(() => { const i = $("#in-nouvelle-liste"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
   });
+  // Sous « Mes articles » : « Lire une facture » ouvre l'appareil photo (étiquette du champ) et affiche Mes articles, où arrive le panier
+  document.querySelector("[data-ml-facture]").addEventListener("click", () => showView("produits"));
   // Téléphone : le gros bouton à portée du pouce mène au champ d'ajout de la liste
   $("#ajouter-pouce").addEventListener("click", () => { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); });
   showView(view);
@@ -210,9 +212,9 @@
       ${items.length ? `<ul class="acc-liste">${items.join("")}</ul>` : `<p class="hint">${vide}</p>`}
       <button class="btn ghost acc-go" type="button" data-acc-vue="${vue}">${bouton} →</button></section>`;
     const quand = (p) => { const j = joursAvant(p.peremption); return j < 0 ? "périmé" : j === 0 ? "aujourd'hui" : j === 1 ? "demain" : "dans " + j + " jours"; };
-    box.innerHTML = `<div class="acc-bonjour"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="Catherine" width="56" height="56">
-        <div class="acc-bulle"><b>${salut}${nom ? ", " + esc(nom) : ""}!</b> ${phrase}</div></div>
-      ${prepAccueil()}
+    // Accueil épuré (demande de Francois) : sans le bonjour de Catherine ni « Préparer votre maison »
+    void salut; void nom; void phrase;
+    box.innerHTML = `
       <button class="btn acc-ajouter" type="button" data-acc-ajouter><span aria-hidden="true">＋</span> Ajouter un article</button>
       <div class="acc-grille">
         ${carte("À acheter", aAcheter.length, aAcheter.slice(0, 5).map((i) => ligne(esc(i.nom), i.qte ? "× " + esc(i.qte) : "")), "La liste est vide.", "liste", "Ouvrir la liste")}

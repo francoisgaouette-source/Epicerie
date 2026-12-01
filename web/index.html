@@ -86,6 +86,7 @@
   <button type="button" data-nav-view="maison"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Lieu</button>
   <div class="ml-lieux" id="ml-lieux" role="group" aria-label="Vos lieux"></div>
   <button type="button" data-nav-view="produits"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 7c-1-2.5-4.5-3-6-1-1.8 2.3-.5 7 2 10 1.5 1.8 2.6 2 4 1.3 1.4.7 2.5.5 4-1.3 2.5-3 3.8-7.7 2-10-1.5-2-5-1.5-6 1zM12 7c0-2 1-3.5 3-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Mes articles</button>
+  <label class="ml-sous ml-ajout" for="in-facture" data-ml-facture>＋ Lire une facture</label>
   <button type="button" data-nav-view="liste"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8M5 20h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Mes listes</button>
   <button type="button" class="ml-sous ml-ajout" data-ml-ajout-liste>＋ Ajouter une liste</button>
   <button type="button" data-nav-view="speciaux"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12V4h8l9.5 9.5-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/></svg>Mes spéciaux</button>
@@ -263,7 +264,7 @@
         <li><b>Réserve</b> : touchez + quand vous rangez un produit et − quand vous en utilisez un.</li>
         <li><b>Minimum</b> : dans l'onglet Produits, indiquez combien en garder. Sous ce minimum, le produit s'ajoute tout seul à la liste.</li>
         <li><b>Retour d'épicerie</b> : cocher un article acheté dans la Liste l'ajoute à la réserve de son rangement.</li>
-        <li><b>Rangements</b> : ajoutez-en avec « Ajouter un rangement », dans « Préparer votre maison » sur l'Accueil. Dans « Produits sans rangement », choisissez le rangement d'un produit pour le déplacer, ou touchez 🗑 pour l'effacer. Un produit épuisé quitte le lieu mais garde son rangement habituel : il y retournera au prochain achat.</li>
+        <li><b>Rangements</b> : ajoutez-en avec « ＋ Ajouter un rangement », en bas de l'onglet Lieu. Dans « Produits sans rangement », choisissez le rangement d'un produit pour le déplacer, ou touchez 🗑 pour l'effacer. Un produit épuisé quitte le lieu mais garde son rangement habituel : il y retournera au prochain achat.</li>
       </ul>
     </div>
 
@@ -392,6 +393,7 @@
         <summary>Produits sans rangement (<span id="sans-espace-count">0</span>)</summary>
         <div class="inner" id="list-sans-espace"></div>
       </details>
+      <button class="btn ghost lieu-ajout-rangement" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button>
       <details id="gerer-lieux">
         <summary>Gérer les lieux</summary>
         <div class="inner">
