@@ -375,11 +375,13 @@
       <ol class="surv-etapes">
         <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (ajoutez celles de ce lieu plus bas)"}.</li>
         <li><b>Je mets à jour vos prix :</b> jusqu'à 30 produits par semaine. Vos produits ★ d'abord, puis ceux de la liste, puis ceux dont le prix est le plus ancien.</li>
-        <li><b>Je vous montre ici</b> les rabais sur vos produits ★${surv.some((p) => p.prix_cible != null) ? ", sous votre prix cible quand vous en avez mis un" : ""}.</li>
+        <li><b>Je vous montre ici</b> trois choses : vos achats habituels en rabais, vos produits ★ sous leur prix cible, et vos autres produits ★ en spécial.</li>
       </ol>
       <p class="surv-etat">${c && c.derniere_verif ? `Dernière vérification : <b>${fmtDate(c.derniere_verif)}</b>${c.semaine ? ` (circulaires ${esc(c.semaine)})` : ""}.${c.resume ? ` ${esc(c.resume.split(".")[0])}.` : ""}` : "Première vérification à venir."} Prochaine : <b>jeudi ${fmtDate(jeudi)}</b>, en matinée.</p>
       <p class="hint">Vos prix changent aussi quand vous approuvez une facture (onglet Produits) ou quand vous les tapez dans la fiche d'un produit.</p>`;
-    $("#list-spec").innerHTML = spec.length ? `${spec.length > 1 ? `<div class="sp-tous"><button class="btn" type="button" data-spshare="tous">📤 Partager les ${spec.length} spéciaux de la semaine</button><span class="hint">Vos proches profitent des rabais, et reçoivent 60 jours gratuits avec votre lien.</span></div>` : ""}<div class="deals">${spec.map((s) => {
+    // Trois parties : 1) vos achats habituels en spécial (prix trouvés par l'agent du jeudi sur vos produits),
+    // 2) vos produits ★ sous leur prix cible, 3) vos produits ★ sans prix cible (ce que vous voulez acheter en spécial).
+    const carteSpecial = (s) => {
       const inList = state.liste.some((i) => !i.fait && norm(i.nom) === norm(s.item));
       const pr = num(s.prix), rg = num(s.prix_reg);
       return `<div class="deal">
@@ -392,8 +394,34 @@
           <button class="link muted" data-ignore="${s.id}" type="button">Masquer</button>
           ${/^https?:\/\//.test(s.lien || "") ? `<a href="${esc(s.lien)}" target="_blank" rel="noopener">Voir la circulaire</a>` : ""}
         </div></div>`;
-    }).join("")}</div>`
-      : emptyBox("Aucun spécial trouvé pour l'instant", surveilles().length ? `Aucun de vos ${surveilles().length} produits surveillés n'est en rabais dans les circulaires vérifiées.` : "Touchez l'étoile ★ d'un produit dans l'onglet Produits pour surveiller ses spéciaux.");
+    };
+    const prodDe = (s) => pmSp.get(norm(s.item));
+    const sousCible = spec.filter((s) => { const p = prodDe(s); return p && p.prix_cible != null; });
+    const voulus = spec.filter((s) => { const p = prodDe(s); return !p || p.prix_cible == null; });
+    const nomsSpec = new Set(spec.map((s) => norm(s.item)));
+    const auj = today();
+    const habituels = state.prod.filter((p) => dansLieu(p) && !p.surveiller && !nomsSpec.has(norm(p.nom))).flatMap((p) =>
+      Object.entries(p.prix || {}).filter(([mag, e]) => e && e.special != null && magsLieu.has(norm(mag)) && (!e.finSpecial || e.finSpecial >= auj))
+        .map(([mag, e]) => ({ p, magasin: mag, prix: Number(e.special), reg: e.reg != null ? Number(e.reg) : null, fin: e.finSpecial || null })))
+      .sort((x, y) => norm(x.p.nom).localeCompare(norm(y.p.nom)) || x.prix - y.prix);
+    const carteHabituel = (h) => {
+      const inList = dansListeLieu(h.p);
+      return `<div class="deal">
+        <div><div class="store">${esc(h.magasin)}${h.fin ? ` · jusqu'au ${fmtDate(h.fin)}` : ""}</div><div class="name">${esc(h.p.nom)}</div></div>
+        <div><div class="price">${money(h.prix)}</div>${h.reg != null && h.reg > h.prix ? `<div class="reg">${money(h.reg)}</div>` : ""}</div>
+        <div class="deal-actions">${inList ? '<span class="meta">Déjà dans la liste</span>' : `<button class="link" data-tolist="${h.p.id}" type="button">Ajouter à la liste</button>`}</div></div>`;
+    };
+    const partie = (titre, aide, n, cartes, vide) => `<section class="sp-partie"><h2 class="sp-titre">${titre} <span class="count">${n}</span></h2>
+      <p class="hint">${aide}</p>${n ? `<div class="deals">${cartes}</div>` : `<p class="sp-vide">${vide}</p>`}</section>`;
+    $("#c-speciaux").textContent = spec.length + habituels.length;
+    $("#c-speciaux").classList.toggle("hot", spec.length + habituels.length > 0);
+    $("#list-spec").innerHTML = (spec.length > 1 ? `<div class="sp-tous"><button class="btn" type="button" data-spshare="tous">📤 Partager les ${spec.length} spéciaux de la semaine</button><span class="hint">Vos proches profitent des rabais, et reçoivent 60 jours gratuits avec votre lien.</span></div>` : "")
+      + partie("Vos achats habituels en spécial", "Les produits que vous achetez, en rabais cette semaine dans vos épiceries.", habituels.length, habituels.map(carteHabituel).join(""),
+        "Aucun de vos achats habituels n'est en rabais pour l'instant. L'agent du jeudi vérifie jusqu'à 30 de vos produits chaque semaine.")
+      + partie("Sous votre prix cible", "Vos produits ★ avec un prix cible : seulement quand le prix descend sous votre cible.", sousCible.length, sousCible.map(carteSpecial).join(""),
+        "Rien sous vos prix cibles cette semaine. Pour en mettre un : touchez un produit dans Mes articles, puis « Prix cible ».")
+      + partie("Ce que vous voulez acheter en spécial", "Vos produits ★ sans prix cible : tous leurs rabais.", voulus.length, voulus.map(carteSpecial).join(""),
+        "Aucun rabais cette semaine. Touchez l'étoile ☆ d'un produit dans Mes articles pour le guetter.");
 
     renderLieuGlobal();
     renderEco();
