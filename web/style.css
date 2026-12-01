@@ -722,3 +722,25 @@ body[data-vue="produits"] #lieu-global{display:none}
 
 /* Mes articles sur ordinateur : sans le champ de recherche et d'ajout, son aide ni « Lire une facture » (dans le menu de gauche) */
 @media (min-width:1100px){#v-produits #f-prod,#v-produits #ajout-rapide,#v-produits #pnom-aide,#v-produits #lbl-facture{display:none!important}}
+
+/* Ajouter des articles : la fenêtre aux quatre façons */
+.ajout-fond{position:fixed;inset:0;z-index:300;background:rgba(29,27,24,.45);display:grid;place-items:center;padding:16px}
+.ajout-fond[hidden]{display:none}
+.ajout-boite{background:var(--bg);border-radius:18px;max-width:620px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:18px 18px 20px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.af-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.af-tete h2{font:800 1.35rem var(--f-display);color:var(--accent);margin:0}
+.af-tete .icon{min-width:44px;min-height:44px}
+.af-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.af-choix{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:14px;min-height:44px;cursor:pointer;font:inherit;color:var(--ink)}
+.af-choix:hover{border-color:var(--accent)}
+.af-choix b{font:800 1.05rem var(--f-display);color:var(--accent)}
+.af-choix small{color:var(--muted);font-size:.86rem;line-height:1.35}
+.af-ico{font-size:1.4rem}
+.af-web{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.af-web h3{font:800 1.05rem var(--f-display);margin:0 0 6px}
+.af-web p{margin:6px 0}
+.af-favori{cursor:grab}
+@media (max-width:520px){.af-grille{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1100px){body.ajout-ouvert #v-produits #f-prod{display:flex!important}body.ajout-ouvert #v-produits #pnom-aide{display:block!important}body.ajout-ouvert #v-produits #ajout-rapide:not([hidden]){display:block!important}}
+.prod-ajout-btn{min-height:48px}
+@media (min-width:1100px){.prod-ajout-btn{display:none}}

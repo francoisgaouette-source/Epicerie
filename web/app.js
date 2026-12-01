@@ -162,6 +162,7 @@
     // Menu latéral (ordinateur) et barre d'onglets du bas (téléphone) : même choix que les onglets
     document.querySelectorAll("[data-nav-view]").forEach((b) => { const on = b.dataset.navView === v; b.classList.toggle("actif", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     document.body.dataset.vue = v;
+    if (v !== "produits") document.body.classList.remove("ajout-ouvert");
     try { renderMenuLieux(); } catch (e) { /* avant le chargement */ }
     try { localStorage.setItem("vue", v); } catch (e) {}
   }
@@ -175,8 +176,14 @@
       + `<button type="button" class="ml-sous ml-ajout" data-ml-ajout-lieu>＋ Ajouter un lieu</button>`;
     // Sous « Mes articles » : les mêmes lieux, pour voir les articles de chacun
     const box2 = $("#ml-art-lieux");
+    const box3 = $("#ml-spec-lieux");
+    if (box3) box3.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "speciaux" && l.id === act ? " actif" : ""}" data-ml-spec-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
     if (box2) box2.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "produits" && l.id === act ? " actif" : ""}" data-ml-art-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
   }
+  $("#ml-spec-lieux").addEventListener("click", (e) => {
+    const l = e.target.closest("[data-ml-spec-lieu]");
+    if (l) { showView("speciaux"); choisirLieu(l.dataset.mlSpecLieu); scrollTo(0, 0); }
+  });
   $("#ml-art-lieux").addEventListener("click", (e) => {
     const l = e.target.closest("[data-ml-art-lieu]");
     if (l) { showView("produits"); choisirLieu(l.dataset.mlArtLieu); scrollTo(0, 0); }
@@ -192,7 +199,57 @@
     setTimeout(() => { const i = $("#in-nouvelle-liste"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
   });
   // Sous « Mes articles » : « Lire une facture » ouvre l'appareil photo (étiquette du champ) et affiche Mes articles, où arrive le panier
-  document.querySelector("[data-ml-facture]").addEventListener("click", () => showView("produits"));
+  // ---------- Ajouter des articles : facture, photo, nom écrit, ou depuis le web (lien de la page du produit)
+  const fermerAjout = () => { $("#ajout-feuille").hidden = true; };
+  // Sur ordinateur, le champ d'ajout de Mes articles est caché; on le montre quand la personne choisit la photo ou le nom
+  const montrerChampAjout = () => { showView("produits"); document.body.classList.add("ajout-ouvert"); };
+  function ouvrirAjout() { $("#af-web").hidden = true; $("#ajout-feuille").hidden = false; }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-ajout-ouvrir]")) { ouvrirAjout(); return; }
+    if (e.target.closest("[data-ajout-fermer]") || e.target === $("#ajout-feuille")) { fermerAjout(); return; }
+    const c = e.target.closest("[data-ajout-choix]"); if (!c) return;
+    const k = c.dataset.ajoutChoix;
+    if (k === "facture") { showView("produits"); fermerAjout(); return; } // l'étiquette ouvre l'appareil photo
+    if (k === "photo") { montrerChampAjout(); fermerAjout(); return; }
+    if (k === "nom") { montrerChampAjout(); fermerAjout(); setTimeout(() => { const i = $("#in-pnom"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30); return; }
+    if (k === "web") { $("#af-web").hidden = false; setTimeout(() => $("#in-ajout-lien").focus(), 30); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#ajout-feuille").hidden) fermerAjout(); });
+  // Le nom d'un produit à partir de sa page web : le titre de la page, sinon les mots de l'adresse (ex. …/lait-2--/p/… → « Lait 2 »)
+  function nomDepuisWeb(titre, lien) {
+    let t = String(titre || "").replace(/\s+/g, " ").trim();
+    t = t.split(/\s[|–—]\s|\s-\s/)[0].trim();
+    if (t && !/^https?:/i.test(t)) return t.charAt(0).toUpperCase() + t.slice(1);
+    let u; try { u = new URL(lien || titre); } catch (err) { return ""; }
+    const morceaux = u.pathname.split("/").filter(Boolean).map((x) => decodeURIComponent(x));
+    const iP = morceaux.indexOf("p");
+    let cand = iP > 0 ? morceaux[iP - 1] : morceaux.filter((x) => /[a-zà-ÿ]{3}/i.test(x) && x.includes("-")).sort((x, y) => y.length - x.length)[0] || "";
+    cand = cand.replace(/\.[a-z]+$/i, "").replace(/[-_]+/g, " ").replace(/\b\d{6,}\b/g, "").replace(/\s+/g, " ").trim();
+    return cand ? cand.charAt(0).toUpperCase() + cand.slice(1) : "";
+  }
+  // Prépare le champ d'ajout avec le nom trouvé : la personne vérifie, puis touche « Ajouter »
+  function preparerAjoutWeb(titre, lien) {
+    const nom = nomDepuisWeb(titre, lien);
+    if (!nom) { status("Je n'ai pas trouvé le nom du produit dans ce lien. Écrivez-le à la main."); montrerChampAjout(); return; }
+    montrerChampAjout(); fermerAjout();
+    const i = $("#in-pnom"); i.value = nom; i.dispatchEvent(new Event("input", { bubbles: true }));
+    setTimeout(() => { i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
+    status(`« ${nom} » est prêt à ajouter. Corrigez le nom au besoin, puis touchez « Ajouter ».`);
+  }
+  $("#f-ajout-lien").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#in-ajout-lien").value.trim(); if (!v) return; preparerAjoutWeb("", v); $("#in-ajout-lien").value = ""; });
+  // Arrivée depuis le web : bouton de favoris (?ajouter=…&lien=…) ou partage Android (?titre=…&texte=…&lien=…), traité une fois connecté
+  {
+    const q = new URLSearchParams(location.search);
+    if (q.has("ajouter") || q.has("titre") || q.has("texte")) {
+      const texte = q.get("texte") || "", lien = q.get("lien") || (texte.match(/https?:\/\/\S+/) || [""])[0];
+      try { sessionStorage.setItem("ajout-web", JSON.stringify({ titre: q.get("ajouter") || q.get("titre") || texte.replace(/https?:\/\/\S+/, "").trim(), lien })); } catch (err) {}
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
+  }
+  function traiterAjoutWeb() {
+    let x = null; try { x = JSON.parse(sessionStorage.getItem("ajout-web") || "null"); sessionStorage.removeItem("ajout-web"); } catch (err) {}
+    if (x) preparerAjoutWeb(x.titre, x.lien);
+  }
   // Téléphone : le gros bouton à portée du pouce mène au champ d'ajout de la liste
   $("#ajouter-pouce").addEventListener("click", () => { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); });
   showView(view);
@@ -2647,6 +2704,7 @@
       if (estProprio()) { location.href = lienAchat(); return; }
       status(`Seul le propriétaire du foyer peut acheter l'app. Demandez à ${prenom(((state.membres || []).find((m) => m.role === "proprio") || {}).nom || "lui")}.`);
     }
+    traiterAjoutWeb();
     maybeBienvenue(); renderDemarrer(); renderAvis(); renderOffrirCarte(); chargerRetour();
     accueilCatherine();
     if (location.hash === "#bilan") ouvrirBilan();
