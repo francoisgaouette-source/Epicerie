@@ -281,6 +281,68 @@
     if (k === "web") { choixVisibles(false); setTimeout(() => $("#in-ajout-lien").focus(), 30); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#ajout-feuille").hidden) fermerAjout(); });
+
+  // ---------- « Qu'est-ce qu'on mange ce soir? » : trois soupers à partir de ce qu'on a (fonction soupers, limite par jour)
+  // Ce qui passe date bientôt est proposé d'office (cases cochées); ce qui manque s'ajoute à la liste ouverte.
+  let soupers = [];
+  const fermerSouper = () => { $("#souper-feuille").hidden = true; };
+  function ouvrirSouper() {
+    const exp = bientot();
+    $("#so-finir").innerHTML = exp.length ? `<p class="ex-label">À finir bientôt :</p><div class="so-chips">${exp.slice(0, 12).map((p) =>
+      `<label class="fchip on so-chip"><input type="checkbox" value="${esc(p.nom)}" checked> ${esc(p.nom)}</label>`).join("")}</div>` : "";
+    const pers = lsGet("souper.personnes"); if (pers) $("#so-personnes").value = pers;
+    $("#so-etat").textContent = "";
+    renderSoupers();
+    $("#souper-feuille").hidden = false;
+    if (!exp.length) setTimeout(() => $("#so-ingredients").focus(), 30);
+  }
+  function renderSoupers() {
+    const lid = idListeActive(), nomL = lid ? nomListe(lid) : "la liste";
+    $("#so-resultats").innerHTML = soupers.map((s, i) => `<article class="so-carte">
+      <h3>${esc(s.titre)}</h3>
+      <p class="so-meta">${Number(s.minutes) || "?"} min · ${Number(s.portions) || "?"} portion${Number(s.portions) > 1 ? "s" : ""}</p>
+      <p>${esc(s.pourquoi)}</p>
+      ${s.utilise.length ? `<p class="so-a"><b>Vous avez :</b> ${s.utilise.map(esc).join(", ")}</p>` : ""}
+      ${s.manque.length ? `<p class="so-m"><b>À acheter :</b> ${s.manque.map(esc).join(", ")}</p>
+        <button class="btn ghost so-manque" type="button" data-souper-manque="${i}"${s.ajoute ? " disabled" : ""}>${s.ajoute ? "✓ Ajouté à « " + esc(nomL) + " »" : "＋ Ajouter ce qui manque à « " + esc(nomL) + " »"}</button>`
+        : `<p class="so-m">✓ Rien à acheter.</p>`}
+      <details class="so-etapes"><summary>Les étapes</summary><ol>${s.etapes.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>
+    </article>`).join("");
+  }
+  $("#f-souper").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const aFinir = [...document.querySelectorAll("#so-finir input:checked")].map((x) => x.value);
+    const ingredients = $("#so-ingredients").value.trim();
+    if (!ingredients && !aFinir.length) { $("#so-etat").textContent = "Écrivez quelques ingrédients que vous avez."; $("#so-ingredients").focus(); return; }
+    const personnes = Number($("#so-personnes").value), minutes = Number($("#so-minutes").value);
+    lsSet("souper.personnes", String(personnes));
+    const btn = e.target.querySelector(".so-go"); btn.disabled = true;
+    $("#so-etat").textContent = "Catherine cherche trois soupers…"; soupers = []; renderSoupers();
+    try {
+      const { data, error } = await sb.functions.invoke("soupers", { body: { personnes, minutes, ingredients, a_finir: aFinir } });
+      let msg = data && data.erreur;
+      if (error && !msg) { try { msg = (await error.context.json()).erreur; } catch (err) { /* réponse illisible */ } }
+      if (error || !data || !Array.isArray(data.soupers)) { $("#so-etat").textContent = msg || "Pas de réponse pour l'instant. Réessayez dans un moment."; return; }
+      soupers = data.soupers; $("#so-etat").textContent = "";
+      renderSoupers();
+      $("#so-resultats").scrollIntoView({ block: "start", behavior: "smooth" });
+    } catch (err) { console.error(err); $("#so-etat").textContent = "Pas de réponse pour l'instant. Vérifiez votre connexion."; }
+    finally { btn.disabled = false; }
+  });
+  document.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-souper-ouvrir]")) { ouvrirSouper(); return; }
+    if (e.target.closest("[data-souper-fermer]") || e.target === $("#souper-feuille")) { fermerSouper(); return; }
+    const b = e.target.closest("[data-souper-manque]"); if (!b) return;
+    const s = soupers[Number(b.dataset.souperManque)]; const lid = idListeActive(); if (!s || !lid) return;
+    const deja = new Set(state.liste.filter((i) => !i.fait && i.liste_id === lid).map((i) => norm(i.nom)));
+    const lignes = s.manque.filter((n) => !deja.has(norm(n))).map((nom) => ({ nom, liste_id: lid }));
+    b.disabled = true;
+    const ok = !lignes.length || await run(sb.from("epicerie").insert(lignes), `Pour « ${s.titre} » : ${lignes.length} article${lignes.length > 1 ? "s" : ""} ajouté${lignes.length > 1 ? "s" : ""} à « ${nomListe(lid)} ».`);
+    if (ok) { s.ajoute = true; if (lignes.length) scheduleReload("epicerie"); else status("Tout est déjà sur la liste."); }
+    else b.disabled = false;
+    renderSoupers();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#souper-feuille").hidden) fermerSouper(); });
   // Le nom d'un produit à partir de sa page web : le titre de la page, sinon les mots de l'adresse (ex. …/lait-2--/p/… → « Lait 2 »)
   function nomDepuisWeb(titre, lien) {
     let t = String(titre || "").replace(/\s+/g, " ").trim();
@@ -346,6 +408,7 @@
     void salut; void nom; void phrase;
     box.innerHTML = `
       <button class="btn acc-ajouter" type="button" data-acc-ajouter><span aria-hidden="true">＋</span> Ajouter un article</button>
+      <button class="acc-souper" type="button" data-souper-ouvrir><span class="acc-souper-ico" aria-hidden="true">🍲</span><span><b>Qu'est-ce qu'on mange ce soir?</b><small>${exp.length ? `Trois soupers avec ce qui passe date bientôt (${exp.length}).` : "Trois soupers avec ce que vous avez."}</small></span><span aria-hidden="true">→</span></button>
       <div class="acc-grille">
         ${carte("À acheter", aAcheter.length, aAcheter.slice(0, 5).map((i) => ligne(esc(i.nom), i.qte ? "× " + esc(i.qte) : "")), "La liste est vide.", "liste", "Ouvrir la liste")}
         ${carte("À manger en premier", exp.length, exp.slice(0, 5).map((p) => ligne(esc(p.nom), quand(p))), "Rien ne passe date d'ici 3 jours.", "maison", "Voir le lieu")}

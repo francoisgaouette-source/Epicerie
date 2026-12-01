@@ -498,6 +498,25 @@
   </section>
 </div>
 
+<div class="ajout-fond" id="souper-feuille" hidden>
+  <section class="ajout-boite souper-boite" role="dialog" aria-modal="true" aria-labelledby="so-titre">
+    <div class="af-tete"><h2 id="so-titre">Qu'est-ce qu'on mange ce soir?</h2><button class="icon" type="button" data-souper-fermer aria-label="Fermer">✕</button></div>
+    <form id="f-souper" class="so-form">
+      <p class="hint">Dites ce que vous avez : Catherine propose trois soupers, et ce qui manque va sur la liste en un geste.</p>
+      <div class="so-ligne">
+        <label>Personnes <select id="so-personnes"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
+        <label>Temps <select id="so-minutes"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></label>
+      </div>
+      <div id="so-finir"></div>
+      <label class="ex-label" for="so-ingredients">Ce que vous avez sous la main :</label>
+      <textarea id="so-ingredients" class="ex-saisie" rows="3" autocomplete="off" placeholder="Ex. poulet, riz, brocoli, fromage, œufs"></textarea>
+      <button class="btn so-go" type="submit">Trouver 3 soupers</button>
+    </form>
+    <p class="so-etat" id="so-etat" aria-live="polite"></p>
+    <div id="so-resultats"></div>
+  </section>
+</div>
+
 <div class="lightbox" id="lightbox" hidden><img id="lightbox-img" alt=""><button class="btn ghost" type="button" id="lightbox-close">Fermer</button></div>
 <div class="bienvenue" id="bienvenue" hidden role="dialog" aria-modal="true" aria-labelledby="bv-title"></div>
 <div class="bienvenue" id="ecran-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ec-title"></div>

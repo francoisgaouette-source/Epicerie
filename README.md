@@ -14,7 +14,7 @@ Liste d'épicerie partagée à deux, installable sur le téléphone, avec :
 |---|---|---|
 | Application web (dossier `web/`) | Netlify | gratuit |
 | Base de données | Supabase, projet « Notre épicerie » | gratuit |
-| Connexion | Compte HoldingAI (compte.letabli.ai), client OAuth « Le Commis »; le projet du Commis accepte ses jetons (Third-Party Auth > Custom OIDC). `web/holdingai.js`. Un membre est reconnu par le cellulaire de son compte HoldingAI. `commis`, `identifier-produit` et `lire-facture` : « Verify JWT » désactivé (elles vérifient l'appartenance au foyer dans la base). La console garde sa connexion propre au Commis. | |
+| Connexion | Compte HoldingAI (compte.letabli.ai), client OAuth « Le Commis »; le projet du Commis accepte ses jetons (Third-Party Auth > Custom OIDC). `web/holdingai.js`. Un membre est reconnu par le cellulaire de son compte HoldingAI. `commis`, `identifier-produit`, `lire-facture` et `soupers` : « Verify JWT » désactivé (elles vérifient l'appartenance au foyer dans la base). La console garde sa connexion propre au Commis. | |
 | Agent du jeudi (dossier `agent/`) | GitHub Actions | gratuit (quelques minutes par semaine) |
 | Recherche dans les circulaires | API d'Anthropic | quelques dollars par mois, selon le nombre de produits |
 
@@ -75,6 +75,8 @@ Connectez-vous avec votre courriel et le code reçu. Seules les adresses inscrit
 ## Ajout par photo
 
 Le bouton appareil photo à gauche du champ « Ajouter un article » ouvre la caméra. La photo est réduite, envoyée dans le stockage privé de Supabase, puis analysée par la fonction `identifier-produit` (dossier `supabase/functions/`), qui propose le nom, la marque, le format et la catégorie. On peut corriger le nom avant d'appuyer sur « Ajouter ». La photo s'affiche dans la liste et dans le catalogue; touchez-la pour l'agrandir.
+
+**Qu'est-ce qu'on mange ce soir?** Sur l'Accueil, ce bouton ouvre une feuille : nombre de personnes, temps, ce qui passe date bientôt (coché d'office) et les ingrédients qu'on écrit. La fonction `soupers` demande à Claude (modèle `MODEL_SOUPERS`, par défaut Haiku 5.5) trois soupers, avec les étapes et ce qui manque; « Ajouter ce qui manque » le met sur la liste ouverte. Limite : 10 demandes par foyer en 24 heures, comptées dans `couts_ia` (fonction « soupers »).
 
 La fonction a besoin du secret `ANTHROPIC_API_KEY` dans Supabase (**Edge Functions > Secrets**). Chaque photo coûte une fraction de cent.
 
