@@ -667,3 +667,11 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 
 /* Sous « Espace » dans le menu de gauche : Gérer les lieux, Gérer les espaces */
 .menu-lateral .ml-sous{min-height:44px;padding-left:48px;font-weight:500;font-size:.92rem;opacity:.9}
+
+/* Mes articles : les lieux en haut (toucher un lieu montre ses articles) */
+.prod-lieux{flex-wrap:wrap}
+.prod-lieux .fchip{min-height:44px}
+.prod-lieux .fchip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.prod-lieux .pl-ajout{border-style:dashed;color:var(--accent);font-weight:700}
+.prod-lieux .pl-ajout[aria-pressed="true"]{border-style:solid;background:var(--soft)}
+body[data-vue="produits"] #lieu-global{display:none}

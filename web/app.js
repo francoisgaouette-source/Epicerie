@@ -339,6 +339,7 @@
     renderLieuGlobal();
     renderEco();
     renderProducts();
+    renderProdLieux();
     renderMaison();
     renderAccueil();
     if (state.userId) renderDemarrer();
@@ -2244,20 +2245,47 @@
     const l = state.lieux.find((x) => x.id === n.dataset.lieunom); if (l) l.nom = v;
     await run(sb.from("lieux").update({ nom: v }).eq("id", n.dataset.lieunom), "Lieu renommé."); render();
   });
-  $("#f-nouveau-lieu").addEventListener("submit", async (e) => {
-    e.preventDefault(); const nom = $("#in-nouveau-lieu").value.trim(); if (!nom) return;
-    if (state.lieux.some((x) => norm(x.nom) === norm(nom))) { status(`Le lieu « ${nom} » existe déjà.`); return; }
+  // Créer un lieu (avec ses espaces de base et sa liste « Épicerie ») : depuis l'Espace ou depuis Mes articles
+  async function creerLieu(nom) {
+    if (state.lieux.some((x) => norm(x.nom) === norm(nom))) { status(`Le lieu « ${nom} » existe déjà.`); return false; }
     const ordre = Math.max(0, ...state.lieux.map((x) => x.ordre || 0)) + 1;
     const { data, error } = await sb.from("lieux").insert({ nom, ordre, magasins: [] }).select("*").single();
-    if (error) { status("Le lieu n'a pas pu être créé. Réessayez."); return; }
+    if (error) { status("Le lieu n'a pas pu être créé. Réessayez."); return false; }
     state.lieux.push(data);
     const base = ["Garde-manger", "Réfrigérateur", "Congélateur"].map((n, i) => ({ nom: n, ordre: i + 1, lieu_id: data.id }));
     const { data: esp } = await sb.from("espaces").insert(base).select("*");
     if (esp) state.espaces.push(...esp);
     const { data: li } = await sb.from("listes").insert({ nom: "Épicerie", ordre: 1, lieu_id: data.id }).select("*").single();
     if (li) state.listes.push(li);
-    $("#in-nouveau-lieu").value = ""; lieuEnEdition = false; choisirLieu(data.id);
-    status(`Lieu « ${nom} » créé avec ses espaces et sa liste « Épicerie ». Ajoutez ses produits dans l'onglet Produits, et ses épiceries dans l'onglet Spéciaux.`);
+    lieuEnEdition = false; choisirLieu(data.id);
+    status(`Lieu « ${nom} » créé avec ses espaces et sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries dans Mes spéciaux.`);
+    return true;
+  }
+  $("#f-nouveau-lieu").addEventListener("submit", async (e) => {
+    e.preventDefault(); const nom = $("#in-nouveau-lieu").value.trim(); if (!nom) return;
+    if (await creerLieu(nom)) $("#in-nouveau-lieu").value = "";
+  });
+  // Mes articles : un bouton par lieu (avec son nombre d'articles) pour voir ses articles, et « ＋ Lieu » pour en créer un
+  let lieuProdEdition = false;
+  function renderProdLieux() {
+    const box = $("#prod-lieux"); if (!box) return;
+    const ls = lieuxTries(), act = idLieu();
+    box.innerHTML = ls.map((l) => {
+      const n = state.prod.filter((p) => dansLieu(p, l.id)).length;
+      return `<button class="fchip" type="button" data-plieu="${l.id}" aria-pressed="${l.id === act}">📍 ${esc(l.nom)} <span class="count">${n}</span></button>`;
+    }).join("") + `<button class="fchip pl-ajout" type="button" data-plieu-new aria-pressed="${lieuProdEdition}">＋ Lieu</button>`;
+    $("#f-lieu-prod").hidden = !lieuProdEdition;
+  }
+  $("#prod-lieux").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-plieu]"); if (c) { lieuProdEdition = false; choisirLieu(c.dataset.plieu); return; }
+    if (e.target.closest("[data-plieu-new]")) {
+      lieuProdEdition = !lieuProdEdition; renderProdLieux();
+      if (lieuProdEdition) setTimeout(() => $("#in-lieu-prod").focus(), 30);
+    }
+  });
+  $("#f-lieu-prod").addEventListener("submit", async (e) => {
+    e.preventDefault(); const nom = $("#in-lieu-prod").value.trim(); if (!nom) return;
+    if (await creerLieu(nom)) { $("#in-lieu-prod").value = ""; lieuProdEdition = false; renderProdLieux(); }
   });
 
   // Corriger un article de la liste : toucher son nom
