@@ -95,6 +95,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     let host = url.hostname;
+    // Adresse tapée avec un point final (« console.letabli.ai. ») : on renvoie vers la même adresse sans le point,
+    // sinon elle ne correspond à aucun site et l'app du Commis s'affiche à la place.
+    if (host.endsWith(".")) {
+      url.hostname = host.replace(/\.+$/, "");
+      return Response.redirect(url.toString(), 301);
+    }
     if (host === "console.letabli.ai" && url.pathname === "/api/envoyer") return envoyer(request, env);
     // Ancienne adresse de la console : on renvoie vers console.letabli.ai (même chemin, mêmes paramètres)
     if (host === "console.holdingai.app") {
