@@ -719,3 +719,6 @@ body[data-vue="produits"] #lieu-global{display:none}
 /* Écran du lieu : ajouter un rangement */
 .lieu-ajout-rangement{align-self:flex-start;min-height:44px}
 @media (min-width:1100px){.menu-lateral label.ml-sous{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px 0 48px;border-radius:10px;color:var(--creme);font:500 .86rem var(--f-body);opacity:.8;cursor:pointer}.menu-lateral label.ml-sous:hover{background:rgba(250,243,230,.08)}}
+
+/* Mes articles sur ordinateur : sans le champ de recherche et d'ajout, son aide ni « Lire une facture » (dans le menu de gauche) */
+@media (min-width:1100px){#v-produits #f-prod,#v-produits #ajout-rapide,#v-produits #pnom-aide,#v-produits #lbl-facture{display:none!important}}
