@@ -17,7 +17,7 @@
 <body>
 <header class="top"><div class="wrap">
   <a class="mark" href="./"><img src="img/marque.svg" alt="">Le Commis</a>
-  <nav><a class="app-link" href="https://app.lecommis.ai/">Se connecter</a><a href="./#questions">Questions</a></nav>
+  <nav><a href="./#questions">Questions</a><a class="login" href="https://app.lecommis.ai/?connexion=1">Se connecter</a><a class="try app-link essai" href="https://app.lecommis.ai/?essai">Essai gratuit</a></nav>
 </div></header>
 
 <main><div class="wrap"><div class="centre">
@@ -33,7 +33,7 @@
 </div></footer>
 <script>
 (function () { var c = window.COMMIS || {};
-  if (c.appUrl) document.querySelectorAll('.app-link').forEach(function (a) { a.href = c.appUrl; });
+  if (c.appUrl) document.querySelectorAll('.app-link').forEach(function (a) { a.href = c.appUrl + (a.classList.contains('essai') ? '?essai' : ''); });
   if (c.email) document.querySelectorAll('.mail-link').forEach(function (a) { a.href = 'mailto:' + c.email; a.textContent = c.email; });
 })();
 </script>

@@ -67,3 +67,11 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 26px; line-height
 /* Petits téléphones : l'en-tête tient sur une ligne */
 @media (max-width: 400px) { .mark { font-size: 22px; gap: 8px; } .top nav { gap: 12px; } .top .wrap { gap: 10px; } }
 @media (max-width: 350px) { .top nav a[href*='questions'] { display: none; } }
+
+/* Les deux boutons du haut (règle de L’Établi) : « Se connecter » et « Essai gratuit », visibles aussi sur téléphone */
+.top nav { align-items: center; }
+.top nav a.login { border: 1.5px solid #4E7360; padding: 7px 14px; border-radius: 8px; color: var(--blanc); }
+.top nav a.try { background: var(--etiquette); color: var(--sur-etiquette); padding: 8px 16px; border-radius: 8px; font-weight: 600; }
+@media (max-width: 520px) { .top nav { gap: 8px; } .top nav a.login, .top nav a.try { padding: 6px 9px; font-size: 14px; } }
+@media (max-width: 420px) { .top .mark { font-size: 0 !important; gap: 0; } .top .wrap { gap: 8px; } }
+@media (max-width: 340px) { .top .wrap { height: auto; min-height: 68px; flex-wrap: wrap; row-gap: 8px; padding-top: 10px; padding-bottom: 10px; } .top nav { margin-left: auto; } }

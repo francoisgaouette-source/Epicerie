@@ -2323,7 +2323,9 @@
     $("#login-cadeau").hidden = false;
   }
   montrerCadeau();
-  if (entree.has("essai") || entree.has("acheter") || entree.has("ref") || entree.has("installer")) history.replaceState(null, "", location.pathname + location.hash);
+  // « Se connecter » sur le site (?connexion=1) : droit au compte (sur téléphone, d'abord l'écran d'installation), sans l'essai
+  const veutConnexion = entree.has("connexion");
+  if (entree.has("essai") || entree.has("acheter") || entree.has("ref") || entree.has("installer") || veutConnexion) history.replaceState(null, "", location.pathname + location.hash);
   $("#hai").addEventListener("click", async (e) => {
     // Sur téléphone : d'abord l'écran d'accueil, puis le compte depuis l'icône (l'iPhone ne partage pas la connexion de Safari).
     if (!Installer.demander({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
@@ -2483,6 +2485,13 @@
     // Démarrage commun à toutes les apps HoldingAI (holdingai.js) : retour de chez Philippe, puis le compte suit.
     // « Résultat d'abord » : pas de connexion forcée. Sans compte, l'écran d'essai montre un exemple tout de suite.
     const dep = await HoldingAI.demarrer({ obligatoire: false });
+    // Arrivé par « Se connecter » sur le site (?connexion=1) sans session : droit à la connexion, sans l'essai
+    // (sur téléphone, d'abord l'écran d'accueil; l'iPhone ne partage pas la connexion de Safari avec l'icône).
+    if (!dep.redirection && !dep.session && veutConnexion && Installer.demander({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
+      marque: "#575E21", douce: "#E5E0CC", tu: false,
+      raison: "Pour vous connecter, mettez d'abord Le Commis sur votre écran d'accueil; vous retrouverez votre compte en l'ouvrant." })) {
+      try { await HoldingAI.connecter(); return; } catch (e) { /* l'écran d'essai reste affiché */ }
+    }
     if (dep.redirection) return;
     const erreur = dep.erreur ? (dep.erreur.message || "La connexion L’Établi n'a pas fonctionné.") : "";
     const session = await sessionHAI();
