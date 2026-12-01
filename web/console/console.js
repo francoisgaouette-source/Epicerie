@@ -43,7 +43,7 @@
   };
   // Les apps de L'Établi, avec leur nom exact (clé courte = slug de HoldingAI Compte sans « le- », « la- » ou « l »)
   const nomApp = { echange: "L'Échange", gousset: "Le Gousset", pourquoi: "Le Pourquoi", commis: "Le Commis", fanion: "Le Fanion", seuil: "Le Seuil", plumeau: "Le Plumeau",
-    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", holdingai: "L’Établi", console: "Console" };
+    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
   const puce = (app) => `<span class="app"><i class="pastille ${esc(app)}"></i>${esc(nomApp[app] || app)}</span>`;
 
   // ---------- serveur
@@ -462,7 +462,7 @@
   }
   // ---------- comptes HoldingAI, Le Seuil et La Voûte
   // Une app dans HoldingAI Compte (« le-commis ») → son nom court dans la console (« commis »)
-  const CLES_APPS = { lechange: "echange", lescale: "escale", "le-tapis": "donne" };
+  const CLES_APPS = { lechange: "echange", lescale: "escale", "le-tapis": "donne", "le-coup-de-main": "coupdemain", "reception-ia": "reception" };
   const cleApp = (slug) => CLES_APPS[slug] || String(slug || "").replace(/^(le|la)-/, "");
   const personne = (d, uid) => ((d.compte || {}).comptes || []).find((c) => c.id === uid);
   const cellPersonne = (d, uid) => { const p = personne(d, uid);
@@ -488,7 +488,7 @@
   // Le site et l'app de chaque app de L'Établi, pour les ouvrir depuis sa page de la console
   const SITES = { echange: "https://app.lechange.ai/", gousset: "https://legousset.ai/", pourquoi: "https://lepourquoi.ai/", commis: "https://lecommis.ai/",
     fanion: "https://lefanion.ai/", seuil: "https://leseuil.ai/", plumeau: "https://leplumeau.ai/", vestibule: "https://levestibule.ai/", tiroir: "https://letiroir.ai/",
-    voute: "https://lavoute.ai/", donne: "https://ladonne.ai/", nostalgie: "https://lanostalgie.ai/", escale: "https://lescale.ai/", debours: "https://ledebours.ai/" };
+    voute: "https://lavoute.ai/", donne: "https://ladonne.ai/", nostalgie: "https://lanostalgie.ai/", escale: "https://lescale.ai/", debours: "https://ledebours.ai/", coupdemain: "https://lecoupdemain.ai/", remise: "https://laremise.ai/" };
   const ouvrirApp = (d, app) => {
     const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === app);
     const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
@@ -511,6 +511,13 @@
           gens.map(({ x, v }) => [`<span class="nom">${esc(x.nom || "Sans nom")}</span><small>${esc(tel(x.cellulaire))}</small>`, esc(jour(v.premiere)), esc(ilYA(v.derniere)),
             pucesApps((x.apps || []).filter((a) => cleApp(a.app) !== app))]),
           "Personne n'a encore ouvert l'app."));
+  }
+  function vueReception() {
+    return `<section class="section app-entete"><h2>Réception IA</h2><p class="sous">La réceptionniste IA des PME de services · pas encore en ligne</p></section>` +
+      section("Pas encore branchée", "",
+        `<p class="note">Réception IA a ses propres comptes (une personne par établissement), sans compte L’Établi : elle n'apparaît donc ni dans Comptes ni dans Viralité.
+        Ses établissements, forfaits et conversations seront lus ici quand le pont de la console sera installé dans sa base (projet Supabase « Réception IA »).
+        D'ici là, sa console d'équipe est la page /admin de l'app.</p>`);
   }
   function vueSeuil(d) {
     const x = d.seuilvoute || {}, rs = x.seuil || [];
@@ -549,7 +556,7 @@
   const usd = cadUsd; // les autres onglets (Plumeau, Tiroir) affichent aussi en $ CA
   const MOIS = 365 / 12 / 30; // ramène 30 jours à un mois moyen
   const NOMS_FONCTIONS = { rosalie: "Catherine (questions)", "photo-produit": "Photo d'un produit", facture: "Lecture de facture", circulaires: "Circulaires (lecture commune)", colette: "Edda (questions)", ajouter: "Le Plumeau : lecture d'un lien", classer: "Le Plumeau : classement des liens", suggerer: "Le Plumeau : sites semblables" };
-  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "holdingai"];
+  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "reception", "holdingai"];
   const NOM_FRAIS = { holdingai: "Compte L’Établi", nostalgie: "La Nostalgie" };
   function sectionFrais() {
     const f = etat.factures;
@@ -639,7 +646,7 @@
   const TYPES_CRM = { client: "Client", prospect: "Prospect", partenaire: "Partenaire", testeur: "Testeur", media: "Média", autre: "Autre" };
   const ETAPES_CRM = [["a_contacter", "À contacter"], ["contacte", "Contacté"], ["interesse", "Intéressé"], ["converti", "Converti"], ["perdu", "Perdu"]];
   const NOM_ETAPE = Object.fromEntries(ETAPES_CRM);
-  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale"];
+  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "reception"];
   const EXPEDITEURS_CRM = ["bonjour@letabli.ai", "bonjour@lecommis.ai", "bonjour@fanion.ai"];
   const cellCrm = (v) => { const b = String(v || "").trim(), x = b.replace(/\D/g, ""); if (!x) return null;
     return b.startsWith("+") && x.length >= 8 ? "+" + x : x.length === 10 ? "+1" + x : x.length === 11 && x[0] === "1" ? "+" + x : null; };
@@ -1074,7 +1081,7 @@
     h.partages.filter((p) => t(p.cree) >= depuis).forEach((p) => plus(app + "h" + p.profil, nomDe(p.profil), "partages"));
     return [...score.values()];
   }
-  const APPS_VIRALES = [["commis", "foyers"], ["fanion", "groupes"], ["gousset", "comptes"], ["tiroir", "foyers"], ["plumeau", "comptes"], ["seuil", "comptes"], ["voute", "comptes"], ["pourquoi", "comptes"], ["nostalgie", "comptes"], ["echange", "comptes"], ["vestibule", "comptes"], ["donne", "comptes"], ["escale", "comptes"]];
+  const APPS_VIRALES = [["commis", "foyers"], ["fanion", "groupes"], ["gousset", "comptes"], ["tiroir", "foyers"], ["plumeau", "comptes"], ["seuil", "comptes"], ["voute", "comptes"], ["pourquoi", "comptes"], ["nostalgie", "comptes"], ["echange", "comptes"], ["vestibule", "comptes"], ["donne", "comptes"], ["escale", "comptes"], ["debours", "comptes"], ["coupdemain", "comptes"], ["remise", "comptes"]];
   function vueViralite(d) {
     const per = etat.viralitePeriode || "30", depuis = per === "30" ? Date.now() - 30 * JOUR : 0;
     const v = etat.viralite;
@@ -1154,6 +1161,9 @@
     ["pourquoi", "lepourquoi.ai", "app.lepourquoi.ai", "Cloudflare Pages", "Le Pourquoi", "pret", ""],
     ["escale", "lescale.ai", "app.lescale.ai", "Worker lescale", "L'Escale", "corrige", "Pages Conditions et Confidentialité ajoutées."],
     ["vestibule", "levestibule.ai", "app.levestibule.ai", "Cloudflare Pages + Worker levestibule-courriel", "Le Vestibule", "pret", ""],
+    ["coupdemain", "lecoupdemain.ai", "app.lecoupdemain.ai", "Workers lecoupdemain-app et lecoupdemain-site", "Le Coup de main", "pret", ""],
+    ["remise", "laremise.ai", "app.laremise.ai", "Workers laremise-app et laremise-site", "La Remise", "pret", ""],
+    ["reception", "", "", "Cloudflare Workers (OpenNext), pas encore publié", "Réception IA", "horsligne", "Pas encore en ligne : carte « bientôt en ligne » sur letabli.ai. Comptes propres à l'app, sans compte L’Établi."],
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "HoldingAI Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
   const INFRA_A_FAIRE = [
@@ -1165,11 +1175,11 @@
     ["Décider du sort de holdingai.app", "Il ne sert plus qu'à rediriger et à recevoir en silence les courriels écrits à @holdingai.app (≈ 15 $ par an)."],
   ];
   function vueInfra() {
-    const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>` };
-    const lien = (a) => `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>`;
-    const prets = INFRA.filter((x) => x[5] !== "detail").length;
+    const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>`, horsligne: `<span class="tampon neutre">Pas en ligne</span>` };
+    const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
+    const prets = INFRA.filter((x) => x[5] === "pret" || x[5] === "corrige").length;
     return section("Infra", `Où vit chaque app, l'état de son site et ce qui reste à faire. Relevé du ${INFRA_RELEVE}.`,
-        chiffres([[INFRA.length, "sites"], [prets, "prêts"], [INFRA.filter((x) => x[5] === "corrige").length, "corrigés le 27-28 nov."], [INFRA_A_FAIRE.length, "à faire"]])) +
+        chiffres([[INFRA.filter((x) => x[1]).length, "sites"], [prets, "prêts"], [INFRA.filter((x) => x[5] === "corrige").length, "corrigés le 27-28 nov."], [INFRA_A_FAIRE.length, "à faire"]])) +
       section("Reste à faire", "Dans l'ordre où je les ferais.",
         `<ol class="note-liste">${INFRA_A_FAIRE.map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`) +
       section("Les sites", "Vérifiés sur ordinateur (1280 px) et sur téléphone (375 px) : mise en page, images, liens de l'accueil et bouton « Se connecter ».",
@@ -1187,7 +1197,7 @@
 
   // Menu sur deux rangées : les fonctions en haut, les apps en dessous
   const FONCTIONS = [["traiter", "À traiter"], ["crm", "CRM"], ["comptes", "Comptes"], ["courriels", "Courriels"], ["idees", "Idées"], ["viralite", "Viralité"], ["couts", "Coûts"], ["infra", "Infra"], ["journal", "Journal"]];
-  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale"].map((k) => [k, nomApp[k]]);
+  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "reception"].map((k) => [k, nomApp[k]]);
   function rendre() {
     const d = etat.d; if (!d) return;
     const n = aTraiter(d).n;
@@ -1196,7 +1206,7 @@
     const bouton = (cls) => ([k, mot]) => `<button class="${cls}" data-vue="${k}" ${etat.vue === k ? 'aria-current="page"' : ""}>${cls === "app" ? `<i class="pastille ${k}"></i>` : ""}${mot}${k === "traiter" && n ? `<span class="compte">${n}</span>` : ""}</button>`;
     $("#onglets").innerHTML = `<div class="rangee fonctions" role="group" aria-label="Fonctions">${fonctions.map(bouton("onglet")).join("")}</div>` +
       `<div class="rangee apps" role="group" aria-label="Apps">${APPS.map(bouton("app")).join("")}</div>`;
-    $("#page").innerHTML = etat.vue === "commis" ? vueCommis(d) : etat.vue === "fanion" ? vueFanion(d) : etat.vue === "plumeau" ? vuePlumeau(d) : etat.vue === "tiroir" ? vueTiroir(d) : etat.vue === "gousset" ? vueGousset(d) : etat.vue === "seuil" ? vueSeuil(d) : etat.vue === "voute" ? vueVoute(d) : etat.vue === "comptes" ? vueComptes(d) : etat.vue === "crm" ? vueCrm(d) : etat.vue === "journal" ? vueJournal(d) : etat.vue === "viralite" ? vueViralite(d) : etat.vue === "couts" ? vueCouts(d) : etat.vue === "infra" ? vueInfra() : etat.vue === "acces" ? vueAcces(d) : etat.vue === "courriels" ? vueCourriels(d) : etat.vue === "idees" ? vueIdees(d) : nomApp[etat.vue] ? vueAppCompte(d, etat.vue) : vueTraiter(d);
+    $("#page").innerHTML = etat.vue === "commis" ? vueCommis(d) : etat.vue === "fanion" ? vueFanion(d) : etat.vue === "plumeau" ? vuePlumeau(d) : etat.vue === "tiroir" ? vueTiroir(d) : etat.vue === "gousset" ? vueGousset(d) : etat.vue === "seuil" ? vueSeuil(d) : etat.vue === "voute" ? vueVoute(d) : etat.vue === "comptes" ? vueComptes(d) : etat.vue === "crm" ? vueCrm(d) : etat.vue === "journal" ? vueJournal(d) : etat.vue === "viralite" ? vueViralite(d) : etat.vue === "couts" ? vueCouts(d) : etat.vue === "infra" ? vueInfra() : etat.vue === "acces" ? vueAcces(d) : etat.vue === "reception" ? vueReception() : etat.vue === "courriels" ? vueCourriels(d) : etat.vue === "idees" ? vueIdees(d) : nomApp[etat.vue] ? vueAppCompte(d, etat.vue) : vueTraiter(d);
     if (nomApp[etat.vue] && APPS.some(([k]) => k === etat.vue)) $("#page").insertAdjacentHTML("afterbegin", ouvrirApp(d, etat.vue));
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
     if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app]").forEach((b) => b.remove());
