@@ -176,10 +176,16 @@
       + `<button type="button" class="ml-sous ml-ajout" data-ml-ajout-lieu>＋ Ajouter un lieu</button>`;
     // Sous « Mes articles » : les mêmes lieux, pour voir les articles de chacun
     const box2 = $("#ml-art-lieux");
+    const box4 = $("#ml-liste-lieux");
+    if (box4) box4.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "liste" && l.id === act ? " actif" : ""}" data-ml-liste-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
     const box3 = $("#ml-spec-lieux");
     if (box3) box3.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "speciaux" && l.id === act ? " actif" : ""}" data-ml-spec-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
     if (box2) box2.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "produits" && l.id === act ? " actif" : ""}" data-ml-art-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
   }
+  $("#ml-liste-lieux").addEventListener("click", (e) => {
+    const l = e.target.closest("[data-ml-liste-lieu]");
+    if (l) { showView("liste"); choisirLieu(l.dataset.mlListeLieu); scrollTo(0, 0); }
+  });
   $("#ml-spec-lieux").addEventListener("click", (e) => {
     const l = e.target.closest("[data-ml-spec-lieu]");
     if (l) { showView("speciaux"); choisirLieu(l.dataset.mlSpecLieu); scrollTo(0, 0); }
