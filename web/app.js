@@ -154,7 +154,7 @@
   // ---------- tabs
   let view = "accueil"; // l'app s'ouvre toujours sur l'Accueil
   function showView(v) {
-    // « Gérer les lieux » et « Gérer les espaces » restent cachés, sauf quand on vient d'« Ajouter un rangement »
+    // « Gérer les lieux » et « Gérer les rangements » restent cachés, sauf quand on vient d'« Ajouter un rangement »
     document.querySelectorAll("#gerer-lieux, #gerer-espaces").forEach((d) => d.classList.remove("montrer"));
     view = v;
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === v)));
@@ -451,7 +451,7 @@
     const blocAilleurs = ailleurs.length ? `<div class="ailleurs"><p class="hint">Dans un autre lieu :</p>${ailleurs.slice(0, 8).map((p) => `<button class="fchip" type="button" data-lieuajout="${p.id}">＋ ${esc(p.nom)} <span class="meta">${esc((p.lieux || []).map((x) => nomLieu(x)).join(", "))}</span></button>`).join("")}</div>` : "";
     if (!ici.length && !ailleurs.length) { $("#list-prod").innerHTML = emptyBox(state.lieux.length > 1 ? `Aucun produit à « ${esc(nomLieu())} » pour l'instant` : "Aucun produit pour l'instant", "Ajoutez vos produits habituels ci-dessus, ou ajoutez simplement des articles à la liste : ils s'inscriront ici."); return; }
     if (!list.length) { $("#list-prod").innerHTML = filtre === "surv" && !q ? emptyBox("Aucun produit surveillé", "Touchez l'étoile ☆ à droite d'un produit pour que Catherine guette ses rabais chaque jeudi.")
-      : filtre === "maison" && !q ? emptyBox("Rien à la maison", "Les produits rangés dans un espace avec une réserve apparaîtront ici.")
+      : filtre === "maison" && !q ? emptyBox("Rien à la maison", "Les produits placés dans un rangement avec une réserve apparaîtront ici.")
       : emptyBox("Aucun produit trouvé", `Rien ne correspond à « ${esc(search)} »${state.lieux.length > 1 ? ` à « ${esc(nomLieu())} »` : ""}.`) + blocAilleurs; return; }
     // Don't rebuild while someone types in a product's fields.
     const act = document.activeElement;
@@ -476,7 +476,7 @@
   }
 
   // ---------- maison : espaces et réserves
-  // ---------- plusieurs lieux (Maison, Chalet…) : chaque lieu a ses espaces et ses réserves
+  // ---------- plusieurs lieux (Maison, Chalet…) : chaque lieu a ses rangements et ses réserves
   let lieuActif = null;
   try { lieuActif = localStorage.getItem("lieu-actif"); } catch (e) {}
   const lieuxTries = () => [...state.lieux].sort((a, b) => (a.ordre - b.ordre) || String(a.cree).localeCompare(String(b.cree)));
@@ -539,15 +539,15 @@
         <button class="icon" type="button" data-lieumove="-1" data-id="${l.id}" aria-label="Monter" ${i === 0 ? "disabled" : ""}>↑</button>
         <button class="icon" type="button" data-lieumove="1" data-id="${l.id}" aria-label="Descendre" ${i === ls.length - 1 ? "disabled" : ""}>↓</button>
         ${ls.length > 1 ? `<button class="icon" type="button" data-lieudel="${l.id}" aria-label="Supprimer ${esc(l.nom)}">✕</button>` : ""}
-        ${lieuASupprimer === l.id ? `<div class="move-row del-row"><span class="hint">Supprimer « ${esc(l.nom)} », ses espaces et ses réserves ? Les produits restent dans l'onglet Produits.</span>
+        ${lieuASupprimer === l.id ? `<div class="move-row del-row"><span class="hint">Supprimer « ${esc(l.nom)} », ses rangements et ses réserves ? Les produits restent dans l'onglet Produits.</span>
           <div class="move-choices"><button class="chip-btn danger" type="button" data-lieudel-ok="${l.id}">Supprimer</button><button class="chip-btn muted" type="button" data-lieudel-annuler>Annuler</button></div></div>` : ""}
       </li>`).join("");
   }
   const espacesTries = () => [...state.espaces].filter((e) => !e.lieu_id || e.lieu_id === idLieu()).sort((a, b) => (a.ordre - b.ordre) || norm(a.nom).localeCompare(norm(b.nom)));
   const estBas = (p) => p.minimum != null && Number(p.stock || 0) <= Number(p.minimum);
   const fmtQ = (n) => { const v = Math.round(Number(n || 0) * 100) / 100; return Number.isInteger(v) ? String(v) : String(v).replace(".", ","); };
-  const espaceSelect = (p, id) => `<select id="${id}" aria-label="Espace" data-pfield="espace_id" data-id="${p.id}">
-      <option value="">Sans espace</option>${espacesTries().map((e) => `<option value="${e.id}" ${e.id === p.espace_id ? "selected" : ""}>${esc(e.nom)}</option>`).join("")}</select>`;
+  const espaceSelect = (p, id) => `<select id="${id}" aria-label="Rangement" data-pfield="espace_id" data-id="${p.id}">
+      <option value="">Sans rangement</option>${espacesTries().map((e) => `<option value="${e.id}" ${e.id === p.espace_id ? "selected" : ""}>${esc(e.nom)}</option>`).join("")}</select>`;
   function stockCtl(p) {
     return `<div class="stock${estBas(p) ? " low" : ""}">
       <button class="sbtn" type="button" data-stock="-1" data-id="${p.id}" aria-label="Retirer un ${esc(p.nom)}">−</button>
@@ -578,7 +578,7 @@
     const esp = espacesTries();
     box.innerHTML = `<div class="panier">
       <div class="compare-head"><h2>Panier à approuver <span class="count hot">${rows.length}</span></h2><span class="hint">${esc(lots.join(" ; "))}</span></div>
-      <p class="hint">Vérifiez chaque article, corrigez au besoin, puis approuvez-le : il sera rangé dans son espace et coché dans la liste.</p>
+      <p class="hint">Vérifiez chaque article, corrigez au besoin, puis approuvez-le : il sera placé dans son rangement et coché dans la liste.</p>
       <ul class="list">${rows.map((r) => {
         const connu = r.produit_id && state.prod.find((p) => p.id === r.produit_id);
         return `<li class="panier-item" data-panier-id="${r.id}">
@@ -587,7 +587,7 @@
           <div class="meta">Facture : « ${esc(r.texte || "")} »${connu ? " · produit connu" : " · nouveau produit"}${r.confiance === "basse" ? ' · <b class="exp soon">à vérifier</b>' : ""}</div>
           <div class="pi-fields">
             <label class="mf">Quantité <input inputmode="decimal" value="${esc(fmtQ(r.quantite || 1))}" data-pan="quantite" data-id="${r.id}"></label>
-            <label class="mf">Espace <select data-pan="espace_id" data-id="${r.id}"><option value="">Sans espace</option>${esp.map((e) => `<option value="${e.id}" ${e.id === r.espace_id ? "selected" : ""}>${esc(e.nom)}</option>`).join("")}</select></label>
+            <label class="mf">Rangement <select data-pan="espace_id" data-id="${r.id}"><option value="">Sans rangement</option>${esp.map((e) => `<option value="${e.id}" ${e.id === r.espace_id ? "selected" : ""}>${esc(e.nom)}</option>`).join("")}</select></label>
             <label class="mf">Péremption <input type="date" value="${esc(r.peremption || "")}" data-pan="peremption" data-id="${r.id}"></label>
           </div>
           <div class="row-actions"><button class="btn" type="button" data-approuver="${r.id}">Approuver</button>
@@ -779,7 +779,7 @@
       <p class="hint">Pour chaque produit : −1 unité, −25 % ou −50 % d'un emballage, ou « Tout ». Ou inscrivez la quantité exacte et choisissez l'unité : en unités, en %, ou en poids (g, ml) quand le format du produit est connu (ex. « 500 g »).</p>
       ${items.length ? `<ul class="list">${items.map((p) => {
         const e = state.espaces.find((x) => x.id === p.espace_id);
-        const head = (e ? e.nom : "Sans espace") !== espCourant ? (espCourant = e ? e.nom : "Sans espace", `<li class="cat-head" style="display:block">${esc(espCourant)}</li>`) : "";
+        const head = (e ? e.nom : "Sans rangement") !== espCourant ? (espCourant = e ? e.nom : "Sans rangement", `<li class="cat-head" style="display:block">${esc(espCourant)}</li>`) : "";
         const c = conso[p.id] || 0, reste = Math.max(0, Number(p.stock) - c);
         return head + `<li class="bilan-item${c > 0 ? " touched" : ""}">
           ${thumb(p.photo, p.nom)}
@@ -821,7 +821,7 @@
   $("#bilan").addEventListener("click", async (e) => {
     if (e.target.closest("#bilan-go")) return ouvrirBilan();
     if (e.target.closest("#bilan-rien")) { await marquerBilanFait(); render(); status("Noté : rien consommé aujourd'hui."); return; }
-    if (e.target.closest("#bilan-fermer")) { bilanOuvert = false; render(); status("D'accord. Vos choix sont gardés : le bilan reste en haut de l'onglet Espace pour continuer quand vous voulez."); return; }
+    if (e.target.closest("#bilan-fermer")) { bilanOuvert = false; render(); status("D'accord. Vos choix sont gardés : le bilan reste en haut de l'onglet Lieu pour continuer quand vous voulez."); return; }
     if (e.target.closest("#bilan-ok")) return enregistrerBilan();
     const b = e.target.closest("[data-conso]"); if (!b) return;
     const p = state.prod.find((x) => x.id === b.dataset.id); if (!p) return;
@@ -952,7 +952,7 @@
             ${stockCtl(p)}
             ${moveOpen === p.id ? `<div class="move-row" data-keep><span class="hint">Déplacer vers :</span>
               <div class="move-choices">${espacesTries().filter((x) => x.id !== p.espace_id).map((x) => `<button class="chip-btn" type="button" data-moveto="${x.id}" data-id="${p.id}">${esc(x.nom)}</button>`).join("")}
-              <button class="chip-btn muted" type="button" data-moveto="" data-id="${p.id}">Sans espace</button></div></div>` : ""}
+              <button class="chip-btn muted" type="button" data-moveto="" data-id="${p.id}">Sans rangement</button></div></div>` : ""}
             ${dateOpen === p.id ? `<div class="move-row" data-keep><label class="mf">Date de péremption
                 <input type="date" id="pd-${p.id}" value="${esc(p.peremption || "")}" data-dfield="peremption" data-id="${p.id}"></label>
               <div class="move-choices"><button class="chip-btn muted" type="button" data-dateclear="${p.id}">Aucune date</button><button class="chip-btn muted" type="button" data-dateopen="${p.id}">Fermer</button></div></div>` : ""}
@@ -962,7 +962,7 @@
                 <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer complètement</button>
                 <button class="chip-btn muted" type="button" data-effacer-annuler>Annuler</button>
               </div>
-              <span class="hint">« Il n'y en a plus » le retire du lieu mais le garde dans l'onglet Produits (prix, photo, espace habituel). « Supprimer complètement » l'efface de l'onglet Produits aussi.</span></div>` : ""}</li>`).join("")}</ul>`
+              <span class="hint">« Il n'y en a plus » le retire du lieu mais le garde dans l'onglet Produits (prix, photo, rangement habituel). « Supprimer complètement » l'efface de l'onglet Produits aussi.</span></div>` : ""}</li>`).join("")}</ul>`
           : `<p class="hint espace-vide">Rien en réserve ici pour l'instant.</p>`}
         </div>`;
       }).join("") || emptyBox("Aucun produit trouvé", `Rien ne correspond à « ${esc($("#in-msearch").value)} ».`);
@@ -980,9 +980,9 @@
               <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer complètement</button>
               <button class="chip-btn muted" type="button" data-effacer-annuler>Annuler</button>
             </div></div>` : ""}</li>`).join("")}</ul>`
-      : `<p class="hint">Tous les produits ont un espace.</p>`;
+      : `<p class="hint">Tous les produits ont un rangement.</p>`;
     $("#list-espaces").innerHTML = esp.map((e, i) => `<li>
-        <input id="esp-${e.id}" value="${esc(e.nom)}" aria-label="Nom de l'espace" data-espnom="${e.id}">
+        <input id="esp-${e.id}" value="${esc(e.nom)}" aria-label="Nom du rangement" data-espnom="${e.id}">
         <button class="icon" type="button" data-espmove="-1" data-id="${e.id}" aria-label="Monter" ${i === 0 ? "disabled" : ""}>↑</button>
         <button class="icon" type="button" data-espmove="1" data-id="${e.id}" aria-label="Descendre" ${i === esp.length - 1 ? "disabled" : ""}>↓</button>
         <button class="icon" type="button" data-del="espaces" data-id="${e.id}" aria-label="Supprimer ${esc(e.nom)}">✕</button></li>`).join("");
@@ -1014,7 +1014,7 @@
         <select id="e-cat-${pid}" aria-label="Catégorie" data-pfield="categorie" data-id="${pid}">${CATS.map((c) => `<option ${c === (p.categorie || "Autre") ? "selected" : ""}>${c}</option>`).join("")}</select>
       </div>
       <div class="edit-fields maison-fields">
-        <label class="mf">Espace ${espaceSelect(p, "e-esp-" + pid)}</label>
+        <label class="mf">Rangement ${espaceSelect(p, "e-esp-" + pid)}</label>
         <label class="mf">Liste habituelle <select id="e-lst-${pid}" data-pfield="liste_id" data-id="${pid}"><option value="">Liste ouverte</option>${listesTriees().map((l) => `<option value="${l.id}" ${l.id === p.liste_id ? "selected" : ""}>${esc(l.nom)}</option>`).join("")}</select></label>
         <label class="mf">En réserve ${stockCtl(p)}</label>
         <label class="mf">Prix cible : m'avertir seulement sous <input id="e-cible-${pid}" inputmode="decimal" placeholder="Tout rabais" value="${p.prix_cible != null ? esc(String(p.prix_cible).replace(".", ",")) : ""}" data-nfield="prix_cible" data-id="${pid}"></label>
@@ -1302,7 +1302,7 @@
       <p class="bv-lead">${parQui ? esc(parQui) + " vous a invité" + " à partager l'épicerie de la maison." : "Vous partagez maintenant l'épicerie de la maison."} Tout ce que vous ajoutez apparaît aussitôt chez les autres.</p>
       <ol class="bv-tabs">
         <li><b>Produits</b><span>Tous vos produits. Photographiez-en un pour l'ajouter. L'étoile ★ surveille ses spéciaux.</span></li>
-        <li><b>Lieu</b><span>Ce que vous avez, rangé par espace, avec les dates de péremption.</span></li>
+        <li><b>Lieu</b><span>Ce que vous avez, classé par rangement, avec les dates de péremption.</span></li>
         <li><b>Liste épicerie</b><span>Ce qu'il faut acheter. Cochez en magasin.</span></li>
         <li><b>Spéciaux</b><span>Chaque jeudi, les rabais sur vos produits ★.</span></li>
       </ol>
@@ -1406,7 +1406,7 @@
       { k: "ecran", done: installee() || lsGet("demarrer.ecran") === "1", t: "Mettez l'app sur votre écran d'accueil", d: "Elle s'ouvre comme une vraie app, et le rappel du soir peut vous joindre.", b: "Installer", act: montrerEcran },
       { k: "rappel", done: rappelActif, t: "Activez le rappel de 21 h", d: "Chaque soir, l'app vous demande ce qui a été consommé.", b: "Activer", act: () => activerRappel() },
       { k: "produits", done: nProd >= 5, t: "Ajoutez vos produits habituels", d: nProd ? `${nProd} produit${nProd > 1 ? "s" : ""} dans vos produits. Visez-en au moins 5. Le plus rapide : la photo.` : "Le plus rapide : touchez l'appareil photo et photographiez un produit.", b: "Photographier", act: () => { showView("produits"); $("#in-pphoto").click(); } },
-      { k: "maison", done: nMaison >= 1, t: "Rangez ce que vous avez à la maison", d: "Dans l'onglet Produits, touchez un produit : choisissez son espace et mettez sa réserve avec +. Ou lisez votre dernière facture.", b: "Espace", act: () => showView("maison") },
+      { k: "maison", done: nMaison >= 1, t: "Rangez ce que vous avez à la maison", d: "Dans l'onglet Produits, touchez un produit : choisissez son rangement et mettez sa réserve avec +. Ou lisez votre dernière facture.", b: "Lieu", act: () => showView("maison") },
       { k: "liste", done: nListe >= 1, t: "Commencez la liste d'épicerie", d: "Ajoutez ce qui manque. Les autres le voient aussitôt.", b: "Liste", act: () => { showView("liste"); setTimeout(() => $("#in-liste").focus(), 50); } },
       { k: "surv", done: nSurv >= 1, t: "Surveillez un spécial", d: "Dans l'onglet Produits, touchez l'étoile ☆ d'un produit que vous achetez souvent.", b: "Produits", act: () => { showView("produits"); filtre = "tous"; renderProducts(); } },
     ];
@@ -1886,10 +1886,10 @@
   $("#in-msearch").addEventListener("input", renderMaison);
   $("#f-espace").addEventListener("submit", async (e) => {
     e.preventDefault(); const nom = $("#in-espace").value.trim(); if (!nom) return;
-    if (state.espaces.some((x) => norm(x.nom) === norm(nom))) { status(`L'espace « ${nom} » existe déjà.`); return; }
+    if (state.espaces.some((x) => norm(x.nom) === norm(nom))) { status(`Le rangement « ${nom} » existe déjà.`); return; }
     $("#in-espace").value = "";
     const ordre = Math.max(0, ...state.espaces.map((x) => x.ordre || 0)) + 1;
-    if (await run(sb.from("espaces").insert({ nom, ordre, lieu_id: idLieu() }), `Espace « ${nom} » créé à « ${nomLieu()} ».`)) scheduleReload("espaces");
+    if (await run(sb.from("espaces").insert({ nom, ordre, lieu_id: idLieu() }), `Rangement « ${nom} » créé à « ${nomLieu()} ».`)) scheduleReload("espaces");
   });
 
   // ---------- ajout par photo
@@ -2101,7 +2101,7 @@
       const it = state.liste.find((i) => i.id === c.dataset.id);
       if (it) local("epicerie", () => (it.fait = c.checked));
       await run(sb.from("epicerie").update({ fait: c.checked }).eq("id", c.dataset.id));
-      // Acheté : on range dans la réserve de la maison (si le produit a un espace)
+      // Acheté : on range dans la réserve de la maison (si le produit a un rangement)
       const p = it && state.prod.find((x) => norm(x.nom) === norm(it.nom));
       if (p && p.espace_id) { const q = num(it.qte); await ajusterStock(p.id, (c.checked ? 1 : -1) * (q && q > 0 ? q : 1)); }
       return;
@@ -2163,7 +2163,7 @@
       await majInv(dcl.dataset.dateclear, { peremption: null }); return; }
     const ap = e.target.closest("[data-approuver]");
     if (ap) { ap.disabled = true; const r = lirePanierRow(ap.dataset.approuver);
-      if (await approuver(r)) { status(`« ${r.nom} » rangé${r.espace_id ? " dans " + ((state.espaces.find((x) => x.id === r.espace_id) || {}).nom || "son espace") : ""}.`); render(); scheduleReload("produits"); scheduleReload("epicerie"); }
+      if (await approuver(r)) { status(`« ${r.nom} » rangé${r.espace_id ? " dans " + ((state.espaces.find((x) => x.id === r.espace_id) || {}).nom || "son rangement") : ""}.`); render(); scheduleReload("produits"); scheduleReload("epicerie"); }
       else ap.disabled = false;
       return; }
     const ign = e.target.closest("[data-ignorer]");
@@ -2203,7 +2203,7 @@
     if (mt) {
       const p = state.prod.find((x) => x.id === mt.dataset.id); if (!p) return;
       const dest = mt.dataset.moveto || null;
-      const nomDest = dest ? (state.espaces.find((x) => x.id === dest) || {}).nom : "Sans espace";
+      const nomDest = dest ? (state.espaces.find((x) => x.id === dest) || {}).nom : "Sans rangement";
       p.espace_id = dest; moveOpen = null; render();
       if (await majInv(p.id, { espace_id: dest })) status(`« ${p.nom} » déplacé vers ${nomDest}.`);
       return;
@@ -2305,7 +2305,7 @@
     const l = state.lieux.find((x) => x.id === n.dataset.lieunom); if (l) l.nom = v;
     await run(sb.from("lieux").update({ nom: v }).eq("id", n.dataset.lieunom), "Lieu renommé."); render();
   });
-  // Créer un lieu (avec ses espaces de base et sa liste « Épicerie ») : depuis l'Espace ou depuis Mes articles
+  // Créer un lieu (avec ses rangements de base et sa liste « Épicerie ») : depuis l'écran Lieu ou depuis Mes articles
   async function creerLieu(nom) {
     if (state.lieux.some((x) => norm(x.nom) === norm(nom))) { status(`Le lieu « ${nom} » existe déjà.`); return false; }
     const ordre = Math.max(0, ...state.lieux.map((x) => x.ordre || 0)) + 1;
@@ -2318,7 +2318,7 @@
     const { data: li } = await sb.from("listes").insert({ nom: "Épicerie", ordre: 1, lieu_id: data.id }).select("*").single();
     if (li) state.listes.push(li);
     lieuEnEdition = false; choisirLieu(data.id);
-    status(`Lieu « ${nom} » créé avec ses espaces et sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries dans Mes spéciaux.`);
+    status(`Lieu « ${nom} » créé avec ses rangements et sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries dans Mes spéciaux.`);
     return true;
   }
   $("#f-nouveau-lieu").addEventListener("submit", async (e) => {
