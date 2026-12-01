@@ -42,17 +42,13 @@
     </div>
     <p class="login-cadeau" id="login-cadeau" hidden></p>
     <button class="btn ghost login-installer" type="button" data-installer hidden>📲 Installer l'app sur ce téléphone</button>
-    <div class="essai-exemple" aria-label="Exemple de liste triée par rayon">
-      <div class="ex-tete"><h2>Épicerie du samedi</h2><span class="essai-puce">Exemple</span></div>
-      <p class="ex-meta">12 articles · tapés dans le désordre, rangés par le Commis</p>
-      <div class="ex-rayon">Fruits et légumes (3)</div>
-      <div class="ex-art fait"><i class="cc on"></i>Bananes</div><div class="ex-art"><i class="cc"></i>Pommes</div><div class="ex-art"><i class="cc"></i>Carottes</div>
-      <div class="ex-rayon">Produits laitiers et œufs (3)</div>
-      <div class="ex-art"><i class="cc"></i>Lait 2 %</div><div class="ex-art"><i class="cc"></i>Yogourt nature</div><div class="ex-art"><i class="cc"></i>Fromage cheddar</div>
-      <div class="ex-rayon">Boulangerie (2)</div>
-      <div class="ex-art"><i class="cc"></i>Pain tranché</div><div class="ex-art"><i class="cc"></i>Bagels</div>
-      <div class="ex-rayon">Épicerie sèche (4)</div>
-      <div class="ex-art"><i class="cc"></i>Pâtes fusilli</div><div class="ex-art"><i class="cc"></i>Tomates en dés</div><div class="ex-art"><i class="cc"></i>Riz basmati</div><div class="ex-art"><i class="cc"></i>Café moulu</div>
+    <div class="essai-exemple" aria-label="Essayez : votre liste rangée par rayon">
+      <div class="ex-tete"><h2>Essayez avec votre liste</h2><span class="essai-puce">Démo</span></div>
+      <label class="ex-label" for="ex-saisie">Écrivez ce qui vous manque, séparé par des virgules :</label>
+      <textarea id="ex-saisie" class="ex-saisie" rows="2" autocomplete="off" spellcheck="false">café, lait, bananes, bagels, pâtes, yogourt, pommes, poulet</textarea>
+      <p class="ex-meta" id="ex-meta" aria-live="polite"></p>
+      <div id="ex-liste"></div>
+      <button class="btn-essai ex-garder" type="button" data-demo-garder>Garder ma liste <span aria-hidden="true">→</span></button>
       <p class="ex-note">Toute la maison voit la même liste, en direct. Les spéciaux du jeudi et le garde-manger sont dans l'app aussi.</p>
     </div>
     <p class="fait-etabli">Fait à L’Établi</p>

@@ -30,10 +30,10 @@
     ["Collations", "chips croustilles craquelin craquelins chocolat bonbon bonbons noix amande amandes arachides popcorn barre barres granola"],
     ["Hygiène et beauté", "savon shampoing shampooing dentifrice brosse deodorant mouchoir mouchoirs rasoir lotion couche couches papier-hygienique"],
     ["Entretien ménager", "detergent lessive javel nettoyant essuie-tout poubelle eponge vaisselle assouplissant aluminium pellicule"],
-    ["Épicerie sèche", "pates pate riz farine sucre sel poivre huile vinaigre cereale cereales gruau conserve soupe sauce ketchup moutarde mayonnaise epice epices levure miel confiture lentilles pois quinoa bouillon cafe spaghetti macaroni"],
+    ["Épicerie sèche", "sirop pates pate riz farine sucre sel poivre huile vinaigre cereale cereales gruau conserve soupe sauce ketchup moutarde mayonnaise epice epices levure miel confiture lentilles pois quinoa bouillon cafe spaghetti macaroni"],
   ];
   // Expressions qui l'emportent sur les mots seuls (« beurre d'arachide » n'est pas un produit laitier)
-  const EXPR_CAT = [["beurre d'arachide", "Épicerie sèche"], ["papier hygienique", "Hygiène et beauté"], ["creme glacee", "Surgelés"], ["lait d'amande", "Boissons"], ["lait d'avoine", "Boissons"], ["creme solaire", "Hygiène et beauté"], ["sac a poubelle", "Entretien ménager"], ["sacs a poubelle", "Entretien ménager"], ["pomme de terre", "Fruits et légumes"], ["pommes de terre", "Fruits et légumes"], ["fruits de mer", "Viandes et poissons"], ["pizza", "Surgelés"]];
+  const EXPR_CAT = [["beurre d'arachide", "Épicerie sèche"], ["savon a vaisselle", "Entretien ménager"], ["sirop d'erable", "Épicerie sèche"], ["sirop d erable", "Épicerie sèche"], ["papier hygienique", "Hygiène et beauté"], ["creme glacee", "Surgelés"], ["lait d'amande", "Boissons"], ["lait d'avoine", "Boissons"], ["creme solaire", "Hygiène et beauté"], ["sac a poubelle", "Entretien ménager"], ["sacs a poubelle", "Entretien ménager"], ["pomme de terre", "Fruits et légumes"], ["pommes de terre", "Fruits et légumes"], ["fruits de mer", "Viandes et poissons"], ["pizza", "Surgelés"]];
   function devinerCategorie(nom) {
     const n = " " + String(nom || "").toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z' -]/g, " ").replace(/\s+/g, " ") + " ";
     for (const [e, cat] of EXPR_CAT) if (n.includes(" " + e)) return cat;
@@ -2623,6 +2623,35 @@
   // « Se connecter » sur le site (?connexion=1) : droit au compte (sur téléphone, d'abord l'écran d'installation), sans l'essai
   const veutConnexion = entree.has("connexion");
   if (entree.has("essai") || entree.has("acheter") || entree.has("ref") || entree.has("installer") || veutConnexion) history.replaceState(null, "", location.pathname + location.hash);
+  // ---------- Démo de la première visite : la liste tapée se range par rayon, sans compte et sans IA
+  const demoArticles = () => $("#ex-saisie").value.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean).slice(0, 40)
+    .map((x) => x.charAt(0).toUpperCase() + x.slice(1));
+  function renderDemo() {
+    const box = $("#ex-liste"); if (!box) return;
+    const arts = demoArticles(), groupes = {};
+    arts.forEach((n) => { const c = devinerCategorie(n) || "Autre"; (groupes[c] = groupes[c] || []).push(n); });
+    const ordre = [...CATS, ...Object.keys(groupes).filter((c) => !CATS.includes(c))].filter((c) => groupes[c]);
+    box.innerHTML = ordre.map((c) => `<div class="ex-rayon">${esc(c)} (${groupes[c].length})</div>` + groupes[c].map((n) => `<div class="ex-art"><i class="cc"></i>${esc(n)}</div>`).join("")).join("");
+    $("#ex-meta").textContent = arts.length ? `${arts.length} article${arts.length > 1 ? "s" : ""}, rangé${arts.length > 1 ? "s" : ""} par rayon` : "Écrivez quelques articles pour les voir se ranger.";
+  }
+  if ($("#ex-saisie")) { $("#ex-saisie").addEventListener("input", renderDemo); renderDemo(); }
+  // « Garder ma liste » : la liste attend sur l'appareil, puis s'ajoute à la liste d'épicerie une fois le compte et le foyer prêts
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-demo-garder]")) return;
+    const arts = demoArticles();
+    try { if (arts.length) localStorage.setItem("demo-liste", JSON.stringify(arts)); } catch (err) {}
+    $("#hai").click();
+  });
+  async function traiterDemoListe() {
+    let arts = null; try { arts = JSON.parse(localStorage.getItem("demo-liste") || "null"); } catch (err) {}
+    if (!Array.isArray(arts) || !arts.length) return;
+    try { localStorage.removeItem("demo-liste"); } catch (err) {}
+    const lid = idListeActive(); if (!lid) return;
+    const deja = new Set(state.liste.filter((i) => !i.fait && i.liste_id === lid).map((i) => norm(i.nom)));
+    const lignes = arts.filter((n) => !deja.has(norm(n))).map((nom) => ({ nom, liste_id: lid }));
+    if (!lignes.length) return;
+    if (await run(sb.from("epicerie").insert(lignes), `Votre liste de la démo est gardée : ${lignes.length} article${lignes.length > 1 ? "s" : ""} dans « ${nomListe(lid)} ».`)) scheduleReload("epicerie");
+  }
   $("#hai").addEventListener("click", async (e) => {
     // Sur téléphone : d'abord l'écran d'accueil, puis le compte depuis l'icône (l'iPhone ne partage pas la connexion de Safari).
     if (!Installer.demander({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
@@ -2772,6 +2801,7 @@
       status(`Seul le propriétaire du foyer peut acheter l'app. Demandez à ${prenom(((state.membres || []).find((m) => m.role === "proprio") || {}).nom || "lui")}.`);
     }
     traiterAjoutWeb();
+    traiterDemoListe();
     maybeBienvenue(); renderDemarrer(); renderAvis(); renderOffrirCarte(); chargerRetour();
     accueilCatherine();
     if (location.hash === "#bilan") ouvrirBilan();
