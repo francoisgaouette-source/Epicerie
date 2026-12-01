@@ -193,6 +193,10 @@
     if (l) { showView("maison"); choisirLieu(l.dataset.mlLieu); scrollTo(0, 0); return; }
     if (e.target.closest("[data-ml-ajout-lieu]")) ouvrirAjoutLieu();
   });
+  // Écran Lieu : « Enlever un rangement » montre la liste des rangements, avec ✕ pour en supprimer un
+  document.querySelector("[data-enlever-rangement]").addEventListener("click", () => {
+    const d = $("#gerer-espaces"); d.classList.add("montrer"); d.open = true; d.scrollIntoView({ block: "start" });
+  });
   // Sous « Mes listes » dans le menu de gauche : « Ajouter une liste » ouvre le champ du nom de la nouvelle liste
   document.querySelector("[data-ml-ajout-liste]").addEventListener("click", () => {
     showView("liste"); listeEnEdition = true; renderListes();

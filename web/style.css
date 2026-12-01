@@ -744,3 +744,4 @@ body[data-vue="produits"] #lieu-global{display:none}
 @media (min-width:1100px){body.ajout-ouvert #v-produits #f-prod{display:flex!important}body.ajout-ouvert #v-produits #pnom-aide{display:block!important}body.ajout-ouvert #v-produits #ajout-rapide:not([hidden]){display:block!important}}
 .prod-ajout-btn{min-height:48px}
 @media (min-width:1100px){.prod-ajout-btn{display:none}}
+.lieu-rangements{display:flex;flex-wrap:wrap;gap:8px}
