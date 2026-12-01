@@ -173,7 +173,14 @@
     const act = idLieu(), surLieu = view === "maison";
     box.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${surLieu && l.id === act ? " actif" : ""}" data-ml-lieu="${l.id}">${esc(l.nom)}</button>`).join("")
       + `<button type="button" class="ml-sous ml-ajout" data-ml-ajout-lieu>＋ Ajouter un lieu</button>`;
+    // Sous « Mes articles » : les mêmes lieux, pour voir les articles de chacun
+    const box2 = $("#ml-art-lieux");
+    if (box2) box2.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "produits" && l.id === act ? " actif" : ""}" data-ml-art-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
   }
+  $("#ml-art-lieux").addEventListener("click", (e) => {
+    const l = e.target.closest("[data-ml-art-lieu]");
+    if (l) { showView("produits"); choisirLieu(l.dataset.mlArtLieu); scrollTo(0, 0); }
+  });
   $("#ml-lieux").addEventListener("click", (e) => {
     const l = e.target.closest("[data-ml-lieu]");
     if (l) { showView("maison"); choisirLieu(l.dataset.mlLieu); scrollTo(0, 0); return; }
