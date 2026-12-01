@@ -612,7 +612,7 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
   body:has(#app:not([hidden])){padding-left:248px}
   body:has(#app:not([hidden])) .menu-lateral{display:flex;flex-direction:column;gap:4px;position:fixed;top:0;left:0;bottom:0;width:248px;z-index:30;padding:22px 14px;background:var(--marque);color:var(--creme);overflow-y:auto}
   .menu-lateral .ml-marque{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:4px 8px;min-height:52px;color:var(--creme);text-decoration:none}
-  .menu-lateral .ml-marque .av{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--creme)}
+  .menu-lateral .ml-marque .logo{width:40px;height:40px;border-radius:10px;flex:none}
   .menu-lateral .ml-marque span{display:flex;flex-direction:column;line-height:1.1}
   .menu-lateral .ml-marque b{font:800 1.2rem var(--f-display)}
   .menu-lateral .ml-marque i{font:italic 500 .78rem var(--f-display);opacity:.85;margin-top:3px}
@@ -623,7 +623,9 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
   body:has(#app:not([hidden])) #app .tabs{display:none}
   #app{max-width:1060px;padding-inline:32px}
   #app>header{margin-inline:0;padding:0;background:none;color:var(--ink)}
-  #app>header .av,#app>header h1{display:none}
+  /* Catherine devant la promesse; le logo du Commis est dans le menu latéral */
+  #app>header h1{display:none}
+  #app>header .av{width:44px;height:44px;border-color:var(--marque)}
   #app>header .promesse{font:700 1.5rem var(--f-display);color:var(--marque);opacity:1}
   #app>header .title-row{max-width:none}
 }
