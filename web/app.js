@@ -385,7 +385,7 @@
       <p class="surv-etat">${c && c.derniere_verif ? `Dernière vérification : <b>${fmtDate(c.derniere_verif)}</b>${c.semaine ? ` (circulaires ${esc(c.semaine)})` : ""}.${c.resume ? ` ${esc(c.resume.split(".")[0])}.` : ""}` : "Première vérification à venir."} Prochaine : <b>jeudi ${fmtDate(jeudi)}</b>, en matinée.</p>
       <p class="hint">Vos prix changent aussi quand vous approuvez une facture (onglet Produits) ou quand vous les tapez dans la fiche d'un produit.</p>`;
     // Trois parties : 1) vos achats habituels en spécial (prix trouvés par l'agent du jeudi sur vos produits),
-    // 2) vos produits ★ sous leur prix cible, 3) vos produits ★ sans prix cible (ce que vous voulez acheter en spécial).
+    // 2) vos produits ★ sous leur prix cible, 3) vos produits ★ sans prix cible (ce que vous voulez acheter à bon prix).
     const carteSpecial = (s) => {
       const inList = state.liste.some((i) => !i.fait && norm(i.nom) === norm(s.item));
       const pr = num(s.prix), rg = num(s.prix_reg);
@@ -425,7 +425,7 @@
         "Aucun de vos achats habituels n'est en rabais pour l'instant. L'agent du jeudi vérifie jusqu'à 30 de vos produits chaque semaine.")
       + partie("Sous votre prix cible", "Vos produits ★ avec un prix cible : seulement quand le prix descend sous votre cible.", sousCible.length, sousCible.map(carteSpecial).join(""),
         "Rien sous vos prix cibles cette semaine. Pour en mettre un : touchez un produit dans Mes articles, puis « Prix cible ».")
-      + partie("Ce que vous voulez acheter en spécial", "Vos produits ★ sans prix cible : tous leurs rabais.", voulus.length, voulus.map(carteSpecial).join(""),
+      + partie("Ce que vous voulez acheter à bon prix", "Vos produits ★ sans prix cible : tous leurs rabais.", voulus.length, voulus.map(carteSpecial).join(""),
         "Aucun rabais cette semaine. Touchez l'étoile ☆ d'un produit dans Mes articles pour le guetter.");
 
     renderLieuGlobal();
