@@ -679,3 +679,19 @@ body[data-vue="produits"] #lieu-global{display:none}
 /* Sous « Lieu » : les lieux et les boutons pour ajouter */
 .menu-lateral .ml-sous.actif{background:rgba(250,243,230,.16);opacity:1}
 .menu-lateral .ml-ajout{opacity:.8;font-size:.86rem}
+
+/* Accueil : Préparer votre maison (lieux, rangements, rappel du soir) */
+.prep{background:var(--surface);border:1.5px solid var(--accent);border-radius:16px;padding:14px 16px;margin-top:14px}
+.prep-tete{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.prep-tete h2{font:800 1.2rem var(--f-display);color:var(--accent);margin:0}
+.prep-liste{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.prep-liste li{display:flex;gap:10px;align-items:flex-start}
+.prep-liste li.done b{color:var(--muted);text-decoration:line-through}
+.prep-liste .onb-dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.8rem;color:#fff}
+.prep-liste li.done .onb-dot{background:var(--accent);border-color:var(--accent)}
+.prep-liste li.next .onb-dot{border-color:var(--orange,#D9662F)}
+.prep-texte{margin:4px 0 10px;color:var(--ink)}
+.prep-rang{margin:8px 0 0;padding-left:18px}
+.prep-rang li{display:list-item;padding:2px 0}
+.prep-actions{display:flex;flex-wrap:wrap;gap:8px}
+.prep-actions .btn{min-height:44px}

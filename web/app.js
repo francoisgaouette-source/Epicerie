@@ -214,6 +214,7 @@
     const quand = (p) => { const j = joursAvant(p.peremption); return j < 0 ? "périmé" : j === 0 ? "aujourd'hui" : j === 1 ? "demain" : "dans " + j + " jours"; };
     box.innerHTML = `<div class="acc-bonjour"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="Catherine" width="56" height="56">
         <div class="acc-bulle"><b>${salut}${nom ? ", " + esc(nom) : ""}!</b> ${phrase}</div></div>
+      ${prepAccueil()}
       <button class="btn acc-ajouter" type="button" data-acc-ajouter><span aria-hidden="true">＋</span> Ajouter un article</button>
       <div class="acc-grille">
         ${carte("À acheter", aAcheter.length, aAcheter.slice(0, 5).map((i) => ligne(esc(i.nom), i.qte ? "× " + esc(i.qte) : "")), "La liste est vide.", "liste", "Ouvrir la liste")}
@@ -222,7 +223,55 @@
         ${carte("Sous le minimum", bas.length, bas.slice(0, 5).map((p) => ligne(esc(p.nom), "reste " + Number(p.stock || 0))), "Rien sous le minimum.", "produits", "Voir les articles")}
       </div>`;
   }
-  document.addEventListener("click", (e) => {
+  // Préparer la maison : 1) les lieux, 2) les rangements de chaque lieu, 3) le rappel du soir. Une étape à la fois;
+  // la carte disparaît quand les trois sont réglées. Ce qui est confirmé est gardé sur l'appareil, par personne.
+  const prepCle = (k) => `prep.${k}.${state.userId || ""}`;
+  function etapesPrep() {
+    const ls = lieuxTries();
+    const rang = (l) => state.espaces.filter((x) => x.lieu_id === l.id).sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((x) => x.nom);
+    return [
+      { k: "lieux", done: lsGet(prepCle("lieux")) === "1", t: "Vos lieux",
+        d: `Chaque endroit où vous gardez de la nourriture : la maison, le chalet, un condo… Vous avez : <b>${ls.map((l) => esc(l.nom)).join(", ") || "aucun lieu"}</b>.`,
+        boutons: `<button class="btn ghost" type="button" data-prep-ajout="lieu">＋ Ajouter un lieu</button><button class="btn" type="button" data-prep-ok="lieux">C'est complet</button>` },
+      { k: "rangements", done: lsGet(prepCle("rangements")) === "1", t: "Les rangements de chaque lieu",
+        d: `Frigo, garde-manger, congélateur, armoire… pour savoir où chaque produit est rangé.<ul class="prep-rang">${ls.map((l) => `<li><b>${esc(l.nom)}</b> : ${rang(l).map(esc).join(", ") || "aucun rangement"}</li>`).join("")}</ul>`,
+        boutons: `<button class="btn ghost" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button><button class="btn" type="button" data-prep-ok="rangements">C'est complet</button>` },
+      { k: "rappel", done: rappelActif || lsGet(prepCle("rappel")) === "non", t: "Le rappel du soir",
+        d: "Voulez-vous une notification chaque soir à 21 h pour noter ce qui a été mangé dans la journée? Trente secondes, et l'inventaire reste juste.",
+        boutons: `<button class="btn" type="button" data-prep-rappel="oui">Oui, chaque soir</button><button class="btn ghost" type="button" data-prep-rappel="non">Non merci</button>` },
+      // Puis les autres étapes de « Bien démarrer » (écran d'accueil, produits, réserves, liste, spéciaux); le rappel est déjà posé plus haut
+      ...etapesDemarrer().filter((x) => x.k !== "rappel").map((x) => ({ k: x.k, done: x.done, t: esc(x.t), d: esc(x.d),
+        boutons: `<button class="btn" type="button" data-prep-act="${x.k}">${esc(x.b)}</button>` })),
+    ];
+  }
+  function prepAccueil() {
+    if (!state.userId) return "";
+    const st = etapesPrep(), n = st.filter((x) => x.done).length;
+    if (n === st.length) return "";
+    const next = st.find((x) => !x.done);
+    return `<section class="prep" aria-labelledby="prep-titre">
+      <div class="prep-tete"><h2 id="prep-titre">Préparer votre maison</h2><span class="onb-count">${n} / ${st.length}</span></div>
+      <ol class="prep-liste">${st.map((x) => `<li class="${x.done ? "done" : x === next ? "next" : ""}"><span class="onb-dot">${x.done ? "✓" : ""}</span>
+        <div><b>${x.t}</b>${x === next ? `<div class="prep-texte">${x.d}</div><div class="prep-actions">${x.boutons}</div>` : ""}</div></li>`).join("")}</ol>
+    </section>`;
+  }
+  function ouvrirAjoutLieu() {
+    showView("maison"); lieuEnEdition = true; render();
+    setTimeout(() => { const i = $("#in-nouveau-lieu"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
+  }
+  function ouvrirAjoutRangement() {
+    showView("maison"); const d = $("#gerer-espaces"); if (d) d.open = true;
+    setTimeout(() => { const i = $("#in-espace"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
+  }
+  document.addEventListener("click", async (e) => {
+    const pa = e.target.closest("[data-prep-ajout]"); if (pa) { pa.dataset.prepAjout === "lieu" ? ouvrirAjoutLieu() : ouvrirAjoutRangement(); return; }
+    const po = e.target.closest("[data-prep-ok]"); if (po) { lsSet(prepCle(po.dataset.prepOk), "1"); renderAccueil(); return; }
+    const pact = e.target.closest("[data-prep-act]"); if (pact) { const x = etapesDemarrer().find((y) => y.k === pact.dataset.prepAct); if (x) x.act(); return; }
+    const pr = e.target.closest("[data-prep-rappel]");
+    if (pr) {
+      if (pr.dataset.prepRappel === "non") { lsSet(prepCle("rappel"), "non"); renderAccueil(); return; }
+      pr.disabled = true; await activerRappel(); renderAccueil(); return;
+    }
     const v = e.target.closest("[data-acc-vue]"); if (v) { showView(v.dataset.accVue); scrollTo(0, 0); return; }
     if (e.target.closest("[data-acc-ajouter]")) { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); }
   });
@@ -1372,7 +1421,8 @@
   }
   function renderDemarrer() {
     const box = $("#demarrer");
-    if (!state.userId || lsGet("demarrer.masque." + state.userId) === "1" || !$("#bienvenue").hidden) { box.innerHTML = ""; return; }
+    // « Bien démarrer » vit maintenant dans « Préparer votre maison », sur l'Accueil
+    box.innerHTML = ""; return;
     const st = etapesDemarrer(), n = st.filter((x) => x.done).length;
     if (n === st.length) { box.innerHTML = ""; return; }
     const next = st.find((x) => !x.done);
