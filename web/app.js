@@ -178,6 +178,7 @@
     const box2 = $("#ml-art-lieux");
     const box4 = $("#ml-liste-lieux");
     if (box4) box4.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "liste" && l.id === act ? " actif" : ""}" data-ml-liste-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
+    const dl = $("#dl-sp-prod"); if (dl) dl.innerHTML = state.prod.filter((p) => dansLieu(p) && !p.surveiller).map((p) => `<option value="${esc(p.nom)}"></option>`).join("");
     const box3 = $("#ml-spec-lieux");
     if (box3) box3.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "speciaux" && l.id === act ? " actif" : ""}" data-ml-spec-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
     if (box2) box2.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${view === "produits" && l.id === act ? " actif" : ""}" data-ml-art-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
@@ -185,6 +186,29 @@
   $("#ml-liste-lieux").addEventListener("click", (e) => {
     const l = e.target.closest("[data-ml-liste-lieu]");
     if (l) { showView("liste"); choisirLieu(l.dataset.mlListeLieu); scrollTo(0, 0); }
+  });
+  // Mes spéciaux : ajouter un article à surveiller (★), avec un prix cible facultatif; l'article est créé s'il n'existe pas
+  document.querySelector("[data-sp-ajout-ouvrir]").addEventListener("click", () => {
+    showView("speciaux"); const i = $("#in-sp-nom"); i.scrollIntoView({ block: "center" }); i.focus();
+  });
+  $("#f-sp-ajout").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const brut = $("#in-sp-nom").value.trim(); if (!brut) return;
+    const cTxt = $("#in-sp-cible").value.trim(), cible = cTxt ? num(cTxt) : null;
+    if (cTxt && !(cible > 0)) { status("Le prix cible doit être un montant, par exemple 8,99."); return; }
+    const { nom, format } = separerFormat(brut); if (!nom) return;
+    let p = state.prod.find((x) => norm(x.nom) === norm(nom));
+    if (p) { if (!dansLieu(p)) await ajouterAuLieu(p); }
+    else {
+      const row = { nom, format: format || "", categorie: devinerCategorie(nom), lieux: [idLieu()].filter(Boolean) };
+      const { data, error } = await sb.from("produits").insert(row).select("*").single();
+      if (error || !data) { console.error(error); status("L'article n'a pas pu être ajouté. Réessayez."); return; }
+      state.prod.push(data); p = data;
+    }
+    p.surveiller = true; p.prix_cible = cible;
+    $("#in-sp-nom").value = ""; $("#in-sp-cible").value = ""; render();
+    await run(sb.from("produits").update({ surveiller: true, prix_cible: cible }).eq("id", p.id),
+      cible != null ? `★ « ${p.nom} » : Catherine guettera ses rabais sous ${money(cible)}.` : `★ « ${p.nom} » : Catherine guettera ses rabais chaque jeudi.`);
   });
   $("#ml-spec-lieux").addEventListener("click", (e) => {
     const l = e.target.closest("[data-ml-spec-lieu]");

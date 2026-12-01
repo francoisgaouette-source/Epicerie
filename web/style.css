@@ -749,3 +749,10 @@ body[data-vue="produits"] #lieu-global{display:none}
 .prod-lieu-titre:empty{display:none}
 .acc-economies{margin-top:14px}
 .acc-economies:empty{display:none}
+
+/* Mes spéciaux : ajouter des articles à surveiller */
+.sp-ajout{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.sp-ajout .hint{margin:4px 0 10px}
+.sp-ajout-form{flex-wrap:wrap}
+.sp-ajout-form #in-sp-nom{flex:1 1 220px}
+.sp-ajout-form #in-sp-cible{flex:0 0 110px}

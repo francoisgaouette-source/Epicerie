@@ -93,6 +93,7 @@
   <button type="button" class="ml-sous ml-ajout" data-ml-ajout-liste>＋ Ajouter une liste</button>
   <button type="button" data-nav-view="speciaux"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12V4h8l9.5 9.5-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/></svg>Mes spéciaux</button>
   <div class="ml-lieux" id="ml-spec-lieux" role="group" aria-label="Spéciaux par lieu"></div>
+  <button type="button" class="ml-sous ml-ajout" data-sp-ajout-ouvrir>＋ Ajouter des articles</button>
   <div class="ml-icones">
     <button type="button" class="ic-rond" data-ic="idee" aria-label="Une idée?" title="Une idée?"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="ic-rond" data-ic="question" aria-label="Questions et pépins" title="Questions et pépins"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg></button>
@@ -375,6 +376,16 @@
           </form>
         </div>
       </details>
+      <section class="sp-ajout" id="sp-ajout" aria-labelledby="sp-ajout-titre">
+        <h2 class="sp-titre" id="sp-ajout-titre">Ajouter des articles à surveiller</h2>
+        <p class="hint">Écrivez un article : Catherine guettera ses rabais chaque jeudi. Avec un prix cible, seulement sous ce prix.</p>
+        <form class="add sp-ajout-form" id="f-sp-ajout">
+          <input id="in-sp-nom" list="dl-sp-prod" placeholder="Article (ex. café moulu)" autocomplete="off" aria-label="Article à surveiller" required>
+          <input id="in-sp-cible" class="small" inputmode="decimal" placeholder="Prix cible" autocomplete="off" aria-label="Prix cible (facultatif)">
+          <button class="btn" type="submit">Surveiller</button>
+        </form>
+        <datalist id="dl-sp-prod"></datalist>
+      </section>
       <div class="agent" id="agent-info"></div>
       <div id="list-spec"></div>
     </div>
