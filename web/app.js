@@ -467,10 +467,7 @@
         <div><b>${x.t}</b>${x === next ? `<div class="prep-texte">${x.d}</div><div class="prep-actions">${x.boutons}</div>` : ""}</div></li>`).join("")}</ol>
     </section>`;
   }
-  function ouvrirAjoutLieu() {
-    showView("maison"); lieuEnEdition = true; render();
-    setTimeout(() => { const i = $("#in-nouveau-lieu"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
-  }
+  function ouvrirAjoutLieu() { ouvrirCreerLieu(); }
   function ouvrirAjoutRangement() {
     showView("maison"); const d = $("#gerer-espaces"); if (d) { d.classList.add("montrer"); d.open = true; }
     setTimeout(() => { const i = $("#in-espace"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30);
@@ -769,10 +766,7 @@
   $("#lieu-global").addEventListener("click", (e) => {
     const c = e.target.closest("[data-lieu]"); if (c) return choisirLieu(c.dataset.lieu);
     if (e.target.closest("[data-lieu-new]")) {
-      lieuEnEdition = !lieuEnEdition;
-      if (lieuEnEdition) showView("maison");
-      render();
-      if (lieuEnEdition) setTimeout(() => { const i = $("#in-nouveau-lieu"); i.focus(); i.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50);
+      ouvrirCreerLieu();
     }
   });
   function renderLieux() {
@@ -2528,7 +2522,7 @@
   });
   $("#v-maison").addEventListener("click", async (e) => {
     const c = e.target.closest("[data-lieu]"); if (c) return choisirLieu(c.dataset.lieu);
-    if (e.target.closest("[data-lieu-new]")) { lieuEnEdition = !lieuEnEdition; renderLieux(); if (lieuEnEdition) setTimeout(() => $("#in-nouveau-lieu").focus(), 30); return; }
+    if (e.target.closest("[data-lieu-new]")) { ouvrirCreerLieu(); return; }
     const mv = e.target.closest("[data-lieumove]");
     if (mv) {
       const ls = lieuxTries(), i = ls.findIndex((x) => x.id === mv.dataset.id), j = i + Number(mv.dataset.lieumove);
@@ -2554,21 +2548,57 @@
     await run(sb.from("lieux").update({ nom: v }).eq("id", n.dataset.lieunom), "Lieu renommé."); render();
   });
   // Créer un lieu (avec ses rangements de base et sa liste « Épicerie ») : depuis l'écran Lieu ou depuis Mes articles
-  async function creerLieu(nom) {
+  async function creerLieu(nom, rangements = RANGEMENTS_DEFAUT) {
     if (state.lieux.some((x) => norm(x.nom) === norm(nom))) { status(`Le lieu « ${nom} » existe déjà.`); return false; }
     const ordre = Math.max(0, ...state.lieux.map((x) => x.ordre || 0)) + 1;
     const { data, error } = await sb.from("lieux").insert({ nom, ordre, magasins: [] }).select("*").single();
     if (error) { status("Le lieu n'a pas pu être créé. Réessayez."); return false; }
     state.lieux.push(data);
-    const base = ["Garde-manger", "Réfrigérateur", "Congélateur"].map((n, i) => ({ nom: n, ordre: i + 1, lieu_id: data.id }));
-    const { data: esp } = await sb.from("espaces").insert(base).select("*");
-    if (esp) state.espaces.push(...esp);
+    const base = rangements.map((n, i) => ({ nom: n, ordre: i + 1, lieu_id: data.id }));
+    if (base.length) { const { data: esp } = await sb.from("espaces").insert(base).select("*"); if (esp) state.espaces.push(...esp); }
     const { data: li } = await sb.from("listes").insert({ nom: "Épicerie", ordre: 1, lieu_id: data.id }).select("*").single();
     if (li) state.listes.push(li);
     lieuEnEdition = false; choisirLieu(data.id);
-    status(`Lieu « ${nom} » créé avec ses rangements et sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries dans Mes spéciaux.`);
+    status(`Lieu « ${nom} » créé avec ${base.length ? "ses rangements et " : ""}sa liste « Épicerie ». Ajoutez-y ses articles, et ses épiceries dans Mes spéciaux.`);
     return true;
   }
+  // Page « Créer un lieu » (le ＋ à côté de « Lieu ») : le nom, puis les rangements de départ, qu'on peut enlever ou compléter
+  const RANGEMENTS_DEFAUT = ["Réfrigérateur", "Congélateur", "Armoire"];
+  let clRangements = [];
+  function renderClRangements() {
+    $("#cl-rangements").innerHTML = clRangements.length ? clRangements.map((n, i) => `<li><span>${esc(n)}</span><button class="icon" type="button" data-cl-enlever="${i}" aria-label="Enlever ${esc(n)}">✕</button></li>`).join("")
+      : `<li class="cl-vide">Aucun rangement : vous pourrez en ajouter plus tard dans l'onglet Lieu.</li>`;
+  }
+  function ouvrirCreerLieu() {
+    clRangements = [...RANGEMENTS_DEFAUT];
+    $("#cl-nom").value = ""; $("#cl-nouveau").value = "";
+    renderClRangements();
+    $("#lieu-feuille").hidden = false;
+    setTimeout(() => $("#cl-nom").focus(), 30);
+  }
+  const fermerCreerLieu = () => { $("#lieu-feuille").hidden = true; };
+  function clAjouter() {
+    const i = $("#cl-nouveau"), n = i.value.trim(); if (!n) { i.focus(); return; }
+    if (!clRangements.some((x) => norm(x) === norm(n))) clRangements.push(n.charAt(0).toUpperCase() + n.slice(1));
+    i.value = ""; renderClRangements(); i.focus();
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-lieu-creer]")) { e.preventDefault(); e.stopPropagation(); ouvrirCreerLieu(); return; }
+    if ($("#lieu-feuille").hidden) return;
+    if (e.target.closest("[data-lieu-fermer]") || e.target === $("#lieu-feuille")) { fermerCreerLieu(); return; }
+    const x = e.target.closest("[data-cl-enlever]"); if (x) { clRangements.splice(Number(x.dataset.clEnlever), 1); renderClRangements(); return; }
+    if (e.target.closest("[data-cl-ajouter]")) clAjouter();
+  }, true);
+  $("#cl-nouveau").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clAjouter(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#lieu-feuille").hidden) fermerCreerLieu(); });
+  $("#f-creer-lieu").addEventListener("submit", async (e) => {
+    e.preventDefault(); const nom = $("#cl-nom").value.trim(); if (!nom) return;
+    const b = e.target.querySelector(".cl-go"); b.disabled = true;
+    // Un rangement tapé mais pas encore ajouté compte aussi
+    const reste = $("#cl-nouveau").value.trim(); if (reste) clAjouter();
+    try { if (await creerLieu(nom, clRangements)) { fermerCreerLieu(); showView("maison"); scrollTo(0, 0); } }
+    finally { b.disabled = false; }
+  });
   $("#f-nouveau-lieu").addEventListener("submit", async (e) => {
     e.preventDefault(); const nom = $("#in-nouveau-lieu").value.trim(); if (!nom) return;
     if (await creerLieu(nom)) $("#in-nouveau-lieu").value = "";
@@ -2587,10 +2617,7 @@
   }
   $("#prod-lieux").addEventListener("click", (e) => {
     const c = e.target.closest("[data-plieu]"); if (c) { lieuProdEdition = false; choisirLieu(c.dataset.plieu); return; }
-    if (e.target.closest("[data-plieu-new]")) {
-      lieuProdEdition = !lieuProdEdition; renderProdLieux();
-      if (lieuProdEdition) setTimeout(() => $("#in-lieu-prod").focus(), 30);
-    }
+    if (e.target.closest("[data-plieu-new]")) ouvrirCreerLieu();
   });
   $("#f-lieu-prod").addEventListener("submit", async (e) => {
     e.preventDefault(); const nom = $("#in-lieu-prod").value.trim(); if (!nom) return;
