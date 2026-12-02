@@ -1222,7 +1222,8 @@
               <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer complètement</button>
               <button class="chip-btn muted" type="button" data-effacer-annuler>Annuler</button>
             </div></div>` : ""}</li>`).join("")}</ul>`
-      : `<p class="hint">Tous les produits ont un rangement.</p>`;
+      : "";
+    $("#a-classer").hidden = !sans.length;
     $("#list-espaces").innerHTML = esp.map((e, i) => `<li>
         <input id="esp-${e.id}" value="${esc(e.nom)}" aria-label="Nom du rangement" data-espnom="${e.id}">
         <button class="icon" type="button" data-espmove="-1" data-id="${e.id}" aria-label="Monter" ${i === 0 ? "disabled" : ""}>↑</button>

@@ -399,12 +399,13 @@
       <p class="hint">Ce qu'on a dans ce lieu, classé par rangement. Touchez + ou − quand vous rangez ou utilisez un produit. À 0, le produit quitte le lieu mais reste dans l'onglet Produits; sous son minimum, il s'ajoute tout seul à la Liste.</p>
       <div id="bilan"></div>
       <div id="maison-alerte"></div>
+      <section class="a-classer" id="a-classer" hidden aria-labelledby="ac-titre">
+        <div class="ac-tete"><h2 id="ac-titre">À classer</h2><span class="ac-nombre" id="sans-espace-count">0</span></div>
+        <p class="hint">Ces produits n'ont pas encore de rangement. Choisissez où ils vont : ils rejoindront ce rangement plus bas.</p>
+        <div id="list-sans-espace"></div>
+      </section>
       <input id="in-msearch" class="field" type="search" placeholder="Où est… ? (chercher un produit)" aria-label="Chercher un produit à la maison" style="flex:none">
       <div id="list-maison" class="stack"></div>
-      <details>
-        <summary>Produits sans rangement (<span id="sans-espace-count">0</span>)</summary>
-        <div class="inner" id="list-sans-espace"></div>
-      </details>
       <div class="lieu-rangements"><button class="btn ghost lieu-ajout-rangement" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button><button class="btn ghost lieu-ajout-rangement" type="button" data-enlever-rangement>− Enlever un rangement</button></div>
       <details id="gerer-lieux">
         <summary>Gérer les lieux</summary>
