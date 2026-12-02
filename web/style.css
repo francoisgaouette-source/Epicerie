@@ -803,3 +803,6 @@ body[data-vue="produits"] #lieu-global{display:none}
 .so-manque{min-height:44px;margin-top:4px}
 .so-etapes summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;display:flex;align-items:center}
 .so-etapes ol{margin:4px 0 0;padding-left:22px;display:grid;gap:4px}
+
+/* « Envoyer cette liste à quelqu'un » : sous la liste ouverte */
+.liste-partager{width:100%;min-height:48px;margin:10px 0 4px}

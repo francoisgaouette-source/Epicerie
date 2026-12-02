@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Notre liste · Le Commis</title>
+<meta name="description" content="Une liste d'épicerie partagée avec Le Commis.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#575E21">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Familjen+Grotesk:wght@500;600;700&display=swap">
+<style>
+  /* Page publique : la liste ouverte par un lien, sans compte. On coche au magasin. */
+  :root{--olive:#575E21;--nuit:#323915;--douce:#E5E0CC;--creme:#FAF3E6;--orange:#D9662F;--bouton:#C4511B;--encre:#22201C;--doux:#6A6359;--blanc:#fff;--ok:#2E7D4F;--ligne:#DDD5BF}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--creme);color:var(--encre);font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif}
+  header{background:var(--nuit);color:var(--creme);padding:18px 16px 20px}
+  .haut{max-width:608px;margin:0 auto}
+  .marque{display:flex;align-items:center;gap:10px;font:700 14px "Familjen Grotesk";letter-spacing:.04em;color:#F2B48C;text-transform:uppercase}
+  .marque span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--douce)}
+  h1{font:800 clamp(28px,7vw,38px)/1.1 Fraunces,serif;margin:12px 0 4px}
+  .sous{margin:0;color:rgba(250,243,230,.8);font-size:15px}
+  main{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+  .etat{color:var(--doux);margin:8px 0}
+  .rayon{font:700 13px "Familjen Grotesk";letter-spacing:.06em;text-transform:uppercase;color:var(--olive);margin:20px 0 6px}
+  ul{list-style:none;margin:0;padding:0;background:var(--blanc);border:1.5px solid var(--ligne);border-radius:14px;overflow:hidden}
+  li+li{border-top:1px solid #EEE6D6}
+  label{display:flex;align-items:center;gap:14px;min-height:54px;padding:8px 14px;cursor:pointer}
+  input[type=checkbox]{width:26px;height:26px;accent-color:var(--ok);flex:none;margin:0}
+  .nom{flex:1}
+  .qte{color:var(--doux);font-size:15px}
+  li.fait .nom{color:var(--doux);text-decoration:line-through}
+  .compte{display:inline-block;background:rgba(250,243,230,.15);border-radius:999px;padding:3px 10px;font-size:14px;margin-top:10px}
+  .pub{margin:28px 0 0;padding:18px;border-radius:16px;background:var(--douce);text-align:center}
+  .pub p{margin:0 0 12px}
+  .pub a{display:inline-block;background:var(--bouton);color:#fff;text-decoration:none;font:700 16px "Familjen Grotesk";padding:12px 20px;border-radius:12px;min-height:44px}
+  .fait-a{text-align:center;color:var(--doux);font:italic 800 14px Fraunces;margin:20px 0 0}
+</style>
+</head>
+<body>
+<header><div class="haut">
+  <div class="marque"><span><img src="icons/marque.svg" alt="" width="24" height="24"></span>Le Commis</div>
+  <h1 id="titre">Notre liste</h1>
+  <p class="sous">Cochez au fur et à mesure : la maison le voit aussitôt.</p>
+  <span class="compte" id="compte" hidden></span>
+</div>
+</header>
+<main>
+  <p class="etat" id="etat" aria-live="polite">Chargement de la liste…</p>
+  <div id="liste"></div>
+  <div class="pub">
+    <p>Cette liste vient du Commis : la liste d'épicerie de toute la maison, rangée par rayon.</p>
+    <a href="https://lecommis.ai/?ref=liste">Découvrir Le Commis</a>
+  </div>
+  <p class="fait-a">Fait à L’Établi</p>
+</main>
+<script src="config.js"></script>
+<script>
+(() => {
+  const C = window.EPICERIE_CONFIG;
+  const URL_F = C.supabaseUrl + "/functions/v1/liste-partagee";
+  const t = new URLSearchParams(location.search).get("t") || "";
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let donnees = null, occupe = false;
+
+  async function appel(corps) {
+    const r = await fetch(URL_F, { method: "POST", headers: { "content-type": "application/json", apikey: C.supabaseAnonKey, authorization: "Bearer " + C.supabaseAnonKey }, body: JSON.stringify({ t, ...corps }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erreur || "Pas de réponse pour l'instant. Réessayez dans un moment.");
+    return d;
+  }
+  function afficher() {
+    const d = donnees; if (!d) return;
+    document.title = d.nom + " · Le Commis";
+    $("#titre").textContent = d.nom;
+    const reste = d.articles.filter((a) => !a.fait).length;
+    $("#compte").hidden = false;
+    $("#compte").textContent = reste ? `${reste} article${reste > 1 ? "s" : ""} à prendre` : "Tout est pris ✓";
+    $("#etat").textContent = d.articles.length ? "" : "La liste est vide pour l'instant.";
+    const ordre = [...d.rayons, ...new Set(d.articles.map((a) => a.rayon).filter((r) => !d.rayons.includes(r)))];
+    // Ce qui reste à prendre d'abord, rayon par rayon; ce qui est coché à la fin
+    const ligne = (a) => `<li class="${a.fait ? "fait" : ""}"><label><input type="checkbox" data-id="${esc(a.id)}"${a.fait ? " checked" : ""}><span class="nom">${esc(a.nom)}</span>${a.qte ? `<span class="qte">× ${esc(a.qte)}</span>` : ""}</label></li>`;
+    const aPrendre = d.articles.filter((a) => !a.fait), pris = d.articles.filter((a) => a.fait);
+    $("#liste").innerHTML = ordre.map((r) => { const l = aPrendre.filter((a) => a.rayon === r); return l.length ? `<div class="rayon">${esc(r)} (${l.length})</div><ul>${l.map(ligne).join("")}</ul>` : ""; }).join("")
+      + (pris.length ? `<div class="rayon">Déjà pris (${pris.length})</div><ul>${pris.map(ligne).join("")}</ul>` : "");
+  }
+  async function charger() {
+    if (occupe) return;
+    try { donnees = await appel({ action: "lire" }); afficher(); }
+    catch (e) { $("#etat").textContent = e.message; $("#liste").innerHTML = ""; donnees = null; }
+  }
+  document.addEventListener("change", async (e) => {
+    const c = e.target.closest("input[data-id]"); if (!c || !donnees) return;
+    const a = donnees.articles.find((x) => x.id === c.dataset.id); if (!a) return;
+    a.fait = c.checked; occupe = true; afficher();
+    try { await appel({ action: "cocher", id: a.id, fait: a.fait }); }
+    catch (err) { a.fait = !a.fait; afficher(); $("#etat").textContent = err.message; }
+    finally { occupe = false; }
+  });
+  if (!t) $("#etat").textContent = "Ce lien est incomplet. Demandez-en un nouveau.";
+  else { charger(); setInterval(() => { if (!document.hidden) charger(); }, 10000); document.addEventListener("visibilitychange", () => { if (!document.hidden) charger(); }); }
+})();
+</script>
+</body>
+</html>

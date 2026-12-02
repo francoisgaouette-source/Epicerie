@@ -282,6 +282,25 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#ajout-feuille").hidden) fermerAjout(); });
 
+  // ---------- « Envoyer cette liste » : un lien de 7 jours pour quelqu'un sans compte, qui peut cocher au magasin
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-liste-partager]"); if (!b) return;
+    const lid = idListeActive(); if (!lid) return;
+    b.disabled = true;
+    try {
+      const { data, error } = await sb.functions.invoke("liste-partagee", { body: { action: "creer", liste_id: lid } });
+      if (error || !data || !data.lien) { status("Le lien n'a pas pu être créé. Réessayez dans un moment."); return; }
+      const texte = `Voici notre liste « ${data.nom} » : ${data.lien}\nCochez au fur et à mesure, on le voit aussitôt à la maison.`;
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ title: "Notre liste", text: texte }); } catch (err) { /* partage annulé */ }
+      } else {
+        try { await navigator.clipboard.writeText(texte); status(`Lien copié : collez-le dans un texto ou un courriel. Il marche ${data.jours} jours, sans compte.`); }
+        catch (err) { window.prompt("Copiez ce lien :", data.lien); }
+      }
+    } catch (err) { console.error(err); status("Le lien n'a pas pu être créé. Vérifiez votre connexion."); }
+    finally { b.disabled = false; }
+  });
+
   // ---------- « Qu'est-ce qu'on mange ce soir? » : trois soupers à partir de ce qu'on a (fonction soupers, limite par jour)
   // Ce qui passe date bientôt est proposé d'office (cases cochées); ce qui manque s'ajoute à la liste ouverte.
   let soupers = [];
