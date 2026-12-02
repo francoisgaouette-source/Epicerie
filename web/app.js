@@ -168,12 +168,11 @@
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
   document.querySelectorAll("[data-nav-view]").forEach((b) => b.addEventListener("click", () => { showView(b.dataset.navView); scrollTo(0, 0); }));
-  // Sous « Lieu » dans le menu de gauche : un bouton par lieu (Maison, Chalet…), puis « Ajouter un lieu ».
+  // Sous « Lieu » dans le menu de gauche : un bouton par lieu (Maison, Chalet…), (le ＋ à côté de « Lieu » en crée un).
   function renderMenuLieux() {
     const box = $("#ml-lieux"); if (!box) return;
     const act = idLieu(), surLieu = view === "maison";
-    box.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${surLieu && l.id === act ? " actif" : ""}" data-ml-lieu="${l.id}">${esc(l.nom)}</button>`).join("")
-      + `<button type="button" class="ml-sous ml-ajout" data-ml-ajout-lieu>＋ Ajouter un lieu</button>`;
+    box.innerHTML = lieuxTries().map((l) => `<button type="button" class="ml-sous${surLieu && l.id === act ? " actif" : ""}" data-ml-lieu="${l.id}">${esc(l.nom)}</button>`).join("");
     // Sous « Mes articles » : les mêmes lieux, pour voir les articles de chacun
     const box2 = $("#ml-art-lieux");
     const box4 = $("#ml-liste-lieux");
