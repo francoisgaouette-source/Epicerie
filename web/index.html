@@ -77,7 +77,6 @@
 <!-- L'app selon l'appareil (gabarit commun de L'Établi) : menu latéral (ordinateur), espace de travail, comparaison à droite
      dans la liste (ordinateur), barre d'onglets en bas et bouton « Ajouter un article » à portée du pouce (téléphone). -->
 <nav class="menu-lateral" aria-label="Menu">
-  <a class="ml-marque" href="#"><img class="logo" src="icons/icon.svg" alt="" width="40" height="40"><span><b>Le Commis</b><i>Fait à L’Établi</i></span></a>
   <button type="button" data-nav-view="accueil"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Accueil</button>
   <div class="ml-rang"><button type="button" data-nav-view="maison"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Lieu</button>
   <button type="button" class="ml-plus" data-lieu-creer aria-label="Créer un lieu" title="Créer un lieu">＋</button></div>
@@ -91,16 +90,11 @@
   <div class="ml-rang"><button type="button" data-nav-view="speciaux"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12V4h8l9.5 9.5-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/></svg>Mes spéciaux</button>
   <button type="button" class="ml-plus" data-sp-ajout-ouvrir aria-label="Ajouter des articles à surveiller" title="Ajouter des articles à surveiller">＋</button></div>
   <div class="ml-lieux" id="ml-spec-lieux" role="group" aria-label="Spéciaux par lieu"></div>
-  <div class="ml-icones">
-    <button type="button" class="ic-rond" data-ic="idee" aria-label="Une idée?" title="Une idée?"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button type="button" class="ic-rond" data-ic="question" aria-label="Questions et pépins" title="Questions et pépins"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg></button>
-  </div>
-  <button type="button" class="ml-compte" data-hai-porte><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Mon compte</button>
 </nav>
 <div class="wrap" id="app" hidden>
   <header>
     <div class="title-row">
-      <img class="av" src="https://compte.letabli.ai/personnages/catherine.webp" alt="Catherine" width="40" height="40">
+      <span class="symb"><img src="icons/marque.svg" alt="" width="30" height="30"></span>
       <div class="id"><h1>Le Commis</h1><p class="promesse">L’épicerie de la maison, bien tenue.</p></div>
       <button class="bell off" type="button" id="open-rappel" aria-label="Rappel du bilan à 21 h" title="Rappel du bilan à 21 h">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="bell-shape" d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.4 15.5a2.5 2.5 0 0 0 4.8 0Z"/></svg>
@@ -108,7 +102,7 @@
       </button>
       <button type="button" class="ic-rond" data-ic="idee" aria-label="Une idée?" title="Une idée?"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="ic-rond" data-ic="question" aria-label="Questions et pépins" title="Questions et pépins"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg></button>
-      <button type="button" class="hai-porte-btn" data-hai-porte aria-label="Votre compte (Philou, L’Établi)" title="Mon compte"></button>
+      <button type="button" class="rond" data-hai-porte aria-label="Votre compte" title="Votre compte"><span class="initiales" data-initiales></span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button class="compte-btn" type="button" id="open-compte" hidden aria-hidden="true" tabindex="-1"><span id="compte-ini">👤</span></button>
     </div>
   </header>

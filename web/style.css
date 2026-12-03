@@ -610,7 +610,7 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 /* Ordinateur : menu latéral à la couleur de l'app, espace de travail au centre */
 @media (min-width:1100px){
   body:has(#app:not([hidden])){padding-left:248px}
-  body:has(#app:not([hidden])) .menu-lateral{display:flex;flex-direction:column;gap:4px;position:fixed;top:0;left:0;bottom:0;width:248px;z-index:30;padding:22px 14px;background:var(--marque);color:var(--creme);overflow-y:auto}
+  body:has(#app:not([hidden])) .menu-lateral{display:flex;flex-direction:column;gap:4px;position:fixed;top:64px;left:0;bottom:0;width:248px;z-index:30;padding:22px 14px;background:var(--marque);color:var(--creme);overflow-y:auto}
   .menu-lateral .ml-marque{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:4px 8px;min-height:52px;color:var(--creme);text-decoration:none}
   .menu-lateral .ml-marque .logo{width:40px;height:40px;border-radius:10px;flex:none}
   .menu-lateral .ml-marque span{display:flex;flex-direction:column;line-height:1.1}
@@ -622,12 +622,10 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
   .menu-lateral .ml-compte{margin-top:auto}
   body:has(#app:not([hidden])) #app .tabs{display:none}
   #app{max-width:1060px;padding-inline:32px}
-  #app>header{margin-inline:0;padding:0;background:none;color:var(--ink)}
-  /* Catherine devant la promesse; le logo du Commis est dans le menu latéral */
-  #app>header h1{display:none}
-  #app>header .av{width:44px;height:44px;border-color:var(--marque)}
-  #app>header .promesse{font:700 1.5rem var(--f-display);color:var(--marque);opacity:1}
-  #app>header .title-row{max-width:none}
+  /* La barre commune reste en haut, sur toute la largeur, au-dessus du menu latéral */
+  body:has(#app:not([hidden])){padding-top:64px}
+  #app>header{position:fixed;top:0;left:0;right:0;z-index:31;margin:0;height:64px;padding:0 24px;display:flex;align-items:center}
+  #app>header .title-row{max-width:none;width:100%}
 }
 .menu-lateral button:focus-visible,.onglets-bas button:focus-visible,.btn-essai:focus-visible,.ajouter-pouce:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
@@ -641,7 +639,6 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 .ml-icones{display:flex;gap:4px;margin-top:auto;padding:0 6px}
 .menu-lateral .ml-icones .ic-rond{color:var(--creme)}
 .menu-lateral .ml-icones+.ml-compte{margin-top:0}
-@media (min-width:1100px){#app>header .ic-rond{display:none}}
 @media (max-width:360px){#app>header .title-row{gap:4px}}
 @media (max-width:480px){#app>header .title-row{gap:0}#app>header .av{width:34px;height:34px;margin-right:6px}#app>header h1{font-size:1.15rem;white-space:nowrap}#app>header .id{flex:1 0 auto}#app>header .bell{min-width:44px;padding:0;justify-content:center}}
 @media (max-width:420px){#app>header .hai-beta{display:none}}
@@ -843,3 +840,16 @@ body[data-vue="produits"] #lieu-global{display:none}
 .a-classer .sans-row .main{flex:1 1 55%;min-width:0}
 .a-classer .sans-move{flex:1 1 100%;flex-direction:row;align-items:center;gap:8px;font-size:.85rem}
 .a-classer .sans-move select{flex:1 1 auto;height:44px;min-height:44px}
+
+/* Barre commune de L'Établi : logo de l'app à gauche; 💡, ? et le rond des initiales à droite; toujours visible */
+@media (max-width:1099px){#app>header{position:sticky;top:0;z-index:31}}
+#app>header .symb{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--creme)}
+#app>header .symb img{width:30px;height:30px}
+#app>header h1{font:800 20px/22px var(--f-display)}
+#app>header .ic-rond{color:var(--creme)}
+.rond{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid rgb(250 243 230 / .55);background:rgb(250 243 230 / .12);color:var(--creme);font:700 15px var(--f-body);cursor:pointer;padding:0}
+.rond:hover{background:rgb(250 243 230 / .22)}
+.rond:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.rond .initiales:empty{display:none}
+.rond .initiales:not(:empty)+svg{display:none}
+#app>header .symb{margin-right:4px}
