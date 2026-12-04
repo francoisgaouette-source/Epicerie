@@ -853,3 +853,5 @@ body[data-vue="produits"] #lieu-global{display:none}
 .rond .initiales:empty{display:none}
 .rond .initiales:not(:empty)+svg{display:none}
 #app>header .symb{margin-right:4px}
+.rond{text-decoration:none}
+.acc-foyer{margin-top:14px;min-height:44px}

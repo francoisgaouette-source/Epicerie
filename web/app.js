@@ -2837,6 +2837,7 @@
     if (ouvrir) { majCompte(); $("#compte").scrollIntoView({ block: "start", behavior: "smooth" }); }
   });
   $("#close-compte").addEventListener("click", () => { $("#compte").hidden = true; });
+  document.querySelector("[data-ouvrir-foyer]").addEventListener("click", () => { if ($("#compte").hidden) $("#open-compte").click(); });
   // ---------- Catherine toujours présente : son visage dans le coin ouvre l'aide; elle salue à chaque arrivée
   let rosalie = null;
   function messageArrivee() {
