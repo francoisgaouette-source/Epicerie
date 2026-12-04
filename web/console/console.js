@@ -91,7 +91,10 @@
     return d;
   }
   const appDe = (liste, id) => ((((etat.d || {}).retour || {})[liste] || []).find((x) => x.id === id) || {}).app;
+  const ideeDuCompte = (id) => ((((etat.d || {}).retour || {}).idees || []).find((x) => x.id === id) || {}).origine === "compte";
   async function appel(corps) {
+    // Idées et questions de la petite fenêtre commune : rangées dans le compte commun (état seulement, la réponse se fait par courriel)
+    if (corps.action === "commis.idee" && ideeDuCompte(corps.id)) return pontApp("compte", { action: "idee_statut", id: corps.id, statut: corps.statut });
     if (corps.action === "commis.idee" && appDe("idees", corps.id) === "plumeau") return pont({ action: "idee", id: corps.id, statut: corps.statut ?? null, reponse: corps.reponse ?? null });
     if (corps.action === "commis.nouveaute" && (corps.geste === "retirer" ? appDe("nouveautes", corps.id) === "plumeau" : corps.app === "plumeau"))
       return pont(corps.geste === "retirer" ? { action: "nouveaute", retirer: corps.id } : { action: "nouveaute", titre: corps.titre, texte: corps.texte || null, idee_id: corps.idee_id || null });
@@ -246,9 +249,21 @@
     : `<p class="vide">${vide}</p>`);
 
   // ---------- idées, sondages et nouveautés du Commis
-  const TYPES = { idee: ["💡", "Idée"], probleme: ["🐞", "Problème"], aime: ["❤️", "J'aime"], autre: ["💬", "Commentaire"] };
+  const TYPES = { idee: ["💡", "Idée"], probleme: ["🐞", "Problème"], question: ["?", "Question ou pépin"], aime: ["❤️", "J'aime"], autre: ["💬", "Commentaire"] };
   const STATUTS = { recue: "À lire", etudiee: "À l'étude", prevue: "Prévue", faite: "Faite", non: "Non retenue" };
-  const SOURCES = { app: "", sondage: "réponse au sondage", rosalie: "proposée par Catherine" };
+  const SOURCES = { app: "", sondage: "réponse au sondage", rosalie: "proposée par Catherine", fenetre: "petite fenêtre commune", boite: "boîte à idées de letabli.ai" };
+  // Idées et questions envoyées avec 💡 et ? par la petite fenêtre commune des apps (table idees du compte commun)
+  const ETATS_IDEE_COMPTE = { recue: "recue", a_explorer: "etudiee", en_validation: "etudiee", en_developpement: "prevue", disponible: "faite", non_retenue: "non" };
+  const APP_DOMAINE = { lecoupdemain: "coupdemain", laremise: "remise", ledebours: "debours", lescale: "escale", lechange: "echange", legousset: "gousset", lepourquoi: "pourquoi",
+    lanostalgie: "nostalgie", levestibule: "vestibule", ladonne: "donne", lavoute: "voute", leseuil: "seuil", letiroir: "tiroir", leplumeau: "plumeau", lefanion: "fanion",
+    fanion: "fanion", laccord: "accord", lecommis: "commis", letabli: "holdingai" };
+  const appDeSource = (source) => { const d = String(source || "").toLowerCase().replace(/^https?:\/\//, "").replace(/^(app|www)\./, "").split(/[./]/)[0]; return APP_DOMAINE[d] || "holdingai"; };
+  const ideesDuCompte = (liste) => (liste || []).map((x) => {
+    const boite = appDeSource(x.source) === "holdingai", question = x.contexte === "Question ou pépin";
+    const details = [!question && x.contexte ? `Contexte : ${x.contexte}` : "", x.frequence ? `Fréquence : ${x.frequence}` : "", x.solution_actuelle ? `Aujourd'hui : ${x.solution_actuelle}` : ""].filter(Boolean).join(" · ");
+    return { id: x.id, origine: "compte", app: appDeSource(x.source), type: question ? "question" : "idee", statut: ETATS_IDEE_COMPTE[x.statut] || "recue", cree: x.cree_le,
+      prenom: x.prenom || "", texte: x.probleme || "", courriel: x.courriel || "", contact_ok: !!x.courriel, contact: x.courriel || "", appareil: details, source: boite ? "boite" : "fenetre" };
+  });
   // L'avis de Claude sur une idée (fonction console-idee-avis) : gardé par app + id
   const VERDICTS = { bonne: ["Bonne idée", ""], a_creuser: ["À creuser", " attente"], pas_maintenant: ["Pas maintenant", " neutre"], non: ["Pas pour nous", " refus"] };
   const EFFORTS = { petit: "petit effort", moyen: "effort moyen", gros: "gros effort" };
@@ -290,22 +305,28 @@
     return `<article class="fiche">
       <div class="tete">${tamp}${puce(i.app || "commis")}<b>${ic} ${esc(mot)}</b><span>${esc(moment(i.cree))}</span>${i.prenom ? `<span>${esc(i.prenom)}</span>` : ""}${i.foyer ? `<span>${i.app === "fanion" ? "groupe" : "foyer"} ${esc(i.foyer)}</span>` : ""}${i.ecran ? `<span>écran ${esc(i.ecran)}</span>` : ""}${SOURCES[i.source] ? `<span>${esc(SOURCES[i.source])}</span>` : ""}</div>
       <blockquote>${esc(i.texte)}</blockquote>
-      ${blocAvis(i)}
+      ${i.origine === "compte" ? "" : blocAvis(i)}
       ${i.contact_ok && i.contact ? `<p class="note">Accepte d'être contacté·e : <b>${esc(String(i.contact).startsWith("+") ? tel(i.contact) : i.contact)}</b></p>` : ""}
       ${i.appareil ? `<p class="note">${esc(i.appareil)}</p>` : ""}
       ${i.reponse ? `<div class="message envoye"><p class="note"><b>Votre réponse</b>, ${esc(moment(i.repondu))} · la personne la voit dans l'app</p><p class="lettre">${esc(i.reponse)}</p></div>` : ""}
-      <div class="gestes">
+      ${i.origine === "compte" ? `<div class="gestes">
+        ${i.courriel ? `<a class="btn pale" href="mailto:${esc(i.courriel)}?subject=${esc(encodeURIComponent(`Votre message à ${nomApp[i.app] || "L’Établi"}`))}">Répondre par courriel</a>` : `<span class="note">Pas de courriel laissé : on ne peut pas répondre.</span>`}
+        ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
+      </div>
+    </article>` : `<div class="gestes">
         <button class="btn" data-idee="${esc(i.id)}" data-g="repondre">${i.reponse ? "Modifier la réponse" : "Répondre"}</button>
         ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
         ${(etat.avisEnCours || {})[cleAvis(i)] ? "" : `<button class="btn pale claude" data-idee-avis="${esc(cleAvis(i))}">${(etat.avisIdees || {})[cleAvis(i)] ? "Redemander à Claude" : "Demander à Claude"}</button>`}
         ${i.statut !== "faite" ? `<button class="lien" data-idee="${esc(i.id)}" data-g="annoncer">C'est fait : l'annoncer à tous</button>` : ""}
       </div>
-    </article>`;
+    </article>`}`;
   };
   function vueIdees(d) {
     const r = d.retour || { idees: [], sondages: [], nouveautes: [] };
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
-    const APPS = [["tous", "Toutes les apps"], ["commis", "Le Commis"], ["fanion", "Le Fanion"], ["plumeau", "Le Plumeau"]];
+    // Le Commis, Le Fanion et Le Plumeau toujours; les autres apps dès qu'elles ont envoyé un message
+    const autresApps = [...new Set(r.idees.map((x) => x.app).filter((k) => k && !["commis", "fanion", "plumeau"].includes(k)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const APPS = [["tous", "Toutes les apps"], ["commis", "Le Commis"], ["fanion", "Le Fanion"], ["plumeau", "Le Plumeau"], ...autresApps.map((k) => [k, nomApp[k] || k])];
     const appF = APPS.some(([k]) => k === etat.appIdee) ? etat.appIdee : "tous";
     const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF;
     const ids = r.idees.filter(deLapp), so = r.sondages.filter(deLapp), nvs = r.nouveautes.filter(deLapp);
@@ -319,7 +340,8 @@
         [ids.filter((i) => i.statut === "recue").length, "à lire"], [ids.length, "idées et commentaires"],
         [ids.filter((i) => i.statut === "faite").length, "faites"], [nps == null ? "–" : (nps > 0 ? "+" : "") + nps, "recommandation (NPS, 90 jours)"],
         [recents.length, "réponses au sondage"]])}</section>` +
-      section("Idées et commentaires", "Ce que les membres envoient avec « 💡 Une idée? » dans l'app, ou en répondant au sondage. Votre réponse et l'état (Prévue, Faite…) s'affichent pour la personne dans l'app : c'est ce qui ferme la boucle.",
+      section("Idées et commentaires", "Ce que les membres envoient avec « 💡 Une idée? » dans l'app, ou en répondant au sondage. Votre réponse et l'état (Prévue, Faite…) s'affichent pour la personne dans l'app : c'est ce qui ferme la boucle. Les messages des autres apps (💡 et ? de la petite fenêtre commune) arrivent aussi ici : la personne ne voit pas leur état, répondez-lui par courriel." +
+        ((d.compte || {}).idees_erreur ? ` <b>Les messages de la petite fenêtre commune n'ont pas pu être lus : ${esc(d.compte.idees_erreur)}.</b>` : ""),
         `<div class="filtres">${F.map(([k, mot]) => `<button class="filtre" data-filtreidee="${k}" ${k === filtre ? 'aria-pressed="true"' : ""}>${mot}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vis.map(ficheIdee), filtre === "recue" ? "Rien de nouveau à lire." : "Aucune idée dans cette liste.")) +
       section("Annoncer une nouveauté", "Chaque membre la voit une fois, en haut de l'app, au prochain lancement. Annoncez les améliorations, surtout celles demandées par les membres.",
@@ -340,7 +362,7 @@
       `<div class="liste">${a.crm.map((k) => { const c = ((etat.crm || {}).contacts || []).find((x) => x.id === k.contact_id) || {};
         return `<div class="fiche tache"><label class="case"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> ${esc(k.titre)}</label><small class="${k.echeance < aujourdHui() ? "retard" : ""}"><button class="lien" data-fiche="c:${esc(k.contact_id)}" data-vers-crm>${esc(c.nom || "Contact")}</button>, ${esc(echeanceTexte(k))}</small></div>`; }).join("")}</div>`));
     if (a.fils.length) blocs.push(section("Courriels à traiter", "Des personnes vous ont écrit. Répondez ici, ou marquez le courriel comme traité.", liste(a.fils.slice(0, 30).map(ficheCourriel), "")));
-    if (a.idees.length) blocs.push(section("Idées et commentaires à lire", "Ce que les membres de vos apps vous ont envoyé. Répondez ou changez l'état : la personne le voit dans l'app.", liste(a.idees.slice(0, 20).map(ficheIdee), "")));
+    if (a.idees.length) blocs.push(section("Idées et commentaires à lire", "Ce que les membres de vos apps vous ont envoyé. Répondez ou changez l'état : dans Le Commis, Le Fanion et Le Plumeau, la personne le voit dans l'app; pour les autres apps, répondez par courriel.", liste(a.idees.slice(0, 20).map(ficheIdee), "")));
     blocs.push(section("Avis à approuver", "Un avis paraît sur le site seulement après votre approbation, et seulement si la personne a accepté l'affichage.",
       liste(a.avis.map((x) => ficheAvis(x, x.app)), "Aucun avis en attente. Les nouveaux avis du Commis et de Fanion arrivent ici.")));
     if (a.paiements.length) blocs.push(section("Paiements à relier", "Stripe a reçu ces paiements sans pouvoir activer un foyer. Activez le bon foyer dans l'onglet Le Commis.",
@@ -1340,6 +1362,7 @@
       const [ti, go, se, co] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" })]);
       d.seuilvoute = se.status === "fulfilled" ? se.value : { seuil: [], voute: [], erreur: se.reason.message };
       d.compte = co.status === "fulfilled" ? co.value : { comptes: [], apps: [], erreur: co.reason.message };
+      d.retour.idees = [...(d.retour.idees || []), ...ideesDuCompte(d.compte.idees)].sort((a, b) => t(b.cree) - t(a.cree));
       d.tiroir = ti.status === "fulfilled" ? ti.value : { foyers: [], paiements: [], erreur: ti.reason.message };
       d.gousset = go.status === "fulfilled" ? go.value : { comptes: [], demandes: [], erreur: go.reason.message };
       d.couts = [...(d.couts || []), ...((d.tiroir || {}).couts || [])];
