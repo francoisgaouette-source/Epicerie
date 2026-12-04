@@ -84,6 +84,8 @@ La fonction a besoin du secret `ANTHROPIC_API_KEY` dans Supabase (**Edge Functio
 
 ## Bon à savoir
 
+- **Testeurs bêta (console, onglet Comptes)** : « Créer 10 codes » (nombre et début du code modifiables, ex. `BETA-7K2Q`), copier un code, voir qui l'a utilisé, quand, et son mode par app; retirer ou réactiver un code. Les codes vivent dans HoldingAI Compte (table `testeurs`), lus et changés par le pont `console-pont` de ce projet (`console_testeurs`, `console_testeurs_creer`, `console_testeur_actif`). Après un changement de `console-pont`, le redéployer dans HoldingAI Compte (et dans les autres projets qui l'ont).
+
 - **Ajouter ou retirer une personne** : Supabase > Table Editor > `membres`.
 - **Prix réguliers** : l'agent les lit sur les sites des épiceries, qui affichent souvent les prix d'une succursale de référence. Ils peuvent différer un peu de ceux de votre magasin. Un prix corrigé à la main n'est pas écrasé par l'agent pendant 30 jours.
 - **Coût de l'agent** : chaque produit vérifié demande quelques recherches web. Si la facture monte, baissez `MAX_PRODUITS`.

@@ -281,3 +281,4 @@ label.case input { width: 18px; height: 18px; accent-color: var(--tampon); }
 /* Ouvrir le site ou l'app depuis la page d'une app */
 .ouvrir-app { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .ouvrir-app a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.code-testeur { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .04em; }

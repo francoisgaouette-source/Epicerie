@@ -483,7 +483,33 @@
           (c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [`${puce(cleApp(a.slug))}`,
             a.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`,
             `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button>`]),
-          "La liste des apps n'a pas pu être lue."));
+          "La liste des apps n'a pas pu être lue.")) +
+      sectionTesteurs(c);
+  }
+  // Testeurs bêta (HoldingAI Compte, table testeurs) : un code par personne, entré une fois dans une app,
+  // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
+  const MODES_BETA = { gratuit: "Gratuit", payant: "Payant", organisateur: "Organisateur", pro: "Pro" };
+  function sectionTesteurs(c) {
+    const ts = c.testeurs;
+    const sous = "Donnez un code à chaque testeur. Il crée son compte normalement (« Continuer »), entre le code une fois dans l'app, puis choisit dans son profil un « Mode bêta » : gratuit, payant, organisateur ou pro. Il peut en changer en tout temps. Un code retiré redonne l'app normale à la personne.";
+    if (!ts) return section("Testeurs bêta", sous, `<div class="bandeau">Les codes n'ont pas pu être lus${c.testeurs_erreur ? ` : ${esc(c.testeurs_erreur)}` : ""}.</div>`);
+    const n = Math.max(1, Math.min(100, Number(etat.nbCodes) || 10));
+    const pris = ts.filter((x) => x.uid).length;
+    return section("Testeurs bêta", sous,
+      chiffres([[ts.length, ts.length > 1 ? "codes" : "code"], [pris, pris > 1 ? "utilisés" : "utilisé"], [ts.filter((x) => !x.uid && x.actif).length, "libres"], [ts.filter((x) => !x.actif).length, ts.filter((x) => !x.actif).length > 1 ? "retirés" : "retiré"]]) +
+      `<form class="invite" id="f-testeurs"><label>Combien de codes<input id="in-nb-codes" type="number" min="1" max="100" value="${n}" required></label>
+        <label>Début du code<input id="in-prefixe" maxlength="12" value="${esc(etat.prefixeCodes || "BETA")}" pattern="[A-Za-z0-9]{2,12}" autocomplete="off"></label>
+        <button class="btn" type="submit" id="b-creer-codes">Créer ${n} code${n > 1 ? "s" : ""}</button></form>` +
+      table([{ t: "Code" }, { t: "Testeur" }, { t: "Utilisé" }, { t: "Mode par app" }, { t: "État" }],
+        ts.map((x) => {
+          const p = x.personne, modes = Object.entries(x.modes || {});
+          return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}">Copier</button>`,
+            `<span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>`,
+            esc(x.utilise_le ? jour(x.utilise_le) : "–"),
+            modes.length ? `<span class="puces">${modes.map(([a, m]) => `<span class="puce-app"><i class="pastille ${esc(cleApp(a))}"></i>${esc(nomApp[cleApp(a)] || a)} : ${esc(MODES_BETA[m] || m)}</span>`).join("")}</span>` : (x.uid ? "aucun choisi" : "–"),
+            `${x.actif ? `<span class="tampon">Actif</span>` : `<span class="tampon neutre">Retiré</span>`} <button class="lien" data-testeur-actif="${esc(x.code)}" data-actif="${x.actif ? "0" : "1"}">${x.actif ? "Retirer" : "Réactiver"}</button>`];
+        }),
+        "Aucun code pour l'instant. Créez-en ci-dessus."));
   }
   // Le site et l'app de chaque app de L'Établi, pour les ouvrir depuis sa page de la console
   const SITES = { echange: "https://app.lechange.ai/", gousset: "https://legousset.ai/", pourquoi: "https://lepourquoi.ai/", commis: "https://lecommis.ai/",
@@ -1007,7 +1033,7 @@
       }
     } catch (e) { toast(e.message, true); }
   }
-  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel" };
+  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta" };
   const GESTES = { publie: "publié sur le site", attente: "remis en attente", ecarte: "écarté", essai: "essai prolongé", activer: "forfait activé pour 12 mois", retirer: "forfait retiré", traitee: "marquée comme traitée", traite: "marqué comme traité", atraiter: "remis à traiter", repondu: "réponse envoyée", annoncer: "annoncée dans l'app", recue: "à lire", etudiee: "à l'étude", prevue: "prévue", faite: "faite", non: "non retenue" };
   const ROLES = { proprio: "Propriétaire", gestion: "Gestion", lecture: "Consultation" };
   const gesteJournal = (j) => { const x = j.detail || {};
@@ -1210,7 +1236,7 @@
     $("#page").innerHTML = etat.vue === "commis" ? vueCommis(d) : etat.vue === "fanion" ? vueFanion(d) : etat.vue === "plumeau" ? vuePlumeau(d) : etat.vue === "tiroir" ? vueTiroir(d) : etat.vue === "gousset" ? vueGousset(d) : etat.vue === "seuil" ? vueSeuil(d) : etat.vue === "voute" ? vueVoute(d) : etat.vue === "comptes" ? vueComptes(d) : etat.vue === "crm" ? vueCrm(d) : etat.vue === "journal" ? vueJournal(d) : etat.vue === "viralite" ? vueViralite(d) : etat.vue === "couts" ? vueCouts(d) : etat.vue === "infra" ? vueInfra() : etat.vue === "acces" ? vueAcces(d) : etat.vue === "reception" ? vueReception() : etat.vue === "courriels" ? vueCourriels(d) : etat.vue === "idees" ? vueIdees(d) : nomApp[etat.vue] ? vueAppCompte(d, etat.vue) : vueTraiter(d);
     if (nomApp[etat.vue] && APPS.some(([k]) => k === etat.vue)) $("#page").insertAdjacentHTML("afterbegin", ouvrirApp(d, etat.vue));
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app]").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
     etat.frais = null;
@@ -1264,6 +1290,20 @@
       dlg.showModal(); setTimeout(() => (champTitre ? $("#sa-champ-titre") : $("#sa-texte")).focus(), 30);
     });
   }
+  // Testeurs bêta : le bouton dit le nombre de codes; la création renvoie la liste à jour
+  $("#page").addEventListener("input", (e) => {
+    if (e.target.id !== "in-nb-codes") return;
+    const n = Math.max(1, Math.min(100, Number(e.target.value) || 1)); etat.nbCodes = n;
+    $("#b-creer-codes").textContent = `Créer ${n} code${n > 1 ? "s" : ""}`;
+  });
+  $("#page").addEventListener("submit", async (e) => {
+    if (e.target.id !== "f-testeurs") return;
+    e.preventDefault();
+    const nombre = Number($("#in-nb-codes").value), prefixe = $("#in-prefixe").value.trim().toUpperCase() || "BETA", b = $("#b-creer-codes");
+    etat.nbCodes = nombre; etat.prefixeCodes = prefixe; b.disabled = true;
+    try { const r = await pontApp("compte", { action: "testeurs_creer", nombre, prefixe }); etat.d.compte.testeurs = r.testeurs; rendre(); toast(`${(r.crees || []).length} codes créés.`); }
+    catch (err) { b.disabled = false; toast(err.message, true); }
+  });
   $("#page").addEventListener("submit", (e) => {
     if (e.target.id !== "f-nouveaute") return;
     e.preventDefault();
@@ -1287,6 +1327,18 @@
     if (b.dataset.nouveaute) {
       const ok = await confirmer({ titre: "Retirer cette nouveauté ?", texte: "Les membres qui ne l'ont pas encore vue ne la verront pas.", bouton: "Retirer" });
       if (ok) agir({ action: "commis.nouveaute", geste: "retirer", id: b.dataset.nouveaute }, "Nouveauté retirée.");
+      return;
+    }
+    if (b.dataset.copierCode) {
+      try { await navigator.clipboard.writeText(b.dataset.copierCode); toast(`Code ${b.dataset.copierCode} copié.`); } catch (err) { toast("La copie n'a pas fonctionné : sélectionnez le code à la main.", true); }
+      return;
+    }
+    if (b.dataset.testeurActif) {
+      const actif = b.dataset.actif === "1", code = b.dataset.testeurActif;
+      if (!actif && !(await confirmer({ titre: `Retirer le code ${code} ?`, texte: "La personne retrouve l'app normale (sans mode bêta). Vous pourrez réactiver le code plus tard : ses choix reviendront.", bouton: "Retirer le code" }))) return;
+      b.disabled = true;
+      try { const r = await pontApp("compte", { action: "testeur_actif", code, actif }); d.compte.testeurs = r.testeurs; rendre(); toast(actif ? `Code ${code} réactivé.` : `Code ${code} retiré.`); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
     if (b.dataset.statutApp) {

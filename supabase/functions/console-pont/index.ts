@@ -7,6 +7,8 @@
 //   Le Gousset : { action: "demande", id, statut: "approved" | "declined" | "pending" } → demande d'accès (gestion)
 //   Le Seuil et La Voûte : lecture seulement (« tout »)
 //   HoldingAI Compte : { action: "statut_app", slug, statut: "beta" | null } → « Bêta » affiché dans l'app (gestion)
+//   HoldingAI Compte, testeurs bêta : « tout » ajoute testeurs (console_testeurs);
+//     { action: "testeurs_creer", nombre, prefixe } et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
 //   { action: "viralite" }                               → console_viralite() du projet (Commis, Gousset, Tiroir, HoldingAI Compte)
 // Déployer avec verify_jwt = false : le jeton vient du projet du Commis, la vérification est faite ici.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -51,6 +53,11 @@ Deno.serve(async (req: Request) => {
     if (action === "tout") {
       const { data, error } = await db.rpc("console_donnees");
       if (error) return json({ erreur: error.message }, 500);
+      if (APP === "compte") {
+        // Testeurs bêta : lus à part, pour que le reste s'affiche même si la table n'existe pas encore
+        const t = await db.rpc("console_testeurs");
+        return json({ ...data, role, testeurs: t.error ? null : t.data, testeurs_erreur: t.error ? t.error.message : null });
+      }
       return json({ ...data, role });
     }
     if (action === "viralite") {
@@ -82,6 +89,24 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ erreur: /introuvable/.test(error.message) ? "App introuvable." : error.message }, 400);
       await noter("statut", data.nom, { statut: statut || "disponible" });
       return json({ ok: true, app: data });
+    }
+    if (APP === "compte" && (action === "testeurs_creer" || action === "testeur_actif")) {
+      let crees: string[] | null = null;
+      if (action === "testeurs_creer") {
+        const nombre = Number(b.nombre); if (!Number.isInteger(nombre) || nombre < 1 || nombre > 100) return json({ erreur: "Entre 1 et 100 codes à la fois." }, 400);
+        const prefixe = String(b.prefixe || "BETA").trim().toUpperCase(); if (!/^[A-Z0-9]{2,12}$/.test(prefixe)) return json({ erreur: "Le début du code : 2 à 12 lettres ou chiffres, sans espace." }, 400);
+        const { data, error } = await db.rpc("console_testeurs_creer", { p_nombre: nombre, p_prefixe: prefixe, p_nom: "Testeur" });
+        if (error) return json({ erreur: error.message }, 500);
+        crees = data; await noter("testeurs", `${nombre} codes`, { prefixe, codes: data });
+      } else {
+        const code = String(b.code || ""); if (!/^[A-Z0-9]{2,12}-[A-Z0-9]{4,8}$/.test(code)) return json({ erreur: "Code invalide." }, 400);
+        const { data, error } = await db.rpc("console_testeur_actif", { p_code: code, p_actif: !!b.actif });
+        if (error) return json({ erreur: /introuvable/.test(error.message) ? "Code introuvable." : error.message }, 400);
+        await noter("testeur", data.code, { actif: data.actif, nom: data.nom });
+      }
+      const { data: testeurs, error } = await db.rpc("console_testeurs");
+      if (error) return json({ erreur: error.message }, 500);
+      return json({ ok: true, crees, testeurs });
     }
     if (APP === "gousset" && action === "demande") {
       const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Demande invalide." }, 400);
