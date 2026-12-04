@@ -267,7 +267,7 @@
     try { const d = await appelAvis({ action: "tous" }); etat.avisIdees = Object.fromEntries((d.avis || []).map((a) => [`${a.app}|${a.idee_id}`, { ...a.avis, cree: a.cree }])); }
     catch { etat.avisIdees = {}; }
     etat.avisIdeesEnCours = false;
-    if (etat.vue === "idees") rendre();
+    if (etat.vue === "idees" || etat.vue === "comptes") rendre();
   }
   const blocAvis = (i) => {
     const k = cleAvis(i), a = (etat.avisIdees || {})[k];
@@ -484,7 +484,63 @@
             a.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`,
             `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button>`]),
           "La liste des apps n'a pas pu être lue.")) +
-      sectionTesteurs(c);
+      sectionTesteurs(c) + sectionAvisTesteurs(c);
+  }
+  // Avis de vive voix des testeurs (HoldingAI Compte, avis_testeurs; menu de Philippe dans les apps).
+  // Claude analyse chaque nouvel avis à l'ouverture (console-idee-avis, action « testeur »; gardé avec app = "testeur").
+  const GENRES = { bogue: ["🐞", "Bogue"], irritant: ["😣", "Irritant"], idee: ["💡", "Idée"], question: ["❓", "Question"], compliment: ["❤️", "Compliment"] };
+  const URGENCES = { haute: ["Urgent", " refus"], moyenne: ["À faire bientôt", " attente"], basse: ["Peut attendre", " neutre"] };
+  const cleAvisTesteur = (a) => `testeur|${a.id}`;
+  async function analyserAvisTesteurs(liste, forcer) {
+    etat.avisEnCours = etat.avisEnCours || {};
+    for (const a of liste) {
+      const k = cleAvisTesteur(a);
+      if (etat.avisEnCours[k] || (!forcer && (etat.avisIdees || {})[k])) continue;
+      etat.avisEnCours[k] = true; if (etat.vue === "comptes") rendre();
+      try {
+        const r = await appelAvis({ action: "testeur", rafraichir: !!forcer, avis: { id: a.id, app: a.app, mode: a.mode, texte: a.texte, page: a.page, appareil: a.appareil } });
+        etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
+      } catch (e) { toast(e.message, true); etat.avisTesteurEchec = true; }
+      delete etat.avisEnCours[k]; if (etat.vue === "comptes") rendre();
+      if (etat.avisTesteurEchec) break;
+    }
+  }
+  function ficheAvisTesteur(a) {
+    const k = cleAvisTesteur(a), x = (etat.avisIdees || {})[k], p = a.personne || {};
+    const [ic, genre] = x ? GENRES[x.genre] || GENRES.idee : ["🎙️", "Avis"];
+    const [motU, clsU] = x ? URGENCES[x.urgence] || URGENCES.moyenne : ["", ""];
+    const etatT = a.statut === "fait" ? `<span class="tampon">Fait</span>` : a.statut === "ecarte" ? `<span class="tampon neutre">Écarté</span>` : x ? `<span class="tampon${clsU}">${esc(motU)}</span>` : `<span class="tampon attente">Nouveau</span>`;
+    const analyse = (etat.avisEnCours || {})[k] ? `<div class="avis-claude attend"><p class="note">Claude lit l'avis…</p></div>`
+      : x ? `<div class="avis-claude"><div class="tete"><b>Ce que Claude recommande</b>${x.effort ? `<span>${esc(EFFORTS[x.effort])}</span>` : ""}</div>
+          ${x.resume ? `<p class="resume">${esc(x.resume)}</p>` : ""}<p><b>Action :</b> ${esc(x.action)}</p>
+          ${(x.autres_points || []).length ? `<p class="note"><b>Aussi :</b> ${x.autres_points.map(esc).join(" · ")}</p>` : ""}</div>` : "";
+    return `<article class="fiche">
+      <div class="tete">${etatT}${puce(cleApp(a.app))}<b>${ic} ${esc(genre)}</b><span>${esc(moment(a.cree_le))}</span><span>${esc(p.nom || a.etiquette || "Testeur")}${a.etiquette && p.nom ? ` (${esc(a.etiquette)})` : ""}</span>${a.mode ? `<span>mode ${esc(MODES_BETA[a.mode] || a.mode)}</span>` : ""}${a.appareil ? `<span>${esc(a.appareil)}</span>` : ""}${a.page && a.page !== "/" ? `<span>écran ${esc(a.page)}</span>` : ""}</div>
+      <blockquote>${esc(a.texte)}</blockquote>
+      ${analyse}
+      <div class="gestes">
+        ${a.statut === "nouveau" ? `<button class="btn" data-avis-testeur-statut="${esc(a.id)}" data-statut="fait">C'est fait</button><button class="btn pale" data-avis-testeur-statut="${esc(a.id)}" data-statut="ecarte">Écarter</button>`
+          : `<button class="btn pale" data-avis-testeur-statut="${esc(a.id)}" data-statut="nouveau">Remettre à traiter</button>`}
+        ${(etat.avisEnCours || {})[k] ? "" : `<button class="btn pale claude" data-avis-testeur-claude="${esc(a.id)}">${x ? "Redemander à Claude" : "Demander à Claude"}</button>`}
+        ${p.cellulaire ? `<a class="lien" href="sms:${esc(p.cellulaire)}">Écrire à ${esc(p.nom || "la personne")}</a>` : ""}
+      </div></article>`;
+  }
+  function sectionAvisTesteurs(c) {
+    const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouvel avis et recommande une action.";
+    const av = c.avis_testeurs;
+    if (!av) return section("Avis des testeurs", sous, `<div class="bandeau">Les avis n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
+    if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
+    else if (!etat.avisTesteurEchec) {
+      const aLire = av.filter((a) => a.statut === "nouveau" && !etat.avisIdees[cleAvisTesteur(a)] && !(etat.avisEnCours || {})[cleAvisTesteur(a)]);
+      if (aLire.length && !etat.avisTesteurLecture) { etat.avisTesteurLecture = true; setTimeout(() => analyserAvisTesteurs(aLire).finally(() => { etat.avisTesteurLecture = false; }), 0); }
+    }
+    const nouveaux = av.filter((a) => a.statut === "nouveau"), traites = av.filter((a) => a.statut !== "nouveau");
+    const rang = (a) => { const x = (etat.avisIdees || {})[cleAvisTesteur(a)]; return x ? { haute: 0, moyenne: 1, basse: 2 }[x.urgence] ?? 1 : -1; };
+    nouveaux.sort((a, b) => rang(a) - rang(b) || t(b.cree_le) - t(a.cree_le));
+    return section("Avis des testeurs", sous,
+      chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]]) +
+      liste(nouveaux.map(ficheAvisTesteur), "Aucun avis à traiter. Les avis de vive voix des testeurs arriveront ici.") +
+      (traites.length ? `<details class="plus"><summary>Avis traités (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
   }
   // Testeurs bêta (HoldingAI Compte, table testeurs) : un code par personne, entré une fois dans une app,
   // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
@@ -1033,7 +1089,7 @@
       }
     } catch (e) { toast(e.message, true); }
   }
-  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta" };
+  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur" };
   const GESTES = { publie: "publié sur le site", attente: "remis en attente", ecarte: "écarté", essai: "essai prolongé", activer: "forfait activé pour 12 mois", retirer: "forfait retiré", traitee: "marquée comme traitée", traite: "marqué comme traité", atraiter: "remis à traiter", repondu: "réponse envoyée", annoncer: "annoncée dans l'app", recue: "à lire", etudiee: "à l'étude", prevue: "prévue", faite: "faite", non: "non retenue" };
   const ROLES = { proprio: "Propriétaire", gestion: "Gestion", lecture: "Consultation" };
   const gesteJournal = (j) => { const x = j.detail || {};
@@ -1236,7 +1292,7 @@
     $("#page").innerHTML = etat.vue === "commis" ? vueCommis(d) : etat.vue === "fanion" ? vueFanion(d) : etat.vue === "plumeau" ? vuePlumeau(d) : etat.vue === "tiroir" ? vueTiroir(d) : etat.vue === "gousset" ? vueGousset(d) : etat.vue === "seuil" ? vueSeuil(d) : etat.vue === "voute" ? vueVoute(d) : etat.vue === "comptes" ? vueComptes(d) : etat.vue === "crm" ? vueCrm(d) : etat.vue === "journal" ? vueJournal(d) : etat.vue === "viralite" ? vueViralite(d) : etat.vue === "couts" ? vueCouts(d) : etat.vue === "infra" ? vueInfra() : etat.vue === "acces" ? vueAcces(d) : etat.vue === "reception" ? vueReception() : etat.vue === "courriels" ? vueCourriels(d) : etat.vue === "idees" ? vueIdees(d) : nomApp[etat.vue] ? vueAppCompte(d, etat.vue) : vueTraiter(d);
     if (nomApp[etat.vue] && APPS.some(([k]) => k === etat.vue)) $("#page").insertAdjacentHTML("afterbegin", ouvrirApp(d, etat.vue));
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
     etat.frais = null;
@@ -1312,7 +1368,7 @@
 
   // ---------- gestes
   $("#onglets").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (!b) return; etat.vue = b.dataset.vue; rendre(); window.scrollTo({ top: 0 }); });
-  $("#actualiser").addEventListener("click", async () => { etat.viralite = null; etat.crmInv = null; await charger(true); toast("Données à jour."); });
+  $("#actualiser").addEventListener("click", async () => { etat.viralite = null; etat.crmInv = null; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
   $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
@@ -1328,6 +1384,19 @@
       const ok = await confirmer({ titre: "Retirer cette nouveauté ?", texte: "Les membres qui ne l'ont pas encore vue ne la verront pas.", bouton: "Retirer" });
       if (ok) agir({ action: "commis.nouveaute", geste: "retirer", id: b.dataset.nouveaute }, "Nouveauté retirée.");
       return;
+    }
+    if (b.dataset.avisTesteurStatut) {
+      const a = ((d.compte || {}).avis_testeurs || []).find((x) => x.id === b.dataset.avisTesteurStatut); if (!a) return;
+      b.disabled = true;
+      try { await pontApp("compte", { action: "avis_statut", id: a.id, statut: b.dataset.statut }); a.statut = b.dataset.statut; rendre();
+        toast(a.statut === "fait" ? "Avis marqué fait." : a.statut === "ecarte" ? "Avis écarté." : "Avis remis à traiter."); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.avisTesteurClaude) {
+      const a = ((d.compte || {}).avis_testeurs || []).find((x) => x.id === b.dataset.avisTesteurClaude); if (!a) return;
+      etat.avisTesteurEchec = false;
+      return analyserAvisTesteurs([a], !!(etat.avisIdees || {})[cleAvisTesteur(a)]);
     }
     if (b.dataset.copierCode) {
       try { await navigator.clipboard.writeText(b.dataset.copierCode); toast(`Code ${b.dataset.copierCode} copié.`); } catch (err) { toast("La copie n'a pas fonctionné : sélectionnez le code à la main.", true); }

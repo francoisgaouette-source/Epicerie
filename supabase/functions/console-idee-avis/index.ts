@@ -2,6 +2,8 @@
 // Réservé aux comptes de console_admins. Les avis sont gardés dans console_idees_avis (un par idée; « rafraichir » en redemande un).
 //   { action: "tous" }                                   → tous les avis déjà donnés
 //   { action: "avis", idee: { id, app, type, texte, ecran }, rafraichir? } → l'avis de Claude (gardé)
+//   { action: "testeur", avis: { id, app, mode, texte, page, appareil }, rafraichir? } → avis de vive voix d'un testeur bêta
+//        (HoldingAI Compte, avis_testeurs) : résumé, genre, urgence, action recommandée (gardé avec app = "testeur")
 // Secret : ANTHROPIC_API_KEY_CONSOLE (sinon ANTHROPIC_API_KEY du projet).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -36,6 +38,7 @@ Deno.serve(async (req: Request) => {
     if (error) return json({ erreur: error.message }, 500);
     return json({ avis: data });
   }
+  if (b.action === "testeur") return avisTesteur(b, db, uid, json);
   if (b.action !== "avis") return json({ erreur: "Action inconnue." }, 400);
 
   const i = (b.idee || {}) as Record<string, unknown>;
@@ -94,3 +97,59 @@ Réponds SEULEMENT avec un objet JSON :
   } catch { /* la mesure ne bloque jamais la réponse */ }
   return json({ avis: propre, cree: new Date().toISOString() });
 });
+
+// ---------- Avis de vive voix d'un testeur bêta : Claude résume et recommande une action
+const MODES: Record<string, string> = { gratuit: "un client gratuit", payant: "un client payant", organisateur: "un organisateur", pro: "un client pro" };
+async function avisTesteur(b: Record<string, unknown>, db: ReturnType<typeof createClient>, uid: string, json: (b: unknown, s?: number) => Response) {
+  const a = (b.avis || {}) as Record<string, unknown>;
+  const id = String(a.id || "").slice(0, 80), app = String(a.app || "").slice(0, 40), texte = String(a.texte || "").trim().slice(0, 5000);
+  if (!id || !texte) return json({ erreur: "Avis vide." }, 400);
+  if (!b.rafraichir) {
+    const { data } = await db.from("console_idees_avis").select("avis, cree").eq("app", "testeur").eq("idee_id", id).maybeSingle();
+    if (data) return json({ avis: data.avis, cree: data.cree, garde: true });
+  }
+  const key = Deno.env.get("ANTHROPIC_API_KEY_CONSOLE") || Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) return json({ erreur: "Claude n'est pas branché à la console (clé ANTHROPIC_API_KEY absente)." }, 503);
+  let fiche: { nom: string; description: string | null; personnage_nom: string | null } | null = null;
+  try {
+    const r = await fetch(`${COMPTE_URL}/rest/v1/apps?select=slug,nom,description,personnage_nom&active=eq.true`, { headers: { apikey: COMPTE_CLE } });
+    if (r.ok) fiche = ((await r.json()) as { slug: string; nom: string; description: string | null; personnage_nom: string | null }[]).find((x) => cle(x.slug) === cle(app)) || null;
+  } catch { /* sans fiche : Claude répond quand même */ }
+  const SYSTEME = `Tu aides François, fondateur de L'Établi (une petite famille d'apps québécoises en français), à trier les avis de ses testeurs bêta.
+Un testeur a parlé à voix haute dans l'app, puis a relu et corrigé le texte dicté : il peut rester des mots mal reconnus, devine le sens.
+Ta tâche : dire en peu de mots ce que la personne a vécu, de quel genre d'avis il s'agit, à quel point c'est urgent, et UNE action concrète que François devrait faire (ou demander à son développeur), assez précise pour être faite sans relire l'avis.
+Urgence : "haute" si la personne est bloquée, perd des données, paie mal ou risque de quitter; "moyenne" si ça la gêne souvent; "basse" sinon.
+Si l'avis contient plusieurs points, garde le plus important pour "action" et mentionne les autres dans "autres_points".
+Réponds en français québécois simple, sans jargon.
+Réponds SEULEMENT avec un objet JSON :
+{"resume":"une phrase : ce que la personne dit vraiment","genre":"bogue"|"irritant"|"idee"|"question"|"compliment","urgence":"haute"|"moyenne"|"basse","action":"une phrase qui commence par un verbe","effort":"petit"|"moyen"|"gros","autres_points":["..."]}`;
+  const message = `App : ${fiche ? fiche.nom : app}${fiche && fiche.personnage_nom ? ` (avec ${fiche.personnage_nom})` : ""}. ${fiche?.description || ""}
+Le testeur utilisait l'app comme ${MODES[String(a.mode || "")] || "un client ordinaire"}${a.appareil ? `, sur ${String(a.appareil).slice(0, 20)}` : ""}${a.page ? `, à l'écran ${String(a.page).slice(0, 120)}` : ""}.
+Son avis :
+« ${texte} »`;
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODELE, max_tokens: 600, system: SYSTEME, messages: [{ role: "user", content: message }] }),
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) { console.error("Claude", r.status, out?.error?.message); return json({ erreur: "Claude n'a pas pu répondre. Réessayez dans un moment." }, 502); }
+  const brut = (out.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
+  let x: Record<string, unknown> | null = null;
+  try { const d = brut.indexOf("{"), f = brut.lastIndexOf("}"); x = JSON.parse(brut.slice(d, f + 1)); } catch { x = null; }
+  if (!x || !x.action) return json({ erreur: "La réponse de Claude n'a pas pu être lue. Réessayez." }, 502);
+  const net = (v: unknown, n: number) => String(v || "").slice(0, n);
+  const propre = {
+    resume: net(x.resume, 300), action: net(x.action, 400),
+    genre: ["bogue", "irritant", "idee", "question", "compliment"].includes(String(x.genre)) ? x.genre : "idee",
+    urgence: ["haute", "moyenne", "basse"].includes(String(x.urgence)) ? x.urgence : "moyenne",
+    effort: ["petit", "moyen", "gros"].includes(String(x.effort)) ? x.effort : null,
+    autres_points: (Array.isArray(x.autres_points) ? x.autres_points : []).slice(0, 4).map((p: unknown) => net(p, 300)).filter(Boolean),
+  };
+  await db.from("console_idees_avis").upsert({ app: "testeur", idee_id: id, avis: propre, modele: MODELE, demande_par: uid, cree: new Date().toISOString() }, { onConflict: "app,idee_id" });
+  try {
+    const e = out.usage?.input_tokens || 0, so = out.usage?.output_tokens || 0;
+    await db.from("couts_ia").insert({ app: "console", fonction: "avis-testeur", modele: MODELE, entree: e, sortie: so, cout_usd: (e * PRIX.entree + so * PRIX.sortie) / 1e6 });
+  } catch { /* la mesure ne bloque jamais la réponse */ }
+  return json({ avis: propre, cree: new Date().toISOString() });
+}
