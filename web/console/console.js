@@ -484,7 +484,32 @@
             a.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`,
             `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button>`]),
           "La liste des apps n'a pas pu être lue.")) +
-      sectionTesteurs(c) + sectionAvisTesteurs(c);
+      sectionTesteurs(c) + sectionAvisTesteurs(c) + sectionAnimations(c);
+  }
+  // Animations à approuver (HoldingAI Compte, table animations) : ajoutées cachées dans l'app, elles y paraissent
+  // dès qu'elles sont approuvées ici (l'app lit animations_statut, sans republier). L'aperçu joue dans un cadre.
+  const STATUTS_ANIM = { a_approuver: ["À approuver", " attente"], approuvee: ["Approuvée", ""], refusee: ["Refusée", " refus"] };
+  function ficheAnimation(a, apercu) {
+    const [mot, cls] = STATUTS_ANIM[a.statut] || STATUTS_ANIM.a_approuver;
+    return `<article class="fiche">
+      <div class="tete"><span class="tampon${cls}">${esc(mot)}</span>${puce(cleApp(a.app))}<b>${esc(a.titre)}</b>${a.section ? `<span>${esc(a.section)}</span>` : ""}<span>${esc(a.statut === "a_approuver" ? "ajoutée " + moment(a.cree_le) : "décidée " + moment(a.decide_le))}</span></div>
+      ${apercu && a.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(a.apercu_url)}" title="Aperçu : ${esc(a.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${a.note && a.statut !== "a_approuver" ? `<p class="note"><b>Note :</b> ${esc(a.note)}</p>` : ""}
+      ${a.statut === "a_approuver" ? `<label class="anim-note">Note (facultative)<textarea id="anim-note-${esc(a.id)}" rows="2" maxlength="2000" placeholder="ex. Plus lent au début, le texte est trop petit">${esc(a.note || "")}</textarea></label>` : ""}
+      <div class="gestes">
+        ${a.statut === "a_approuver" ? `<button class="btn" data-animation="${esc(a.id)}" data-statut="approuvee">Approuver</button><button class="btn pale" data-animation="${esc(a.id)}" data-statut="refusee">Refuser</button>`
+          : `<button class="btn pale" data-animation="${esc(a.id)}" data-statut="a_approuver">Remettre à approuver</button>`}
+        ${a.apercu_url ? `<a class="lien" href="${esc(a.apercu_url)}" target="_blank" rel="noopener">Ouvrir l'aperçu</a>` : ""}
+      </div></article>`;
+  }
+  function sectionAnimations(c) {
+    const sous = "Les nouvelles animations sont ajoutées cachées dans l'app. Regardez l'aperçu, puis Approuver (elle paraît dans l'app au prochain chargement, sans republier) ou Refuser (avec une note pour la corriger).";
+    const an = c.animations;
+    if (!an) return section("Animations à approuver", sous, `<div class="bandeau">Les animations n'ont pas pu être lues${c.animations_erreur ? ` : ${esc(c.animations_erreur)}` : ""}.</div>`);
+    const aFaire = an.filter((a) => a.statut === "a_approuver"), faites = an.filter((a) => a.statut !== "a_approuver");
+    return section("Animations à approuver", sous,
+      liste(aFaire.map((a) => ficheAnimation(a, true)), "Aucune animation à approuver.") +
+      (faites.length ? `<details class="plus"><summary>Décidées (${faites.length})</summary>${liste(faites.map((a) => ficheAnimation(a, false)), "")}</details>` : ""));
   }
   // Avis de vive voix des testeurs (HoldingAI Compte, avis_testeurs; menu de Philippe dans les apps).
   // Claude analyse chaque nouvel avis à l'ouverture (console-idee-avis, action « testeur »; gardé avec app = "testeur").
@@ -1089,7 +1114,7 @@
       }
     } catch (e) { toast(e.message, true); }
   }
-  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur" };
+  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation" };
   const GESTES = { publie: "publié sur le site", attente: "remis en attente", ecarte: "écarté", essai: "essai prolongé", activer: "forfait activé pour 12 mois", retirer: "forfait retiré", traitee: "marquée comme traitée", traite: "marqué comme traité", atraiter: "remis à traiter", repondu: "réponse envoyée", annoncer: "annoncée dans l'app", recue: "à lire", etudiee: "à l'étude", prevue: "prévue", faite: "faite", non: "non retenue" };
   const ROLES = { proprio: "Propriétaire", gestion: "Gestion", lecture: "Consultation" };
   const gesteJournal = (j) => { const x = j.detail || {};
@@ -1292,7 +1317,7 @@
     $("#page").innerHTML = etat.vue === "commis" ? vueCommis(d) : etat.vue === "fanion" ? vueFanion(d) : etat.vue === "plumeau" ? vuePlumeau(d) : etat.vue === "tiroir" ? vueTiroir(d) : etat.vue === "gousset" ? vueGousset(d) : etat.vue === "seuil" ? vueSeuil(d) : etat.vue === "voute" ? vueVoute(d) : etat.vue === "comptes" ? vueComptes(d) : etat.vue === "crm" ? vueCrm(d) : etat.vue === "journal" ? vueJournal(d) : etat.vue === "viralite" ? vueViralite(d) : etat.vue === "couts" ? vueCouts(d) : etat.vue === "infra" ? vueInfra() : etat.vue === "acces" ? vueAcces(d) : etat.vue === "reception" ? vueReception() : etat.vue === "courriels" ? vueCourriels(d) : etat.vue === "idees" ? vueIdees(d) : nomApp[etat.vue] ? vueAppCompte(d, etat.vue) : vueTraiter(d);
     if (nomApp[etat.vue] && APPS.some(([k]) => k === etat.vue)) $("#page").insertAdjacentHTML("afterbegin", ouvrirApp(d, etat.vue));
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude]").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
     etat.frais = null;
@@ -1383,6 +1408,15 @@
     if (b.dataset.nouveaute) {
       const ok = await confirmer({ titre: "Retirer cette nouveauté ?", texte: "Les membres qui ne l'ont pas encore vue ne la verront pas.", bouton: "Retirer" });
       if (ok) agir({ action: "commis.nouveaute", geste: "retirer", id: b.dataset.nouveaute }, "Nouveauté retirée.");
+      return;
+    }
+    if (b.dataset.animation) {
+      const a = ((d.compte || {}).animations || []).find((x) => x.id === b.dataset.animation); if (!a) return;
+      const champ = document.getElementById(`anim-note-${a.id}`), note = champ ? champ.value.trim() : a.note || null;
+      b.disabled = true;
+      try { const r = await pontApp("compte", { action: "animation_decider", id: a.id, statut: b.dataset.statut, note: note || null }); Object.assign(a, r.animation); rendre();
+        toast(a.statut === "approuvee" ? `« ${a.titre} » approuvée : elle paraît dans l'app au prochain chargement.` : a.statut === "refusee" ? `« ${a.titre} » refusée.` : `« ${a.titre} » remise à approuver.`); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
     if (b.dataset.avisTesteurStatut) {

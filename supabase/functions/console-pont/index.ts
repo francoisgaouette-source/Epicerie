@@ -11,6 +11,8 @@
 //     { action: "testeurs_creer", nombre, prefixe } et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
 //   HoldingAI Compte, avis de vive voix des testeurs : « tout » ajoute avis_testeurs (console_avis_testeurs);
 //     { action: "avis_statut", id, statut: "nouveau" | "fait" | "ecarte" } (gestion)
+//   HoldingAI Compte, animations à approuver : « tout » ajoute animations (console_animations);
+//     { action: "animation_decider", id, statut: "approuvee" | "refusee" | "a_approuver", note? } (gestion)
 //   { action: "viralite" }                               → console_viralite() du projet (Commis, Gousset, Tiroir, HoldingAI Compte)
 // Déployer avec verify_jwt = false : le jeton vient du projet du Commis, la vérification est faite ici.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -57,9 +59,10 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ erreur: error.message }, 500);
       if (APP === "compte") {
         // Testeurs bêta : lus à part, pour que le reste s'affiche même si la table n'existe pas encore
-        const [t, av] = await Promise.all([db.rpc("console_testeurs"), db.rpc("console_avis_testeurs")]);
+        const [t, av, an] = await Promise.all([db.rpc("console_testeurs"), db.rpc("console_avis_testeurs"), db.rpc("console_animations")]);
         return json({ ...data, role, testeurs: t.error ? null : t.data, testeurs_erreur: t.error ? t.error.message : null,
-          avis_testeurs: av.error ? null : av.data, avis_testeurs_erreur: av.error ? av.error.message : null });
+          avis_testeurs: av.error ? null : av.data, avis_testeurs_erreur: av.error ? av.error.message : null,
+          animations: an.error ? null : an.data, animations_erreur: an.error ? an.error.message : null });
       }
       return json({ ...data, role });
     }
@@ -118,6 +121,15 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ erreur: /introuvable/.test(error.message) ? "Avis introuvable." : error.message }, 400);
       await noter("avis_testeur", id, { statut });
       return json({ ok: true, avis: data });
+    }
+    if (APP === "compte" && action === "animation_decider") {
+      const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Animation invalide." }, 400);
+      const statut = String(b.statut || ""); if (!["approuvee", "refusee", "a_approuver"].includes(statut)) return json({ erreur: "État invalide." }, 400);
+      const note = b.note == null ? null : String(b.note).slice(0, 2000);
+      const { data, error } = await db.rpc("console_animation_decider", { p_id: id, p_statut: statut, p_note: note });
+      if (error) return json({ erreur: /introuvable/.test(error.message) ? "Animation introuvable." : error.message }, 400);
+      await noter("animation", `${data.app} · ${data.titre}`, { statut, note });
+      return json({ ok: true, animation: data });
     }
     if (APP === "gousset" && action === "demande") {
       const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Demande invalide." }, 400);

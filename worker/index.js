@@ -8,7 +8,9 @@ const SITES = {
 // Pour tester sur l'adresse workers.dev : ?hote=lecommis.ai ou ?hote=console.letabli.ai (mémorisé dans un témoin)
 const TEST = /\.workers\.dev$|^localhost$/;
 
-const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://gandliltstmtfsmsjaew.supabase.co https://inhheqccvhwybmcdboip.supabase.co https://jdgflxesnaiumxodrkzd.supabase.co https://wuvpckyktoukttkbdzql.supabase.co https://wwakxuzuhmdmweluafiz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://gandliltstmtfsmsjaew.supabase.co https://inhheqccvhwybmcdboip.supabase.co https://jdgflxesnaiumxodrkzd.supabase.co https://wuvpckyktoukttkbdzql.supabase.co https://wwakxuzuhmdmweluafiz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
+  // Aperçus des animations à approuver (onglet Comptes) : seulement les apps de L'Établi
+  "frame-src https://app.lefanion.ai https://app.lechange.ai https://app.legousset.ai https://app.lepourquoi.ai https://app.lecommis.ai https://app.leseuil.ai https://app.leplumeau.ai https://app.levestibule.ai https://app.letiroir.ai https://app.lavoute.ai https://app.ladonne.ai https://app.lanostalgie.ai https://app.lescale.ai https://app.ledebours.ai;";
 
 // ---------- Courriels ----------
 // Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai (et à l’ancienne @holdingai.app, gardée en silence) passe ici (Email Routing, règle « catch-all » de chaque domaine) :
