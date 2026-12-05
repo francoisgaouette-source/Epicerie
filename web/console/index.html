@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Fraunces:opsz,wght@9..144,600&display=swap">
-<link rel="stylesheet" href="console.css?v=27">
+<link rel="stylesheet" href="console.css?v=28">
 </head>
 <body>
 
@@ -34,6 +34,7 @@
 </main>
 
 <div id="console" hidden>
+  <a class="sauter" href="#page">Aller au contenu</a>
   <aside class="cote">
     <p class="marque"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="#B07A3E"/></svg><b>L’Établi</b><span>Console</span></p>
     <nav class="menu" id="onglets" aria-label="Sections de la console"></nav>
@@ -49,7 +50,7 @@
       <label>Application <select id="f-app"></select></label>
       <span class="pastille-mode" id="mode"></span>
     </header>
-    <main class="page" id="page" aria-live="polite"></main>
+    <main class="page" id="page" tabindex="-1" aria-live="polite"></main>
     <p class="pied" id="pied"></p>
   </div>
 </div>
@@ -95,6 +96,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="console.js?v=34"></script>
+<script src="console.js?v=35"></script>
 </body>
 </html>

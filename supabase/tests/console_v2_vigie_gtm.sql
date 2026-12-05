@@ -63,3 +63,20 @@ begin
   res := res || (case when n = 1 then 'ok 15 une seule ligne en base' else 'ÉCHEC 15 ' || n end);
   raise exception 'RÉSULTATS (annulés) : %', array_to_string(res, ' | ');
 end $$;
+
+-- Tranche 3 : console_automatisations (lecture des tâches planifiées)
+do $$
+declare a uuid := (select user_id from public.console_admins limit 1); r jsonb; res text[] := '{}';
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  r := public.console_automatisations();
+  res := res || ('ok 1 compte console : ' || jsonb_array_length(r) || ' tâche(s)')::text;
+  perform set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated')::text, true);
+  begin perform public.console_automatisations(); res := res || 'ÉCHEC 2'::text;
+  exception when insufficient_privilege then res := res || 'ok 2 compte hors console refusé'::text; end;
+  execute 'reset role'; execute 'set local role anon';
+  begin perform public.console_automatisations(); res := res || 'ÉCHEC 3'::text;
+  exception when insufficient_privilege then res := res || 'ok 3 anonyme refusé'::text; end;
+  raise exception 'RÉSULTATS (annulés) : %', array_to_string(res, ' | ');
+end $$;

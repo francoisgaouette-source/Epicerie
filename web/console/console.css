@@ -369,3 +369,8 @@ td .gris + small, td small { display: block; }
 .fiche.brouillon.ouvert { border-color: var(--tampon); box-shadow: 0 0 0 3px var(--tampon-pale); }
 .fiche.brouillon:focus { outline: none; }
 @media (max-width: 720px) { .fiche.brouillon .champs { grid-template-columns: 1fr; } .fiche .objet { padding-right: 0; } .ligne-gestes { justify-content: flex-start; } }
+
+/* Clavier : lien pour sauter le menu, visible seulement quand il a le focus */
+.sauter { position: absolute; left: 12px; top: -60px; z-index: 20; background: var(--encre); color: var(--feuille); padding: 10px 14px; border-radius: 8px; font-weight: 650; text-decoration: none; }
+.sauter:focus { top: 12px; }
+#page:focus { outline: none; }

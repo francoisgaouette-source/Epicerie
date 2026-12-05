@@ -1400,6 +1400,8 @@
     const garde = (x) => !etat.app || x.app === etat.app;
     const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison"><b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}</div></div>`;
     const groupe = (titre, items, vide) => `<h3 class="groupe-titre">${titre}</h3>` + (items.length ? `<div class="taches">${items.map(ligne).join("")}</div>` : `<p class="vide">${vide}</p>`);
+    for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les automatisations", vue: "automatisations" });
+    if (d.autoErreur) erreurs.push({ app: "holdingai", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Actualiser", vue: "actualiser" });
     if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
     if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
@@ -1430,6 +1432,7 @@
         `<div class="taches">
           <div class="ligne-tache"><span class="app"><b>La Vigie</b></span><div class="ligne-raison"><b>${pl(vigieDe(d).missions.length, "mission", "missions")} · ${pl(vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length, "découverte à examiner", "découvertes à examiner")}</b><small>La collecte réelle des sites n’est pas encore raccordée.</small></div>${tamponRaccord}</div>
           <div class="ligne-tache"><span class="app"><b>GTM</b></span><div class="ligne-raison"><b>Mode simulation · budget publicitaire 0 $ · ${pl(gtmDe(d).brouillons.length, "brouillon", "brouillons")}</b><small>Aucun envoi, aucune publication, aucun achat média.</small></div><span class="tampon attente">Simulation</span></div>
+          ${(d.auto || []).length ? `<div class="ligne-tache"><span class="app"><b>Tâches planifiées</b></span><div class="ligne-raison"><b>${pl(d.auto.length, "tâche", "tâches")} · ${pl(d.auto.reduce((s, x) => s + Number(x.echecs_7j || 0), 0), "échec", "échecs")} en 7 jours</b><small>Dernier passage ${esc(moment(d.auto.map((x) => x.dernier).filter(Boolean).sort().pop()) || "jamais")}.</small></div><button class="btn pale" data-aller="automatisations">Voir</button></div>` : ""}
         </div>`) +
       `<h2 class="detail-titre">Le détail, pour agir tout de suite</h2>` + vueTraiter(d);
   }
@@ -1489,6 +1492,12 @@
     const F = [["a_examiner", "À examiner"], ["pertinent", "Pertinentes"], ["non_pertinent", "Non pertinentes"], ["archive", "Archivées"], ["toutes", "Toutes"]];
     const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
     return (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
+      `<section class="section">${tuilesListe((() => {
+        const juges = toutes.filter((x) => x.statut === "pertinent" || x.statut === "non_pertinent"), bons = toutes.filter((x) => x.statut === "pertinent");
+        return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
+          ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
+          ["Sources en erreur", 0, "aucune source réelle raccordée", ""],
+          ["Coût par découverte utile", "", "", "Aucune collecte payante : la collecte réelle n’est pas raccordée."]]; })())}</section>` +
       section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
         table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
           missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
@@ -1515,7 +1524,12 @@
     const g = gtmDe(d);
     if (g.erreur) return section("GTM", "", `<div class="bandeau">Le GTM n’a pas pu être lu : ${esc(g.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
     const brouillons = g.brouillons.filter(pourApp), produits = g.produits.filter(pourApp);
-    return section("Mode d’exécution", "",
+    return `<section class="section">${tuilesListe([
+        ["Brouillons", brouillons.length, `${brouillons.filter((b) => b.statut === "a_valider").length} à valider`, ""],
+        ["Campagnes", 0, "aucune lancée (simulation)", ""],
+        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."],
+        ["Dépenses", "0 $", "simulation · budget publicitaire 0 $", ""]])}</section>` +
+      section("Mode d’exécution", "",
         table([{ t: "" }, { t: "État" }, { t: "Détail" }], [
           [`<span class="nom">Mode</span>`, `<span class="tampon attente">Simulation</span>`, "Le GTM prépare et trace; il n’envoie, ne publie et n’achète rien."],
           [`<span class="nom">Budget publicitaire</span>`, "<b>0 $</b>", "Aucune dépense permise."],
@@ -1562,17 +1576,46 @@
     if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); }
     if (message) toast(message);
   }
+  // ---------- Automatisations (tranche 3) : tâches planifiées réelles de la base du Commis (pg_cron, heures en UTC)
+  const TACHES = { "rappel-bilan": { app: "commis", mot: "Rappel du bilan", detail: "texto aux foyers qui n’ont pas fait leur bilan" } };
+  const ETATS_TACHE = { succeeded: ["Réussi", ""], failed: ["Échec", "refus"], running: ["En cours", "attente"], starting: ["Démarre", "attente"] };
+  // Prochain passage d’un horaire « minute heure * * * » (le seul format utilisé); sinon null
+  function prochainCron(h) {
+    const p = String(h || "").trim().split(/\s+/);
+    if (p.length !== 5 || p.slice(2).some((x) => x !== "*")) return null;
+    const liste = (x, max) => (x === "*" ? [...Array(max).keys()] : x.split(",").map(Number));
+    const mins = liste(p[0], 60), heures = liste(p[1], 24);
+    if ([...mins, ...heures].some((n) => !Number.isInteger(n))) return null;
+    const now = new Date();
+    for (let j = 0; j < 2; j++) for (const hh of [...heures].sort((a, b) => a - b)) for (const mm of [...mins].sort((a, b) => a - b)) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + j, hh, mm));
+      if (d > now) return d;
+    }
+    return null;
+  }
+  const tuilesListe = (l) => `<div class="tuiles">${l.map(([mot, v, detail, raison]) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b><small>${detail}</small>`}</div>`).join("")}</div>`;
   function vueAutomatisations(d) {
     const f = etat.factures, recus = (d.courriels || []).filter((c) => c.sens === "recu").sort((a, b) => t(b.cree) - t(a.cree));
     const gris = (s) => `<span class="gris">${esc(s)}</span>`;
-    return section("Services", "Les commandes Pause et Arrêt paraîtront ici quand un service les prendra en charge.",
+    const taches = (d.auto || []).map((x) => {
+      const info = TACHES[x.nom] || { app: "holdingai", mot: x.nom, detail: "" }, [mot, cls] = ETATS_TACHE[x.etat] || [x.etat || "Jamais lancée", "neutre"], pro = x.active ? prochainCron(x.horaire) : null;
+      return [`${puce(info.app)} <span class="nom">${esc(info.mot)}</span><small>${esc(info.detail)}${info.detail ? " · " : ""}horaire ${esc(x.horaire)} (UTC)</small>`,
+        x.dernier ? `${esc(moment(x.dernier))}<small>${x.passages_7j} passage${x.passages_7j > 1 ? "s" : ""} en 7 jours</small>` : gris("jamais"),
+        x.active ? (pro ? esc(moment(pro)) : gris("horaire non reconnu")) : gris("tâche arrêtée"),
+        x.echecs_7j ? `<b>${x.echecs_7j} en 7 jours</b>${x.erreur ? `<small>${esc(x.erreur)}</small>` : ""}` : gris("aucune en 7 jours"),
+        gris("—"), x.active ? `<span class="tampon ${cls}">${esc(mot)}</span>` : `<span class="tampon neutre">Arrêtée</span>`];
+    });
+    return section("Services", "La console lit ces passages; elle ne peut pas encore mettre un service en pause ni l’arrêter. Les commandes paraîtront ici quand un service les prendra en charge.",
       table([{ t: "Service" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Erreurs" }, { t: "Dépenses" }, { t: "État" }], [
         [`<span class="nom">La Vigie</span><small>${esc(pl(vigieDe(d).missions.length, "mission", "missions"))}, collecte des sites pas encore raccordée</small>`,
           ((x) => x ? esc(moment(x)) : gris("jamais"))(vigieDe(d).missions.map((m) => m.dernier_passage).filter(Boolean).sort().pop()), gris("aucun prévu"), vigieDe(d).erreur ? esc(vigieDe(d).erreur) : gris("—"), "0 $", tamponRaccord],
-        [`<span class="nom">GTM</span><small>mode simulation</small>`, gris("—"), gris("—"), gris("—"), "0 $", `<span class="tampon attente">Simulation</span>`],
+        [`<span class="nom">GTM</span><small>mode simulation · aucun canal raccordé</small>`, gris("—"), gris("—"), gris("—"), "0 $", `<span class="tampon attente">Simulation</span>`],
         [`<span class="nom">Courriels reçus</span><small>notés dans Courriels</small>`, recus.length ? esc(moment(recus[0].cree)) : gris("aucun"), "À chaque courriel", gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`],
-        [`<span class="nom">Lecture des factures</span><small>Anthropic, Twilio, Stripe</small>`, f && f.lu ? esc(moment(f.lu)) : gris("pas encore dans cette séance"), "À l’ouverture de Coûts", f && f.erreur ? esc(f.erreur) : gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`],
-        [`<span class="nom">Tâches planifiées des apps</span><small>rappels, bilans, rapports</small>`, indispo("La console ne lit pas encore leurs passages."), gris("—"), gris("—"), gris("—"), tamponRaccord]], ""));
+        [`<span class="nom">Lecture des factures</span><small>Anthropic, Twilio, Stripe</small>`, f && f.lu ? esc(moment(f.lu)) : gris("pas encore dans cette séance"), "À l’ouverture de Coûts", f && f.erreur ? esc(f.erreur) : gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`]], "")) +
+      section("Tâches planifiées", "Lues dans la base du Commis. « Réussi » veut dire que la base a bien lancé l’appel; le résultat de l’envoi est dans les journaux de la fonction.",
+        d.autoErreur ? `<div class="bandeau">Les tâches planifiées n’ont pas pu être lues : ${esc(d.autoErreur)}.</div>` :
+        table([{ t: "Tâche" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Erreurs" }, { t: "Dépenses" }, { t: "État" }], taches, "Aucune tâche planifiée dans la base du Commis.") +
+        `<p class="note">Tâches des autres bases (Tiroir, Gousset, Seuil et Voûte, Compte L’Établi, Fanion) : <b>indisponibles</b>, pas encore lues par la console.</p>`);
   }
 
   function rendre() {
@@ -1644,6 +1687,7 @@
   // Espaces, La Vigie et le GTM : lus pour l’espace choisi seulement (le serveur refuse les autres)
   async function chargerEspace(d) {
     try { d.espaces = await rpc("console_espaces"); } catch (e) { d.espaces = []; }
+    try { d.auto = await rpc("console_automatisations"); d.autoErreur = ""; } catch (e) { d.auto = []; d.autoErreur = e.message; }
     if (!d.espaces.some((x) => x.id === etat.espace)) etat.espace = (d.espaces[0] || {}).id || "";
     if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; return; }
     const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
