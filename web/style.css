@@ -855,3 +855,21 @@ body[data-vue="produits"] #lieu-global{display:none}
 #app>header .symb{margin-right:4px}
 .rond{text-decoration:none}
 .acc-foyer{margin-top:14px;min-height:44px}
+
+/* « Ma journée » : Catherine propose, on corrige avec − et + */
+.mj-cath{display:flex;gap:10px;align-items:flex-start;margin:6px 0 10px}
+.mj-cath p{margin:0;font-weight:600}
+.mj-av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:#E5E0CC}
+.mj-liste .mj-ligne{flex-wrap:nowrap}
+.mj-verif{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:999px;background:#FBE3D4;color:#8A3412;vertical-align:middle}
+.mj-ctl{display:flex;align-items:center;gap:4px;flex:none}
+.mj-btn{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 1.35rem var(--f-body);cursor:pointer}
+.mj-btn:hover{border-color:var(--accent)}
+.mj-q{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.mj-note{margin:6px 0 0}
+.mj-actions{margin:10px 0 4px}
+.mj-raconter{display:inline-flex;align-items:center;gap:8px;min-height:44px;opacity:.75;cursor:not-allowed}
+.mj-bientot{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mj-sous{font-size:1rem;margin:14px 0 2px}
+
+.mj-explic{font-weight:400 !important;color:var(--muted);font-size:.92rem;margin-top:4px !important}

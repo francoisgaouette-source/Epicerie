@@ -349,6 +349,7 @@
   });
   document.addEventListener("click", async (e) => {
     if (e.target.closest("[data-souper-ouvrir]")) { ouvrirSouper(); return; }
+    if (e.target.closest("[data-journee-ouvrir]")) { ouvrirBilan(); return; }
     if (e.target.closest("[data-souper-fermer]") || e.target === $("#souper-feuille")) { fermerSouper(); return; }
     const b = e.target.closest("[data-souper-manque]"); if (!b) return;
     const s = soupers[Number(b.dataset.souperManque)]; const lid = idListeActive(); if (!s || !lid) return;
@@ -427,6 +428,7 @@
     box.innerHTML = `
       <button class="btn acc-ajouter" type="button" data-acc-ajouter><span aria-hidden="true">＋</span> Ajouter un article</button>
       <button class="acc-souper" type="button" data-souper-ouvrir><span class="acc-souper-ico" aria-hidden="true">🍲</span><span><b>Qu'est-ce qu'on mange ce soir?</b><small>${exp.length ? `Trois soupers avec ce qui passe date bientôt (${exp.length}).` : "Trois soupers avec ce que vous avez."}</small></span><span aria-hidden="true">→</span></button>
+      <button class="acc-souper acc-journee" type="button" data-journee-ouvrir><span class="acc-souper-ico" aria-hidden="true">🌙</span><span><b>Ma journée</b><small>${(state.config || {}).dernier_bilan === today() ? "Faite aujourd'hui. La corriger au besoin." : "Ce que vous avez mangé aujourd'hui, en quelques secondes."}</small></span><span aria-hidden="true">→</span></button>
       <div class="acc-grille">
         ${carte("À acheter", aAcheter.length, aAcheter.slice(0, 5).map((i) => ligne(esc(i.nom), i.qte ? "× " + esc(i.qte) : "")), "La liste est vide.", "liste", "Ouvrir la liste")}
         ${carte("À manger en premier", exp.length, exp.slice(0, 5).map((p) => ligne(esc(p.nom), quand(p))), "Rien ne passe date d'ici 3 jours.", "maison", "Voir le lieu")}
@@ -957,6 +959,41 @@
   // ---------- bilan du soir (consommation)
   let bilanOuvert = false; const conso = {}; // id -> quantité consommée
   const consoUnite = {}, consoSaisie = {}; // id -> "u" | "pct" | "poids"; ce qui a été tapé
+  // « Ma journée » : Catherine propose ce que le foyer mange souvent, d'après le registre des mouvements (14 derniers jours).
+  // Un produit mangé au moins 3 jours sur 14 est proposé, avec la quantité habituelle d'une journée (la médiane).
+  let propose = new Map(); // id -> { pas, verifier }
+  const fracQ = (n) => { const e = Math.floor(n + 1e-9), r = Math.round((n - e) * 4); if (r === 4) return String(e + 1); const f = ["", "¼", "½", "¾"][r]; return e && f ? e + " " + f : e ? String(e) : f || "0"; };
+  async function preparerJournee() {
+    propose = new Map();
+    const lid = idLieu(); if (!lid) return;
+    const depuis = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10), auj = today();
+    let rows = [];
+    try {
+      const { data, error } = await sb.from("mouvements").select("produit_id, quantite, jour").eq("type", "conso").eq("lieu_id", lid).gte("jour", depuis);
+      if (!error && data) rows = data;
+    } catch (e) { /* pas encore de registre : Ma journée montre la liste habituelle */ }
+    const parProduit = new Map();
+    rows.forEach((r) => { if (r.jour === auj) return; const m = parProduit.get(r.produit_id) || new Map(); m.set(r.jour, (m.get(r.jour) || 0) + Number(r.quantite || 0)); parProduit.set(r.produit_id, m); });
+    [...parProduit.entries()].sort((x, y) => y[1].size - x[1].size).forEach(([id, jours]) => {
+      const p = state.prod.find((x) => x.id === id); if (!p || Number(p.stock || 0) <= 0 || jours.size < 3) return;
+      const v = [...jours.values()].sort((x, y) => x - y), med = v[Math.floor(v.length / 2)];
+      const pas = med < 1 ? 0.25 : 1;
+      propose.set(id, { pas, verifier: jours.size < 6 });
+      if (conso[id] == null) conso[id] = Math.min(Number(p.stock), Math.max(pas, Math.round(med / pas) * pas));
+    });
+  }
+  function mjPropositions() {
+    const ps = [...propose.keys()].map((id) => state.prod.find((x) => x.id === id)).filter((p) => p && Number(p.stock || 0) > 0);
+    if (!ps.length) return "";
+    return `<ul class="list mj-liste">${ps.map((p) => {
+      const c = conso[p.id] || 0, info = propose.get(p.id), reste = Math.max(0, Number(p.stock) - c);
+      return `<li class="mj-ligne"><div class="main"><div class="name">${esc(p.nom)}${info.verifier ? ' <span class="mj-verif">à vérifier</span>' : ""}</div>
+          <div class="meta">${reste ? "Il restera environ " + fracQ(reste) + (p.format ? " × " + esc(p.format) : "") : "Terminé"}</div></div>
+        <div class="mj-ctl"><button class="mj-btn" type="button" data-mj="${p.id}" data-pas="-${info.pas}" aria-label="Moins de ${esc(p.nom)}">−</button>
+          <b class="mj-q">${c ? fracQ(c) : "rien"}</b>
+          <button class="mj-btn" type="button" data-mj="${p.id}" data-pas="${info.pas}" aria-label="Plus de ${esc(p.nom)}">+</button></div></li>`;
+    }).join("")}</ul><p class="hint mj-note">En emballages : ½ = la moitié d'un carton, d'un pot, d'un sac. « à vérifier » : je ne suis pas encore certaine.</p>`;
+  }
   // Taille d'un emballage d'après le format (« 500 g », « 1,89 L », « 12 x 355 ml », « 2 lb ») : { qte, base: "g" | "ml" }
   function tailleFormat(f) {
     const t = norm(String(f || "")).replace(",", ".");
@@ -1003,22 +1040,31 @@
     if (!bilanOuvert && !bilanDu()) {
       // Toujours un moyen d'y revenir, même avant 21 h ou après « Plus tard »
       const fait = (state.config || {}).dernier_bilan === today();
-      box.innerHTML = items.length ? `<div class="bilan-lien"><button class="link" type="button" id="bilan-go">${fait ? "Bilan fait aujourd'hui · le corriger ou l'ajouter" : "Bilan de consommation · noter ce qui a été consommé"}</button></div>` : "";
+      box.innerHTML = items.length ? `<div class="bilan-lien"><button class="link" type="button" id="bilan-go">${fait ? "Ma journée est faite · la corriger ou l'ajouter" : "Ma journée · noter ce qui a été mangé"}</button></div>` : "";
       return;
     }
     if (!bilanOuvert) {
-      box.innerHTML = `<div class="mix bilan-invite"><b>Bilan de la journée</b> : qu'est-ce qui a été consommé aujourd'hui ?
-        <div class="row-actions"><button class="btn" type="button" id="bilan-go">Faire le bilan</button><button class="link muted" type="button" id="bilan-rien">Rien aujourd'hui</button></div></div>`;
+      box.innerHTML = `<div class="mix bilan-invite"><b>Ma journée</b> : Catherine a préparé ce que vous avez probablement mangé aujourd'hui.
+        <div class="row-actions"><button class="btn" type="button" id="bilan-go">Voir ma journée</button><button class="link muted" type="button" id="bilan-rien">Rien aujourd'hui</button></div></div>`;
       return;
     }
     const act = document.activeElement;
     if (act && act.closest && act.closest("#bilan input")) return;
     const nb = Object.values(conso).filter((v) => v > 0).length;
+    const autres = items.filter((p) => !propose.has(p.id));
     let espCourant = null;
     box.innerHTML = `<div class="panier bilan">
-      <div class="compare-head"><h2>Bilan de la journée</h2><span class="hint">${nb ? nb + " produit" + (nb > 1 ? "s" : "") + " consommé" + (nb > 1 ? "s" : "") : "Touchez ce qui a été consommé"}</span></div>
+      <div class="compare-head"><h2>Ma journée</h2><span class="hint">${nb ? nb + " produit" + (nb > 1 ? "s" : "") + " consommé" + (nb > 1 ? "s" : "") : "Touchez ce qui a été consommé"}</span></div>
+      <div class="mj-cath"><img class="mj-av" src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="40" height="40">
+        <div>${propose.size
+          ? `<p>Bonsoir! Voici ce que je pense que vous avez mangé aujourd'hui. Corrigez avec − et +, puis confirmez.</p>${[...propose.values()].some((x) => x.verifier) ? `<p class="mj-explic">J'apprends encore vos habitudes : mes propositions seront justes après environ deux semaines de soirées notées.</p>` : ""}`
+          : `<p>Bonsoir! Voici comment ça marche : chaque soir, vous notez ce que vous avez mangé. J'apprends vos habitudes et, dès qu'un aliment revient au moins 3 soirs, je vous le propose toute seule.</p>
+            <p class="mj-explic">Comptez environ <b>une semaine</b> pour mes premières propositions et <b>deux semaines</b> pour qu'elles soient justes. Ensuite, votre journée se confirme en 15 secondes.</p>`}</div></div>
+      ${mjPropositions()}
+      <div class="mj-actions"><button class="btn ghost mj-raconter" type="button" disabled aria-disabled="true"><span aria-hidden="true">🎙</span> Racontez votre journée <span class="mj-bientot">Bientôt</span></button></div>
+      ${propose.size ? `<h3 class="mj-sous">Autre chose aujourd'hui?</h3>` : ""}
       <p class="hint">Pour chaque produit : −1 unité, −25 % ou −50 % d'un emballage, ou « Tout ». Ou inscrivez la quantité exacte et choisissez l'unité : en unités, en %, ou en poids (g, ml) quand le format du produit est connu (ex. « 500 g »).</p>
-      ${items.length ? `<ul class="list">${items.map((p) => {
+      ${autres.length ? `<ul class="list">${autres.map((p) => {
         const e = state.espaces.find((x) => x.id === p.espace_id);
         const head = (e ? e.nom : "Sans rangement") !== espCourant ? (espCourant = e ? e.nom : "Sans rangement", `<li class="cat-head" style="display:block">${esc(espCourant)}</li>`) : "";
         const c = conso[p.id] || 0, reste = Math.max(0, Number(p.stock) - c);
@@ -1039,12 +1085,16 @@
               </select></span>
             ${c > 0 ? `<button class="icon" type="button" data-conso="0" data-id="${p.id}" aria-label="Annuler pour ${esc(p.nom)}">↺</button>` : ""}
           </div></li>`;
-      }).join("")}</ul>` : emptyBox("Rien à la maison", "Ajoutez des produits à la Maison pour faire le bilan.")}
-      <div class="row-actions"><button class="btn" type="button" id="bilan-ok">${nb ? "Enregistrer le bilan" : "Rien consommé aujourd'hui"}</button>
+      }).join("")}</ul>` : items.length ? "" : emptyBox("Rien à la maison", "Ajoutez des produits à la Maison pour noter votre journée.")}
+      <div class="row-actions"><button class="btn" type="button" id="bilan-ok">${nb ? "C'est ça, tout confirmer" : "Rien mangé ici aujourd'hui"}</button>
         <button class="link muted" type="button" id="bilan-fermer">Plus tard</button></div>
     </div>`;
   }
-  function ouvrirBilan() { bilanOuvert = true; showView("maison"); render(); setTimeout(() => $("#bilan").scrollIntoView({ block: "start", behavior: "smooth" }), 50); }
+  async function ouvrirBilan() {
+    const deja = bilanOuvert; bilanOuvert = true; showView("maison"); render();
+    setTimeout(() => $("#bilan").scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+    if (!deja) { await preparerJournee(); renderBilan(); }
+  }
   async function marquerBilanFait() {
     const auj = today();
     if (state.config) state.config.dernier_bilan = auj;
@@ -1054,16 +1104,29 @@
     const ids = Object.keys(conso).filter((id) => conso[id] > 0);
     $("#bilan-ok").disabled = true;
     for (const id of ids) await ajusterStock(id, -conso[id]);
+    // Le registre des mouvements : c'est ce qui permet à Catherine d'apprendre les habitudes du foyer
+    const lid = idLieu();
+    if (ids.length && lid) {
+      try { await sb.from("mouvements").insert(ids.map((id) => ({ produit_id: id, lieu_id: lid, type: "conso", quantite: conso[id], source: propose.has(id) ? "propose" : "bilan", jour: today() }))); }
+      catch (e) { /* le registre ne doit jamais bloquer Ma journée */ }
+    }
     ids.forEach((id) => { delete conso[id]; delete consoUnite[id]; delete consoSaisie[id]; });
+    propose = new Map();
     await marquerBilanFait();
     bilanOuvert = false; render();
-    status(ids.length ? `Bilan enregistré : ${ids.length} produit${ids.length > 1 ? "s" : ""} mis à jour.` : "Bilan enregistré : rien consommé aujourd'hui.");
+    status(ids.length ? `Ma journée est enregistrée : ${ids.length} produit${ids.length > 1 ? "s" : ""} mis à jour.` : "Ma journée est enregistrée : rien mangé ici aujourd'hui.");
   }
   $("#bilan").addEventListener("click", async (e) => {
     if (e.target.closest("#bilan-go")) return ouvrirBilan();
     if (e.target.closest("#bilan-rien")) { await marquerBilanFait(); render(); status("Noté : rien consommé aujourd'hui."); return; }
     if (e.target.closest("#bilan-fermer")) { bilanOuvert = false; render(); status("D'accord. Vos choix sont gardés : le bilan reste en haut de l'onglet Lieu pour continuer quand vous voulez."); return; }
     if (e.target.closest("#bilan-ok")) return enregistrerBilan();
+    const mj = e.target.closest("[data-mj]");
+    if (mj) {
+      const q = state.prod.find((x) => x.id === mj.dataset.mj); if (!q) return;
+      conso[q.id] = Math.max(0, Math.min(Number(q.stock || 0), Math.round(((conso[q.id] || 0) + Number(mj.dataset.pas)) * 100) / 100));
+      delete consoSaisie[q.id]; delete consoUnite[q.id]; renderBilan(); return;
+    }
     const b = e.target.closest("[data-conso]"); if (!b) return;
     const p = state.prod.find((x) => x.id === b.dataset.id); if (!p) return;
     const v = b.dataset.conso, stock = Number(p.stock || 0), avant = conso[p.id] || 0;
