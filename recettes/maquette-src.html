@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Commis · Recettes (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{--vert:#575E21;--vert-f:#323915;--creme:#FAF3E6;--douce:#E5E0CC;--encre:#22201C;--muet:#6A6359;--ligne:#DDD5BF;--orange:#C4511B;--ok:#2E7D4F;--okf:#E3EBD3;--av:#FBE3D4;--avt:#8A3412;--bleu:#E4ECF4}
+*{box-sizing:border-box}
+body{margin:0;background:#EDE6D6;font:16px/1.4 'Familjen Grotesk',system-ui,sans-serif;color:var(--encre);display:flex;justify-content:center;min-height:100vh}
+.tel{width:390px;height:844px;max-height:100vh;background:var(--creme);display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+@media (max-width:420px){.tel{width:100%;height:100vh;box-shadow:none}}
+header{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--vert);color:var(--creme)}
+header h1{margin:0;font:800 20px/1.1 Fraunces,serif;flex:1}
+header .ret{background:none;border:0;color:var(--creme);font-size:24px;width:40px;height:40px;border-radius:10px;cursor:pointer}
+header .ret:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #D9662F;outline-offset:2px}
+.av{width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--creme);background:var(--douce)}
+main{flex:1;overflow-y:auto;padding:14px 14px 20px}
+nav.bas{flex:none;display:flex;border-top:1px solid var(--ligne);background:#fff}
+nav.bas button{flex:1;min-height:58px;border:0;background:none;font:600 13px 'Familjen Grotesk';color:var(--muet);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav.bas button[aria-current=page]{color:var(--vert)}
+nav.bas b{font-size:20px;line-height:1}
+.carte{background:#fff;border:1.5px solid var(--ligne);border-radius:16px;padding:14px}
+.souper{display:block;width:100%;text-align:left;border:0;cursor:pointer;background:var(--vert);color:var(--creme);border-radius:18px;padding:16px;margin-bottom:12px}
+.souper small{display:block;opacity:.85;font-size:13px;margin-bottom:4px}
+.souper b{display:block;font:800 21px/1.15 Fraunces,serif;margin-bottom:6px}
+.souper .raison{display:inline-block;background:rgba(250,243,230,.18);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.grosbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;border:1.5px solid var(--ligne);background:#fff;border-radius:14px;padding:0 14px;font:700 16px 'Familjen Grotesk';cursor:pointer;margin-bottom:10px;color:var(--encre)}
+.grosbtn span:last-child{margin-left:auto;color:var(--muet)}
+.cath{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.cath p{margin:0;background:#fff;border:1.5px solid var(--ligne);border-radius:14px;padding:10px 12px;font-size:15px}
+.rech{width:100%;min-height:48px;border:1.5px solid var(--ligne);border-radius:12px;padding:0 14px;font:16px 'Familjen Grotesk';background:#fff}
+.puces{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.puce{flex:none;min-height:38px;padding:0 13px;border-radius:999px;border:1.5px solid var(--ligne);background:#fff;font:600 14px 'Familjen Grotesk';cursor:pointer;color:var(--encre)}
+.puce[aria-pressed=true]{background:var(--vert);border-color:var(--vert);color:#fff}
+.sous{font:800 17px Fraunces,serif;margin:16px 0 8px}
+.res{display:flex;flex-direction:column;gap:8px}
+.rc{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1.5px solid var(--ligne);border-radius:14px;padding:12px;cursor:pointer;font:inherit;color:inherit}
+.rc .t{display:block;font-weight:700;font-size:16px}
+.rc .m{display:block;font-size:13px;color:var(--muet);margin-top:2px}
+.rc .pic{flex:none;width:52px;height:52px;border-radius:12px;background:var(--douce);display:grid;place-items:center;font-size:24px}
+.rc .et{margin-left:auto;flex:none;color:var(--orange);font-size:18px}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin-top:5px;margin-right:4px}
+.chip.ok{background:var(--okf);color:#2B3A12}.chip.aver{background:var(--av);color:var(--avt)}.chip.sp{background:var(--bleu);color:#1F3A5A}
+.vide{text-align:center;color:var(--muet);padding:24px 10px}
+.vide button{margin-top:10px}
+.titre{font:800 24px/1.15 Fraunces,serif;margin:2px 0 6px}
+.meta{color:var(--muet);font-size:14px;margin-bottom:12px}
+.ligneact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.port{display:flex;align-items:center;gap:4px;background:#fff;border:1.5px solid var(--ligne);border-radius:12px;padding:2px}
+.port button{width:40px;height:40px;border:0;background:none;font:700 20px 'Familjen Grotesk';cursor:pointer;border-radius:10px}
+.port b{min-width:88px;text-align:center;font-size:15px}
+.fav{min-height:44px;border-radius:12px;border:1.5px solid var(--orange);background:#fff;color:var(--orange);font:700 15px 'Familjen Grotesk';padding:0 12px;cursor:pointer}
+.fav[aria-pressed=true]{background:var(--orange);color:#fff}
+ul.ing{list-style:none;margin:0;padding:0}
+ul.ing li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #EEE6D6;font-size:15px}
+ul.ing li:last-child{border-bottom:0}
+.etat{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px}
+.etat.ok{background:var(--okf);color:var(--ok)}.etat.av{background:var(--av);color:var(--avt)}.etat.manque{background:#F6D9D0;color:#9A2D12}.etat.neutre{background:#F1ECDF;color:var(--muet)}
+.ing small{display:block;color:var(--muet);font-size:13px}
+.subst{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.subst button{min-height:36px;border-radius:999px;border:1.5px solid var(--vert);background:#fff;color:var(--vert);font:600 13px 'Familjen Grotesk';padding:0 10px;cursor:pointer}
+ol.et{margin:0;padding-left:20px}
+ol.et li{margin-bottom:10px}
+.bas-fiche{flex:none;padding:10px 14px 14px;border-top:1px solid var(--ligne);background:var(--creme);display:flex;gap:8px}
+.btn{flex:1;min-height:52px;border-radius:14px;border:0;font:800 16px Fraunces,serif;cursor:pointer}
+.btn.prim{background:var(--orange);color:#fff}
+.btn.sec{background:#fff;color:var(--vert);border:1.5px solid var(--vert);font-family:'Familjen Grotesk';font-weight:700}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.toast{position:absolute;left:14px;right:14px;bottom:86px;background:var(--encre);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.note{font-size:13px;color:var(--muet);margin:8px 0 0}
+.badge{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--douce);color:var(--muet);border-radius:999px;padding:2px 8px;vertical-align:middle}
+.conf li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #EEE6D6;font-size:15px}
+</style>
+</head>
+<body>
+<div class="tel" id="tel" aria-live="polite"></div>
+<script>
+const CATALOGUE = /*CATALOGUE*/null;
+// Exemple de foyer : ce qu'il a, ce qui est incertain, ce qui passe date, et les spéciaux de la semaine
+const A = ["poulet", "riz", "oeuf", "oignon", "ail", "huile", "sauce soya", "pates", "spaghetti", "tomates en des", "cheddar", "carotte", "lait", "beurre", "chou-fleur", "tortilla", "pois chiches", "lait de coco", "cumin", "paprika", "origan", "miel", "farine", "bouillon", "legumes surgeles"];
+const INCERTAIN = ["brocoli", "epinards"];
+const PRIORITE = { brocoli: "votre brocoli", epinards: "vos épinards" };
+const SPECIAUX = [{ mot: "saumon", texte: "Saumon en spécial chez Metro", prix: "Filets de saumon, paquet de 2 (340 g) : 9,99 $" }, { mot: "poulet", texte: "Poulet en spécial chez IGA", prix: "Poitrines de poulet, environ 600 g : 7,49 $" }];
+const BASE = ["sel", "eau", "poivre"];
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe");
+const trouve = (liste, t) => liste.find((m) => norm(t).includes(m));
+const S = { ecran: "accueil", q: "", f30: false, fveg: false, fai: false, coll: null, id: null, portions: 2, favs: new Set(["chili-haricots-rouges"]), subs: {}, toast: "", fait: false, pile: [] };
+
+function etatIng(r, i) {
+  const lib = S.subs[r.id + ":" + i.id] || i.libelle;
+  if (i.au_gout || BASE.some((b) => norm(i.libelle).startsWith(b))) return "neutre";
+  if (trouve(INCERTAIN, lib)) return "av";
+  if (trouve(A, lib)) return "ok";
+  return i.facultatif ? "neutre" : "manque";
+}
+function analyse(r) {
+  const etats = r.ingredients.map((i) => ({ i, e: etatIng(r, i) }));
+  const manque = etats.filter((x) => x.e === "manque"), verif = etats.filter((x) => x.e === "av");
+  const prio = r.ingredients.map((i) => trouve(Object.keys(PRIORITE), i.libelle)).find(Boolean);
+  // Un spécial ne compte que s'il couvre un ingrédient qui manque
+  const spec = SPECIAUX.find((s) => manque.some((x) => norm(x.i.libelle).includes(s.mot)));
+  let score = -manque.length * 3 - verif.length + (prio ? 3 : 0) + (S.favs.has(r.id) ? 2 : 0) + (spec ? 2 : 0) - r.temps.total / 30;
+  const raisons = [];
+  if (prio) raisons.push(["ok", "Utilise " + PRIORITE[prio]]);
+  raisons.push(manque.length ? ["aver", manque.length === 1 ? "Il vous manque 1 ingrédient" : `Il vous manque ${manque.length} ingrédients`] : ["ok", "Vous avez tout"]);
+  if (spec) raisons.push(["sp", spec.texte]);
+  return { manque, verif, raisons, score, spec };
+}
+const fq = (q) => { if (q == null) return ""; const e = Math.floor(q + 1e-9), r = Math.round((q - e) * 4); const f = ["", "¼", "½", "¾"][r % 4]; const E = r === 4 ? e + 1 : e; return E && f ? E + " " + f : E ? String(E) : f || "0"; };
+function qte(i) {
+  if (i.au_gout) return "au goût";
+  const q = i.quantite * S.portions / 2;
+  const n = ["g", "ml"].includes(i.unite) ? String(Math.round(q / 5) * 5) : fq(q);
+  return n + (i.unite ? " " + i.unite : "");
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ICO = { "30min": "⏱", "garde-manger": "🥫", restants: "♻️", speciaux: "🏷", vege: "🥦" };
+const COLL = { "30min": "En 30 minutes", "garde-manger": "Garde-manger", restants: "Restants", speciaux: "Spéciaux", vege: "Végétarien" };
+
+function carte(r) {
+  const a = analyse(r);
+  return `<button class="rc" data-ouvrir="${r.id}"><span class="pic" aria-hidden="true">${ICO[r.collection]}</span><span style="min-width:0"><span class="t">${esc(r.titre)}</span>
+    <span class="m">${r.temps.total} min${r.etiquettes.includes("vegetarien") ? " · végétarien" : ""}</span>
+    <span>${a.raisons.slice(0, 2).map(([c, t]) => `<span class="chip ${c}">${esc(t)}</span>`).join("")}</span></span>${S.favs.has(r.id) ? '<span class="et" aria-label="Favori">★</span>' : ""}</button>`;
+}
+function filtrees() {
+  const q = norm(S.q.trim());
+  return CATALOGUE.filter((r) => (!q || norm(r.titre).includes(q) || r.ingredients.some((i) => norm(i.libelle).includes(q)))
+    && (!S.f30 || r.temps.total <= 30) && (!S.fveg || r.etiquettes.includes("vegetarien"))
+    && (!S.fai || analyse(r).manque.length === 0) && (!S.coll || r.collection === S.coll))
+    .sort((x, y) => analyse(y).score - analyse(x).score);
+}
+function vue() {
+  const r = CATALOGUE.find((x) => x.id === S.id);
+  let titre = "Le Commis", corps = "", bas = "", retour = false;
+  if (S.ecran === "accueil") {
+    const choix = [...CATALOGUE].sort((x, y) => analyse(y).score - analyse(x).score)[0], a = analyse(choix);
+    corps = `<div class="cath"><img class="av" src="https://compte.letabli.ai/personnages/catherine.webp" alt=""><p>Bonsoir! J'ai regardé ce que vous avez à la maison.</p></div>
+      <button class="souper" data-ouvrir="${choix.id}"><small>Qu'est-ce qu'on mange ce soir?</small><b>${esc(choix.titre)}</b>
+      <span>${a.raisons.map(([, t]) => `<span class="raison">${esc(t)}</span>`).join(" ")}</span><small style="margin:8px 0 0">${choix.temps.total} min · pour 2 · toucher pour voir la recette</small></button>
+      <button class="grosbtn" data-aller="biblio"><span aria-hidden="true">📖</span>Recettes<span>25 fiches →</span></button>
+      <button class="grosbtn" data-aller="mes"><span aria-hidden="true">★</span>Mes recettes<span>${S.favs.size} favori${S.favs.size > 1 ? "s" : ""} →</span></button>
+      <p class="note">Maquette : le foyer d'exemple a du poulet, du riz, des œufs, du chou-fleur…; le brocoli et les épinards sont « à vérifier ».</p>`;
+  } else if (S.ecran === "biblio") {
+    titre = "Recettes"; retour = true;
+    const res = filtrees();
+    corps = `<label for="q" class="note" style="display:block;margin:0 0 6px">Chercher un plat ou un ingrédient</label>
+      <input id="q" class="rech" type="search" placeholder="ex. brocoli, pâtes, tacos" value="${esc(S.q)}" autocomplete="off">
+      <div class="puces" role="group" aria-label="Filtres">
+        <button class="puce" data-f="f30" aria-pressed="${S.f30}">30 min ou moins</button>
+        <button class="puce" data-f="fveg" aria-pressed="${S.fveg}">Végétarien</button>
+        <button class="puce" data-f="fai" aria-pressed="${S.fai}">Avec ce que j'ai</button></div>
+      <div class="puces" role="group" aria-label="Collections">${Object.keys(COLL).map((c) => `<button class="puce" data-coll="${c}" aria-pressed="${S.coll === c}">${ICO[c]} ${COLL[c]}</button>`).join("")}</div>
+      ${res.length ? `<h2 class="sous">${res.length} recette${res.length > 1 ? "s" : ""}</h2><div class="res">${res.map(carte).join("")}</div>`
+        : `<div class="vide"><p>Aucune recette avec ces choix.</p><button class="puce" data-vider>Retirer les filtres</button><p class="note">Ou essayez un autre ingrédient.</p></div>`}`;
+  } else if (S.ecran === "mes") {
+    titre = "Mes recettes"; retour = true;
+    const fs = CATALOGUE.filter((x) => S.favs.has(x.id));
+    corps = `<p class="note" style="margin:0 0 10px">Partagées avec tout le foyer.</p>${fs.length ? `<div class="res">${fs.map(carte).join("")}</div>` : `<div class="vide">Touchez ★ sur une recette pour la garder ici.</div>`}
+      <button class="grosbtn" style="margin-top:12px" disabled><span aria-hidden="true">✎</span>Écrire ma recette <span class="badge">Bientôt</span></button>
+      <button class="grosbtn" disabled><span aria-hidden="true">🔗</span>Importer un lien <span class="badge">Bientôt</span></button>`;
+  } else if (S.ecran === "fiche") {
+    titre = ""; retour = true;
+    const a = analyse(r);
+    corps = `<h2 class="titre">${esc(r.titre)}</h2><div class="meta">${r.temps.total} min (préparation ${r.temps.preparation}, cuisson ${r.temps.cuisson})${r.etiquettes.includes("vegetarien") ? " · végétarien" : ""}</div>
+      <div>${a.raisons.map(([c, t]) => `<span class="chip ${c}">${esc(t)}</span>`).join("")}</div>
+      <div class="ligneact" style="margin-top:10px"><div class="port" role="group" aria-label="Portions"><button data-port="-2" aria-label="Moins de portions">−</button><b>${S.portions} portions</b><button data-port="2" aria-label="Plus de portions">+</button></div>
+        <button class="fav" data-fav aria-pressed="${S.favs.has(r.id)}">${S.favs.has(r.id) ? "★ Favori" : "☆ Ajouter aux favoris"}</button></div>
+      ${S.portions > 2 && r.pour_doubler ? `<p class="carte" style="font-size:14px;margin:0 0 12px">💡 ${esc(r.pour_doubler)}</p>` : ""}
+      ${a.spec ? `<p class="carte" style="font-size:14px;margin:0 0 12px">🏷 ${esc(a.spec.prix)}. <span class="note">On achète le paquet entier; la recette en prend ${esc(qte(r.ingredients.find((i) => norm(i.libelle).includes(a.spec.mot))))}.</span></p>` : ""}
+      <h3 class="sous">Ingrédients</h3><div class="carte" style="padding:4px 12px"><ul class="ing">${r.ingredients.map((i) => {
+        const e = etatIng(r, i), sub = S.subs[r.id + ":" + i.id], subs = r.substitutions.filter((s) => s.remplace === i.id);
+        const sym = { ok: "✓", av: "?", manque: "✕", neutre: "·" }[e];
+        const lib = sub ? `<s>${esc(i.libelle)}</s> ${esc(sub)}` : esc(i.libelle);
+        const txt = { ok: "À la maison", av: "À vérifier : je ne suis pas certaine qu'il en reste", manque: "À acheter", neutre: i.facultatif ? "Facultatif" : "" }[e];
+        return `<li><span class="etat ${e}" aria-hidden="true">${sym}</span><span style="flex:1"><b>${qte(i)}</b> ${lib}${i.preparation ? ", " + esc(i.preparation) : ""}
+          <small>${txt}${i.deja_cuit ? " · restant déjà cuit" : ""}</small>
+          ${(e === "manque" || e === "av" || sub) && subs.length ? `<span class="subst">${sub ? `<button data-sub="${i.id}" data-par="">Revenir à ${esc(i.libelle.toLowerCase())}</button>` : subs.map((s) => `<button data-sub="${i.id}" data-par="${esc(s.par)}">Remplacer par ${esc(s.par.toLowerCase())}${s.note ? " · " + esc(s.note.toLowerCase().replace(/\.$/, "")) : ""}</button>`).join("")}</span>` : ""}</span></li>`;
+      }).join("")}</ul></div>
+      <h3 class="sous">Étapes</h3><ol class="et">${r.etapes.map((e) => `<li>${esc(e)}</li>`).join("")}</ol>
+      <p class="note">${esc(r.provenance.source)}. Fiche sans photo.</p>`;
+    const n = a.manque.length;
+    bas = `<div class="bas-fiche"><button class="btn sec" data-manque ${n ? "" : "disabled"}>${n ? `🛒 Ajouter ce qui manque (${n})` : "Rien à acheter"}</button><button class="btn prim" data-cuisine>On l'a cuisiné</button></div>`;
+  } else if (S.ecran === "confirmer") {
+    titre = "On l'a cuisiné"; retour = true;
+    const lignes = r.ingredients.filter((i) => etatIng(r, i) === "ok" || etatIng(r, i) === "av");
+    corps = S.fait ? `<div class="cath"><img class="av" src="https://compte.letabli.ai/personnages/catherine.webp" alt=""><p><b>Bon appétit!</b> J'ai retiré ces ingrédients de la maison. Ce soir, « Ma journée » ne les comptera pas une deuxième fois.</p></div>
+        <button class="grosbtn" data-aller="accueil">Retour à l'accueil</button>`
+      : `<div class="cath"><img class="av" src="https://compte.letabli.ai/personnages/catherine.webp" alt=""><p>${esc(r.titre)}, pour ${S.portions}. Je retire ceci de la maison. Ça vous va?</p></div>
+      <div class="carte" style="padding:4px 12px"><ul class="ing conf" style="list-style:none;margin:0;padding:0">${lignes.map((i) => `<li><span>${esc(S.subs[r.id + ":" + i.id] || i.libelle)}</span><b>${qte(i)}</b></li>`).join("")}</ul></div>
+      <p class="note">Le sel, l'eau et ce qui manquait ne sont pas retirés.</p>`;
+    if (!S.fait) bas = `<div class="bas-fiche"><button class="btn prim" data-confirmer>C'est ça, confirmer</button></div>`;
+  }
+  const onglet = { accueil: "accueil", biblio: "biblio", fiche: "biblio", confirmer: "biblio", mes: "mes" }[S.ecran];
+  document.getElementById("tel").innerHTML = `<header>${retour ? '<button class="ret" data-retour aria-label="Retour">←</button>' : '<img class="av" src="https://compte.letabli.ai/personnages/catherine.webp" alt="">'}<h1>${titre}</h1></header>
+    <main id="main">${corps}</main>${bas}${S.toast ? `<div class="toast" role="status">${S.toast}</div>` : ""}
+    <nav class="bas"><button data-aller="accueil" ${onglet === "accueil" ? 'aria-current="page"' : ""}><b>⌂</b>Accueil</button><button data-aller="biblio" ${onglet === "biblio" ? 'aria-current="page"' : ""}><b>📖</b>Recettes</button><button data-aller="mes" ${onglet === "mes" ? 'aria-current="page"' : ""}><b>★</b>Mes recettes</button></nav>`;
+}
+function aller(e, extra) { S.pile.push(S.ecran); S.ecran = e; S.toast = ""; Object.assign(S, extra || {}); vue(); document.getElementById("main").scrollTop = 0; }
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest("button"); if (!t || t.disabled) return; const d = t.dataset;
+  if (d.ouvrir) return aller("fiche", { id: d.ouvrir, portions: 2, fait: false });
+  if (d.aller) { S.pile = []; S.ecran = d.aller; S.toast = ""; return vue(); }
+  if ("retour" in d) { S.ecran = S.pile.pop() || "accueil"; S.toast = ""; return vue(); }
+  if (d.f) { S[d.f] = !S[d.f]; return vue(); }
+  if (d.coll) { S.coll = S.coll === d.coll ? null : d.coll; return vue(); }
+  if ("vider" in d) { Object.assign(S, { f30: false, fveg: false, fai: false, coll: null }); return vue(); }
+  if (d.port) { S.portions = Math.min(8, Math.max(2, S.portions + Number(d.port))); return vue(); }
+  if ("fav" in d) { S.favs.has(S.id) ? S.favs.delete(S.id) : S.favs.add(S.id); return vue(); }
+  if (d.sub) { const k = S.id + ":" + d.sub; if (d.par) S.subs[k] = d.par; else delete S.subs[k]; return vue(); }
+  if ("manque" in d) { const r = CATALOGUE.find((x) => x.id === S.id), m = analyse(r).manque; S.toast = `Ajouté à « Épicerie » : ${m.map((x) => esc((S.subs[r.id + ":" + x.i.id] || x.i.libelle).toLowerCase()) + " (" + qte(x.i) + ")").join(", ")}.`; return vue(); }
+  if ("cuisine" in d) return aller("confirmer", { fait: false });
+  if ("confirmer" in d) { S.fait = true; return vue(); }
+});
+document.addEventListener("input", (ev) => { if (ev.target.id === "q") { S.q = ev.target.value; const pos = ev.target.selectionStart; vue(); const q = document.getElementById("q"); q.focus(); q.setSelectionRange(pos, pos); } });
+vue();
+</script>
+</body>
+</html>

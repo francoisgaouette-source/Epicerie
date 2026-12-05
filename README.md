@@ -84,6 +84,8 @@ Le bouton appareil photo à gauche du champ « Ajouter un article » ouvre la ca
 
 La fonction a besoin du secret `ANTHROPIC_API_KEY` dans Supabase (**Edge Functions > Secrets**). Chaque photo coûte une fraction de cent.
 
+**Recettes.** Bouton « Recettes » sur l'Accueil (et dans le menu de gauche). `web/recettes.js` affiche la bibliothèque : recherche, filtres, collections, fiche avec portions, ingrédients « à la maison / à vérifier / à acheter » (comparés aux produits en réserve du lieu ouvert), remplacements approuvés et « Ajouter ce qui manque » à la liste ouverte. Le catalogue est le fichier `web/recettes.json`, produit dans `recettes/` par `node recettes-build.js .` à partir de `recettes-src.js` (qui vérifie ingrédients, temps et collections; `A-RELIRE.md` est la version lisible). Les favoris du foyer sont dans la table `recettes_favoris` (migration `20261205_recettes_favoris.sql`), par identifiant de recette stable. À venir : « On l'a cuisiné » (retirer les ingrédients une seule fois, lié à Ma journée), les spéciaux, les recettes privées et l'import d'un lien.
+
 ## Bon à savoir
 
 - **Testeurs bêta (console, onglet Comptes)** : « Créer 10 codes » (nombre et début du code modifiables, ex. `BETA-7K2Q`), copier un code, voir qui l'a utilisé, quand, et son mode par app; retirer ou réactiver un code. Les codes vivent dans HoldingAI Compte (table `testeurs`), lus et changés par le pont `console-pont` de ce projet (`console_testeurs`, `console_testeurs_creer`, `console_testeur_actif`). Après un changement de `console-pont`, le redéployer dans HoldingAI Compte (et dans les autres projets qui l'ont).

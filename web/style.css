@@ -873,3 +873,44 @@ body[data-vue="produits"] #lieu-global{display:none}
 .mj-sous{font-size:1rem;margin:14px 0 2px}
 
 .mj-explic{font-weight:400 !important;color:var(--muted);font-size:.92rem;margin-top:4px !important}
+
+/* Recettes : bibliothèque, fiche, Mes recettes */
+#v-recettes h2{font-size:1.35rem;margin:4px 0 8px}
+#v-recettes h3{font-size:1.05rem;margin:18px 0 6px}
+.rc-tete{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rc-rech{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font:16px var(--f-body);background:#fff;margin-top:4px}
+.rc-puces{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.rc-puce{flex:none;min-height:40px;padding:0 13px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:600 .9rem var(--f-body);cursor:pointer}
+.rc-puce[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.rc-nb{margin:12px 0 6px}
+.rc-res{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.rc-carte{display:flex;gap:12px;align-items:center;width:100%;min-height:76px;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
+.rc-carte:hover{border-color:var(--accent)}
+.rc-pic{flex:none;width:48px;height:48px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:1.4rem}
+.rc-txt{min-width:0;flex:1}.rc-txt b{display:block}.rc-txt small{display:block;color:var(--muted)}
+.rc-etoile{flex:none;color:#C4511B;font-size:1.2rem}
+.rc-chip{display:inline-block;font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;margin:4px 4px 0 0}
+.rc-chip.ok{background:#E3EBD3;color:#2B3A12}.rc-chip.aver{background:#FBE3D4;color:#8A3412}
+.rc-vide{text-align:center;padding:20px 8px;color:var(--muted)}
+.rc-titre{font-size:1.6rem !important;line-height:1.15}
+.rc-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.rc-port{display:flex;align-items:center;gap:2px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:2px}
+.rc-port button{width:44px;height:44px;border:0;background:none;font:700 1.3rem var(--f-body);cursor:pointer;border-radius:10px;color:var(--ink)}
+.rc-port b{min-width:92px;text-align:center}
+.rc-fav{min-height:48px;border-radius:12px;border:1.5px solid #C4511B;background:#fff;color:#C4511B;font:700 .95rem var(--f-body);padding:0 14px;cursor:pointer}
+.rc-fav[aria-pressed=true]{background:#C4511B;color:#fff}
+.rc-doubler{font-size:.92rem}
+.rc-ings .rc-ing{display:flex;gap:10px;align-items:flex-start}
+.rc-ing small{display:block;color:var(--muted);font-size:.82rem}
+.rc-etat{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:.8rem;font-weight:800;margin-top:2px}
+.rc-etat.ok{background:#E3EBD3;color:#2E7D4F}.rc-etat.verifier{background:#FBE3D4;color:#8A3412}.rc-etat.manque{background:#F6D9D0;color:#9A2D12}.rc-etat.neutre{background:var(--soft);color:var(--muted)}
+.rc-subs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.rc-sub{min-height:40px;border-radius:999px;border:1.5px solid var(--accent);background:#fff;color:var(--accent);font:600 .85rem var(--f-body);padding:0 12px;cursor:pointer;text-align:left}
+.rc-etapes{padding-left:22px}.rc-etapes li{margin-bottom:10px;line-height:1.5}
+.rc-bientot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.rc-bientot .btn,.row-actions .btn[disabled]{opacity:.7;cursor:not-allowed}
+
+/* « Mon profil » : le rond en haut à droite est un bouton */
+button.rond{cursor:pointer;font:inherit}
+.compte-sous{font-size:.8rem;text-transform:none;color:var(--muted);margin:14px 0 4px;font-weight:700}
+#compte{scroll-margin-top:80px}
