@@ -51,6 +51,21 @@ nav{display:flex;gap:10px 24px;flex-wrap:wrap;align-items:center;font-size:15px}
 nav a{text-decoration:none;color:var(--muted);font-weight:500}
 nav a:hover{color:var(--ink)}
 nav a.avec-ico{display:inline-flex;align-items:center;gap:6px}
+nav a.nav-compte{color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px 6px 11px}
+nav a.nav-compte:hover{background:var(--ink);color:var(--bg)}
+/* --- Section « Un seul compte pour toutes nos apps » --- */
+.compte-s .c-haut{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;margin-bottom:32px;max-width:860px}
+.compte-s .c-haut img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--chene)}
+.compte-s .c-bulle{background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:16px 18px;font-size:18px;line-height:1.5}
+.compte-s .c-bulle b{font-family:var(--f-display)}
+.compte-s .c-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.compte-s .c-grille li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.compte-s .c-grille h3{font-size:20px}
+.compte-s .c-grille p{margin:0;color:var(--muted);font-size:16px}
+.compte-s .c-num{font-family:var(--f-display);font-weight:700;color:var(--chene-texte);font-size:15px}
+.compte-s .c-bas{display:flex;gap:16px 24px;align-items:center;flex-wrap:wrap;margin-top:28px}
+.compte-s .c-bas p{margin:0;color:var(--muted);font-size:15px;max-width:520px}
+@media (max-width:560px){.compte-s .c-haut{grid-template-columns:1fr}.compte-s .c-haut img{width:72px;height:72px}}
 nav .ico{width:18px;height:18px;flex:none;color:var(--etau,#D9662F)}
 .contact h2 .ico{width:.9em;height:.9em;vertical-align:-.08em;margin-right:.25em;color:var(--etau,#D9662F)}
 .idee h2 .ico{width:.9em;height:.9em;vertical-align:-.08em;margin-right:.25em;color:#F2B48C}
@@ -266,6 +281,7 @@ header .mark svg{width:46px;height:46px}
       <a href="#approche">Notre approche</a>
       <a class="avec-ico" href="#idee"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Une idée?</a>
       <a class="avec-ico" href="#contact"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg>Questions et pépins</a>
+      <a class="avec-ico nav-compte" href="#compte"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20.5c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Mon compte</a>
     </nav>
   </header>
 
@@ -495,6 +511,27 @@ header .mark svg{width:46px;height:46px}
         <ul><li>Les soupers proposés avec ce qui reste au frigo</li><li>La liste d’épicerie envoyée au Commis</li><li>La recette pas à pas, au comptoir</li></ul>
         <span class="go bientot">Arrive bientôt</span>
       </article>
+    </div>
+  </section>
+
+  <section id="compte" class="compte-s" aria-labelledby="compte-h">
+    <div class="sec-head">
+      <h2 id="compte-h">Un seul compte pour toutes nos apps</h2>
+      <span class="label">Votre compte</span>
+    </div>
+    <div class="c-haut">
+      <img src="personnages/philippe.webp" alt="Philippe" width="96" height="96" loading="lazy">
+      <p class="c-bulle"><b>Philippe :</b> Votre compte, c’est votre clé. Vous le créez une seule fois, avec votre cellulaire et un mot de passe, et il vous suit dans toutes les apps de L’Établi. Pas besoin de vous inscrire de nouveau quand vous essayez une autre app : je m’occupe de votre compte et je vous guide d’une app à l’autre.</p>
+    </div>
+    <ul class="c-grille">
+      <li><span class="c-num">1</span><h3>Créé une fois, en une minute</h3><p>Dans n’importe quelle app, touchez « Créer mon compte » : vous recevez un code par texto, vous choisissez un mot de passe, et c’est fait pour toutes nos apps.</p></li>
+      <li><span class="c-num">2</span><h3>Toutes vos apps en un clic</h3><p>Votre page de compte réunit les apps que vous utilisez. Vous passez de l’une à l’autre sans vous reconnecter, et vous découvrez les autres en une minute avant de les rejoindre.</p></li>
+      <li><span class="c-num">3</span><h3>Vos renseignements, sous contrôle</h3><p>Chaque app reçoit seulement votre prénom et votre cellulaire, rien d’autre. Vous voyez depuis quand, et vous pouvez télécharger vos données, app par app ou en entier.</p></li>
+      <li><span class="c-num">4</span><h3>Tout au même endroit</h3><p>Votre prénom, votre cellulaire, votre mot de passe, vos factures, vos idées et vos questions : tout se gère au même endroit, pour toutes les apps.</p></li>
+    </ul>
+    <div class="c-bas">
+      <a class="btn clair" href="https://compte.letabli.ai/" target="_blank" rel="noopener">Ouvrir mon compte ↗</a>
+      <p>Mot de passe oublié? Sur la page du compte, touchez « Mot de passe oublié? » : un code par texto vous permet d’en choisir un nouveau.</p>
     </div>
   </section>
 
