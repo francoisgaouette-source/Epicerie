@@ -90,6 +90,7 @@
   <div class="ml-rang"><button type="button" data-nav-view="speciaux"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12V4h8l9.5 9.5-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/></svg>Mes spéciaux</button>
   <button type="button" class="ml-plus" data-sp-ajout-ouvrir aria-label="Ajouter des articles à surveiller" title="Ajouter des articles à surveiller">＋</button></div>
   <div class="ml-lieux" id="ml-spec-lieux" role="group" aria-label="Spéciaux par lieu"></div>
+  <button type="button" data-nav-view="recettes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Recettes</button>
 </nav>
 <div class="wrap" id="app" hidden>
   <header>
@@ -313,6 +314,10 @@
     <div id="accueil-corps"></div>
     <div id="economies" class="acc-economies"></div>
     <button class="btn ghost acc-foyer" type="button" data-ouvrir-foyer><span aria-hidden="true">👥</span> Mon foyer : membres et forfait</button>
+  </section>
+
+  <section id="v-recettes" class="view" hidden>
+    <div id="recettes-corps"></div>
   </section>
 
   <section id="v-liste" class="view">
@@ -545,6 +550,7 @@
 <script src="installer.js"></script>
 <script src="https://compte.letabli.ai/porte.js" charset="utf-8" defer></script>
 <script src="/commun/commis-guide.js"></script>
+<script src="recettes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

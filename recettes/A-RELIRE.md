@@ -1,6 +1,6 @@
 # Le Commis · 25 recettes à relire
 
-Version 1, 5 décembre 2026. Recettes originales, pour **2 portions**. État : brouillon, à valider avant de les publier dans l'app.
+Version 1, 5 décembre 2026. Recettes originales, pour **2 portions**. État : relues et publiées le 5 décembre 2026.
 
 Pour chaque fiche, vérifier : les quantités, les étapes, le temps total et les substitutions. Idéalement, cuisiner quelques fiches pour de vrai.
 

@@ -162,6 +162,7 @@
     // Menu latéral (ordinateur) et barre d'onglets du bas (téléphone) : même choix que les onglets
     document.querySelectorAll("[data-nav-view]").forEach((b) => { const on = b.dataset.navView === v; b.classList.toggle("actif", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     document.body.dataset.vue = v;
+    if (v === "recettes" && window.Recettes) Recettes.rafraichir();
     if (v !== "produits") document.body.classList.remove("ajout-ouvert");
     try { renderMenuLieux(); } catch (e) { /* avant le chargement */ }
     try { localStorage.setItem("vue", v); } catch (e) {}
@@ -350,6 +351,7 @@
   document.addEventListener("click", async (e) => {
     if (e.target.closest("[data-souper-ouvrir]")) { ouvrirSouper(); return; }
     if (e.target.closest("[data-journee-ouvrir]")) { ouvrirBilan(); return; }
+    if (e.target.closest("[data-recettes-ouvrir]")) { showView("recettes"); Recettes.ouvrir(); return; }
     if (e.target.closest("[data-souper-fermer]") || e.target === $("#souper-feuille")) { fermerSouper(); return; }
     const b = e.target.closest("[data-souper-manque]"); if (!b) return;
     const s = soupers[Number(b.dataset.souperManque)]; const lid = idListeActive(); if (!s || !lid) return;
@@ -428,6 +430,7 @@
     box.innerHTML = `
       <button class="btn acc-ajouter" type="button" data-acc-ajouter><span aria-hidden="true">＋</span> Ajouter un article</button>
       <button class="acc-souper" type="button" data-souper-ouvrir><span class="acc-souper-ico" aria-hidden="true">🍲</span><span><b>Qu'est-ce qu'on mange ce soir?</b><small>${exp.length ? `Trois soupers avec ce qui passe date bientôt (${exp.length}).` : "Trois soupers avec ce que vous avez."}</small></span><span aria-hidden="true">→</span></button>
+      <button class="acc-souper acc-recettes" type="button" data-recettes-ouvrir><span class="acc-souper-ico" aria-hidden="true">📖</span><span><b>Recettes</b><small>25 recettes, classées selon ce que vous avez à la maison.</small></span><span aria-hidden="true">→</span></button>
       <button class="acc-souper acc-journee" type="button" data-journee-ouvrir><span class="acc-souper-ico" aria-hidden="true">🌙</span><span><b>Ma journée</b><small>${(state.config || {}).dernier_bilan === today() ? "Faite aujourd'hui. La corriger au besoin." : "Ce que vous avez mangé aujourd'hui, en quelques secondes."}</small></span><span aria-hidden="true">→</span></button>
       <div class="acc-grille">
         ${carte("À acheter", aAcheter.length, aAcheter.slice(0, 5).map((i) => ligne(esc(i.nom), i.qte ? "× " + esc(i.qte) : "")), "La liste est vide.", "liste", "Ouvrir la liste")}
@@ -1462,6 +1465,19 @@
       sb.from("speciaux").select("*").limit(2000).then(({ data }) => { state.spec = data || []; })));
     render();
   }
+  // Bibliothèque de recettes (recettes.js) : ce qu'elle peut faire dans l'app
+  if (window.Recettes) Recettes.monter({
+    sb, state, norm, esc, status, showView,
+    nomListe: () => nomListe(idListeActive()),
+    async ajouterListe(noms) {
+      const lid = idListeActive(); if (!lid) return 0;
+      const nouveaux = [...new Set(noms.map((x) => String(x).trim()).filter(Boolean))].filter((nom) => !dansListe(nom, lid));
+      if (!nouveaux.length) return 0;
+      const { error } = await sb.from("epicerie").insert(nouveaux.map((nom) => ({ nom, liste_id: lid })));
+      if (error) { status("Les ingrédients n'ont pas été ajoutés. Réessayez."); return 0; }
+      scheduleReload("epicerie"); return nouveaux.length;
+    },
+  });
   const pending = {};
   function scheduleReload(table) {
     clearTimeout(pending[table]);

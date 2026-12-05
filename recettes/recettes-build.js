@@ -28,18 +28,20 @@ const catalogue = R.map((x) => {
     temps: { preparation: x.prep, cuisson: x.cuisson, total }, collection: x.collection, etiquettes,
     ingredients, etapes: x.etapes, substitutions, pour_doubler: x.doubler || null, photo: null,
     provenance: { source: "Recette originale écrite pour Le Commis", auteur: "Le Commis", date: "2026-12-05" },
-    droits: "© Le Commis. Recette originale, tous droits réservés.", etat: "brouillon" };
+    droits: "© Le Commis. Recette originale, tous droits réservés.", etat: "publie", publie_le: "2026-12-05" };
 });
 Object.entries(ATTENDU).forEach(([c, n]) => { if (parColl[c] !== n) erreurs.push(`collection ${c} : ${parColl[c] || 0} au lieu de ${n}`); });
 if (catalogue.length !== 25) erreurs.push(`${catalogue.length} recettes au lieu de 25`);
 if (erreurs.length) { console.log("ERREURS\n" + erreurs.join("\n")); process.exit(1); }
 
 fs.writeFileSync(path.join(sortie, "catalogue-v1.json"), JSON.stringify({ version: 1, date: "2026-12-05", recettes: catalogue }, null, 2) + "\n");
+// Ce que l'app charge : seulement les fiches publiées, sans espaces
+fs.writeFileSync(path.join(sortie, "..", "web", "recettes.json"), JSON.stringify({ version: 1, recettes: catalogue.filter((x) => x.etat === "publie") }));
 
 const fq = (q) => { if (q == null) return ""; const e = Math.floor(q), r = q - e; const f = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[r] || (r ? String(r) : ""); return e && f ? `${e} ${f}` : e ? String(e) : f; };
 const bas = (t) => t.charAt(0).toLowerCase() + t.slice(1), de = (t) => (/^([aeiouéèœ]|huile)/i.test(t) ? "d'" : "de ") + bas(t);
 const ligne = (i) => `- ${i.au_gout ? i.libelle : (fq(i.quantite) + " " + (i.unite ? i.unite + " " + de(i.libelle) : bas(i.libelle)))}${i.preparation ? ", " + i.preparation : ""}${i.au_gout ? ", au goût" : ""}${i.facultatif ? " *(facultatif)*" : ""}${i.deja_cuit ? " *(restant déjà cuit)*" : ""}`.replace(/  +/g, " ");
-let md = `# Le Commis · 25 recettes à relire\n\nVersion 1, 5 décembre 2026. Recettes originales, pour **2 portions**. État : brouillon, à valider avant de les publier dans l'app.\n\nPour chaque fiche, vérifier : les quantités, les étapes, le temps total et les substitutions. Idéalement, cuisiner quelques fiches pour de vrai.\n`;
+let md = `# Le Commis · 25 recettes à relire\n\nVersion 1, 5 décembre 2026. Recettes originales, pour **2 portions**. État : relues et publiées le 5 décembre 2026.\n\nPour chaque fiche, vérifier : les quantités, les étapes, le temps total et les substitutions. Idéalement, cuisiner quelques fiches pour de vrai.\n`;
 Object.keys(COLL).forEach((c) => {
   md += `\n## ${COLL[c]}\n`;
   catalogue.filter((x) => x.collection === c).forEach((x) => {
