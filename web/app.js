@@ -903,6 +903,7 @@
     if (r.espace_id) maj.espace_id = r.espace_id;
     if (!(await majInv(p.id, maj))) return false;
     Object.assign(p, maj);
+    noterMouvement(p.id, "achat", qte, "facture");
     const pu = Number(r.prix_unitaire) > 0 ? Number(r.prix_unitaire) : (Number(r.prix_total) > 0 ? Number(r.prix_total) / qte : null);
     const eco = economieDe(p, pu, r.magasin, r.date_achat || today());
     if (eco) {
@@ -961,26 +962,74 @@
   const consoUnite = {}, consoSaisie = {}; // id -> "u" | "pct" | "poids"; ce qui a été tapé
   // « Ma journée » : Catherine propose ce que le foyer mange souvent, d'après le registre des mouvements (14 derniers jours).
   // Un produit mangé au moins 3 jours sur 14 est proposé, avec la quantité habituelle d'une journée (la médiane).
-  let propose = new Map(); // id -> { pas, verifier }
+  let propose = new Map(); // id -> { pas, verifier, src: habitudes | achats | estimation }
+  const consoBilan = conso;
   const fracQ = (n) => { const e = Math.floor(n + 1e-9), r = Math.round((n - e) * 4); if (r === 4) return String(e + 1); const f = ["", "¼", "½", "¾"][r]; return e && f ? e + " " + f : e ? String(e) : f || "0"; };
+  // Point de départ, le premier soir : ce qu'une personne mange d'habitude en une journée (g, ml ou unités)
+  const CONSO_TYPE = [
+    [/^lait\b(?!.*(coco|amande|avoine|soya|condens))/, 250, "ml"], [/^jus\b/, 150, "ml"], [/(^|\s)(oeufs?|œufs?)\b/, 1, "u"],
+    [/^pain\b/, 75, "g"], [/^banane/, 1, "u"], [/^(yogourt|yaourt)/, 100, "g"], [/^cafe\b/, 15, "g"],
+    [/^beurre\b/, 10, "g"], [/^fromage\b/, 25, "g"], [/^cereales?\b/, 35, "g"],
+  ];
+  function nbPersonnes() { const n = Number(lsGet("souper.personnes")); return n > 0 ? n : Math.max(1, (state.membres || []).length || 2); }
+  function estimationType(p) {
+    const n = norm(p.nom), t = CONSO_TYPE.find(([re]) => re.test(n)); if (!t) return 0;
+    let taille;
+    if (t[2] === "u") {
+      const tf = tailleFormat(p.format), m = norm(p.format || "").match(/(\d+)/);
+      if (/^banane/.test(n)) taille = tf && tf.base === "g" ? tf.qte / 120 : m ? Number(m[1]) : 6; // une banane pèse environ 120 g
+      else taille = /douz/.test(norm(p.format || "")) ? 12 : tf ? 0 : m ? Number(m[1]) : 0;
+    }
+    else { const tf = tailleFormat(p.format); taille = tf && tf.base === t[2] ? tf.qte : 0; }
+    return taille > 0 ? (t[1] * nbPersonnes()) / taille : 0;
+  }
+  // Le registre des mouvements : achats (facture, liste cochée, + dans Lieu) et consommations (Ma journée)
+  async function noterMouvement(pid, type, quantite, source) {
+    const lid = idLieu(); if (!lid || !quantite) return;
+    try { await sb.from("mouvements").insert({ produit_id: pid, lieu_id: lid, type, quantite, source, jour: today() }); } catch (e) { /* jamais bloquant */ }
+  }
   async function preparerJournee() {
     propose = new Map();
     const lid = idLieu(); if (!lid) return;
-    const depuis = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10), auj = today();
+    const jour = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10), auj = today();
     let rows = [];
     try {
-      const { data, error } = await sb.from("mouvements").select("produit_id, quantite, jour").eq("type", "conso").eq("lieu_id", lid).gte("jour", depuis);
+      const { data, error } = await sb.from("mouvements").select("produit_id, type, quantite, jour").in("type", ["conso", "achat"]).eq("lieu_id", lid).gte("jour", jour(60));
       if (!error && data) rows = data;
     } catch (e) { /* pas encore de registre : Ma journée montre la liste habituelle */ }
-    const parProduit = new Map();
-    rows.forEach((r) => { if (r.jour === auj) return; const m = parProduit.get(r.produit_id) || new Map(); m.set(r.jour, (m.get(r.jour) || 0) + Number(r.quantite || 0)); parProduit.set(r.produit_id, m); });
-    [...parProduit.entries()].sort((x, y) => y[1].size - x[1].size).forEach(([id, jours]) => {
-      const p = state.prod.find((x) => x.id === id); if (!p || Number(p.stock || 0) <= 0 || jours.size < 3) return;
-      const v = [...jours.values()].sort((x, y) => x - y), med = v[Math.floor(v.length / 2)];
-      const pas = med < 1 ? 0.25 : 1;
-      propose.set(id, { pas, verifier: jours.size < 6 });
-      if (conso[id] == null) conso[id] = Math.min(Number(p.stock), Math.max(pas, Math.round(med / pas) * pas));
+    const conso = new Map(), achats = new Map();
+    rows.forEach((r) => {
+      const q = Number(r.quantite || 0);
+      if (r.type === "conso") { if (r.jour === auj || r.jour < jour(14)) return; const m = conso.get(r.produit_id) || new Map(); m.set(r.jour, (m.get(r.jour) || 0) + q); conso.set(r.produit_id, m); }
+      else { const m = achats.get(r.produit_id) || new Map(); m.set(r.jour, (m.get(r.jour) || 0) + q); achats.set(r.produit_id, m); }
     });
+    const proposer = (p, parJour, info) => {
+      const pas = parJour < 1 ? 0.25 : 1, q = Math.round(parJour / pas) * pas; if (q <= 0) return;
+      propose.set(p.id, { pas, ...info });
+      if (consoBilan[p.id] == null) consoBilan[p.id] = Math.min(Number(p.stock), q);
+    };
+    state.prod.filter((p) => Number(p.stock || 0) > 0).forEach((p) => {
+      // 1. Ses soirées notées : la quantité habituelle d'une journée (médiane), dès 3 soirs sur 14 jours
+      const jours = conso.get(p.id);
+      if (jours && jours.size >= 3) { const v = [...jours.values()].sort((x, y) => x - y); return proposer(p, v[Math.floor(v.length / 2)], { verifier: jours.size < 6, src: "habitudes" }); }
+      // 2. Son rythme d'achat : ce qui a été acheté entre le premier et le dernier achat, divisé par le nombre de jours
+      const ach = achats.get(p.id);
+      if (ach && ach.size >= 2) {
+        const js = [...ach.keys()].sort(), duree = (new Date(js[js.length - 1]) - new Date(js[0])) / 86400000;
+        const total = js.slice(0, -1).reduce((s, k) => s + Math.max(0, ach.get(k)), 0);
+        if (duree >= 2 && total > 0) return proposer(p, total / duree, { verifier: true, src: "achats" });
+      }
+      // 3. Le premier soir : ce qu'un foyer de cette taille mange d'habitude
+      const e = estimationType(p); if (e > 0) proposer(p, e, { verifier: true, src: "estimation" });
+    });
+  }
+  function mjExplication() {
+    const srcs = new Set([...propose.values()].map((x) => x.src));
+    if (!srcs.has("estimation") && !srcs.has("achats") && ![...propose.values()].some((x) => x.verifier)) return "";
+    const morceaux = [];
+    if (srcs.has("estimation")) morceaux.push(`à ce qu'un foyer de ${nbPersonnes()} personne${nbPersonnes() > 1 ? "s" : ""} mange d'habitude`);
+    if (srcs.has("achats")) morceaux.push("au rythme de vos achats");
+    return `<p class="mj-explic">${morceaux.length ? "Pour commencer, je me fie " + morceaux.join(" et ") + ". " : ""}J'apprends de chaque soirée que vous confirmez : mes propositions seront justes après environ <b>deux semaines</b>.</p>`;
   }
   function mjPropositions() {
     const ps = [...propose.keys()].map((id) => state.prod.find((x) => x.id === id)).filter((p) => p && Number(p.stock || 0) > 0);
@@ -1057,7 +1106,7 @@
       <div class="compare-head"><h2>Ma journée</h2><span class="hint">${nb ? nb + " produit" + (nb > 1 ? "s" : "") + " consommé" + (nb > 1 ? "s" : "") : "Touchez ce qui a été consommé"}</span></div>
       <div class="mj-cath"><img class="mj-av" src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="40" height="40">
         <div>${propose.size
-          ? `<p>Bonsoir! Voici ce que je pense que vous avez mangé aujourd'hui. Corrigez avec − et +, puis confirmez.</p>${[...propose.values()].some((x) => x.verifier) ? `<p class="mj-explic">J'apprends encore vos habitudes : mes propositions seront justes après environ deux semaines de soirées notées.</p>` : ""}`
+          ? `<p>Bonsoir! Voici ce que je pense que vous avez mangé aujourd'hui. Corrigez avec − et +, puis confirmez.</p>${mjExplication()}`
           : `<p>Bonsoir! Voici comment ça marche : chaque soir, vous notez ce que vous avez mangé. J'apprends vos habitudes et, dès qu'un aliment revient au moins 3 soirs, je vous le propose toute seule.</p>
             <p class="mj-explic">Comptez environ <b>une semaine</b> pour mes premières propositions et <b>deux semaines</b> pour qu'elles soient justes. Ensuite, votre journée se confirme en 15 secondes.</p>`}</div></div>
       ${mjPropositions()}
@@ -2408,7 +2457,7 @@
       await run(sb.from("epicerie").update({ fait: c.checked }).eq("id", c.dataset.id));
       // Acheté : on range dans la réserve de la maison (si le produit a un rangement)
       const p = it && state.prod.find((x) => norm(x.nom) === norm(it.nom));
-      if (p && p.espace_id) { const q = num(it.qte); await ajusterStock(p.id, (c.checked ? 1 : -1) * (q && q > 0 ? q : 1)); }
+      if (p && p.espace_id) { const q = num(it.qte), n = (c.checked ? 1 : -1) * (q && q > 0 ? q : 1); await ajusterStock(p.id, n); noterMouvement(p.id, "achat", n, "liste"); }
       return;
     }
     const df = e.target.closest("[data-dfield]");
@@ -2514,7 +2563,7 @@
       return;
     }
     const sbt = e.target.closest("[data-stock]");
-    if (sbt) { await ajusterStock(sbt.dataset.id, Number(sbt.dataset.stock)); return; }
+    if (sbt) { const n = Number(sbt.dataset.stock); await ajusterStock(sbt.dataset.id, n); if (n > 0) noterMouvement(sbt.dataset.id, "achat", n, "plus"); return; }
     const mv = e.target.closest("[data-espmove]");
     if (mv) {
       const esp = espacesTries(); const i = esp.findIndex((x) => x.id === mv.dataset.id); const j = i + Number(mv.dataset.espmove);
