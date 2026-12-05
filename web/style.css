@@ -909,3 +909,8 @@ body[data-vue="produits"] #lieu-global{display:none}
 .rc-etapes{padding-left:22px}.rc-etapes li{margin-bottom:10px;line-height:1.5}
 .rc-bientot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .rc-bientot .btn,.row-actions .btn[disabled]{opacity:.7;cursor:not-allowed}
+
+/* « Mon profil » : le rond en haut à droite est un bouton */
+button.rond{cursor:pointer;font:inherit}
+.compte-sous{font-size:.8rem;text-transform:none;color:var(--muted);margin:14px 0 4px;font-weight:700}
+#compte{scroll-margin-top:80px}
