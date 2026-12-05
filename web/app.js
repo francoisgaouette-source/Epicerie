@@ -2949,7 +2949,6 @@
   function majCompte() {
     const me = moiMembre() || {}, ini = initiales(me.nom);
     $("#compte-ini").textContent = ini; $("#compte-rond").textContent = ini;
-    document.querySelectorAll("[data-initiales]").forEach((el) => { el.textContent = ini === "👤" ? "" : ini; });
     $("#open-compte").title = "Mon compte" + (me.nom ? " · " + me.nom : "");
     const tel = state.userPhone ? fmtTel(state.userPhone) : state.userEmail || "";
     $("#compte-info").textContent = [tel, state.foyer && state.foyer.nom, estProprio() ? "propriétaire" : ""].filter(Boolean).join(" · ");
