@@ -1,0 +1,2025 @@
+// Console de L'Établi (anciennement HoldingAI) : tout passe par la fonction serveur « console », qui vérifie que le compte y a droit.
+(() => {
+  const URL_SB = "https://gandliltstmtfsmsjaew.supabase.co";
+  const CLE_SB = "sb_publishable_8b0VbS6YyEf5vrsn5u9m4Q_JJZ1vkmP"; // clé publique : l'accès est décidé par le serveur
+  const sb = window.supabase.createClient(URL_SB, CLE_SB, { auth: { storageKey: "holdingai.console" } });
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const JOUR = 864e5;
+  const etat = { vue: "aujourdhui", app: "", espace: "", d: null, courriel: "", role: "lecture", frais: null, filtre: "attente" };
+
+  // ---------- dates et mots
+  const fDate = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "short", year: "numeric" });
+  const fHeure = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const t = (v) => (v == null || v === "" ? 0 : typeof v === "number" ? v : new Date(v).getTime());
+  const jour = (v) => (t(v) ? fDate.format(t(v)) : "");
+  const moment = (v) => (t(v) ? fHeure.format(t(v)) : "");
+  const ilYA = (v) => {
+    if (!t(v)) return "jamais";
+    const j = Math.floor((Date.now() - t(v)) / JOUR);
+    return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : j < 60 ? `il y a ${j} jours` : `il y a ${Math.round(j / 30)} mois`;
+  };
+  const pl = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
+  const tel = (s) => { const d = String(s || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)}-${d.slice(6)}` : s || ""; };
+  const argent = (c, devise) => (c == null ? "" : new Intl.NumberFormat("fr-CA", { style: "currency", currency: (devise || "cad").toUpperCase() }).format(c / 100));
+
+  // ---------- états
+  function forfaitCommis(f) {
+    const now = Date.now(), paye = t(f.paye_jusqua), essai = t(f.essai_fin);
+    if (paye > now) return new Date(paye).getFullYear() >= 2090 ? { cle: "paye", mot: "À vie", detail: "foyer fondateur" } : { cle: "paye", mot: "Payé", detail: `jusqu'au ${jour(paye)}` };
+    if (essai > now) { const j = Math.ceil((essai - now) / JOUR); return { cle: "essai", mot: "Essai", detail: `encore ${pl(j, "jour", "jours")}`, jours: j }; }
+    return { cle: "fini", mot: "Terminé", detail: paye ? `forfait fini le ${jour(paye)}` : `essai fini le ${jour(essai)}` };
+  }
+  function forfaitFanion(g) {
+    if (g.plan === "groupe" && (!g.paye_jusqua || t(g.paye_jusqua) > Date.now())) return { cle: "paye", mot: "Groupe", detail: g.paye_jusqua ? `jusqu'au ${jour(g.paye_jusqua)}` : "sans date de fin", max: 16 };
+    if (g.plan === "groupe") return { cle: "fini", mot: "Saison finie", detail: `le ${jour(g.paye_jusqua)}`, max: 4 };
+    return { cle: "gratuit", mot: "Gratuit", detail: "", max: 4 };
+  }
+  const tamponForfait = (e) => `<span class="tampon ${e.cle === "paye" ? "" : e.cle === "fini" ? "refus" : e.cle === "essai" ? "attente" : "neutre"}">${esc(e.mot)}</span>`;
+  const etatAvis = (a) => (a.publie ? "publie" : a.ecarte ? "ecarte" : "attente");
+  const tamponAvis = (a, cle) => {
+    const e = etatAvis(a), frais = etat.frais === cle ? " frais" : "";
+    return e === "publie" ? `<span class="tampon${frais}">Publié</span>` : e === "ecarte" ? `<span class="tampon refus${frais}">Écarté</span>` : `<span class="tampon attente${frais}">En attente</span>`;
+  };
+  // Les apps de L'Établi, avec leur nom exact (clé courte = slug de HoldingAI Compte sans « le- », « la- » ou « l »)
+  const nomApp = { echange: "L'Échange", gousset: "Le Gousset", pourquoi: "Le Pourquoi", commis: "Le Commis", fanion: "Le Fanion", seuil: "Le Seuil", plumeau: "Le Plumeau",
+    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", accord: "L’Accord", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
+  const puce = (app) => `<span class="app"><i class="pastille ${esc(app)}"></i>${esc(nomApp[app] || app)}</span>`;
+
+  // ---------- serveur
+  // Idées, sondages et nouveautés : fonctions de la base, réservées aux comptes de la console
+  const MSG_RPC = { acces_refuse: "Votre accès permet seulement de consulter.", titre_requis: "Donnez un titre à la nouveauté.", introuvable: "Idée introuvable.", statut_invalide: "État invalide." };
+  async function rpc(nom, args) {
+    const { data, error } = await sb.rpc(nom, args);
+    if (error) throw Object.assign(new Error(MSG_RPC[error.message] || error.message), { code: 400 });
+    return data;
+  }
+  // Le Plumeau a son propre projet Supabase : la fonction « console-plumeau » fait le pont (comptes séparés du Commis)
+  async function pont(corps) {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw Object.assign(new Error("Connexion requise."), { code: 401 });
+    const r = await fetch(`${URL_SB}/functions/v1/console-plumeau`, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: CLE_SB, Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.erreur || d.message || `Erreur ${r.status}`), { code: r.status === 401 || r.status === 403 ? 400 : r.status });
+    return d;
+  }
+  // Le Tiroir et Le Gousset : une fonction « console-pont » dans chaque projet vérifie l'accès auprès du Commis
+  // Frais variables lus dans les factures (Anthropic, Twilio, Stripe) : chargés seulement quand l'onglet Coûts s'ouvre
+  async function factures(rafraichir) {
+    if (etat.facturesEnCours) return;
+    etat.facturesEnCours = true;
+    try {
+      const { data: s } = await sb.auth.getSession();
+      const r = await fetch(`${URL_SB}/functions/v1/console-factures`, { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE_SB, Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify({ rafraichir: !!rafraichir }) });
+      const d = await r.json().catch(() => ({}));
+      etat.factures = r.ok ? d : { erreur: d.erreur || `Erreur ${r.status}` };
+    } catch (e) { etat.factures = { erreur: e.message }; }
+    etat.facturesEnCours = false;
+    if (etat.vue === "couts") rendre();
+  }
+  const PROJETS = { commis: URL_SB, tiroir: "https://inhheqccvhwybmcdboip.supabase.co", gousset: "https://jdgflxesnaiumxodrkzd.supabase.co",
+    seuil: "https://wuvpckyktoukttkbdzql.supabase.co", // Le Seuil et La Voûte (projet commun)
+    compte: "https://wwakxuzuhmdmweluafiz.supabase.co" }; // HoldingAI Compte
+  async function pontApp(app, corps) {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw Object.assign(new Error("Connexion requise."), { code: 401 });
+    const r = await fetch(`${PROJETS[app]}/functions/v1/console-pont`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.erreur || d.message || `Erreur ${r.status}`), { code: r.status === 401 || r.status === 403 ? 400 : r.status });
+    return d;
+  }
+  const appDe = (liste, id) => ((((etat.d || {}).retour || {})[liste] || []).find((x) => x.id === id) || {}).app;
+  const ideeDuCompte = (id) => ((((etat.d || {}).retour || {}).idees || []).find((x) => x.id === id) || {}).origine === "compte";
+  async function appel(corps) {
+    // Idées et questions de la petite fenêtre commune : rangées dans le compte commun (état seulement, la réponse se fait par courriel)
+    if (corps.action === "commis.idee" && ideeDuCompte(corps.id)) return pontApp("compte", { action: "idee_statut", id: corps.id, statut: corps.statut });
+    if (corps.action === "commis.idee" && appDe("idees", corps.id) === "plumeau") return pont({ action: "idee", id: corps.id, statut: corps.statut ?? null, reponse: corps.reponse ?? null });
+    if (corps.action === "commis.nouveaute" && (corps.geste === "retirer" ? appDe("nouveautes", corps.id) === "plumeau" : corps.app === "plumeau"))
+      return pont(corps.geste === "retirer" ? { action: "nouveaute", retirer: corps.id } : { action: "nouveaute", titre: corps.titre, texte: corps.texte || null, idee_id: corps.idee_id || null });
+    if (corps.action === "tiroir.foyer") return pontApp("tiroir", { action: "foyer", id: corps.id, geste: corps.geste, paiement: corps.paiement || null });
+    if (corps.action === "gousset.demande") return pontApp("gousset", { action: "demande", id: corps.id, statut: corps.statut });
+    if (corps.action === "plumeau.bloquer") return pont({ action: "bloquer", user_id: corps.user_id, bloque: corps.bloque });
+    if (corps.action === "commis.idee") return rpc("console_idee", { p_id: corps.id, p_statut: corps.statut ?? null, p_reponse: corps.reponse ?? null });
+    if (corps.action === "commis.nouveaute") return rpc("console_nouveaute", corps.geste === "retirer" ? { p_retirer: corps.id } : { p_titre: corps.titre, p_texte: corps.texte || null, p_idee: corps.idee_id || null, p_app: corps.app || "commis" });
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw Object.assign(new Error("Connexion requise."), { code: 401 });
+    const r = await fetch(`${URL_SB}/functions/v1/console`, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: CLE_SB, Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.erreur || d.message || `Erreur ${r.status}`), { code: r.status });
+    return d;
+  }
+  let toastT;
+  function toast(msg, err) {
+    const el = $("#toast"); el.textContent = msg; el.className = "toast" + (err ? " err" : ""); el.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, err ? 6000 : 2600);
+  }
+  function confirmer({ titre, texte, bouton, raison }) {
+    return new Promise((res) => {
+      const dlg = $("#dlg");
+      $("#dlg-titre").textContent = titre; $("#dlg-texte").textContent = texte; $("#dlg-ok").textContent = bouton;
+      $("#dlg-raison-l").hidden = !raison; $("#dlg-raison").value = "";
+      dlg.onclose = () => res(dlg.returnValue === "ok" ? { raison: $("#dlg-raison").value.trim() } : null);
+      dlg.returnValue = ""; dlg.showModal();
+    });
+  }
+
+  // ---------- éléments à traiter
+  function aTraiter(d) {
+    const avis = [
+      ...d.commis.avis.filter((a) => etatAvis(a) === "attente").map((a) => ({ ...a, app: "commis" })),
+      ...d.fanion.avis.filter((a) => etatAvis(a) === "attente").map((a) => ({ ...a, app: "fanion" })),
+    ].sort((a, b) => t(b.cree) - t(a.cree));
+    const paiements = d.commis.paiements.filter((p) => !p.active);
+    const essais = d.commis.foyers.map((f) => ({ f, e: forfaitCommis(f) })).filter((x) => x.e.cle === "essai" && x.e.jours <= 7);
+    const fils = filsCourriels(d).filter((f) => f.attente);
+    const idees = ((d.retour || {}).idees || []).filter((i) => i.statut === "recue");
+    const acces = ((d.gousset || {}).demandes || []).filter((x) => x.statut === "pending");
+    const paiementsTiroir = (d.tiroir || {}).paiements || [];
+    const crmDues = tachesDues();
+    return { avis, paiements, essais, fils, idees, acces, paiementsTiroir, crm: crmDues, demandes: d.fanion.demandes, n: crmDues.length + avis.length + paiements.length + d.fanion.demandes.length + fils.length + idees.length + acces.length + paiementsTiroir.length };
+  }
+
+  // ---------- courriels : les messages d'un même échange forment un fil
+  function filsCourriels(d) {
+    const parFil = new Map();
+    for (const c of d.courriels || []) { if (!parFil.has(c.fil)) parFil.set(c.fil, []); parFil.get(c.fil).push(c); }
+    return [...parFil.values()].map((ms) => {
+      ms.sort((a, b) => t(a.cree) - t(b.cree));
+      const recus = ms.filter((m) => m.sens === "recu");
+      const dernier = recus[recus.length - 1] || ms[ms.length - 1];
+      return { fil: dernier.fil, app: dernier.app, ms, dernier, peutRepondre: !!recus.length, attente: recus.some((m) => !m.traite), repondu: ms.some((m) => m.sens === "envoye"), auto: recus.length > 0 && recus.every((m) => m.auto), date: t(ms[ms.length - 1].cree) };
+    }).sort((a, b) => b.date - a.date);
+  }
+  const taille = (n) => (n == null ? "" : n < 1024 ? ` (${n} o)` : n < 1048576 ? ` (${Math.round(n / 1024)} Ko)` : ` (${(n / 1048576).toFixed(1).replace(".", ",")} Mo)`);
+  const LONG = 700;
+  function corpsCourriel(m) {
+    const x = m.texte || "";
+    if (!x) return `<p class="note">Ce message n'a pas de texte.</p>`;
+    if (x.length <= LONG) return `<p class="lettre">${esc(x)}</p>`;
+    return `<p class="lettre">${esc(x.slice(0, LONG).replace(/\s+\S*$/, ""))}…</p><details><summary>Lire le message au complet</summary><p class="lettre">${esc(x)}</p></details>`;
+  }
+  function messageCourriel(m) {
+    const qui = m.sens === "envoye" ? `Réponse envoyée de ${esc(m.de)}` : `${esc(m.de_nom || m.de)}`;
+    return `<div class="message${m.sens === "envoye" ? " envoye" : ""}">
+      <p class="note"><b>${qui}</b>, ${esc(moment(m.cree))}</p>
+      ${corpsCourriel(m)}
+      ${(m.pieces || []).length ? `<p class="note">${pl(m.pieces.length, "pièce jointe", "pièces jointes")}${m.copie ? ", à ouvrir dans la copie reçue dans votre boîte" : ""} : ${m.pieces.map((p) => esc(p.nom) + taille(p.taille)).join(", ")}</p>` : ""}
+      ${m.tronque ? `<p class="note alerte">Message très long : la fin se trouve dans la copie reçue dans votre boîte.</p>` : ""}
+    </div>`;
+  }
+  function ficheCourriel(f) {
+    const c = f.dernier, avant = f.ms.filter((m) => m !== c);
+    const tampon = f.attente ? `<span class="tampon attente">À traiter</span>` : f.repondu ? `<span class="tampon">Répondu</span>` : f.auto ? `<span class="tampon neutre">Automatique</span>` : `<span class="tampon neutre">Traité</span>`;
+    const gestes = [];
+    if (f.peutRepondre && !f.auto) gestes.push(`<button class="btn" data-courriel="${esc(c.id)}" data-geste="repondre">Répondre</button>`);
+    gestes.push(f.attente ? `<button class="btn pale" data-courriel="${esc(c.id)}" data-geste="traite">Marquer comme traité</button>` : `<button class="btn pale" data-courriel="${esc(c.id)}" data-geste="atraiter">Remettre à traiter</button>`);
+    if (f.peutRepondre && f.auto) gestes.push(`<button class="lien" data-courriel="${esc(c.id)}" data-geste="repondre">Répondre quand même</button>`);
+    // Liste d'envoi : se désabonner avec le lien de l'expéditeur; tout expéditeur peut être bloqué
+    const recu = c.sens === "recu" ? c : null;
+    if (recu && (recu.desabonner_url || recu.desabonner_mailto) && !recu.desabonne_le) gestes.push(`<button class="lien" data-courriel="${esc(c.id)}" data-geste="desabonner">Se désabonner</button>`);
+    if (recu && !/\.invalid$/.test(recu.de)) {
+      gestes.push(`<button class="lien" data-courriel="${esc(c.id)}" data-geste="bloquer">Bloquer l'expéditeur</button>`);
+      // Tout un domaine, sauf les boîtes de courriel grand public (on bloquerait des millions de personnes)
+      const dom = recu.de.split("@")[1] || "";
+      if (dom && !/^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|videotron|sympatico|bell|cogeco|rogers|shaw|telus)\./i.test(dom))
+        gestes.push(`<button class="lien" data-courriel="${esc(c.id)}" data-geste="bloquer-domaine">Bloquer tout @${esc(dom)}</button>`);
+    }
+    gestes.push(`<button class="lien" data-courriel="${esc(c.id)}" data-geste="effacer">Effacer</button>`);
+    return `<article class="fiche">
+      ${tampon}
+      <div class="tete">${puce(f.app)}<b>${esc(c.sens === "envoye" ? c.a : c.de_nom || c.de)}</b>${c.sens === "recu" && c.de_nom ? `<span>${esc(c.de)}</span>` : ""}<span>écrit à ${esc(c.sens === "envoye" ? c.de : c.a)}</span><span>${esc(moment(c.cree))}</span></div>
+      <h3 class="objet">${esc(c.sujet || "(sans objet)")}</h3>
+      ${avant.length ? `<details><summary>Voir le reste de l'échange (${pl(avant.length, "autre message", "autres messages")})</summary><div class="echange">${avant.map(messageCourriel).join("")}</div></details>` : ""}
+      ${messageCourriel(c)}
+      ${c.sens === "recu" && c.repondre_a ? `<p class="note">La réponse ira à ${esc(c.repondre_a)}, comme le demande ce message.</p>` : ""}
+      ${recu && recu.desabonne_le ? `<p class="note">Désabonné ${esc(moment(recu.desabonne_le))}. Si d'autres courriels arrivent, bloquez l'expéditeur.</p>` : ""}
+      <div class="gestes">${gestes.join("")}</div>
+    </article>`;
+  }
+  function vueCourriels(d) {
+    const fils = filsCourriels(d), nAttente = fils.filter((f) => f.attente).length;
+    const FILTRES = [["attente", `À traiter${nAttente ? ` (${nAttente})` : ""}`], ["tous", "Tous"], ["holdingai", "L’Établi"], ["commis", "Le Commis"], ["fanion", "Le Fanion"], ["auto", "Automatiques"]];
+    const k = etat.filtre;
+    const vus = fils.filter((f) => (k === "attente" ? f.attente : k === "tous" ? true : k === "auto" ? f.auto : f.app === k && !f.auto));
+    const vide = !fils.length ? "Aucun courriel reçu pour l'instant. Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai arrivera ici."
+      : k === "attente" ? "Aucun courriel à traiter." : "Aucun courriel dans cette liste.";
+    return section("Courriels", "Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai. Une copie arrive aussi dans votre boîte personnelle. Les réponses partent de l'adresse à laquelle la personne a écrit.",
+      `<div class="filtres" role="group" aria-label="Filtrer les courriels">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre="${c}" aria-pressed="${k === c}">${mot}</button>`).join("")}</div>` + liste(vus.slice(0, 100).map(ficheCourriel), vide)) +
+      ((d.bloques || []).length ? section("Expéditeurs bloqués", "Leurs courriels ne sont plus notés ici. Une copie peut encore arriver dans votre boîte personnelle.",
+        table([{ t: "Expéditeur" }, { t: "Bloqué" }, { t: "Geste" }], d.bloques.map((x) => [`<span class="nom">${esc(x.adresse.startsWith("@") ? "Tout le domaine " + x.adresse.slice(1) : x.adresse)}</span>`, esc(moment(x.cree)), `<div class="gestes"><button class="lien" data-debloquer="${esc(x.adresse)}">Débloquer</button></div>`]), "")) : "");
+  }
+
+  // ---------- morceaux d'écran
+  function ficheAvis(a, app) {
+    const cle = `${app}:${a.id}`, e = etatAvis(a);
+    const qui = app === "commis" ? [a.prenom, a.ville].filter(Boolean).join(", ") || "Sans nom" : [a.prenom, a.groupe].filter(Boolean).join(", ") || "Sans nom";
+    const gestes = [];
+    if (e !== "publie") gestes.push(`<button class="btn" data-avis="${esc(cle)}" data-etat="publie" ${a.accord ? "" : "disabled"}>Publier sur le site</button>`);
+    if (e === "publie") gestes.push(`<button class="btn pale" data-avis="${esc(cle)}" data-etat="attente">Retirer du site</button>`);
+    if (e === "attente") gestes.push(`<button class="btn pale" data-avis="${esc(cle)}" data-etat="ecarte">Écarter</button>`);
+    if (e === "ecarte") gestes.push(`<button class="btn pale" data-avis="${esc(cle)}" data-etat="attente">Remettre en attente</button>`);
+    return `<article class="fiche">
+      ${tamponAvis(a, cle)}
+      <div class="tete">${puce(app)}<b>${esc(qui)}</b><span>${esc(jour(a.cree))}</span>${a.etoiles ? `<span class="etoiles" aria-label="${a.etoiles} sur 5">${"★".repeat(a.etoiles)}${"☆".repeat(5 - a.etoiles)}</span>` : ""}${app === "commis" && a.foyer ? `<span>foyer ${esc(a.foyer)}</span>` : ""}</div>
+      <blockquote>${esc(a.texte)}</blockquote>
+      ${a.accord ? "" : `<p class="note alerte">La personne n'a pas accepté l'affichage sur le site. Cet avis reste privé.</p>`}
+      <div class="gestes">${gestes.join("")}</div>
+    </article>`;
+  }
+  const ficheDemande = (q) => `<article class="fiche">
+      <div class="tete">${puce("fanion")}<b>${esc(q.nom)}</b><span>${esc(q.par)}${q.groupe ? `, ${esc(q.groupe)}` : ""}</span><span>${esc(jour(q.cree))}</span></div>
+      ${q.lien ? `<p><a href="${esc(/^https?:\/\//i.test(q.lien) ? q.lien : "https://" + q.lien)}" target="_blank" rel="noopener noreferrer">${esc(q.lien)}</a></p>` : ""}
+      ${q.texte ? `<blockquote>${esc(q.texte)}</blockquote>` : ""}
+      <div class="gestes"><button class="btn pale" data-demande="${esc(q.id)}">Marquer comme traitée</button></div>
+    </article>`;
+  const ficheQuestion = (q) => `<article class="fiche">
+      <div class="tete"><b>${esc(moment(q.cree))}</b>${q.foyer ? `<span>foyer ${esc(q.foyer)}</span>` : ""}${q.contexte ? `<span>écran ${esc(q.contexte)}</span>` : ""}</div>
+      <blockquote>${esc(q.question)}</blockquote>
+      ${q.reponse ? `<details><summary>Voir la réponse</summary><p class="reponse">${esc(q.reponse.replace(/\[\[ecran:[^\]]*\]\]/g, "").trim())}</p></details>` : ""}
+    </article>`;
+  const section = (titre, sous, corps) => `<section class="section"><h2>${titre}</h2>${sous ? `<p class="sous">${sous}</p>` : ""}${corps}</section>`;
+  const liste = (items, vide) => (items.length ? `<div class="liste">${items.join("")}</div>` : `<p class="vide">${vide}</p>`);
+  const chiffres = (paires) => `<div class="chiffres">${paires.map(([n, mot]) => `<div class="chiffre"><b>${n}</b><span>${mot}</span></div>`).join("")}</div>`;
+  const table = (entetes, lignes, vide) => (lignes.length
+    ? `<div class="table-boite"><table><thead><tr>${entetes.map((h) => `<th${h.n ? ' class="n"' : ""}>${h.t}</th>`).join("")}</tr></thead><tbody>${lignes.map((l) => `<tr>${l.map((c, i) => `<td data-t="${esc(entetes[i].t)}" class="${i === 0 ? "principal" : ""}${entetes[i].n ? " n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+    : `<p class="vide">${vide}</p>`);
+
+  // ---------- idées, sondages et nouveautés du Commis
+  const TYPES = { idee: ["💡", "Idée"], probleme: ["🐞", "Problème"], question: ["?", "Question ou pépin"], aime: ["❤️", "J'aime"], autre: ["💬", "Commentaire"] };
+  const STATUTS = { recue: "À lire", etudiee: "À l'étude", prevue: "Prévue", faite: "Faite", non: "Non retenue" };
+  const SOURCES = { app: "", sondage: "réponse au sondage", rosalie: "proposée par Catherine", fenetre: "petite fenêtre commune", boite: "boîte à idées de letabli.ai" };
+  // Idées et questions envoyées avec 💡 et ? par la petite fenêtre commune des apps (table idees du compte commun)
+  const ETATS_IDEE_COMPTE = { recue: "recue", a_explorer: "etudiee", en_validation: "etudiee", en_developpement: "prevue", disponible: "faite", non_retenue: "non" };
+  const APP_DOMAINE = { lecoupdemain: "coupdemain", laremise: "remise", ledebours: "debours", lescale: "escale", lechange: "echange", legousset: "gousset", lepourquoi: "pourquoi",
+    lanostalgie: "nostalgie", levestibule: "vestibule", ladonne: "donne", lavoute: "voute", leseuil: "seuil", letiroir: "tiroir", leplumeau: "plumeau", lefanion: "fanion",
+    fanion: "fanion", laccord: "accord", lecommis: "commis", letabli: "holdingai" };
+  const appDeSource = (source) => { const d = String(source || "").toLowerCase().replace(/^https?:\/\//, "").replace(/^(app|www)\./, "").split(/[./]/)[0]; return APP_DOMAINE[d] || "holdingai"; };
+  const ideesDuCompte = (liste) => (liste || []).map((x) => {
+    const boite = appDeSource(x.source) === "holdingai", question = x.contexte === "Question ou pépin";
+    const details = [!question && x.contexte ? `Contexte : ${x.contexte}` : "", x.frequence ? `Fréquence : ${x.frequence}` : "", x.solution_actuelle ? `Aujourd'hui : ${x.solution_actuelle}` : ""].filter(Boolean).join(" · ");
+    return { id: x.id, origine: "compte", app: appDeSource(x.source), type: question ? "question" : "idee", statut: ETATS_IDEE_COMPTE[x.statut] || "recue", cree: x.cree_le,
+      prenom: x.prenom || "", texte: x.probleme || "", courriel: x.courriel || "", contact_ok: !!x.courriel, contact: x.courriel || "", appareil: details, source: boite ? "boite" : "fenetre" };
+  });
+  // L'avis de Claude sur une idée (fonction console-idee-avis) : gardé par app + id
+  const VERDICTS = { bonne: ["Bonne idée", ""], a_creuser: ["À creuser", " attente"], pas_maintenant: ["Pas maintenant", " neutre"], non: ["Pas pour nous", " refus"] };
+  const EFFORTS = { petit: "petit effort", moyen: "effort moyen", gros: "gros effort" };
+  const cleAvis = (i) => `${i.app || "commis"}|${i.id}`;
+  async function appelAvis(corps) {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw new Error("Connexion requise.");
+    const r = await fetch(`${URL_SB}/functions/v1/console-idee-avis`, { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE_SB, Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erreur || `Erreur ${r.status}`);
+    return d;
+  }
+  async function chargerAvisIdees() {
+    if (etat.avisIdees || etat.avisIdeesEnCours) return;
+    etat.avisIdeesEnCours = true;
+    try { const d = await appelAvis({ action: "tous" }); etat.avisIdees = Object.fromEntries((d.avis || []).map((a) => [`${a.app}|${a.idee_id}`, { ...a.avis, cree: a.cree }])); }
+    catch { etat.avisIdees = {}; }
+    etat.avisIdeesEnCours = false;
+    if (etat.vue === "idees" || etat.vue === "comptes") rendre();
+  }
+  const blocAvis = (i) => {
+    const k = cleAvis(i), a = (etat.avisIdees || {})[k];
+    if ((etat.avisEnCours || {})[k]) return `<div class="avis-claude attend"><p class="note">Claude lit l'idée et la compare aux apps…</p></div>`;
+    if (!a) return "";
+    const [mot, cls] = VERDICTS[a.verdict] || VERDICTS.a_creuser;
+    const appsA = (a.apps || []).map((x) => { const c = cleApp(x.app); return `<li>${x.app === "nouvelle" ? `<span class="app"><b>Une nouvelle app</b></span>` : puce(c)} ${esc(x.raison)}</li>`; }).join("");
+    return `<div class="avis-claude">
+      <div class="tete"><span class="tampon${cls}">${esc(mot)}</span><b>L'avis de Claude</b>${a.effort ? `<span>${esc(EFFORTS[a.effort])}</span>` : ""}${a.cree ? `<span>${esc(moment(a.cree))}</span>` : ""}</div>
+      ${a.resume ? `<p class="resume">${esc(a.resume)}</p>` : ""}
+      ${a.pourquoi ? `<p>${esc(a.pourquoi)}</p>` : ""}
+      ${appsA ? `<p class="note"><b>Où elle a sa place</b></p><ul class="avis-apps">${appsA}</ul>` : ""}
+      ${a.prochaine_etape ? `<p class="note"><b>Prochaine étape :</b> ${esc(a.prochaine_etape)}</p>` : ""}
+    </div>`;
+  };
+  const ficheIdee = (i) => {
+    const [ic, mot] = TYPES[i.type] || TYPES.autre;
+    const tamp = i.statut === "recue" ? `<span class="tampon attente">À lire</span>` : `<span class="tampon${i.statut === "non" ? " neutre" : ""}">${esc(STATUTS[i.statut])}</span>`;
+    const autres = Object.keys(STATUTS).filter((k) => k !== i.statut && k !== "recue");
+    return `<article class="fiche">
+      <div class="tete">${tamp}${puce(i.app || "commis")}<b>${ic} ${esc(mot)}</b><span>${esc(moment(i.cree))}</span>${i.prenom ? `<span>${esc(i.prenom)}</span>` : ""}${i.foyer ? `<span>${i.app === "fanion" ? "groupe" : "foyer"} ${esc(i.foyer)}</span>` : ""}${i.ecran ? `<span>écran ${esc(i.ecran)}</span>` : ""}${SOURCES[i.source] ? `<span>${esc(SOURCES[i.source])}</span>` : ""}</div>
+      <blockquote>${esc(i.texte)}</blockquote>
+      ${i.origine === "compte" ? "" : blocAvis(i)}
+      ${i.contact_ok && i.contact ? `<p class="note">Accepte d'être contacté·e : <b>${esc(String(i.contact).startsWith("+") ? tel(i.contact) : i.contact)}</b></p>` : ""}
+      ${i.appareil ? `<p class="note">${esc(i.appareil)}</p>` : ""}
+      ${i.reponse ? `<div class="message envoye"><p class="note"><b>Votre réponse</b>, ${esc(moment(i.repondu))} · la personne la voit dans l'app</p><p class="lettre">${esc(i.reponse)}</p></div>` : ""}
+      ${i.origine === "compte" ? `<div class="gestes">
+        ${i.courriel ? `<a class="btn pale" href="mailto:${esc(i.courriel)}?subject=${esc(encodeURIComponent(`Votre message à ${nomApp[i.app] || "L’Établi"}`))}">Répondre par courriel</a>` : `<span class="note">Pas de courriel laissé : on ne peut pas répondre.</span>`}
+        ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
+      </div>
+    </article>` : `<div class="gestes">
+        <button class="btn" data-idee="${esc(i.id)}" data-g="repondre">${i.reponse ? "Modifier la réponse" : "Répondre"}</button>
+        ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
+        ${(etat.avisEnCours || {})[cleAvis(i)] ? "" : `<button class="btn pale claude" data-idee-avis="${esc(cleAvis(i))}">${(etat.avisIdees || {})[cleAvis(i)] ? "Redemander à Claude" : "Demander à Claude"}</button>`}
+        ${i.statut !== "faite" ? `<button class="lien" data-idee="${esc(i.id)}" data-g="annoncer">C'est fait : l'annoncer à tous</button>` : ""}
+      </div>
+    </article>`}`;
+  };
+  function vueIdees(d) {
+    const r = d.retour || { idees: [], sondages: [], nouveautes: [] };
+    if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
+    // Le Commis, Le Fanion et Le Plumeau toujours; les autres apps dès qu'elles ont envoyé un message
+    const autresApps = [...new Set(r.idees.map((x) => x.app).filter((k) => k && !["commis", "fanion", "plumeau"].includes(k)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const APPS = [["tous", "Toutes les apps"], ["commis", "Le Commis"], ["fanion", "Le Fanion"], ["plumeau", "Le Plumeau"], ...autresApps.map((k) => [k, nomApp[k] || k])];
+    const appF = APPS.some(([k]) => k === etat.appIdee) ? etat.appIdee : "tous";
+    const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF;
+    const ids = r.idees.filter(deLapp), so = r.sondages.filter(deLapp), nvs = r.nouveautes.filter(deLapp);
+    const nomSond = appF === "fanion" ? "Le Fanion" : appF === "commis" ? "Le Commis" : appF === "plumeau" ? "Le Plumeau" : "l'app";
+    const recents = so.filter((x) => Date.now() - t(x.cree) < 90 * JOUR);
+    const nps = recents.length ? Math.round(100 * (recents.filter((x) => x.note >= 9).length - recents.filter((x) => x.note <= 6).length) / recents.length) : null;
+    const F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["tous", "Toutes"]];
+    const filtre = F.some(([k]) => k === etat.filtreIdee) ? etat.filtreIdee : "recue";
+    const vis = ids.filter((i) => filtre === "tous" || i.statut === filtre);
+    return `<section class="section"><div class="filtres">${APPS.map(([k, mot]) => `<button class="filtre" data-appidee="${k}" ${k === appF ? 'aria-pressed="true"' : ""}>${k === "tous" ? "" : `<i class="pastille ${k}"></i>`}${mot}</button>`).join("")}</div>${chiffres([
+        [ids.filter((i) => i.statut === "recue").length, "à lire"], [ids.length, "idées et commentaires"],
+        [ids.filter((i) => i.statut === "faite").length, "faites"], [nps == null ? "–" : (nps > 0 ? "+" : "") + nps, "recommandation (NPS, 90 jours)"],
+        [recents.length, "réponses au sondage"]])}</section>` +
+      section("Idées et commentaires", "Ce que les membres envoient avec « 💡 Une idée? » dans l'app, ou en répondant au sondage. Votre réponse et l'état (Prévue, Faite…) s'affichent pour la personne dans l'app : c'est ce qui ferme la boucle. Les messages des autres apps (💡 et ? de la petite fenêtre commune) arrivent aussi ici : la personne ne voit pas leur état, répondez-lui par courriel." +
+        ((d.compte || {}).idees_erreur ? ` <b>Les messages de la petite fenêtre commune n'ont pas pu être lus : ${esc(d.compte.idees_erreur)}.</b>` : ""),
+        `<div class="filtres">${F.map(([k, mot]) => `<button class="filtre" data-filtreidee="${k}" ${k === filtre ? 'aria-pressed="true"' : ""}>${mot}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
+        liste(vis.map(ficheIdee), filtre === "recue" ? "Rien de nouveau à lire." : "Aucune idée dans cette liste.")) +
+      section("Annoncer une nouveauté", "Chaque membre la voit une fois, en haut de l'app, au prochain lancement. Annoncez les améliorations, surtout celles demandées par les membres.",
+        `<form class="invite" id="f-nouveaute"><label>Titre<input id="in-nv-titre" required maxlength="120" placeholder="ex. Le bilan accepte maintenant les grammes"></label>
+          <label>Détail (facultatif)<input id="in-nv-texte" maxlength="1000" placeholder="Une phrase sur ce qui change et où le trouver"></label>
+          <label>Dans quelle app<select id="in-nv-app"><option value="commis" ${appF === "fanion" || appF === "plumeau" ? "" : "selected"}>Le Commis</option><option value="fanion" ${appF === "fanion" ? "selected" : ""}>Le Fanion</option><option value="plumeau" ${appF === "plumeau" ? "selected" : ""}>Le Plumeau</option></select></label>
+          <button class="btn" type="submit">Annoncer</button></form>` +
+        table([{ t: "Nouveauté" }, { t: "Annoncée" }, { t: "Geste" }], nvs.map((n) => [`${puce(n.app || "commis")} <span class="nom">${esc(n.titre)}</span><small>${esc(n.texte || "")}${n.idee_id ? " · demandée par un membre" : ""}</small>`, esc(jour(n.cree)), `<div class="gestes"><button class="lien" data-nouveaute="${esc(n.id)}">Retirer</button></div>`]), "Aucune nouveauté annoncée pour l'instant.")) +
+      section(`Sondage : recommanderiez-vous ${nomSond}?`, "Posé dans l'app après 10 jours d'usage, puis tous les 3 mois. 9-10 : promoteurs (l'app leur propose de la faire découvrir). 0-6 : détracteurs (l'app leur demande ce qui accroche).",
+        table([{ t: "Note", n: 1 }, { t: "Pourquoi" }, { t: "Foyer ou groupe" }, { t: "Quand" }], so.slice(0, 100).map((x) => [`<b>${x.note}</b> ${puce(x.app || "commis")}`, esc(x.raison || ""), esc(x.foyer || ""), esc(moment(x.cree))]), "Aucune réponse au sondage pour l'instant."));
+  }
+
+  // ---------- vues
+  function vueTraiter(d) {
+    const a = aTraiterFiltre(d);
+    const blocs = [];
+    if (a.crm.length) blocs.push(section("Tâches du CRM", "Les relances prévues pour aujourd'hui ou en retard.",
+      `<div class="liste">${a.crm.map((k) => { const c = ((etat.crm || {}).contacts || []).find((x) => x.id === k.contact_id) || {};
+        return `<div class="fiche tache"><label class="case"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> ${esc(k.titre)}</label><small class="${k.echeance < aujourdHui() ? "retard" : ""}"><button class="lien" data-fiche="c:${esc(k.contact_id)}" data-vers-crm>${esc(c.nom || "Contact")}</button>, ${esc(echeanceTexte(k))}</small></div>`; }).join("")}</div>`));
+    if (a.fils.length) blocs.push(section("Courriels à traiter", "Des personnes vous ont écrit. Répondez ici, ou marquez le courriel comme traité.", liste(a.fils.slice(0, 30).map(ficheCourriel), "")));
+    if (a.idees.length) blocs.push(section("Idées et commentaires à lire", "Ce que les membres de vos apps vous ont envoyé. Répondez ou changez l'état : dans Le Commis, Le Fanion et Le Plumeau, la personne le voit dans l'app; pour les autres apps, répondez par courriel.", liste(a.idees.slice(0, 20).map(ficheIdee), "")));
+    blocs.push(section("Avis à approuver", "Un avis paraît sur le site seulement après votre approbation, et seulement si la personne a accepté l'affichage.",
+      liste(a.avis.map((x) => ficheAvis(x, x.app)), "Aucun avis en attente. Les nouveaux avis du Commis et de Fanion arrivent ici.")));
+    if (a.paiements.length) blocs.push(section("Paiements à relier", "Stripe a reçu ces paiements sans pouvoir activer un foyer. Activez le bon foyer dans l'onglet Le Commis.",
+      table([{ t: "Client" }, { t: "Reçu" }, { t: "Montant", n: 1 }], a.paiements.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(moment(p.cree)), esc(argent(p.montant, p.devise))]), "")));
+    if (a.acces.length) blocs.push(section("Demandes d'accès au Gousset", "Le Gousset est en accès restreint : ces personnes attendent votre réponse.", ficheDemandesGousset(a.acces)));
+    if (a.paiementsTiroir.length) blocs.push(section("Paiements du Tiroir à relier", "Stripe a reçu ces paiements sans pouvoir activer un foyer. Activez le bon foyer dans l'onglet Le Tiroir.",
+      table([{ t: "Client" }, { t: "Reçu" }, { t: "Montant", n: 1 }], a.paiementsTiroir.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(moment(p.cree)), esc(argent(p.montant, p.devise))]), "")));
+    if (d.fanion.pret && (!etat.app || etat.app === "fanion")) blocs.push(section("Demandes de jeux", "Des groupes Fanion demandent l'ajout d'un jeu.", liste(a.demandes.map(ficheDemande), "Aucune demande de jeu en attente.")));
+    if (a.essais.length) blocs.push(section("Essais qui se terminent cette semaine", "Rien à faire, sauf si vous voulez donner plus de temps à un foyer.",
+      table([{ t: "Foyer" }, { t: "Essai" }, { t: "Geste" }], a.essais.map(({ f, e }) => [celluleFoyer(f), `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, `<div class="gestes"><button class="lien" data-foyer="${esc(f.id)}" data-geste="essai">Prolonger l'essai de 30 jours</button></div>`]), "")));
+    return blocs.join("");
+  }
+  const celluleFoyer = (f) => {
+    const p = f.membres.find((m) => m.role === "proprio") || f.membres[0] || {};
+    return `<span class="nom">${esc(f.nom)}</span><small>${esc([p.nom, tel(p.telephone), p.email].filter(Boolean).join(", "))}</small>`;
+  };
+  function vueCommis(d) {
+    const c = d.commis, fo = c.foyers.map((f) => ({ f, e: forfaitCommis(f) }));
+    const nb = (cle) => fo.filter((x) => x.e.cle === cle).length;
+    const q = c.questions.filter((x) => x.app === "commis");
+    return `<section class="section">${chiffres([[fo.length, fo.length > 1 ? "foyers inscrits" : "foyer inscrit"], [nb("essai"), "en essai"], [nb("paye"), "avec forfait"], [nb("fini"), "terminés"], [fo.filter((x) => Date.now() - t(x.f.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
+      section("Foyers et forfaits", "Chaque foyer a 30 jours d'essai, puis un forfait de 12 mois. Un paiement Stripe active le foyer tout seul ; les gestes ci-dessous servent aux exceptions.",
+        table([{ t: "Foyer" }, { t: "Inscrit" }, { t: "Forfait" }, { t: "Membres", n: 1 }, { t: "Produits", n: 1 }, { t: "Dernière activité" }, { t: "Gestes" }],
+          fo.map(({ f, e }) => [celluleFoyer(f), esc(jour(f.cree)), `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, f.membres.length, f.produits, esc(ilYA(f.activite)),
+            `<div class="gestes"><button class="lien" data-foyer="${esc(f.id)}" data-geste="essai">Prolonger l'essai de 30 jours</button><button class="lien" data-foyer="${esc(f.id)}" data-geste="activer">Activer 12 mois</button>${t(f.paye_jusqua) > Date.now() ? `<button class="lien" data-foyer="${esc(f.id)}" data-geste="retirer">Retirer le forfait</button>` : ""}</div>`]),
+          "Aucun foyer inscrit pour l'instant.")) +
+      section("Paiements reçus", "", table([{ t: "Client" }, { t: "Foyer" }, { t: "Reçu" }, { t: "Montant", n: 1 }, { t: "État" }],
+        c.paiements.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(p.foyer || "Non relié"), esc(moment(p.cree)), esc(argent(p.montant, p.devise)), p.active ? `<span class="tampon">Activé</span>` : `<span class="tampon attente">À relier</span>`]),
+        "Aucun paiement pour l'instant. Les paiements Stripe du Commis s'inscriront ici dès l'ouverture des ventes.")) +
+      section("Avis", "", liste(c.avis.map((a) => ficheAvis(a, "commis")), "Aucun avis reçu pour l'instant.")) +
+      section("Questions posées au Commis", "Ce que les membres demandent à l'assistant dans l'app. Une question qui revient souvent montre un endroit où l'app accroche.",
+        liste(q.map(ficheQuestion), "Aucune question notée pour l'instant. Elles s'inscrivent ici à mesure que les membres en posent."));
+  }
+  function vueFanion(d) {
+    const f = d.fanion, gr = f.groupes.map((g) => ({ g, e: forfaitFanion(g) }));
+    const q = d.commis.questions.filter((x) => x.app === "fanion");
+    const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Fanion est en lecture seule.</b> Vous voyez les groupes et les avis déjà publiés. Pour voir les avis en attente, activer un forfait et lire les demandes de jeux, il reste à relier Firebase à la console :
+      <ol><li>Dans la console Firebase, projet « pelland » : Paramètres du projet, Comptes de service, « Générer une nouvelle clé privée ».</li><li>Dans Supabase, projet du Commis : Edge Functions, Secrets, ajoutez <b>FIREBASE_SERVICE_ACCOUNT</b> et collez tout le contenu du fichier téléchargé.</li><li>Revenez ici et touchez Actualiser.</li></ol>${f.erreur ? `<p class="note">Détail : ${esc(f.erreur)}</p>` : ""}</div></section>`;
+    return relier +
+      `<section class="section">${chiffres([[gr.length, gr.length > 1 ? "groupes inscrits" : "groupe inscrit"], [gr.filter((x) => x.e.cle === "paye").length, "au forfait Groupe"], [gr.reduce((s, x) => s + (Number(x.g.joueurs) || 0), 0), "joueurs"], [gr.filter((x) => Date.now() - t(x.g.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
+      section("Groupes et forfaits", "Après un paiement Stripe, le courriel de Stripe donne le nom du groupe : activez-le ici pour lui ouvrir 16 joueurs pendant 12 mois.",
+        table([{ t: "Groupe" }, { t: "Inscrit" }, { t: "Forfait" }, { t: "Joueurs", n: 1 }, { t: "Parties", n: 1 }, { t: "Dernière partie" }, { t: "Gestes" }],
+          gr.map(({ g, e }) => [`<span class="nom">${esc(g.nom)}</span><small>${esc([g.proprio, g.ref ? `parrainé par ${g.ref}` : ""].filter(Boolean).join(", "))}</small>`, esc(jour(g.cree)) || "Avant les inscriptions",
+            `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, `${g.joueurs ?? "?"} / ${e.max}`, g.parties ?? (f.pret ? 0 : "?"), g.derniere_partie ? esc(ilYA(g.derniere_partie)) : f.pret ? "aucune" : "?",
+            f.pret ? `<div class="gestes"><button class="lien" data-groupe="${esc(g.id)}" data-geste="activer">${e.cle === "paye" ? "Ajouter 12 mois" : "Activer le forfait Groupe"}</button>${g.plan === "groupe" ? `<button class="lien" data-groupe="${esc(g.id)}" data-geste="retirer">Retirer le forfait</button>` : ""}</div>` : ""]),
+          "Aucun groupe inscrit pour l'instant.")) +
+      section("Avis", "", liste(f.avis.map((a) => ficheAvis(a, "fanion")), "Aucun avis reçu pour l'instant.")) +
+      (f.pret ? section("Demandes de jeux", "", liste(f.demandes.map(ficheDemande), "Aucune demande de jeu en attente.")) : "") +
+      section("Questions posées au Caddie", "Ce que les joueurs demandent à l'assistant dans l'app.",
+        liste(q.map(ficheQuestion), "Aucune question notée pour l'instant. Elles s'inscrivent ici à mesure que les joueurs en posent."));
+  }
+  function vuePlumeau(d) {
+    const p = d.plumeau || { comptes: [] }, cp = p.comptes || [];
+    const q = d.commis.questions.filter((x) => x.app === "plumeau");
+    const r = d.retour || { idees: [] };
+    const idees = r.idees.filter((i) => i.app === "plumeau");
+    const somme = (k) => cp.reduce((s, c) => s + (Number(c[k]) || 0), 0);
+    const pilote = cp.filter((c) => Number(c.liens) + Number(c.archives) >= 20 && (Number(c.archives) > 0 || Number(c.sugg_gardees) > 0)).length;
+    const j30 = (d.couts || []).filter((c) => c.app === "plumeau" && Date.now() - t(c.cree) < 30 * JOUR).reduce((s, c) => s + Number(c.cout_usd || 0), 0);
+    const actifs = cp.filter((c) => c.derniere && Date.now() - t(c.derniere) < 30 * JOUR).length;
+    return (p.erreur ? `<section class="section"><div class="bandeau">Les comptes du Plumeau n'ont pas pu être lus : ${esc(p.erreur)}</div></section>` : "") +
+      `<section class="section">${chiffres([[cp.length, cp.length > 1 ? "comptes" : "compte"], [cp.filter((c) => Date.now() - t(c.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], [somme("liens"), "liens gardés"], [somme("archives"), "liens archivés (ménage fait)"], [pilote, "ont importé et fait le ménage"], [usd(j30), "d'IA depuis 30 jours"], [actifs ? usd(j30 / actifs) : "–", "par compte actif, 30 jours"]])}</section>` +
+      section("Comptes", "Le Plumeau est gratuit : pas de forfait à gérer. Un compte « ont importé et fait le ménage » a gardé 20 liens ou plus et a archivé un lien ou gardé une suggestion de Edda.",
+        table([{ t: "Personne" }, { t: "Inscrite" }, { t: "Liens", n: 1 }, { t: "Archivés", n: 1 }, { t: "Collections", n: 1 }, { t: "Suggestions gardées", n: 1 }, { t: "Dernier lien" }, { t: "Geste" }],
+          cp.map((c) => [`<span class="nom">${esc(c.prenom || "Sans prénom")}</span><small>${esc(c.courriel || "")}${c.bloque ? " · IA coupée" : ""}</small>`, esc(jour(c.cree)), c.liens, c.archives, c.collections, c.sugg_gardees, c.derniere ? esc(ilYA(c.derniere)) : "aucun",
+            `<div class="gestes"><button class="lien" data-plumeau-compte="${esc(c.user_id)}" data-bloque="${c.bloque ? "0" : "1"}">${c.bloque ? "Rendre l'IA" : "Couper l'IA"}</button></div>`]),
+          "Aucun compte pour l'instant. Les inscriptions sur leplumeau.ai s'afficheront ici.")) +
+      section("Idées et commentaires", "Répondez dans l'onglet Idées (filtre Le Plumeau) : la personne voit votre réponse dans l'app, et Edda l'avertit.",
+        liste(idees.filter((i) => i.statut === "recue").slice(0, 20).map(ficheIdee), idees.length ? "Tout est lu. Les idées traitées sont dans l'onglet Idées." : "Aucune idée reçue pour l'instant.")) +
+      section("Questions posées à Edda", "Ce que les gens demandent à Edda dans l'app. Une question qui revient souvent montre un endroit où l'app accroche.",
+        liste(q.map(ficheQuestion), "Aucune question notée pour l'instant. Elles s'inscrivent ici à mesure que les gens en posent."));
+  }
+  // ---------- Le Tiroir : foyers, fiches, rappels (5 fiches gratuites, puis 29 $ par année)
+  function forfaitTiroir(f) {
+    const paye = t(f.paye_jusqua);
+    if (paye > Date.now()) return { cle: "paye", mot: "Payé", detail: `jusqu'au ${jour(paye)}` };
+    if (paye) return { cle: "fini", mot: "Terminé", detail: `le ${jour(paye)}` };
+    return { cle: "gratuit", mot: "Gratuit", detail: `${Math.min(f.fiches, 5)} / 5 fiches` };
+  }
+  const bandeauErreur = (x, nom) => (x && x.erreur ? `<section class="section"><div class="bandeau">Les données de ${nom} n'ont pas pu être lues : ${esc(x.erreur)}</div></section>` : "");
+  function vueTiroir(d) {
+    const x = d.tiroir || { foyers: [], paiements: [] }, fo = (x.foyers || []).map((f) => ({ f, e: forfaitTiroir(f) }));
+    const somme = (k) => fo.reduce((s, { f }) => s + (Number(f[k]) || 0), 0);
+    const j30 = (d.couts || []).filter((c) => c.app === "tiroir" && Date.now() - t(c.cree) < 30 * JOUR).reduce((s, c) => s + Number(c.cout_usd || 0), 0);
+    const contact = (f) => [f.prenom, tel(f.telephone), f.courriel].filter(Boolean).join(", ");
+    return bandeauErreur(x, "Le Tiroir") +
+      `<section class="section">${chiffres([[fo.length, fo.length > 1 ? "foyers inscrits" : "foyer inscrit"], [fo.filter((y) => y.e.cle === "paye").length, "avec forfait"], [fo.filter((y) => y.e.cle === "gratuit" && y.f.fiches >= 5).length, "au plafond gratuit"], [somme("fiches"), "fiches"], [somme("documents"), "documents"], [somme("rappels"), "rappels à venir"], [fo.filter((y) => y.f.pilote).length, "foyers pilotes réussis"], [usd(j30), "d'IA depuis 30 jours"]])}</section>` +
+      section("Foyers et forfaits", "5 fiches gratuites, puis 29 $ par année par foyer. Un foyer pilote réussi a créé des fiches et noté un entretien dans ses 30 premiers jours.",
+        table([{ t: "Foyer" }, { t: "Inscrit" }, { t: "Forfait" }, { t: "Membres", n: 1 }, { t: "Fiches", n: 1 }, { t: "Documents", n: 1 }, { t: "Rappels", n: 1 }, { t: "Dernière activité" }, { t: "Gestes" }],
+          fo.map(({ f, e }) => [`<span class="nom">${esc(f.nom || "Sans nom")}</span><small>${esc(contact(f))}</small>`, esc(jour(f.cree)), `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, f.membres, f.fiches, f.documents,
+            `${f.rappels}${f.rappels_retard ? `<small>${f.rappels_retard} en retard</small>` : ""}`, f.derniere ? esc(ilYA(f.derniere)) : "aucune",
+            `<div class="gestes"><button class="lien" data-tiroir="${esc(f.id)}" data-geste="activer">${e.cle === "paye" ? "Ajouter 12 mois" : "Activer 12 mois"}</button>${e.cle === "paye" ? `<button class="lien" data-tiroir="${esc(f.id)}" data-geste="retirer">Retirer le forfait</button>` : ""}</div>`]),
+          "Aucun foyer inscrit pour l'instant. Les inscriptions sur letiroir.ai s'afficheront ici.")) +
+      ((x.paiements || []).length ? section("Paiements à relier", "Activez le foyer qui correspond au paiement : le paiement sera marqué comme relié.",
+        table([{ t: "Client" }, { t: "Reçu" }, { t: "Montant", n: 1 }, { t: "Relier à" }], x.paiements.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(moment(p.cree)), esc(argent(p.montant, p.devise)),
+          `<div class="gestes">${fo.map(({ f }) => `<button class="lien" data-tiroir="${esc(f.id)}" data-geste="activer" data-paiement="${esc(p.id)}">${esc(f.nom || "Foyer")}</button>`).join("")}</div>`]), "")) : "");
+  }
+  // ---------- Le Gousset : comptes Gmail, offres, abonnements, demandes d'accès
+  const ETATS_DEMANDE = { pending: ["En attente", "attente"], approved: ["Approuvée", ""], declined: ["Refusée", "refus"] };
+  function ficheDemandesGousset(ds) {
+    return table([{ t: "Personne" }, { t: "Demandé" }, { t: "État" }, { t: "Gestes" }], ds.map((a) => {
+      const [mot, cl] = ETATS_DEMANDE[a.statut] || [a.statut, "neutre"];
+      return [`<span class="nom">${esc(a.prenom || a.courriel)}</span><small>${esc([a.courriel, a.parrain ? `invitée par ${a.parrain}` : ""].filter(Boolean).join(", "))}</small>`, esc(jour(a.cree)), `<span class="tampon ${cl}">${esc(mot)}</span>`,
+        `<div class="gestes">${a.statut !== "approved" ? `<button class="lien" data-gousset="${esc(a.id)}" data-statut="approved">Approuver</button>` : ""}${a.statut !== "declined" ? `<button class="lien" data-gousset="${esc(a.id)}" data-statut="declined">Refuser</button>` : ""}${a.statut !== "pending" ? `<button class="lien" data-gousset="${esc(a.id)}" data-statut="pending">Remettre en attente</button>` : ""}</div>`];
+    }), "Aucune demande d'accès pour l'instant.");
+  }
+  function vueGousset(d) {
+    const x = d.gousset || { comptes: [], demandes: [] }, cp = x.comptes || [];
+    const somme = (k) => cp.reduce((s, c) => s + (Number(c[k]) || 0), 0);
+    const actifs = cp.filter((c) => c.sync && Date.now() - t(c.sync) < 7 * JOUR).length;
+    return bandeauErreur(x, "Le Gousset") +
+      `<section class="section">${chiffres([[cp.length, cp.length > 1 ? "comptes" : "compte"], [cp.filter((c) => c.gmail).length, "Gmail connecté"], [actifs, "synchronisés depuis 7 jours"], [somme("aubaines"), "offres en cours"], [somme("codes"), "codes promo"], [somme("abonnements"), "abonnements suivis"], [argent(Math.round(somme("economies") * 100), "cad"), "d'économies notées"], [(x.demandes || []).filter((a) => a.statut === "pending").length, "demandes d'accès en attente"]])}</section>` +
+      section("Comptes", "Le Gousset lit l'onglet Promotions de Gmail. Une synchronisation récente montre que Raphaëlle travaille pour ce compte.",
+        table([{ t: "Personne" }, { t: "Inscrite" }, { t: "Gmail" }, { t: "Dernière synchro" }, { t: "Offres", n: 1 }, { t: "Codes", n: 1 }, { t: "Abonnements", n: 1 }, { t: "Achats", n: 1 }, { t: "Économies", n: 1 }, { t: "Parrainages", n: 1 }],
+          cp.map((c) => [`<span class="nom">${esc(c.prenom || "Sans prénom")}</span><small>${esc([c.courriel, c.ville].filter(Boolean).join(", "))}</small>`, esc(jour(c.cree)), c.gmail ? `<span class="tampon">Connecté</span>` : `<span class="tampon refus">Non</span>`,
+            `${c.sync ? esc(ilYA(c.sync)) : "jamais"}${c.sync_etat ? `<small>${esc(c.sync_etat)}</small>` : ""}`, c.aubaines, c.codes, c.abonnements, c.achats, esc(argent(Math.round(Number(c.economies || 0) * 100), "cad")), c.parrainages]),
+          "Aucun compte pour l'instant. Les inscriptions sur legousset.ai s'afficheront ici.")) +
+      section("Demandes d'accès", "Les personnes qui demandent à essayer Le Gousset, souvent par le lien d'invitation d'un membre.", ficheDemandesGousset(x.demandes || []));
+  }
+  // ---------- comptes HoldingAI, Le Seuil et La Voûte
+  // Une app dans HoldingAI Compte (« le-commis ») → son nom court dans la console (« commis »)
+  const CLES_APPS = { lechange: "echange", lescale: "escale", "le-tapis": "donne", "le-coup-de-main": "coupdemain", laccord: "accord", "reception-ia": "reception" };
+  const cleApp = (slug) => CLES_APPS[slug] || String(slug || "").replace(/^(le|la)-/, "");
+  const personne = (d, uid) => ((d.compte || {}).comptes || []).find((c) => c.id === uid);
+  const cellPersonne = (d, uid) => { const p = personne(d, uid);
+    return p ? `<span class="nom">${esc(p.nom || "Sans nom")}</span><small>${esc(tel(p.cellulaire))}</small>` : `<span class="nom">Compte inconnu</span><small>${esc(String(uid).slice(0, 8))}</small>`; };
+  const pucesApps = (apps) => apps.length ? `<span class="puces">${apps.map((a) => `<span class="puce-app" title="Dernière visite ${esc(ilYA(a.derniere))}"><i class="pastille ${esc(cleApp(a.app))}"></i>${esc(nomApp[cleApp(a.app)] || a.app)}</span>`).join("")}</span>` : "aucune";
+  function vueComptes(d) {
+    const c = d.compte || {}, cp = c.comptes || [];
+    const visitesDe = (cle) => cp.filter((x) => (x.apps || []).some((a) => cleApp(a.app) === cle)).length;
+    const parApp = (c.apps || []).filter((a) => a.slug !== "holdingai").map((a) => [visitesDe(cleApp(a.slug)), `sur ${a.nom}`]).filter(([n]) => n);
+    return bandeauErreur(c, "Compte L’Établi") +
+      `<section class="section">${chiffres([[cp.length, cp.length > 1 ? "comptes L’Établi" : "compte L’Établi"], [cp.filter((x) => Date.now() - t(x.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], ((n) => [n, `${n > 1 ? "connectés" : "connecté"} depuis 7 jours`])(cp.filter((x) => x.vu && Date.now() - t(x.vu) < 7 * JOUR).length), ...parApp])}</section>` +
+      section("Comptes", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. Les apps pas encore branchées gardent leurs propres comptes et n'apparaissent pas ici.",
+        table([{ t: "Personne" }, { t: "Créé" }, { t: "Dernière connexion" }, { t: "Apps utilisées" }],
+          cp.map((x) => [`<span class="nom">${esc(x.nom || "Sans nom")}</span><small>${esc(tel(x.cellulaire))}</small>`, esc(jour(x.cree)), esc(x.vu ? ilYA(x.vu) : "jamais"), pucesApps(x.apps || [])]),
+          "Aucun compte L’Établi pour l'instant.")) +
+      section("Statut des apps", "Une app en bêta affiche « Bêta » à côté de Philou, dans son menu, à l'entrée et sur les invitations. Une app disponible n'affiche rien. Le changement paraît dans l'app au prochain chargement.",
+        table([{ t: "App" }, { t: "Statut" }, { t: "" }],
+          (c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [`${puce(cleApp(a.slug))}`,
+            a.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`,
+            `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button>`]),
+          "La liste des apps n'a pas pu être lue.")) +
+      sectionTesteurs(c) + sectionAvisTesteurs(c) + sectionAnimations(c);
+  }
+  // Animations à approuver (HoldingAI Compte, table animations) : ajoutées cachées dans l'app, elles y paraissent
+  // dès qu'elles sont approuvées ici (l'app lit animations_statut, sans republier). L'aperçu joue dans un cadre.
+  const STATUTS_ANIM = { a_approuver: ["À approuver", " attente"], approuvee: ["Approuvée", ""], refusee: ["Refusée", " refus"] };
+  function ficheAnimation(a, apercu) {
+    const [mot, cls] = STATUTS_ANIM[a.statut] || STATUTS_ANIM.a_approuver;
+    return `<article class="fiche">
+      <div class="tete"><span class="tampon${cls}">${esc(mot)}</span>${puce(cleApp(a.app))}<b>${esc(a.titre)}</b>${a.section ? `<span>${esc(a.section)}</span>` : ""}<span>${esc(a.statut === "a_approuver" ? "ajoutée " + moment(a.cree_le) : "décidée " + moment(a.decide_le))}</span></div>
+      ${apercu && a.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(a.apercu_url)}" title="Aperçu : ${esc(a.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${a.note && a.statut !== "a_approuver" ? `<p class="note"><b>Note :</b> ${esc(a.note)}</p>` : ""}
+      ${a.statut === "a_approuver" ? `<label class="anim-note">Note (facultative)<textarea id="anim-note-${esc(a.id)}" rows="2" maxlength="2000" placeholder="ex. Plus lent au début, le texte est trop petit">${esc(a.note || "")}</textarea></label>` : ""}
+      <div class="gestes">
+        ${a.statut === "a_approuver" ? `<button class="btn" data-animation="${esc(a.id)}" data-statut="approuvee">Approuver</button><button class="btn pale" data-animation="${esc(a.id)}" data-statut="refusee">Refuser</button>`
+          : `<button class="btn pale" data-animation="${esc(a.id)}" data-statut="a_approuver">Remettre à approuver</button>`}
+        ${a.apercu_url ? `<a class="lien" href="${esc(a.apercu_url)}" target="_blank" rel="noopener">Ouvrir l'aperçu</a>` : ""}
+      </div></article>`;
+  }
+  function sectionAnimations(c) {
+    const sous = "Les nouvelles animations sont ajoutées cachées dans l'app. Regardez l'aperçu, puis Approuver (elle paraît dans l'app au prochain chargement, sans republier) ou Refuser (avec une note pour la corriger).";
+    const an = c.animations;
+    if (!an) return section("Animations à approuver", sous, `<div class="bandeau">Les animations n'ont pas pu être lues${c.animations_erreur ? ` : ${esc(c.animations_erreur)}` : ""}.</div>`);
+    const aFaire = an.filter((a) => a.statut === "a_approuver"), faites = an.filter((a) => a.statut !== "a_approuver");
+    return section("Animations à approuver", sous,
+      liste(aFaire.map((a) => ficheAnimation(a, true)), "Aucune animation à approuver.") +
+      (faites.length ? `<details class="plus"><summary>Décidées (${faites.length})</summary>${liste(faites.map((a) => ficheAnimation(a, false)), "")}</details>` : ""));
+  }
+  // Avis de vive voix des testeurs (HoldingAI Compte, avis_testeurs; menu de Philippe dans les apps).
+  // Claude analyse chaque nouvel avis à l'ouverture (console-idee-avis, action « testeur »; gardé avec app = "testeur").
+  const GENRES = { bogue: ["🐞", "Bogue"], irritant: ["😣", "Irritant"], idee: ["💡", "Idée"], question: ["❓", "Question"], compliment: ["❤️", "Compliment"] };
+  const URGENCES = { haute: ["Urgent", " refus"], moyenne: ["À faire bientôt", " attente"], basse: ["Peut attendre", " neutre"] };
+  const cleAvisTesteur = (a) => `testeur|${a.id}`;
+  async function analyserAvisTesteurs(liste, forcer) {
+    etat.avisEnCours = etat.avisEnCours || {};
+    for (const a of liste) {
+      const k = cleAvisTesteur(a);
+      if (etat.avisEnCours[k] || (!forcer && (etat.avisIdees || {})[k])) continue;
+      etat.avisEnCours[k] = true; if (etat.vue === "comptes") rendre();
+      try {
+        const r = await appelAvis({ action: "testeur", rafraichir: !!forcer, avis: { id: a.id, app: a.app, mode: a.mode, texte: a.texte, page: a.page, appareil: a.appareil } });
+        etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
+      } catch (e) { toast(e.message, true); etat.avisTesteurEchec = true; }
+      delete etat.avisEnCours[k]; if (etat.vue === "comptes") rendre();
+      if (etat.avisTesteurEchec) break;
+    }
+  }
+  function ficheAvisTesteur(a) {
+    const k = cleAvisTesteur(a), x = (etat.avisIdees || {})[k], p = a.personne || {};
+    const [ic, genre] = x ? GENRES[x.genre] || GENRES.idee : ["🎙️", "Avis"];
+    const [motU, clsU] = x ? URGENCES[x.urgence] || URGENCES.moyenne : ["", ""];
+    const etatT = a.statut === "fait" ? `<span class="tampon">Fait</span>` : a.statut === "ecarte" ? `<span class="tampon neutre">Écarté</span>` : x ? `<span class="tampon${clsU}">${esc(motU)}</span>` : `<span class="tampon attente">Nouveau</span>`;
+    const analyse = (etat.avisEnCours || {})[k] ? `<div class="avis-claude attend"><p class="note">Claude lit l'avis…</p></div>`
+      : x ? `<div class="avis-claude"><div class="tete"><b>Ce que Claude recommande</b>${x.effort ? `<span>${esc(EFFORTS[x.effort])}</span>` : ""}</div>
+          ${x.resume ? `<p class="resume">${esc(x.resume)}</p>` : ""}<p><b>Action :</b> ${esc(x.action)}</p>
+          ${(x.autres_points || []).length ? `<p class="note"><b>Aussi :</b> ${x.autres_points.map(esc).join(" · ")}</p>` : ""}</div>` : "";
+    return `<article class="fiche">
+      <div class="tete">${etatT}${puce(cleApp(a.app))}<b>${ic} ${esc(genre)}</b><span>${esc(moment(a.cree_le))}</span><span>${esc(p.nom || a.etiquette || "Testeur")}${a.etiquette && p.nom ? ` (${esc(a.etiquette)})` : ""}</span>${a.mode ? `<span>mode ${esc(MODES_BETA[a.mode] || a.mode)}</span>` : ""}${a.appareil ? `<span>${esc(a.appareil)}</span>` : ""}${a.page && a.page !== "/" ? `<span>écran ${esc(a.page)}</span>` : ""}</div>
+      <blockquote>${esc(a.texte)}</blockquote>
+      ${analyse}
+      <div class="gestes">
+        ${a.statut === "nouveau" ? `<button class="btn" data-avis-testeur-statut="${esc(a.id)}" data-statut="fait">C'est fait</button><button class="btn pale" data-avis-testeur-statut="${esc(a.id)}" data-statut="ecarte">Écarter</button>`
+          : `<button class="btn pale" data-avis-testeur-statut="${esc(a.id)}" data-statut="nouveau">Remettre à traiter</button>`}
+        ${(etat.avisEnCours || {})[k] ? "" : `<button class="btn pale claude" data-avis-testeur-claude="${esc(a.id)}">${x ? "Redemander à Claude" : "Demander à Claude"}</button>`}
+        ${p.cellulaire ? `<a class="lien" href="sms:${esc(p.cellulaire)}">Écrire à ${esc(p.nom || "la personne")}</a>` : ""}
+      </div></article>`;
+  }
+  function sectionAvisTesteurs(c) {
+    const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouvel avis et recommande une action.";
+    const av = c.avis_testeurs;
+    if (!av) return section("Avis des testeurs", sous, `<div class="bandeau">Les avis n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
+    if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
+    else if (!etat.avisTesteurEchec) {
+      const aLire = av.filter((a) => a.statut === "nouveau" && !etat.avisIdees[cleAvisTesteur(a)] && !(etat.avisEnCours || {})[cleAvisTesteur(a)]);
+      if (aLire.length && !etat.avisTesteurLecture) { etat.avisTesteurLecture = true; setTimeout(() => analyserAvisTesteurs(aLire).finally(() => { etat.avisTesteurLecture = false; }), 0); }
+    }
+    const nouveaux = av.filter((a) => a.statut === "nouveau"), traites = av.filter((a) => a.statut !== "nouveau");
+    const rang = (a) => { const x = (etat.avisIdees || {})[cleAvisTesteur(a)]; return x ? { haute: 0, moyenne: 1, basse: 2 }[x.urgence] ?? 1 : -1; };
+    nouveaux.sort((a, b) => rang(a) - rang(b) || t(b.cree_le) - t(a.cree_le));
+    return section("Avis des testeurs", sous,
+      chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]]) +
+      liste(nouveaux.map(ficheAvisTesteur), "Aucun avis à traiter. Les avis de vive voix des testeurs arriveront ici.") +
+      (traites.length ? `<details class="plus"><summary>Avis traités (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
+  }
+  // Testeurs bêta (HoldingAI Compte, table testeurs) : un code par personne, entré une fois dans une app,
+  // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
+  const MODES_BETA = { gratuit: "Gratuit", payant: "Payant", organisateur: "Organisateur", pro: "Pro" };
+  function sectionTesteurs(c) {
+    const ts = c.testeurs;
+    const sous = "Donnez un code à chaque testeur. Il crée son compte normalement (« Continuer »), entre le code une fois dans l'app, puis choisit dans son profil un « Mode bêta » : gratuit, payant, organisateur ou pro. Il peut en changer en tout temps. Un code retiré redonne l'app normale à la personne.";
+    if (!ts) return section("Testeurs bêta", sous, `<div class="bandeau">Les codes n'ont pas pu être lus${c.testeurs_erreur ? ` : ${esc(c.testeurs_erreur)}` : ""}.</div>`);
+    const n = Math.max(1, Math.min(100, Number(etat.nbCodes) || 10));
+    const pris = ts.filter((x) => x.uid).length;
+    return section("Testeurs bêta", sous,
+      chiffres([[ts.length, ts.length > 1 ? "codes" : "code"], [pris, pris > 1 ? "utilisés" : "utilisé"], [ts.filter((x) => !x.uid && x.actif).length, "libres"], [ts.filter((x) => !x.actif).length, ts.filter((x) => !x.actif).length > 1 ? "retirés" : "retiré"]]) +
+      `<form class="invite" id="f-testeurs"><label>Combien de codes<input id="in-nb-codes" type="number" min="1" max="100" value="${n}" required></label>
+        <label>Début du code<input id="in-prefixe" maxlength="12" value="${esc(etat.prefixeCodes || "BETA")}" pattern="[A-Za-z0-9]{2,12}" autocomplete="off"></label>
+        <button class="btn" type="submit" id="b-creer-codes">Créer ${n} code${n > 1 ? "s" : ""}</button></form>` +
+      table([{ t: "Code" }, { t: "Testeur" }, { t: "Utilisé" }, { t: "Mode par app" }, { t: "État" }],
+        ts.map((x) => {
+          const p = x.personne, modes = Object.entries(x.modes || {});
+          return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}">Copier</button>`,
+            `<span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>`,
+            esc(x.utilise_le ? jour(x.utilise_le) : "–"),
+            modes.length ? `<span class="puces">${modes.map(([a, m]) => `<span class="puce-app"><i class="pastille ${esc(cleApp(a))}"></i>${esc(nomApp[cleApp(a)] || a)} : ${esc(MODES_BETA[m] || m)}</span>`).join("")}</span>` : (x.uid ? "aucun choisi" : "–"),
+            `${x.actif ? `<span class="tampon">Actif</span>` : `<span class="tampon neutre">Retiré</span>`} <button class="lien" data-testeur-actif="${esc(x.code)}" data-actif="${x.actif ? "0" : "1"}">${x.actif ? "Retirer" : "Réactiver"}</button>`];
+        }),
+        "Aucun code pour l'instant. Créez-en ci-dessus."));
+  }
+  // Le site et l'app de chaque app de L'Établi, pour les ouvrir depuis sa page de la console
+  const SITES = { echange: "https://app.lechange.ai/", gousset: "https://legousset.ai/", pourquoi: "https://lepourquoi.ai/", commis: "https://lecommis.ai/",
+    fanion: "https://lefanion.ai/", seuil: "https://leseuil.ai/", plumeau: "https://leplumeau.ai/", vestibule: "https://levestibule.ai/", tiroir: "https://letiroir.ai/",
+    voute: "https://lavoute.ai/", donne: "https://ladonne.ai/", nostalgie: "https://lanostalgie.ai/", escale: "https://lescale.ai/", debours: "https://ledebours.ai/", coupdemain: "https://lecoupdemain.ai/", remise: "https://laremise.ai/" }; // L’Accord : ajouter https://laccord.ai/ quand son site sera en ligne
+  const ouvrirApp = (d, app) => {
+    const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === app);
+    const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
+    if (!site && !appli) return "";
+    const lien = (url, mot) => `<a class="btn pale" href="${esc(url)}" target="_blank" rel="noopener">${mot}</a>`;
+    return `<div class="ouvrir-app">${site ? lien(site, "Ouvrir le site web") : ""}${appli ? lien(appli, "Ouvrir l'app") : ""}</div>`;
+  };
+  // Une app sans données propres dans la console : ses personnes (comptes HoldingAI qui l'ont ouverte) et son statut
+  function vueAppCompte(d, app) {
+    const c = d.compte || {}, fiche = (c.apps || []).find((a) => cleApp(a.slug) === app);
+    const gens = (c.comptes || []).map((x) => ({ x, v: (x.apps || []).find((a) => cleApp(a.app) === app) })).filter((g) => g.v)
+      .sort((a, b) => t(b.v.derniere) - t(a.v.derniere));
+    return bandeauErreur(c, "Compte L’Établi") +
+      `<section class="section app-entete"><h2>${esc(nomApp[app])}</h2>${fiche ? `<p class="sous">${fiche.adresse ? `<a href="${esc(fiche.adresse)}" target="_blank" rel="noopener">${esc(fiche.adresse.replace(/^https:\/\//, ""))}</a>` : ""}${fiche.personnage ? ` · avec ${esc(fiche.personnage)}` : ""} · ${fiche.statut === "beta" ? "en bêta" : "disponible"}</p>` : ""}
+        ${chiffres([[gens.length, gens.length > 1 ? "personnes l'ont ouverte" : "personne l'a ouverte"], [gens.filter((g) => Date.now() - t(g.v.premiere) < 7 * JOUR).length, "nouvelles depuis 7 jours"],
+          [gens.filter((g) => Date.now() - t(g.v.derniere) < 7 * JOUR).length, "actives depuis 7 jours"]])}
+        ${fiche ? `<p data-statut-app-ligne><button class="btn pale" data-statut-app="${esc(fiche.slug)}" data-statut="${fiche.statut === "beta" ? "" : "beta"}">${fiche.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button></p>` : ""}</section>` +
+      section("Personnes", "Les comptes L’Établi qui ont ouvert l'app. Ses données propres ne sont pas encore lues par la console.",
+        table([{ t: "Personne" }, { t: "Première visite" }, { t: "Dernière visite" }, { t: "Autres apps" }],
+          gens.map(({ x, v }) => [`<span class="nom">${esc(x.nom || "Sans nom")}</span><small>${esc(tel(x.cellulaire))}</small>`, esc(jour(v.premiere)), esc(ilYA(v.derniere)),
+            pucesApps((x.apps || []).filter((a) => cleApp(a.app) !== app))]),
+          "Personne n'a encore ouvert l'app."));
+  }
+  function vueReception() {
+    return `<section class="section app-entete"><h2>Réception IA</h2><p class="sous">La réceptionniste IA des PME de services · pas encore en ligne</p></section>` +
+      section("Pas encore branchée", "",
+        `<p class="note">Réception IA a ses propres comptes (une personne par établissement), sans compte L’Établi : elle n'apparaît donc ni dans Comptes ni dans Viralité.
+        Ses établissements, forfaits et conversations seront lus ici quand le pont de la console sera installé dans sa base (projet Supabase « Réception IA »).
+        D'ici là, sa console d'équipe est la page /admin de l'app.</p>`);
+  }
+  function vueSeuil(d) {
+    const x = d.seuilvoute || {}, rs = x.seuil || [];
+    return bandeauErreur(x, "Le Seuil") +
+      `<section class="section">${chiffres([[rs.length, rs.length > 1 ? "personnes avec un compte" : "personne avec un compte"], ((n) => [n, `${n > 1 ? "actives" : "active"} depuis 7 jours`])(rs.filter((r) => Date.now() - t(r.maj) < 7 * JOUR).length), [rs.reduce((s, r) => s + (Number(r.reponses) || 0), 0), "réponses enregistrées"], [rs.reduce((s, r) => s + (Number(r.rappels) || 0), 0), "rappels prévus"]])}</section>` +
+      section("Personnes", "Le Seuil est gratuit et le compte y est facultatif : on ne voit ici que les personnes qui gardent leurs réponses dans leur compte L’Établi. Le contenu des réponses n'est pas affiché.",
+        table([{ t: "Personne" }, { t: "Réponses", n: 1 }, { t: "Rappels", n: 1 }, { t: "Dernière mise à jour" }],
+          rs.map((r) => [cellPersonne(d, r.uid), r.reponses, r.rappels, esc(ilYA(r.maj))]),
+          "Personne ne garde encore ses réponses dans un compte."));
+  }
+  function vueVoute(d) {
+    const x = d.seuilvoute || {}, vs = x.voute || [];
+    const ko = (n) => n == null ? "" : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
+    return bandeauErreur(x, "La Voûte") +
+      `<section class="section">${chiffres([[vs.length, vs.length > 1 ? "voûtes gardées dans un compte" : "voûte gardée dans un compte"], ((n) => [n, `${n > 1 ? "mises" : "mise"} à jour depuis 30 jours`])(vs.filter((v) => Date.now() - t(v.maj) < 30 * JOUR).length), [ko(vs.reduce((s, v) => s + (Number(v.taille) || 0), 0)) || "0 Ko", "au total"]])}</section>` +
+      section("Voûtes", "Chaque voûte est chiffrée sur l'appareil de la personne. La console voit seulement sa taille et sa date : ni L’Établi ni la console ne peuvent l'ouvrir.",
+        table([{ t: "Personne" }, { t: "Taille", n: 1 }, { t: "Envoyée de" }, { t: "Dernière copie" }],
+          vs.map((v) => [cellPersonne(d, v.uid), esc(ko(v.taille)), esc(v.appareil || ""), esc(ilYA(v.maj))]),
+          "Aucune voûte gardée dans un compte pour l'instant."));
+  }
+  // ---------- coûts : frais fixes mensuels + coûts de l'API Claude, tout en dollars canadiens
+  // Taux utilisé pour les services facturés en $ US : taux du marché (≈ 1,37) + ≈ 2,5 % de frais de la carte.
+  const TAUX = 1.40;
+  // Frais fixes en $ US par mois. À tenir à jour quand un forfait, un projet ou un domaine change.
+  const FRAIS_FIXES = [
+    { poste: "Supabase Pro", detail: "25 $ + 6 projets × 10 $ − 10 $ de crédit", usd: 75 },
+    { poste: "Claude Pro", detail: "abonnement pour le développement", usd: 20 },
+    { poste: "Domaines .ai (5)", detail: "lecommis, fanion, letiroir, leplumeau, legousset · 80 $ par an chacun", usd: 5 * 80 / 12 },
+    { poste: "Ancien domaine (redirections seulement)", detail: "≈ 15 $ par an", usd: 15 / 12 },
+    { poste: "Cloudflare", detail: "forfait gratuit (5 $ si on active la réponse aux courriels)", usd: 0 },
+    { poste: "GitHub", detail: "forfait gratuit, 2 000 minutes d'Actions par mois", usd: 0 },
+  ];
+  const PRIX_COMMIS_MOIS = 19.99 / 12, STRIPE_MOIS = (19.99 * 0.029 + 0.30) / 12; // en $ CA
+  const cad = (n) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const cadUsd = (usd) => cad(usd * TAUX);
+  const usd = cadUsd; // les autres onglets (Plumeau, Tiroir) affichent aussi en $ CA
+  const MOIS = 365 / 12 / 30; // ramène 30 jours à un mois moyen
+  const NOMS_FONCTIONS = { rosalie: "Catherine (questions)", "photo-produit": "Photo d'un produit", facture: "Lecture de facture", circulaires: "Circulaires (lecture commune)", colette: "Edda (questions)", ajouter: "Le Plumeau : lecture d'un lien", classer: "Le Plumeau : classement des liens", suggerer: "Le Plumeau : sites semblables" };
+  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception", "holdingai"];
+  const NOM_FRAIS = { holdingai: "Compte L’Établi", nostalgie: "La Nostalgie" };
+  function sectionFrais() {
+    const f = etat.factures;
+    if (!f) { factures(); return section("Frais variables par app", "", `<p class="charge">Lecture des factures…</p>`); }
+    if (f.erreur) return section("Frais variables par app", "", `<p class="vide">Les factures n'ont pas pu être lues (${esc(f.erreur)}). <button class="lien" data-factures>Réessayer</button></p>`);
+    const a = f.anthropic || {}, tw = f.twilio || {}, st = f.stripe || {};
+    const enCad = (montant, devise) => (String(devise || "cad").toLowerCase() === "usd" ? montant * TAUX : montant);
+    const lignes = new Map([...ORDRE_APPS, "autre"].map((k) => [k, { claude: 0, textos: 0, stripe: 0, ventes: 0 }]));
+    const ajouter = (app, cle, cadMontant) => { const l = lignes.get(app && lignes.has(app) ? app : "autre"); l[cle] += cadMontant; };
+    if (a.pret) for (const c of a.cles || []) ajouter(c.app, "claude", c.usd * TAUX);
+    if (tw.pret) {
+      // Verify : partagé selon les tentatives de chaque service; textos directs : selon le nombre envoyé par chaque numéro
+      let attribue = 0;
+      for (const v of tw.verify || []) { ajouter(v.app, "textos", v.usd * TAUX); attribue += v.usd; }
+      const smsUsd = (tw.categories || []).filter((c) => /^(sms|mms)/.test(c.cle)).reduce((s, c) => s + c.usd, 0);
+      const nbTextos = (tw.textos || []).reduce((s, x) => s + x.nombre, 0);
+      for (const x of tw.textos || []) { const part = nbTextos ? smsUsd * x.nombre / nbTextos : 0; ajouter(x.app, "textos", part * TAUX); attribue += part; }
+      ajouter(null, "textos", Math.max(0, (tw.total_usd || 0) - attribue) * TAUX); // numéros loués, autres services
+    }
+    if (st.pret) for (const [app, x] of Object.entries(st.par_app || {})) { ajouter(app === "inconnue" ? null : app, "stripe", enCad(x.frais, st.devise)); ajouter(app === "inconnue" ? null : app, "ventes", enCad(x.ventes, st.devise)); }
+    const somme = (k) => [...lignes.values()].reduce((s, l) => s + l[k], 0);
+    etat.fraisVariables = { total: somme("claude") + somme("textos") + somme("stripe"), claude: a.pret ? somme("claude") : null }; // $ CA, pour les chiffres du haut
+    const manque = [!a.pret && "Anthropic", !tw.pret && "Twilio", !st.pret && "Stripe"].filter(Boolean);
+    const cellule = (pret, v) => (pret ? esc(cad(v)) : `<span class="gris">—</span>`);
+    const rangs = [...lignes.entries()].filter(([k, l]) => ORDRE_APPS.includes(k) || l.claude + l.textos + l.stripe > 0.004)
+      .map(([k, l]) => [k === "autre" ? `<span class="nom">Commun ou non attribué</span><small>numéros loués, clés sans nom d'app, paiements sans description</small>` : k === "holdingai" ? `<span class="nom">Compte L’Établi</span><small>textos de connexion</small>` : puce(k),
+        cellule(a.pret, l.claude), cellule(tw.pret, l.textos), cellule(st.pret, l.stripe), `<b>${esc(cad(l.claude + l.textos + l.stripe))}</b>`, st.pret && l.ventes ? esc(cad(l.ventes)) : ""]);
+    rangs.push([`<span class="nom">Total</span>`, cellule(a.pret, somme("claude")), cellule(tw.pret, somme("textos")), cellule(st.pret, somme("stripe")), `<b>${esc(cad(somme("claude") + somme("textos") + somme("stripe")))}</b>`, st.pret ? esc(cad(somme("ventes"))) : ""]);
+    const aide = manque.length ? `<div class="bandeau"><b>À brancher : ${esc(manque.join(", "))}.</b> Chaque source se branche avec une clé de lecture, ajoutée dans Supabase, projet « Notre épicerie », Edge Functions, Secrets. La clé reste sur le serveur : la console ne reçoit que les montants.<ol>
+      ${!a.pret ? `<li><b>Anthropic</b> : dans la console Anthropic, Settings, Admin keys, créez une clé d'administration. Secret <b>ANTHROPIC_ADMIN_KEY</b>. Le nom de chaque clé API doit contenir le nom de son app (ex. « Le Gousset ») pour que le coût soit classé.</li>` : ""}
+      ${!tw.pret ? `<li><b>Twilio</b> : dans Twilio, Account, API keys &amp; tokens, créez une clé API (restreinte en lecture si offert). Secrets <b>TWILIO_ACCOUNT_SID</b>, <b>TWILIO_API_KEY</b> et <b>TWILIO_API_SECRET</b>. Les services Verify et les numéros doivent porter le nom de leur app.</li>` : ""}
+      ${!st.pret ? `<li><b>Stripe</b> : dans Stripe, Développeurs, Clés API, créez une clé restreinte avec la lecture de « Balance » et de « Charges ». Secret <b>STRIPE_CLE_LECTURE</b>.</li>` : ""}
+      </ol>Touchez ensuite « Relire les factures ».</div>` : "";
+    const erreurs = [["Anthropic", a], ["Twilio", tw], ["Stripe", st]].filter(([, x]) => x.erreur).map(([n, x]) => `<p class="note alerte">${esc(n)} : ${esc(x.erreur)}</p>`).join("");
+    const clesSansApp = (a.cles || []).filter((c) => !c.app && c.usd > 0.001);
+    return section("Frais variables par app, 30 derniers jours", `Lus directement dans les factures d'Anthropic (Claude), de Twilio (textos) et de Stripe (frais de paiement), en dollars canadiens au taux de ${TAUX.toFixed(2).replace(".", ",")}. ${f.lu ? `Lu ${esc(moment(f.lu))}.` : ""} <button class="lien" data-factures="1">Relire les factures</button>`,
+      aide + erreurs + table([{ t: "App" }, { t: "Claude", n: 1 }, { t: "Textos", n: 1 }, { t: "Frais Stripe", n: 1 }, { t: "Total", n: 1 }, { t: "Ventes", n: 1 }], rangs, "") +
+      (clesSansApp.length ? `<p class="note">Clés Claude sans nom d'app : ${clesSansApp.map((c) => `${esc(c.nom)} (${esc(cad(c.usd * TAUX))})`).join(", ")}. Renommez-les dans la console Anthropic pour les classer.</p>` : ""));
+  }
+  function vueCouts(d) {
+    const tous = d.couts || [], j30 = tous.filter((c) => Date.now() - t(c.cree) < 30 * JOUR);
+    const somme = (l) => l.reduce((s, c) => s + Number(c.cout_usd || 0), 0) * MOIS; // $ US par mois
+    const grouper = (l, cle) => { const m = new Map(); for (const c of l) { const k = c[cle] || ""; if (!m.has(k)) m.set(k, []); m.get(k).push(c); } return [...m.entries()]; };
+    const foyers = new Map(((d.commis && d.commis.foyers) || []).map((f) => [f.id, f.nom]));
+    const parFoyer = grouper(j30.filter((c) => c.foyer_id), "foyer_id").map(([id, l]) => ({ id, l, n: somme(l) })).sort((a, b) => b.n - a.n);
+    // Les circulaires sont lues une fois pour toute l'app (foyer vide) : leur coût est réparti entre les foyers actifs
+    const actifs = ((d.commis && d.commis.foyers) || []).filter((f) => ["essai", "paye"].includes(forfaitCommis(f).cle)).length || parFoyer.length || 1;
+    const commun = somme(j30.filter((c) => !c.foyer_id && (c.app || "commis") === "commis"));
+    const parFoyerMoyen = parFoyer.length ? parFoyer.reduce((s, x) => s + x.n, 0) / parFoyer.length : 0; // $ US par mois, sans les circulaires
+    const parApp = grouper(j30, "app").map(([a, l]) => ({ a: a || "commis", l, n: somme(l) })).sort((x, y) => y.n - x.n);
+    const fixes = FRAIS_FIXES.reduce((s, f) => s + f.usd, 0), ia = somme(j30);
+
+    // Seuil de rentabilité de Le Commis : ce que laisse un foyer chaque mois, après Stripe et son coût d'IA
+    const laisse = PRIX_COMMIS_MOIS - STRIPE_MOIS - parFoyerMoyen * TAUX;
+    const seuil = laisse > 0 ? Math.ceil(((fixes + commun) * TAUX) / laisse) : null;
+
+    const haut = sectionFrais(), fv = etat.fraisVariables; // les factures, quand elles sont lues, remplacent la mesure faite dans les apps
+    return `<section class="section">${chiffres([[fv ? cad(fixes * TAUX + fv.total) : cadUsd(fixes + ia), "par mois, tout compris"], [cadUsd(fixes), "frais fixes par mois"], [fv ? cad(fv.total) : cadUsd(ia), fv ? "frais variables, 30 derniers jours" : "Claude à l'utilisation, par mois"], [seuil ? `${seuil} foyers` : "—", "pour que Le Commis couvre tout"]])}</section>` + haut +
+      section("Frais fixes mensuels", `Montants en dollars canadiens, au taux de ${TAUX.toFixed(2).replace(".", ",")} $ CA pour 1 $ US (frais de carte compris). Ils servent à toutes les apps.`,
+        table([{ t: "Poste" }, { t: "Détail" }, { t: "Par mois", n: 1 }],
+          [...FRAIS_FIXES.map((f) => [`<span class="nom">${esc(f.poste)}</span>`, esc(f.detail), esc(cadUsd(f.usd))]),
+            [`<span class="nom">Total fixe</span>`, "", `<b>${esc(cadUsd(fixes))}</b>`]], "")) +
+      section("Le Commis : ce que laisse un foyer chaque mois", "L'abonnement de 19,99 $ par an, ramené au mois, moins les frais Stripe et le coût d'IA moyen d'un foyer.",
+        table([{ t: "" }, { t: "Par mois", n: 1 }],
+          [["Abonnement (19,99 $ ÷ 12)", esc(cad(PRIX_COMMIS_MOIS))], ["Frais Stripe", esc("− " + cad(STRIPE_MOIS))],
+            ["Claude, moyenne par foyer actif", esc("− " + cadUsd(parFoyerMoyen))], [`<span class="nom">Il reste</span>`, `<b>${esc(cad(laisse))}</b>`],
+            ["Frais à couvrir (fixes + circulaires)", esc(cadUsd(fixes + commun))],
+            [`<span class="nom">Foyers payants nécessaires</span>`, `<b>${seuil ?? "—"}</b>`]], "")) +
+      section("Claude par app, par mois", "Calculé sur les 30 derniers jours. Le Plumeau est gratuit : son coût se compare à zéro revenu.",
+        table([{ t: "App" }, { t: "Appels", n: 1 }, { t: "Par mois", n: 1 }],
+          parApp.map(({ a, l, n }) => [puce(a), l.length, esc(cadUsd(n))]), "Aucun appel noté pour l'instant.")) +
+      section("Claude par fonction, par mois", "Calculé sur les 30 derniers jours avec les tarifs publiés d'Anthropic. Une recherche web coûte 0,01 $ US (≈ 0,014 $ CA).",
+        table([{ t: "Fonction" }, { t: "Modèle" }, { t: "Appels", n: 1 }, { t: "Jetons entrée", n: 1 }, { t: "Jetons sortie", n: 1 }, { t: "Recherches", n: 1 }, { t: "Par mois", n: 1 }, { t: "Par appel", n: 1 }],
+          grouper(j30, "fonction").map(([f, l]) => ({ f, l, n: somme(l) })).sort((a, b) => b.n - a.n).map(({ f, l, n }) => [
+            `<span class="nom">${esc(NOMS_FONCTIONS[f] || f)}</span>`, esc([...new Set(l.map((c) => c.modele.replace("claude-", "")))].join(", ")), l.length,
+            l.reduce((s, c) => s + c.entree, 0).toLocaleString("fr-CA"), l.reduce((s, c) => s + c.sortie, 0).toLocaleString("fr-CA"), l.reduce((s, c) => s + c.recherches, 0), esc(cadUsd(n)),
+            esc(new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 4, maximumFractionDigits: 4 }).format((n / MOIS / l.length) * TAUX))]),
+          "Aucun appel noté pour l'instant. Chaque appel à Claude s'inscrira ici.")) +
+      section("Le Commis : Claude par foyer, par mois", `Comparez au prix de l'abonnement : ${cad(PRIX_COMMIS_MOIS)} par mois. La lecture commune des circulaires (${cadUsd(commun)} par mois) est partagée entre les ${actifs} foyer${actifs > 1 ? "s" : ""} actif${actifs > 1 ? "s" : ""} : ${cadUsd(commun / actifs)} chacun, ajouté ci-dessous.`,
+        table([{ t: "Foyer" }, { t: "Appels", n: 1 }, { t: "Par mois", n: 1 }, { t: "Le plus coûteux" }],
+          parFoyer.map(({ id, l, n }) => {
+            const pire = grouper(l, "fonction").map(([f, x]) => [f, somme(x)]).sort((a, b) => b[1] - a[1])[0];
+            return [`<span class="nom">${esc(foyers.get(id) || "Foyer retiré")}</span>`, l.length, esc(cadUsd(n + commun / actifs)), esc(pire ? `${NOMS_FONCTIONS[pire[0]] || pire[0]} (${cadUsd(pire[1])})` : "")];
+          }), "Aucun foyer n'a encore utilisé l'IA."));
+  }
+  // ---------- CRM : une fiche par personne (clients des apps et prospects), notes, tâches, courriels, import
+  const TYPES_CRM = { client: "Client", prospect: "Prospect", partenaire: "Partenaire", testeur: "Testeur", media: "Média", autre: "Autre" };
+  const ETAPES_CRM = [["a_contacter", "À contacter"], ["contacte", "Contacté"], ["interesse", "Intéressé"], ["converti", "Converti"], ["perdu", "Perdu"]];
+  const NOM_ETAPE = Object.fromEntries(ETAPES_CRM);
+  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"];
+  const EXPEDITEURS_CRM = ["bonjour@letabli.ai", "bonjour@lecommis.ai", "bonjour@fanion.ai"];
+  const cellCrm = (v) => { const b = String(v || "").trim(), x = b.replace(/\D/g, ""); if (!x) return null;
+    return b.startsWith("+") && x.length >= 8 ? "+" + x : x.length === 10 ? "+1" + x : x.length === 11 && x[0] === "1" ? "+" + x : null; };
+  const mailCrm = (v) => (String(v || "").trim().toLowerCase() || null);
+  const aujourdHui = () => new Date().toLocaleDateString("en-CA"); // AAAA-MM-JJ, heure locale
+
+  async function crm(corps) {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw Object.assign(new Error("Connexion requise."), { code: 401 });
+    const r = await fetch(`${URL_SB}/functions/v1/console-crm`, { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE_SB, Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.erreur || `Erreur ${r.status}`), { code: r.status });
+    return d;
+  }
+  async function crmCharger() {
+    try { etat.crm = await crm({ action: "tout" }); etat.crmErreur = null; }
+    catch (e) { etat.crmErreur = e.message; etat.crm = etat.crm || { contacts: [], notes: [], taches: [] }; }
+    if (etat.d) rendre();
+  }
+
+  // Réunit les fiches du CRM et les personnes inscrites dans les apps (même compte HoldingAI, même cellulaire ou même courriel)
+  function personnesCrm(d) {
+    const x = etat.crm || { contacts: [] };
+    const gens = [], parUid = new Map(), parCell = new Map(), parMail = new Map();
+    const indexer = (p) => { if (p.uid) parUid.set(p.uid, p); if (p.cellulaire) parCell.set(p.cellulaire, p); if (p.courriel) parMail.set(p.courriel, p); };
+    for (const c of x.contacts || []) {
+      const p = { cle: "c:" + c.id, contact: c, nom: c.nom, courriel: mailCrm(c.courriel), cellulaire: c.cellulaire, uid: c.holdingai_uid, organisation: c.organisation,
+        type: c.type, etape: c.etape, etiquettes: c.etiquettes || [], apps: new Set(c.apps || []), utilise: new Map(), inscrit: null, vu: null, maj: c.maj, sources: [] };
+      gens.push(p); indexer(p);
+    }
+    const ajouter = (src) => {
+      const cell = cellCrm(src.cellulaire), mail = mailCrm(src.courriel);
+      let p = (src.uid && parUid.get(src.uid)) || (cell && parCell.get(cell)) || (mail && parMail.get(mail));
+      if (!p) {
+        p = { cle: "v:" + (src.uid || cell || mail || src.nom), contact: null, nom: src.nom || mail || tel(cell) || "Sans nom", courriel: mail, cellulaire: cell, uid: src.uid || null,
+          organisation: null, type: "client", etape: null, etiquettes: [], apps: new Set(), utilise: new Map(), inscrit: null, vu: null, maj: null, sources: [] };
+        gens.push(p);
+      }
+      if (!p.courriel && mail) p.courriel = mail;
+      if (!p.cellulaire && cell) p.cellulaire = cell;
+      if (!p.uid && src.uid) p.uid = src.uid;
+      if ((!p.nom || p.nom === "Sans nom") && src.nom) p.nom = src.nom;
+      if (src.app) { p.apps.add(src.app); p.utilise.set(src.app, Math.max(p.utilise.get(src.app) || 0, t(src.derniere) || 0)); }
+      if (src.cree && (!p.inscrit || t(src.cree) < t(p.inscrit))) p.inscrit = src.cree;
+      if (src.vu && (!p.vu || t(src.vu) > t(p.vu))) p.vu = src.vu;
+      p.sources.push(src.source);
+      indexer(p);
+    };
+    for (const c of (d.compte || {}).comptes || []) {
+      if (!(c.apps || []).length) ajouter({ uid: c.id, nom: c.nom, cellulaire: c.cellulaire, cree: c.cree, vu: c.vu, source: "Compte L’Établi" });
+      for (const a of c.apps || []) ajouter({ uid: c.id, nom: c.nom, cellulaire: c.cellulaire, cree: a.premiere || c.cree, vu: c.vu, app: cleApp(a.app), derniere: a.derniere, source: "Compte L’Établi" });
+    }
+    for (const f of (d.commis || {}).foyers || []) for (const m of f.membres || []) ajouter({ nom: m.nom, courriel: m.email, cellulaire: m.telephone, cree: f.cree, app: "commis", derniere: f.activite, source: `Le Commis, foyer ${f.nom}` });
+    for (const c of (d.gousset || {}).comptes || []) ajouter({ nom: c.prenom, courriel: c.courriel, cree: c.cree, app: "gousset", derniere: c.sync, source: "Le Gousset" });
+    for (const f of (d.tiroir || {}).foyers || []) ajouter({ nom: f.prenom, courriel: f.courriel, cellulaire: f.telephone, cree: f.cree, app: "tiroir", derniere: f.derniere, source: `Le Tiroir, ${f.nom || "tiroir"}` });
+    // Activité de chaque fiche : notes, tâches et courriels
+    const notes = new Map(), taches = new Map();
+    for (const n of x.notes || []) { if (!notes.has(n.contact_id)) notes.set(n.contact_id, []); notes.get(n.contact_id).push(n); }
+    for (const k of x.taches || []) { if (!taches.has(k.contact_id)) taches.set(k.contact_id, []); taches.get(k.contact_id).push(k); }
+    for (const p of gens) {
+      const id = p.contact && p.contact.id;
+      p.notes = (id && notes.get(id)) || []; p.taches = (id && taches.get(id)) || [];
+      p.courriels = p.courriel ? (d.courriels || []).filter((c) => [c.de, c.a, c.repondre_a].map(mailCrm).includes(p.courriel)) : [];
+      p.paiements = p.courriel ? ((d.commis || {}).paiements || []).filter((x2) => mailCrm(x2.courriel) === p.courriel) : [];
+      p.prochaine = p.taches.filter((k) => !k.faite).sort((a, b) => String(a.echeance || "9999").localeCompare(String(b.echeance || "9999")))[0] || null;
+      p.derniere = Math.max(t(p.maj), t(p.vu), ...p.notes.map((n) => t(n.cree)), ...p.courriels.map((c) => t(c.cree)), ...[...p.utilise.values()]);
+    }
+    return gens.sort((a, b) => b.derniere - a.derniere);
+  }
+  const tachesDues = () => ((etat.crm || {}).taches || []).filter((k) => !k.faite && k.echeance && k.echeance <= aujourdHui());
+
+  function tamponCrm(p) {
+    if (p.type === "prospect" && p.etape) return `<span class="tampon ${p.etape === "perdu" ? "refus" : p.etape === "converti" ? "" : "attente"}">${esc(NOM_ETAPE[p.etape])}</span>`;
+    return `<span class="tampon ${p.type === "client" ? "" : "neutre"}">${esc(TYPES_CRM[p.type] || p.type)}</span>`;
+  }
+  const pucesCrm = (apps) => (apps.size || apps.length ? `<span class="puces">${[...apps].map((a) => `<span class="puce-app"><i class="pastille ${esc(a)}"></i>${esc(nomApp[a] || a)}</span>`).join("")}</span>` : "");
+  const echeanceTexte = (k) => { if (!k.echeance) return "sans date"; const auj = aujourdHui();
+    return k.echeance < auj ? `en retard, ${jour(k.echeance + "T12:00")}` : k.echeance === auj ? "aujourd'hui" : jour(k.echeance + "T12:00"); };
+
+  // ---------- CRM : invitations à la bêta (qui a invité qui)
+  const aApp = (n) => (/^Le /.test(n) ? "au " + n.slice(3) : /^Les /.test(n) ? "aux " + n.slice(4) : "à " + n);
+  // Deux sources : le lien « Inviter quelqu'un » des apps (HoldingAI Compte, invitations_arrivees, automatique)
+  // et l'invitation inscrite à la main dans une fiche (crm_contacts.invite_par, invite_app, invite_le).
+  async function invitationsCharger() {
+    try { etat.crmInv = await pontApp("compte", { action: "viralite" }); }
+    catch (e) { etat.crmInv = { erreur: e.message, arrivees: [], profils: [] }; }
+    if (etat.d) rendre();
+  }
+  function liensInvitation(gens) {
+    const parUid = new Map(gens.filter((p) => p.uid).map((p) => [p.uid, p]));
+    const parContact = new Map(gens.filter((p) => p.contact).map((p) => [p.contact.id, p]));
+    const x = etat.crmInv || { arrivees: [], profils: [] };
+    const profil = new Map((x.profils || []).map((p) => [p.id, p]));
+    const personneUid = (uid) => parUid.get(uid) || { cle: "u:" + uid, nom: (profil.get(uid) || {}).nom || "Compte L’Établi", uid, apps: new Set(), fantome: true };
+    const liens = [];
+    for (const a of x.arrivees || []) liens.push({ de: personneUid(a.parrain), a: personneUid(a.filleul), app: cleApp(a.app), quand: a.cree, nouveau: a.nouveau, source: "lien" });
+    for (const p of gens) {
+      const c = p.contact; if (!c || !c.invite_par) continue;
+      const de = parContact.get(c.invite_par); if (!de) continue;
+      liens.push({ de, a: p, app: c.invite_app, quand: c.invite_le ? c.invite_le + "T12:00" : null, source: "main" });
+    }
+    // Pour chaque personne : l'invitation qui l'a amenée (la plus ancienne; celle inscrite à la main l'emporte)
+    const parent = new Map();
+    for (const l of liens) {
+      const k = l.a.cle, avant = parent.get(k);
+      if (!avant || (l.source === "main" && avant.source !== "main") || (l.source === avant.source && t(l.quand) < t(avant.quand))) parent.set(k, l);
+    }
+    const chaine = (p) => { const vus = new Set([p.cle]), ch = [p]; let l = parent.get(p.cle);
+      while (l && !vus.has(l.de.cle)) { ch.unshift(l.de); vus.add(l.de.cle); l = parent.get(l.de.cle); } return ch; };
+    const enfants = new Map();
+    for (const l of liens) { if (!enfants.has(l.de.cle)) enfants.set(l.de.cle, []); if (!enfants.get(l.de.cle).some((m) => m.a.cle === l.a.cle)) enfants.get(l.de.cle).push(l); }
+    return { liens, parent, chaine, enfants };
+  }
+  function arbreInvitations(inv) {
+    const racines = [...new Map([...inv.liens].map((l) => [l.de.cle, l.de])).values()].filter((p) => !inv.parent.has(p.cle));
+    const branche = (p, vus) => {
+      const fils = (inv.enfants.get(p.cle) || []).filter((l) => !vus.has(l.a.cle)).sort((a, b) => t(a.quand) - t(b.quand));
+      if (!fils.length) return "";
+      return `<ul>${fils.map((l) => `<li><button class="nom-fiche" data-fiche="${esc(l.a.cle)}">${esc(l.a.nom)}</button>
+        <small>${[l.app ? esc(nomApp[l.app] || l.app) : "", l.quand ? esc(jour(l.quand)) : "", l.source === "main" ? "inscrit à la main" : l.nouveau === false ? "avait déjà un compte" : ""].filter(Boolean).join(" · ")}</small>
+        ${branche(l.a, new Set([...vus, l.a.cle]))}</li>`).join("")}</ul>`;
+    };
+    return racines.length ? `<div class="arbre">${racines.map((r) => `<div class="arbre-racine"><button class="nom-fiche" data-fiche="${esc(r.cle)}">${esc(r.nom)}</button>${branche(r, new Set([r.cle]))}</div>`).join("")}</div>` : "";
+  }
+  function vueCrmInvitations(d, gens) {
+    if (!etat.crmInv) { invitationsCharger(); return `<p class="charge">Lecture des invitations…</p>`; }
+    const inv = liensInvitation(gens);
+    const invites = [...inv.parent.values()].sort((a, b) => t(b.quand) - t(a.quand));
+    const inviteurs = new Set(inv.liens.map((l) => l.de.cle));
+    const relais = invites.filter((l) => inviteurs.has(l.a.cle)).length;
+    const profondeur = Math.max(0, ...invites.map((l) => inv.chaine(l.a).length - 1));
+    const choix = (nom, aide) => `<select name="${nom}" required aria-label="${aide}"><option value="">${aide}</option>${gens.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((p) => `<option value="${esc(p.cle)}">${esc(p.nom)}${p.courriel ? ` (${esc(p.courriel)})` : ""}</option>`).join("")}</select>`;
+    return (etat.crmInv.erreur ? `<section class="section"><div class="bandeau">Les invitations faites dans les apps n'ont pas pu être lues : ${esc(etat.crmInv.erreur)}</div></section>` : "") +
+      `<section class="section">${chiffres([[invites.length, invites.length > 1 ? "personnes invitées" : "personne invitée"], [inviteurs.size, inviteurs.size > 1 ? "personnes qui invitent" : "personne qui invite"],
+        [relais, "invités qui ont invité à leur tour"], [profondeur, profondeur > 1 ? "générations dans la plus longue chaîne" : "génération dans la plus longue chaîne"]])}</section>` +
+      section("Chaînes d'invitation", "Qui a invité qui, de génération en génération. Les invitations faites avec le bouton « Inviter quelqu'un » des apps s'ajoutent toutes seules; les autres s'inscrivent ci-dessous.",
+        arbreInvitations(inv) || `<p class="vide">Personne n'a encore été invité.</p>`) +
+      section("Toutes les invitations", "",
+        table([{ t: "Personne invitée" }, { t: "Invitée par" }, { t: "Chaîne" }, { t: "App" }, { t: "Date" }, { t: "Comment" }, { t: "A invité", n: 1 }],
+          invites.map((l) => [`<button class="nom-fiche" data-fiche="${esc(l.a.cle)}">${esc(l.a.nom)}</button>`, `<button class="nom-fiche" data-fiche="${esc(l.de.cle)}">${esc(l.de.nom)}</button>`,
+            `<small class="chaine">${inv.chaine(l.a).map((p) => esc(p.nom)).join(" › ")}</small>`, l.app ? puce(l.app) : "", esc(l.quand ? jour(l.quand) : ""),
+            esc(l.source === "main" ? "Inscrite à la main" : l.nouveau === false ? "Lien (avait déjà un compte)" : "Lien d'invitation"), (inv.enfants.get(l.a.cle) || []).length]),
+          "Aucune invitation pour l'instant.")) +
+      `<div data-crm-ecrit>` + section("Inscrire une invitation", "Pour une invitation faite hors des apps : un courriel, un appel, une rencontre. La personne invitée garde une seule « invitée par ».",
+        `<form id="f-crm-invitation" class="crm-form">
+          <label>Personne invitée${choix("invite", "Choisir la personne invitée")}</label>
+          <label>Invitée par${choix("par", "Choisir qui l'a invitée")}</label>
+          <label>App<select name="app"><option value="">Toutes ou aucune en particulier</option>${APPS_CRM.map((a) => `<option value="${a}">${esc(nomApp[a])}</option>`).join("")}</select></label>
+          <label>Date<input name="le" type="date" value="${aujourdHui()}"></label>
+          <div class="dlg-actions"><button class="btn" type="submit">Inscrire l'invitation</button></div>
+        </form>`) + `</div>`;
+  }
+  // Dans la fiche : invitée par qui, et qui elle a invité
+  function blocInvitationFiche(gens, p) {
+    if (!etat.crmInv) { invitationsCharger(); return ""; }
+    const inv = liensInvitation(gens), l = inv.parent.get(p.cle), fils = inv.enfants.get(p.cle) || [];
+    const ch = inv.chaine(p);
+    return section("Invitations bêta", "",
+      `${l ? `<p>Invitée par <button class="nom-fiche" data-fiche="${esc(l.de.cle)}">${esc(l.de.nom)}</button>${l.app ? ` ${esc(aApp(nomApp[l.app] || l.app))}` : ""}${l.quand ? `, le ${esc(jour(l.quand))}` : ""}${l.source === "main" ? " (inscrit à la main)" : ""}.</p>` : `<p class="vide">Invitée par personne d'inscrit.</p>`}
+      ${ch.length > 2 ? `<p class="note">Chaîne : ${ch.map((x) => esc(x.nom)).join(" › ")}</p>` : ""}
+      ${fils.length ? `<p>A invité : ${fils.map((m) => `<button class="nom-fiche" data-fiche="${esc(m.a.cle)}">${esc(m.a.nom)}</button>`).join(", ")}.</p>` : ""}
+      ${p.contact && p.contact.invite_par ? `<p data-crm-ecrit><button class="lien" data-crm="oublier-invitation">Retirer l'invitation inscrite à la main</button></p>` : ""}`);
+  }
+
+  function vueCrm(d) {
+    if (!etat.crm) { crmCharger(); return `<p class="charge">Lecture du CRM…</p>`; }
+    if (etat.crmImport) return vueCrmImport();
+    if (etat.crmFiche === "nouveau") return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` + section("Nouveau contact", "", formContact(null));
+    const gens = personnesCrm(d);
+    if (etat.crmFiche) { const p = gens.find((g) => g.cle === etat.crmFiche) || gens.find((g) => g.contact && "c:" + g.contact.id === etat.crmFiche); if (p) return vueCrmFiche(d, p); etat.crmFiche = null; }
+    const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const actifs = gens.filter((p) => p.type === "prospect" && ["a_contacter", "contacte", "interesse"].includes(p.etape));
+    const FILTRES = [["tous", `Tous (${gens.length})`], ["client", `Clients (${gens.filter((p) => p.type === "client").length})`], ["prospect", `Prospects (${gens.filter((p) => p.type === "prospect").length})`],
+      ["autres", `Partenaires, testeurs et médias (${gens.filter((p) => ["partenaire", "testeur", "media", "autre"].includes(p.type)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
+      ["invitations", etat.crmInv ? `Invitations bêta (${liensInvitation(gens).parent.size})` : "Invitations bêta"]];
+    const etiquettes = [...new Set(gens.flatMap((p) => p.etiquettes))].sort();
+    const vus = gens.filter((p) => (f === "tous" || (f === "autres" ? ["partenaire", "testeur", "media", "autre"].includes(p.type) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui() : p.type === f))
+      && (!etat.crmEtape || p.etape === etat.crmEtape) && (!etat.crmEtiquette || p.etiquettes.includes(etat.crmEtiquette))
+      && (!q || [p.nom, p.courriel, p.cellulaire, p.organisation, ...p.etiquettes].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
+    return (etat.crmErreur ? `<section class="section"><div class="bandeau">Le CRM n'a pas pu être lu : ${esc(etat.crmErreur)}</div></section>` : "") +
+      `<section class="section">${chiffres([[gens.length, gens.length > 1 ? "personnes" : "personne"], [gens.filter((p) => p.type === "client").length, "clients"], [actifs.length, "prospects en cours"],
+        [gens.filter((p) => p.etape === "converti").length, "prospects convertis"], [tachesDues().length, "tâches à faire aujourd'hui ou en retard"]])}</section>` +
+      `<section class="section"><div class="crm-barre">
+        <input id="crm-q" type="search" placeholder="Chercher un nom, un courriel, une étiquette" value="${esc(etat.crmRecherche || "")}" aria-label="Chercher dans le CRM">
+        <div class="crm-boutons" data-crm-ecrit><button class="btn" data-crm="nouveau">Ajouter un contact</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
+      </div>
+      <div class="crm-filtres" role="group" aria-label="Filtrer">${FILTRES.map(([k, mot]) => `<button class="filtre" data-crm-filtre="${k}" ${f === k ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${esc(mot)}</button>`).join("")}
+        <select id="crm-etape" aria-label="Étape"><option value="">Toutes les étapes</option>${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${etat.crmEtape === k ? "selected" : ""}>${m} (${gens.filter((p) => p.etape === k).length})</option>`).join("")}</select>
+        ${etiquettes.length ? `<select id="crm-etiquette" aria-label="Étiquette"><option value="">Toutes les étiquettes</option>${etiquettes.map((e) => `<option ${etat.crmEtiquette === e ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
+      </div>` + (f === "invitations" ? `</section>` + vueCrmInvitations(d, gens) : 
+      table([{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }, { t: "Étiquettes" }, { t: "Prochaine tâche" }, { t: "Dernière activité" }],
+        vus.slice(0, 500).map((p) => [`<button class="nom-fiche" data-fiche="${esc(p.cle)}">${esc(p.nom)}</button><small>${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(", "))}</small>`,
+          tamponCrm(p), pucesCrm(p.apps), esc(p.etiquettes.join(", ")),
+          p.prochaine ? `${esc(p.prochaine.titre)}<small class="${p.prochaine.echeance && p.prochaine.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(p.prochaine))}</small>` : "",
+          esc(p.derniere ? ilYA(p.derniere) : "")]),
+        gens.length ? "Personne ne correspond à cette recherche." : "Le CRM est vide. Ajoutez un contact ou importez une liste; les personnes inscrites dans vos apps s'ajoutent toutes seules.") + `</section>`);
+  }
+
+  function formContact(c) {
+    const v = (k) => esc((c && c[k]) || "");
+    return `<form id="f-crm-contact" class="crm-form" data-id="${esc((c && c.id) || "")}">
+      <label>Nom<input name="nom" required maxlength="120" value="${v("nom")}"></label>
+      <label>Organisation<input name="organisation" maxlength="120" value="${v("organisation")}" placeholder="ex. Club de golf de Magog"></label>
+      <label>Courriel<input name="courriel" type="email" maxlength="200" value="${v("courriel")}"></label>
+      <label>Cellulaire<input name="cellulaire" inputmode="tel" maxlength="30" value="${esc(c && c.cellulaire ? tel(c.cellulaire) : "")}"></label>
+      <label>Type<select name="type">${Object.entries(TYPES_CRM).map(([k, m]) => `<option value="${k}" ${(c ? c.type : "prospect") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      <label>Étape (prospects)<select name="etape"><option value="">Aucune</option>${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${c && c.etape === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      <label>Source<input name="source" maxlength="120" value="${v("source")}" placeholder="ex. salon, recommandation, site"></label>
+      <label>Étiquettes<input name="etiquettes" value="${esc(((c && c.etiquettes) || []).join(", "))}" placeholder="séparées par des virgules"></label>
+      <fieldset class="crm-apps"><legend>Apps qui l'intéressent</legend>${APPS_CRM.map((a) => `<label class="case"><input type="checkbox" name="apps" value="${a}" ${((c && c.apps) || []).includes(a) ? "checked" : ""}> ${esc(nomApp[a])}</label>`).join("")}</fieldset>
+      <div class="dlg-actions"><button class="btn" type="submit">${c && c.id ? "Enregistrer" : "Ajouter le contact"}</button><button class="btn pale" type="button" data-crm="annuler">Annuler</button></div>
+    </form>`;
+  }
+
+  function vueCrmFiche(d, p) {
+    const retour = `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>`;
+    if (etat.crmEdition) return retour + section(p.contact ? `Modifier ${esc(p.nom)}` : "Nouveau contact", "", formContact(p.contact || { nom: p.nom, courriel: p.courriel, cellulaire: p.cellulaire, type: p.type, apps: [...p.apps] }));
+    const ouvertes = p.taches.filter((k) => !k.faite), faites = p.taches.filter((k) => k.faite);
+    const activite = [
+      ...p.notes.map((n) => ({ t: t(n.cree), html: `<article class="fiche"><div class="tete"><b>Note</b><span>${esc(moment(n.cree))}</span>${n.auteur ? `<span>${esc(n.auteur)}</span>` : ""}<button class="lien" data-crm-note-suppr="${esc(n.id)}" data-crm-ecrit>Supprimer</button></div><p class="reponse">${esc(n.texte)}</p></article>` })),
+      ...p.courriels.map((c) => ({ t: t(c.cree), html: `<article class="fiche"><div class="tete"><b>${c.sens === "envoye" ? "Courriel envoyé" : "Courriel reçu"}</b><span>${esc(moment(c.cree))}</span><span>${esc(c.sens === "envoye" ? `de ${c.de}` : `à ${c.a}`)}</span></div><p><b>${esc(c.sujet || "(sans objet)")}</b></p><details><summary>Lire</summary><p class="reponse">${esc(String(c.texte || "").slice(0, 4000))}</p></details></article>` })),
+      ...p.paiements.map((x) => ({ t: t(x.cree), html: `<article class="fiche"><div class="tete"><b>Paiement</b><span>${esc(moment(x.cree))}</span><span>${esc(argent(x.montant, x.devise))}</span><span>${esc(x.foyer || "")}</span></div></article>` })),
+      ...faites.map((k) => ({ t: t(k.faite_le), html: `<article class="fiche"><div class="tete"><b>Tâche faite</b><span>${esc(moment(k.faite_le))}</span></div><p>${esc(k.titre)}</p></article>` })),
+    ].sort((a, b) => b.t - a.t);
+    return retour +
+      `<section class="section crm-entete"><div><h2>${esc(p.nom)}</h2><p class="sous">${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") || "Aucune coordonnée")}</p></div>
+        <div class="crm-statut">${tamponCrm(p)}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
+      (p.type === "prospect" || p.etape ? `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-etape-fiche="${k}" aria-pressed="${p.etape === k}">${m}</button>`).join("")}</div></section>` : "") +
+      `<div class="crm-colonnes"><div>` +
+      section("Tâches", "", (ouvertes.length ? `<div class="liste">${ouvertes.map((k) => `<div class="fiche tache"><label class="case"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> ${esc(k.titre)}</label><small class="${k.echeance && k.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(k))}</small></div>`).join("")}</div>` : `<p class="vide">Aucune tâche ouverte.</p>`) +
+        `<form id="f-crm-tache" class="crm-ligne" data-crm-ecrit><input name="titre" required maxlength="300" placeholder="ex. Relancer après la démo" aria-label="Nouvelle tâche"><input name="echeance" type="date" aria-label="Échéance" value=""><button class="btn" type="submit">Ajouter</button></form>`) +
+      section("Note", "", `<form id="f-crm-note" class="crm-col" data-crm-ecrit><textarea name="texte" rows="3" maxlength="5000" required placeholder="Ce qui s'est dit, ce qu'il faut retenir" aria-label="Nouvelle note"></textarea><button class="btn" type="submit">Ajouter la note</button></form>`) +
+      (p.courriel ? section("Écrire un courriel", `À ${esc(p.courriel)}. Le courriel est gardé dans cette fiche et dans l'onglet Courriels.`,
+        `<form id="f-crm-courriel" class="crm-col" data-crm-ecrit><label>De<select name="de">${EXPEDITEURS_CRM.map((a) => `<option>${a}</option>`).join("")}</select></label>
+          <label>Objet<input name="sujet" required maxlength="300"></label><label>Message<textarea name="texte" rows="7" required maxlength="20000"></textarea></label><button class="btn" type="submit">Envoyer</button></form>`) : "") +
+      `</div><div>` +
+      section("Apps", "", p.apps.size || p.uid ? `${p.utilise.size ? `<p class="crm-apps-ligne"><span>Utilise</span>${pucesCrm(new Set(p.utilise.keys()))}</p>` : ""}${p.contact && (p.contact.apps || []).length ? `<p class="crm-apps-ligne"><span>S'intéresse à</span>${pucesCrm(new Set(p.contact.apps))}</p>` : ""}<p class="note">${esc([p.uid ? "Compte L’Établi" : "", p.inscrit ? `inscrit le ${jour(p.inscrit)}` : "", p.vu ? `dernière connexion ${ilYA(p.vu)}` : ""].filter(Boolean).join(", "))}</p>${p.sources.length ? `<p class="note">${esc([...new Set(p.sources)].join(" · "))}</p>` : ""}` : `<p class="vide">N'utilise encore aucune app.</p>`) +
+      blocInvitationFiche(personnesCrm(d), p) +
+      section("Activité", "", activite.length ? `<div class="liste">${activite.map((a) => a.html).join("")}</div>` : `<p class="vide">Aucune activité pour l'instant.</p>`) +
+      `<p class="crm-bas" data-crm-ecrit><button class="lien" data-crm="modifier">Modifier la fiche</button>${p.contact ? ` <button class="lien" data-crm="supprimer">Supprimer la fiche</button>` : ""}</p>` +
+      `</div></div>`;
+  }
+
+  // Import : coller une liste (copiée d'une feuille) ou choisir un fichier CSV, voir l'aperçu, puis importer
+  const COLONNES_CRM = [["nom", /^(nom|name|nom complet|full ?name|contact)$/], ["prenom", /^(pr[ée]nom|first ?name)$/], ["famille", /^(nom de famille|last ?name|surname)$/],
+    ["courriel", /^(courriel|e-?mail|mail|adresse courriel)$/], ["cellulaire", /^(cellulaire|cell|t[ée]l[ée]phone|tel|phone|mobile|num[ée]ro)$/],
+    ["organisation", /^(organisation|entreprise|compagnie|soci[ée]t[ée]|company|club|organization)$/], ["type", /^(type|cat[ée]gorie)$/], ["etape", /^([ée]tape|statut|stage|status)$/],
+    ["etiquettes", /^([ée]tiquettes?|tags?|mots-?cl[ée]s)$/], ["source", /^(source|provenance)$/], ["apps", /^(apps?|application)$/], ["note", /^(notes?|commentaires?|remarques?)$/]];
+  function lireCsv(texte) {
+    const lignes = String(texte || "").replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+    if (!lignes.length) return { entetes: [], rangs: [] };
+    const sep = ["\t", ";", ","].map((s) => [s, (lignes[0].match(new RegExp(s === "\t" ? "\\t" : s, "g")) || []).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const couper = (l) => { const out = []; let cur = "", q = false;
+      for (let i = 0; i < l.length; i++) { const ch = l[i];
+        if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+        else if (ch === '"') q = true; else if (ch === sep) { out.push(cur.trim()); cur = ""; } else cur += ch; }
+      out.push(cur.trim()); return out; };
+    const brut = lignes.map(couper);
+    const norm = (h) => h.toLowerCase().replace(/[\s_]+/g, " ").trim();
+    const reconnu = brut[0].map((h) => (COLONNES_CRM.find(([, re]) => re.test(norm(h))) || [null])[0]);
+    const avecEntetes = reconnu.filter(Boolean).length >= 1;
+    const cols = avecEntetes ? reconnu : brut[0].map((v) => (/@/.test(v) ? "courriel" : /^\+?[\d\s().-]{10,}$/.test(v) ? "cellulaire" : "nom"));
+    const rangs = (avecEntetes ? brut.slice(1) : brut).map((r) => { const o = {}; cols.forEach((k, i) => { if (k && r[i]) o[k] = o[k] ? `${o[k]} ${r[i]}` : r[i]; });
+      if (!o.nom && (o.prenom || o.famille)) o.nom = [o.prenom, o.famille].filter(Boolean).join(" "); delete o.prenom; delete o.famille; return o; }).filter((o) => o.nom || o.courriel || o.cellulaire);
+    return { entetes: brut[0], cols, avecEntetes, rangs };
+  }
+  function vueCrmImport() {
+    const x = etat.crmImport, a = x.apercu;
+    return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` +
+      section("Importer une liste", "Collez des lignes copiées d'une feuille de calcul, ou choisissez un fichier CSV. La première ligne peut donner les colonnes : nom (ou prénom et nom de famille), courriel, cellulaire, organisation, type, étape, étiquettes, source, apps, note. Une personne déjà présente (même courriel ou même cellulaire) est complétée, jamais écrasée.",
+        `<div class="crm-col"><textarea id="crm-import-texte" rows="8" placeholder="nom;courriel;cellulaire;organisation&#10;Julie Tremblay;julie@exemple.ca;514 555-0101;Club de golf Magog">${esc(x.texte || "")}</textarea>
+          <label class="crm-fichier">Ou un fichier CSV<input id="crm-import-fichier" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+          <div class="crm-ligne"><label>Type par défaut<select id="crm-import-type">${Object.entries(TYPES_CRM).map(([k, m]) => `<option value="${k}" ${(x.type || "prospect") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+          <label>Étiquette à ajouter à tous<input id="crm-import-etiquette" maxlength="40" value="${esc(x.etiquette || "")}" placeholder="ex. salon-golf-2026"></label></div>
+          <div class="dlg-actions"><button class="btn pale" data-crm="apercu">Voir l'aperçu</button>${a && a.rangs.length ? `<button class="btn" data-crm="lancer-import">Importer ${a.rangs.length} contact${a.rangs.length > 1 ? "s" : ""}</button>` : ""}</div></div>`) +
+      (a ? section("Aperçu", a.rangs.length ? `${a.rangs.length} ligne${a.rangs.length > 1 ? "s" : ""} reconnue${a.rangs.length > 1 ? "s" : ""}${a.avecEntetes ? "" : " (sans ligne de colonnes : nom, courriel et cellulaire devinés)"}. Les 10 premières :` : "Aucune ligne reconnue. Vérifiez que la liste a un nom, un courriel ou un cellulaire.",
+        a.rangs.length ? table([{ t: "Nom" }, { t: "Courriel" }, { t: "Cellulaire" }, { t: "Organisation" }, { t: "Type" }, { t: "Étiquettes" }],
+          a.rangs.slice(0, 10).map((r) => [esc(r.nom || ""), esc(r.courriel || ""), esc(r.cellulaire || ""), esc(r.organisation || ""), esc(r.type || x.type || "prospect"), esc(r.etiquettes || "")]), "") : "") : "") +
+      (x.resultat ? section("Résultat", "", `<p>${x.resultat.ajoutes} ajouté${x.resultat.ajoutes > 1 ? "s" : ""}, ${x.resultat.completes} complété${x.resultat.completes > 1 ? "s" : ""}.</p>${(x.resultat.erreurs || []).length ? `<p class="note alerte">${x.resultat.erreurs.map(esc).join("<br>")}</p>` : ""}`) : "");
+  }
+
+  // Une personne vue dans une app mais sans fiche : la fiche est créée au premier geste (note, tâche, étiquette…)
+  async function assurerFiche(p) {
+    if (p.contact) return p.contact.id;
+    const r = await crm({ action: "contact.enregistrer", contact: { nom: p.nom, courriel: p.courriel, cellulaire: p.cellulaire, type: "client", holdingai_uid: p.uid, apps: [...p.apps] } });
+    etat.crmFiche = "c:" + r.contact.id;
+    return r.contact.id;
+  }
+  async function gesteCrm(corps, fait) {
+    try { await crm(corps); if (fait) toast(fait); await crmCharger(); return true; }
+    catch (e) { toast(e.message, true); return false; }
+  }
+  function ficheCourante() { return etat.d && etat.crmFiche ? personnesCrm(etat.d).find((g) => g.cle === etat.crmFiche) : null; }
+
+  async function clicCrm(b) {
+    const g = b.dataset.crm;
+    if (b.dataset.fiche) { etat.crmFiche = b.dataset.fiche; etat.crmEdition = false; rendre(); window.scrollTo({ top: 0 }); return true; }
+    if (b.dataset.crmFiltre) { etat.crmFiltre = b.dataset.crmFiltre; rendre(); return true; }
+    if (b.hasAttribute("data-crm-etape-fiche")) { const p = ficheCourante(); if (!p) return true;
+      try { const id = await assurerFiche(p); await gesteCrm({ action: "contact.enregistrer", contact: { id, etape: b.dataset.crmEtapeFiche } }, `Étape : ${NOM_ETAPE[b.dataset.crmEtapeFiche]}.`); } catch (e) { toast(e.message, true); }
+      return true; }
+    if (b.dataset.crmNoteSuppr) { if (await confirmer({ titre: "Supprimer cette note ?", texte: "Elle sera effacée pour de bon.", bouton: "Supprimer la note" })) gesteCrm({ action: "note.supprimer", id: b.dataset.crmNoteSuppr }, "Note supprimée."); return true; }
+    if (!g) return false;
+    if (g === "liste") { etat.crmFiche = null; etat.crmEdition = false; etat.crmImport = null; rendre(); return true; }
+    if (g === "nouveau") { etat.crmFiche = "nouveau"; etat.crmEdition = true; rendre(); return true; }
+    if (g === "modifier") { etat.crmEdition = true; rendre(); return true; }
+    if (g === "annuler") { etat.crmEdition = false; if (etat.crmFiche === "nouveau") etat.crmFiche = null; rendre(); return true; }
+    if (g === "supprimer") { const p = ficheCourante(); if (!p || !p.contact) return true;
+      if (await confirmer({ titre: `Supprimer la fiche de ${p.nom} ?`, texte: "Ses notes et ses tâches seront effacées pour de bon. Son compte dans les apps n'est pas touché.", bouton: "Supprimer la fiche" })) {
+        if (await gesteCrm({ action: "contact.supprimer", id: p.contact.id }, "Fiche supprimée.")) { etat.crmFiche = null; rendre(); } }
+      return true; }
+    if (g === "oublier-invitation") { const p = ficheCourante(); if (!p || !p.contact) return true;
+      await gesteCrm({ action: "contact.enregistrer", contact: { id: p.contact.id, invite_par: null, invite_app: null, invite_le: null } }, "Invitation retirée.");
+      return true; }
+    if (g === "importer") { etat.crmImport = { type: "prospect" }; rendre(); return true; }
+    if (g === "apercu") { const x = etat.crmImport; x.texte = $("#crm-import-texte").value; x.type = $("#crm-import-type").value; x.etiquette = $("#crm-import-etiquette").value.trim(); x.apercu = lireCsv(x.texte); x.resultat = null; rendre(); return true; }
+    if (g === "lancer-import") { const x = etat.crmImport, a = x.apercu; if (!a || !a.rangs.length) return true;
+      if (a.rangs.length > 1000) { toast("Maximum de 1000 lignes à la fois.", true); return true; }
+      const lignes = a.rangs.map((r) => ({ ...r, type: r.type || x.type, etiquettes: [r.etiquettes, x.etiquette].filter(Boolean).join(",") }));
+      b.disabled = true;
+      try { x.resultat = await crm({ action: "importer", lignes }); x.apercu = null; x.texte = ""; toast("Import terminé."); await crmCharger(); }
+      catch (e) { toast(e.message, true); b.disabled = false; }
+      return true; }
+    return false;
+  }
+  async function soumettreCrm(form) {
+    const fd = new FormData(form), v = (k) => String(fd.get(k) || "").trim();
+    if (form.id === "f-crm-contact") {
+      const contact = { nom: v("nom"), organisation: v("organisation"), courriel: v("courriel"), cellulaire: v("cellulaire"), type: v("type"), etape: v("etape") || (v("type") === "prospect" && !form.dataset.id ? "a_contacter" : null), source: v("source"),
+        etiquettes: v("etiquettes").split(",").map((x) => x.trim()).filter(Boolean), apps: fd.getAll("apps") };
+      const p = ficheCourante();
+      if (form.dataset.id) contact.id = form.dataset.id; else if (p && p.uid) contact.holdingai_uid = p.uid;
+      try { const r = await crm({ action: "contact.enregistrer", contact }); toast(contact.id ? "Fiche enregistrée." : "Contact ajouté."); etat.crmFiche = "c:" + r.contact.id; etat.crmEdition = false; await crmCharger(); }
+      catch (e) { toast(e.message, true); }
+      return;
+    }
+    if (form.id === "f-crm-invitation") {
+      const gens = personnesCrm(etat.d), invite = gens.find((g) => g.cle === v("invite")), par = gens.find((g) => g.cle === v("par"));
+      if (!invite || !par) { toast("Choisissez les deux personnes.", true); return; }
+      if (invite.cle === par.cle) { toast("Une personne ne peut pas s'inviter elle-même.", true); return; }
+      try {
+        const garder = etat.crmFiche;
+        const idPar = await assurerFiche(par), idInvite = await assurerFiche(invite);
+        etat.crmFiche = garder;
+        await gesteCrm({ action: "contact.enregistrer", contact: { id: idInvite, invite_par: idPar, invite_app: v("app") || null, invite_le: v("le") || null } }, `Invitation inscrite : ${par.nom} › ${invite.nom}.`);
+      } catch (e) { toast(e.message, true); }
+      return;
+    }
+    const p = ficheCourante(); if (!p) return;
+    try {
+      const id = await assurerFiche(p);
+      if (form.id === "f-crm-note") await gesteCrm({ action: "note.ajouter", contact_id: id, texte: v("texte") }, "Note ajoutée.");
+      if (form.id === "f-crm-tache") await gesteCrm({ action: "tache.ajouter", contact_id: id, titre: v("titre"), echeance: v("echeance") || null }, "Tâche ajoutée.");
+      if (form.id === "f-crm-courriel") {
+        if (!(await confirmer({ titre: `Envoyer ce courriel à ${p.courriel} ?`, texte: `De ${v("de")}, objet « ${v("sujet")} ».`, bouton: "Envoyer" }))) return;
+        await gesteCrm({ action: "courriel.envoyer", contact_id: id, de: v("de"), sujet: v("sujet"), texte: v("texte") }, "Courriel envoyé.");
+        await charger(true); // le courriel envoyé paraît dans l'activité
+      }
+    } catch (e) { toast(e.message, true); }
+  }
+  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation", "vigie.decouverte": "Découverte", "gtm.brouillon": "Brouillon GTM" };
+  const GESTES = { publie: "publié sur le site", attente: "remis en attente", ecarte: "écarté", essai: "essai prolongé", activer: "forfait activé pour 12 mois", retirer: "forfait retiré", traitee: "marquée comme traitée", traite: "marqué comme traité", atraiter: "remis à traiter", repondu: "réponse envoyée", annoncer: "annoncée dans l'app", recue: "à lire", etudiee: "à l'étude", prevue: "prévue", faite: "faite", non: "non retenue" };
+  const ROLES = { proprio: "Propriétaire", gestion: "Gestion", lecture: "Consultation" };
+  const gesteJournal = (j) => { const x = j.detail || {};
+    if (/^crm\./.test(j.action)) return j.action === "crm.ajout" ? `contact ajouté (${TYPES_CRM[x.type] || ""})` : j.action === "crm.suppression" ? "fiche supprimée" : j.action === "crm.etape" ? `étape : ${NOM_ETAPE[x.etape] || x.etape}` : j.action === "crm.courriel" ? `courriel envoyé : ${x.sujet || ""}` : j.action === "crm.import" ? "import d'une liste" : "";
+    if (j.app === "console") return x.geste === "inviter" ? `accès donné (${ROLES[x.role] || ""})` : x.geste === "role" ? `rôle changé (${ROLES[x.role] || ""})` : "accès retiré";
+    if (j.action === "gousset.demande") return (ETATS_DEMANDE[x.statut] || [x.statut])[0].toLowerCase();
+    if (j.action === "vigie.decouverte") return (STATUTS_DECOUVERTE[x.statut] || [x.statut || ""])[0].toLowerCase();
+    if (j.action === "gtm.brouillon") return "brouillon créé depuis La Vigie";
+    if (j.action === "plumeau.compte") return x.geste === "bloquer" ? "IA coupée" : "IA rendue";
+    if (j.action === "commis.idee" || j.action === "plumeau.idee") return [GESTES[x.statut] || "", x.repondu ? "réponse envoyée" : ""].filter(Boolean).join(", ");
+    return GESTES[x.etat || x.geste] || ""; };
+  function vueAcces(d) {
+    const gens = d.acces || [];
+    return section("Donner l'accès à quelqu'un", "La personne ouvre console.letabli.ai, entre son courriel et reçoit un code de connexion, comme vous. Aucun courriel d'invitation n'est envoyé : donnez-lui l'adresse vous-même.",
+      `<form class="invite" id="f-invite"><label>Courriel<input id="in-invite" type="email" required maxlength="200" autocomplete="off" placeholder="prenom@exemple.com"></label>
+        <label>Ce qu'elle peut faire<select id="in-role"><option value="lecture">Consulter seulement</option><option value="gestion">Consulter, publier les avis et gérer les forfaits</option></select></label>
+        <button class="btn" type="submit">Donner l'accès</button></form>`) +
+      section("Qui a accès", "Vous seul pouvez donner, changer ou retirer un accès.",
+        table([{ t: "Personne" }, { t: "Rôle" }, { t: "Depuis" }, { t: "Dernière connexion" }, { t: "Gestes" }], gens.map((g) => [
+          `<span class="nom">${esc(g.courriel)}</span>`, `<span class="tampon ${g.role === "lecture" ? "neutre" : ""}">${esc(ROLES[g.role] || g.role)}</span>`, esc(jour(g.ajoute)), esc(g.vu ? ilYA(g.vu) : "jamais"),
+          g.role === "proprio" ? "" : `<div class="gestes"><button class="lien" data-acces="${esc(g.id)}" data-role="${g.role === "lecture" ? "gestion" : "lecture"}">${g.role === "lecture" ? "Permettre de publier et d'activer" : "Limiter à la consultation"}</button><button class="lien" data-acces="${esc(g.id)}" data-role="">Retirer l'accès</button></div>`]), ""));
+  }
+  function vueJournal(d) {
+    return section("Journal", "Chaque geste fait dans la console, du plus récent au plus ancien.",
+      table([{ t: "Geste" }, { t: "Par" }, { t: "App" }, { t: "Quand" }], d.commis.journal.map((j) => {
+        const x = j.detail || {};
+        return [`<span class="nom">${esc(MOTS[j.action] || j.action)} : ${esc(j.cible || "")}</span><small>${esc([gesteJournal(j), x.raison || ""].filter(Boolean).join(", "))}</small>`, esc(j.qui || ""), j.app === "console" ? "Console" : puce(j.app), esc(moment(j.cree))];
+      }), "Aucun geste pour l'instant."));
+  }
+
+  // ---------- Viralité : combien de nouveaux chaque utilisateur amène, par app
+  // Commis, Gousset, Tiroir : console_viralite() de chaque projet (parrainages, membres invités, partages propres à l'app).
+  // HoldingAI Compte : console_viralite() des invitations communes à toutes les apps (bouton « Inviter quelqu'un »,
+  //   lien compte.letabli.ai/i/CODE/app) : partages, ouvertures du lien, arrivées (nouveau compte ou première visite).
+  // Fanion (groupes, parrain « ref ») et Plumeau : calculés avec les données déjà chargées.
+  // Tout est lu seulement à l'ouverture de l'onglet.
+  async function viralite() {
+    if (etat.viraliteEnCours) return;
+    etat.viraliteEnCours = true;
+    const apps = ["commis", "gousset", "tiroir", "compte"];
+    const res = await Promise.allSettled(apps.map((a) => pontApp(a, { action: "viralite" })));
+    etat.viralite = Object.fromEntries(apps.map((a, i) => [a, res[i].status === "fulfilled" ? res[i].value : { unites: [], membres: [], partages: [], erreur: res[i].reason.message }]));
+    etat.viraliteEnCours = false;
+    if (etat.vue === "viralite") rendre();
+  }
+  const pct = (n, sur) => (sur ? `${Math.round((100 * n) / sur)} %` : "–");
+  const facteur = (n) => (n == null ? "–" : n.toFixed(2).replace(".", ","));
+  const mediane = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const duree = (ms) => (ms == null ? "–" : ms < 3600e3 ? "moins d'une heure" : ms < 2 * JOUR ? pl(Math.round(ms / 3600e3), "heure", "heures") : pl(Math.round(ms / JOUR), "jour", "jours"));
+  // x = { unites:[{id,nom,cree,parrain}], membres:[{unite,cree,invite}], partages:[{unite,cree,canal}] } (données propres à l'app)
+  // h = invitations HoldingAI de cette app : { partages, ouvertures, arrivees } (déjà filtrées sur l'app)
+  function mesureVirale(x, h, depuis) {
+    const dans = (c) => t(c) >= depuis;
+    const us = x.unites || [], parId = new Map(us.map((u) => [u.id, u]));
+    const nouveaux = us.filter((u) => dans(u.cree)), parraines = nouveaux.filter((u) => u.parrain);
+    const invites = (x.membres || []).filter((m) => m.invite && dans(m.cree));
+    const arrivees = h.arrivees.filter((a) => dans(a.cree));
+    const ouvertures = h.ouvertures.filter((o) => dans(o.cree)).length;
+    const partages = (x.partages || []).filter((p) => dans(p.cree)).length + h.partages.filter((p) => dans(p.cree)).length;
+    const venus = parraines.length + arrivees.length;
+    const cycles = [...parraines.map((u) => { const p = parId.get(u.parrain); return p ? t(u.cree) - t(p.cree) : null; }), ...arrivees.map((a) => a.delai)].filter((v) => v != null && v >= 0);
+    return { total: us.length, nouveaux: nouveaux.length, venus, nouveauxComptes: arrivees.filter((a) => a.nouveau).length, invites: invites.length, partages, ouvertures,
+      conversion: ouvertures ? arrivees.length / ouvertures : partages ? venus / partages : null, k: us.length ? (venus + invites.length) / us.length : null, cycle: mediane(cycles) };
+  }
+  function ambassadeurs(app, x, h, nomDe, depuis) {
+    const us = x.unites || [], parId = new Map(us.map((u) => [u.id, u])), score = new Map();
+    const plus = (cle, nom, champ) => { if (!cle) return; const s = score.get(cle) || { app, nom, venus: 0, invites: 0, partages: 0 }; s[champ]++; score.set(cle, s); };
+    const nomU = (id) => (parId.get(id) || {}).nom || "Compte retiré";
+    us.filter((u) => u.parrain && t(u.cree) >= depuis).forEach((u) => plus(app + u.parrain, nomU(u.parrain), "venus"));
+    (x.membres || []).filter((m) => m.invite && t(m.cree) >= depuis).forEach((m) => plus(app + m.unite, nomU(m.unite), "invites"));
+    (x.partages || []).filter((p) => t(p.cree) >= depuis).forEach((p) => plus(app + p.unite, nomU(p.unite), "partages"));
+    h.arrivees.filter((a) => t(a.cree) >= depuis).forEach((a) => plus(app + "h" + a.parrain, nomDe(a.parrain), "venus"));
+    h.partages.filter((p) => t(p.cree) >= depuis).forEach((p) => plus(app + "h" + p.profil, nomDe(p.profil), "partages"));
+    return [...score.values()];
+  }
+  const APPS_VIRALES = [["commis", "foyers"], ["fanion", "groupes"], ["gousset", "comptes"], ["tiroir", "foyers"], ["plumeau", "comptes"], ["seuil", "comptes"], ["voute", "comptes"], ["pourquoi", "comptes"], ["nostalgie", "comptes"], ["echange", "comptes"], ["vestibule", "comptes"], ["donne", "comptes"], ["escale", "comptes"], ["debours", "comptes"], ["coupdemain", "comptes"], ["remise", "comptes"], ["accord", "comptes"]];
+  function vueViralite(d) {
+    const per = etat.viralitePeriode || "30", depuis = per === "30" ? Date.now() - 30 * JOUR : 0;
+    const v = etat.viralite;
+    if (!v) { viralite(); }
+    const hai = (v && v.compte) || { profils: [], partages: [], ouvertures: [], arrivees: [], acces: [] };
+    const profil = new Map((hai.profils || []).map((p) => [p.id, p]));
+    const nomDe = (id) => (profil.get(id) || {}).nom || "Sans prénom";
+    const haiDe = (app) => ({
+      partages: (hai.partages || []).filter((p) => cleApp(p.app) === app),
+      ouvertures: (hai.ouvertures || []).filter((o) => cleApp(o.app) === app),
+      arrivees: (hai.arrivees || []).filter((a) => cleApp(a.app) === app).map((a) => ({ ...a, delai: profil.get(a.parrain) ? t(a.cree) - t(profil.get(a.parrain).cree) : null })),
+    });
+    // Apps sans données propres : leurs comptes HoldingAI (première visite) et les arrivées
+    const parCompte = (app) => ({ unites: (hai.acces || []).filter((x) => cleApp(x.app) === app).map((x) => ({ id: x.profil, nom: nomDe(x.profil), cree: x.premiere })), membres: [], partages: [] });
+    const f = d.fanion || { groupes: [] }, gr = f.groupes || [];
+    const parRef = (r) => gr.find((g) => g.id === r || g.nom === r || g.code === r);
+    const propres = {
+      commis: v && v.commis, gousset: v && v.gousset, tiroir: v && v.tiroir,
+      fanion: { unites: gr.map((g) => ({ id: g.id, nom: g.nom, cree: g.cree, parrain: g.ref ? (parRef(g.ref) || {}).id || g.ref : null })), membres: [], partages: [] },
+      plumeau: { unites: ((d.plumeau || {}).comptes || []).map((c) => ({ id: c.user_id, nom: c.prenom, cree: c.cree, parrain: null })), membres: [], partages: [] },
+    };
+    const joueursInvites = gr.reduce((s, g) => s + Math.max(0, (Number(g.joueurs) || 0) - 1), 0);
+    const mesures = APPS_VIRALES.map(([app, unite]) => {
+      const x = app in propres ? propres[app] : v ? parCompte(app) : null;
+      return { app, unite, x, h: haiDe(app), m: x ? mesureVirale(x, haiDe(app), depuis) : null };
+    });
+    if (per === "tout") { const mf = mesures.find((l) => l.app === "fanion").m; mf.invites = joueursInvites; mf.k = mf.total ? (mf.venus + joueursInvites) / mf.total : null; }
+    const ok = mesures.filter((l) => l.m);
+    const somme = (k) => ok.reduce((s, l) => s + l.m[k], 0);
+    const tot = { nouveaux: somme("nouveaux"), venus: somme("venus"), invites: somme("invites"), partages: somme("partages"), ouvertures: somme("ouvertures"), total: somme("total") };
+    const kGlobal = tot.total ? (tot.venus + tot.invites) / tot.total : null;
+    const erreurs = ["commis", "gousset", "tiroir", "compte"].filter((a) => v && v[a] && v[a].erreur).map((a) => `${a === "compte" ? "Invitations L’Établi" : nomApp[a]} : ${esc(v[a].erreur)}`);
+    const choix = `<div class="filtres" role="group" aria-label="Période">${[["30", "30 derniers jours"], ["tout", "Depuis le début"]].map(([k, m]) => `<button class="filtre" data-viralite-periode="${k}" aria-pressed="${per === k}">${m}</button>`).join("")}</div>`;
+    const amb = [...(v ? mesures.flatMap((l) => (l.x ? ambassadeurs(l.app, l.app in propres ? l.x : { unites: [], membres: [], partages: [] }, l.h, nomDe, depuis) : [])) : [])]
+      .filter((a) => a.venus || a.invites || a.partages).sort((a, b) => b.venus + b.invites - (a.venus + a.invites) || b.partages - a.partages).slice(0, 15);
+    const passages = (hai.arrivees || []).filter((a) => !a.nouveau && t(a.cree) >= depuis);
+    const cp = (d.compte || {}).comptes || [];
+    const multi = cp.filter((c) => (c.apps || []).filter((a) => cleApp(a.app) !== "holdingai").length >= 2);
+    return `<section class="section"><h2>Viralité</h2><p class="sous">Combien de nouveaux chaque utilisateur amène. Au-dessus de 1, chaque utilisateur en amène plus d'un et l'app grandit seule ; sous 1, la croissance dépend de vos efforts.</p>${choix}
+      ${v ? "" : `<p class="charge">Lecture des parrainages, des invitations et des partages…</p>`}
+      ${erreurs.length ? `<div class="bandeau">Certaines données n'ont pas pu être lues. ${erreurs.join(" ; ")}</div>` : ""}
+      ${chiffres([[tot.nouveaux, per === "30" ? "nouveaux depuis 30 jours" : "inscrits au total"], [pct(tot.venus, tot.nouveaux), "venus par une invitation"], [tot.invites, "invités dans un foyer ou un groupe"], [tot.partages, "partages de l'app"], [tot.ouvertures, "liens d'invitation ouverts"], [facteur(kGlobal), "facteur K, toutes apps"]])}</section>` +
+      section("Par app", "Venus : parrainages propres à l'app et arrivées par le lien d'invitation L’Établi. Ouvertures : visites du lien d'invitation. Conversion : arrivées ÷ ouvertures (ou venus ÷ partages quand le lien n'est pas encore utilisé). Facteur K : (venus + invités) ÷ inscrits. Cycle viral : délai typique entre l'inscription de la personne qui invite et l'arrivée de celle qu'elle amène.",
+        table([{ t: "App" }, { t: "Nouveaux", n: 1 }, { t: "Venus", n: 1 }, { t: "Invités", n: 1 }, { t: "Partages", n: 1 }, { t: "Ouvertures", n: 1 }, { t: "Conversion", n: 1 }, { t: "Facteur K", n: 1 }, { t: "Cycle viral" }],
+          mesures.map(({ app, unite, m }) => m ? [`${puce(app)}<small>${esc(pl(m.total, unite.replace(/s$/, ""), unite))}</small>`, m.nouveaux, `${m.venus}<small>${pct(m.venus, m.nouveaux)}</small>`,
+            app === "fanion" && per === "30" ? "<small>total seulement</small>" : ["commis", "tiroir", "fanion"].includes(app) ? m.invites : "<small>–</small>", m.partages, m.ouvertures,
+            m.conversion == null ? "–" : `${Math.round(m.conversion * 100)} %`, `<b>${facteur(m.k)}</b>`, esc(duree(m.cycle))] : [puce(app), "…", "", "", "", "", "", "", ""]), "")) +
+      section("Ambassadeurs", "Les personnes, foyers et groupes qui amènent le plus de monde. Un bon endroit pour dire merci, ou leur offrir un mois.",
+        table([{ t: "Qui" }, { t: "App" }, { t: "Venus", n: 1 }, { t: "Invités", n: 1 }, { t: "Partages", n: 1 }],
+          amb.map((a) => [`<span class="nom">${esc(a.nom)}</span>`, puce(a.app), a.venus, a.invites, a.app === "fanion" ? "–" : a.partages]),
+          per === "30" ? "Personne n'a invité, parrainé ou partagé depuis 30 jours." : "Personne n'a encore invité, parrainé ou partagé.")) +
+      section("D'une app à l'autre", "Les comptes L’Établi qui utilisent au moins deux apps, et ceux qui ont découvert une autre app grâce à une invitation.",
+        `${chiffres([[multi.length, multi.length > 1 ? "personnes sur 2 apps ou plus" : "personne sur 2 apps ou plus"], [pct(multi.length, cp.length), "des comptes L’Établi"], [passages.length, passages.length > 1 ? "comptes venus d'une autre app par invitation" : "compte venu d'une autre app par invitation"]])}` +
+        table([{ t: "Personne" }, { t: "Apps utilisées" }], multi.map((c) => [`<span class="nom">${esc(c.nom || "Sans nom")}</span>`, pucesApps(c.apps || [])]), "Aucune personne n'utilise encore deux apps.")) +
+      section("Pas encore mesuré", "",
+        `<ul class="note-liste"><li>L'Escale n'a pas encore d'app : ses invitations seront comptées dès qu'elle chargera porte.js.</li>
+        <li>Le Fanion : les partages restent dans Firebase jusqu'à sa sortie ; seuls les groupes parrainés et les joueurs ajoutés sont comptés.</li>
+        <li>Les liens de parrainage propres au Commis (?ref=) ne comptent pas leurs ouvertures ; ceux du bouton « Inviter quelqu'un » les comptent.</li></ul>`);
+  }
+
+  // ---------- infra : où vit chaque app, état des sites et ce qui reste à faire.
+  // Relevé du 28 novembre 2026 (tour des 15 sites sur ordinateur et téléphone). À tenir à jour quand une app change d'hébergement ou de base.
+  const INFRA_RELEVE = "28 novembre 2026";
+  // [app, site, adresse de l'app, hébergement, projet Supabase, état du site, note]
+  const INFRA = [
+    ["commis", "lecommis.ai", "app.lecommis.ai", "Worker lecommis (sert aussi la console)", "Notre épicerie", "pret", ""],
+    ["voute", "lavoute.ai", "app.lavoute.ai", "Worker la-voute; relais du guide : la-voute-agent", "Le Seuil et La Voûte", "pret", "Partage sa base avec Le Seuil et La Nostalgie."],
+    ["seuil", "leseuil.ai", "app.leseuil.ai", "Worker leseuil", "Le Seuil et La Voûte", "pret", ""],
+    ["nostalgie", "lanostalgie.ai", "app.lanostalgie.ai", "Worker lanostalgie", "Le Seuil et La Voûte", "pret", ""],
+    ["debours", "ledebours.ai", "app.ledebours.ai", "Worker le-debours", "Le Débours", "corrige", "Pages Conditions et Confidentialité ajoutées; « Nous écrire » vers bonjour@letabli.ai."],
+    ["fanion", "lefanion.ai", "app.lefanion.ai", "GitHub Pages (app) + Worker pelland (site)", "Le Fanion", "pret", ""],
+    ["echange", "lechange.ai", "app.lechange.ai", "Worker lechange (dépôt le-fanion)", "L'Échange", "pret", ""],
+    ["gousset", "legousset.ai", "app.legousset.ai", "Cloudflare Pages + Worker le-gousset-site", "Le Gousset", "pret", ""],
+    ["plumeau", "leplumeau.ai", "app.leplumeau.ai", "Cloudflare Pages + Worker le-plumeau-site", "Le Plumeau", "pret", ""],
+    ["donne", "ladonne.ai", "app.ladonne.ai", "GitHub Pages (dépôt le-tapis)", "Le Tapis", "pret", ""],
+    ["tiroir", "letiroir.ai", "app.letiroir.ai", "Worker le-tiroir", "Le Tiroir", "corrige", "Portrait de Louis-Philippe permis; visites suivantes réparées le 27 nov."],
+    ["pourquoi", "lepourquoi.ai", "app.lepourquoi.ai", "Cloudflare Pages", "Le Pourquoi", "pret", ""],
+    ["escale", "lescale.ai", "app.lescale.ai", "Worker lescale", "L'Escale", "corrige", "Pages Conditions et Confidentialité ajoutées."],
+    ["vestibule", "levestibule.ai", "app.levestibule.ai", "Cloudflare Pages + Worker levestibule-courriel", "Le Vestibule", "pret", ""],
+    ["coupdemain", "lecoupdemain.ai", "app.lecoupdemain.ai", "Workers lecoupdemain-app et lecoupdemain-site", "Le Coup de main", "pret", ""],
+    ["remise", "laremise.ai", "app.laremise.ai", "Workers laremise-app et laremise-site", "La Remise", "pret", ""],
+    ["accord", "", "", "Worker laccord-app (app.laccord.ai), pas encore publié", "L’Accord", "horsligne", "Créée le 1er décembre 2026 : reliée au compte commun, base vide, site et app pas encore en ligne. Couleur provisoire."],
+    ["reception", "", "", "Cloudflare Workers (OpenNext), pas encore publié", "Réception IA", "horsligne", "Pas encore en ligne : carte « bientôt en ligne » sur letabli.ai. Comptes propres à l'app, sans compte L’Établi."],
+    ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "HoldingAI Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
+  ];
+  const INFRA_A_FAIRE = [
+    ["Nommer la personne responsable des renseignements personnels", "La Loi 25 demande de publier son titre et ses coordonnées. Les pages de confidentialité renvoient seulement à bonjour@letabli.ai pour l'instant."],
+    ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre."],
+    ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
+    ["Activer l'envoi de courriels pour letabli.ai dans Cloudflare", "Aucun envoi n'a encore réussi depuis la console (réponses et CRM). Ensuite, envoyer un courriel d'essai."],
+    ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
+    ["Décider du sort de holdingai.app", "Il ne sert plus qu'à rediriger et à recevoir en silence les courriels écrits à @holdingai.app (≈ 15 $ par an)."],
+  ];
+  function vueInfra() {
+    const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>`, horsligne: `<span class="tampon neutre">Pas en ligne</span>` };
+    const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
+    const prets = INFRA.filter((x) => x[5] === "pret" || x[5] === "corrige").length;
+    return section("Infra", `Où vit chaque app, l'état de son site et ce qui reste à faire. Relevé du ${INFRA_RELEVE}.`,
+        chiffres([[INFRA.filter((x) => x[1]).length, "sites"], [prets, "prêts"], [INFRA.filter((x) => x[5] === "corrige").length, "corrigés le 27-28 nov."], [INFRA_A_FAIRE.length, "à faire"]])) +
+      section("Reste à faire", "Dans l'ordre où je les ferais.",
+        `<ol class="note-liste">${INFRA_A_FAIRE.map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`) +
+      section("Les sites", "Vérifiés sur ordinateur (1280 px) et sur téléphone (375 px) : mise en page, images, liens de l'accueil et bouton « Se connecter ».",
+        table([{ t: "App" }, { t: "Site" }, { t: "État" }, { t: "Note" }],
+          INFRA.map(([k, site, , , , e, note]) => [k === "holdingai" ? `<span class="app"><i class="pastille holdingai"></i>L'Établi</span>` : puce(k), lien(site), etatSite[e], note ? `<small>${esc(note)}</small>` : ""]), "")) +
+      section("Où vit chaque app", "Domaines achetés et gérés dans Cloudflare. Bases Supabase au Canada (ca-central-1). Connexion commune : compte.letabli.ai.",
+        table([{ t: "App" }, { t: "App en ligne" }, { t: "Hébergement" }, { t: "Projet Supabase" }],
+          INFRA.map(([k, , app, h, sb]) => [k === "holdingai" ? `<span class="app"><i class="pastille holdingai"></i>Compte L'Établi</span>` : puce(k), lien(app), esc(h), esc(sb)]), "")) +
+      section("Bon à savoir", "",
+        `<ul class="note-liste"><li>Les fonctions Supabase en ligne ont été comparées à GitHub le 28 novembre : elles sont à jour.</li>
+        <li>console-pont tourne dans 5 projets (Commis, Compte, Seuil et Voûte, Gousset, Tiroir), avec la même version partout.</li>
+        <li>holdingai.app ne s'affiche plus nulle part : ses anciennes adresses redirigent vers letabli.ai, console.letabli.ai, compte.letabli.ai et app.lavoute.ai.</li>
+        <li>Plusieurs conversations avec Claude modifient parfois les mêmes dépôts : mieux vaut en avoir une seule à la fois par app.</li></ul>`);
+  }
+
+  // ---------- V2 : pilotage. Menu à gauche (Aujourd’hui, Applications, La Vigie, GTM, Automatisations), puis les outils.
+  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
+  const OUTILS = [["crm", "CRM"], ["comptes", "Comptes"], ["courriels", "Courriels"], ["idees", "Idées"], ["viralite", "Viralité"], ["couts", "Coûts"], ["infra", "Infra"], ["journal", "Journal"]];
+  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"].map((k) => [k, nomApp[k]]);
+  const DESCRIPTIONS = {
+    aujourdhui: "Ce qui demande votre attention, l’application concernée et le geste à faire.",
+    applications: "Le catalogue des applications. Chaque fiche donne ses avis, clients, inscriptions et coûts.",
+    vigie: "Missions de veille, sources et découvertes à examiner.",
+    gtm: "Brouillons, campagnes et résultats commerciaux.",
+    automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.",
+    crm: "Contacts, prospects et relances.", comptes: "Comptes L’Établi, statut des apps, testeurs et animations.", courriels: "Les courriels reçus aux adresses de L’Établi.",
+    idees: "Idées, questions, sondage et nouveautés.", viralite: "Invitations et partages entre les apps.", couts: "Frais fixes et variables, en dollars canadiens.",
+    infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
+  };
+  const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
+  const tamponRaccord = `<span class="tampon neutre">À raccorder</span>`;
+  const indispo = (raison) => `<span class="gris">Indisponible</span><small>${esc(raison)}</small>`;
+
+  // Chiffres d’une app, avec leur source. null = la console ne lit pas cette donnée pour cette app.
+  function chiffresApp(d, k) {
+    const c = d.compte || {};
+    if (k === "commis") { const fo = d.commis.foyers || []; return { inscrits: fo.length, mot: "foyers", nouveaux: fo.filter((f) => J30(f.cree)).length, clients: fo.filter((f) => forfaitCommis(f).cle === "paye").length, source: "base du Commis" }; }
+    if (k === "fanion") { const g = d.fanion.groupes || []; return { inscrits: g.length, mot: "groupes", nouveaux: g.filter((x) => J30(x.cree)).length, clients: g.filter((x) => forfaitFanion(x).cle === "paye").length, source: "Fanion" }; }
+    if (k === "tiroir") { const x = d.tiroir || {}, fo = x.foyers || []; return { inscrits: fo.length, mot: "foyers", nouveaux: fo.filter((f) => J30(f.cree)).length, clients: fo.filter((f) => forfaitTiroir(f).cle === "paye").length, source: "base du Tiroir", erreur: x.erreur }; }
+    if (k === "plumeau") { const x = d.plumeau || {}, cp = x.comptes || []; return { inscrits: cp.length, mot: "comptes", nouveaux: cp.filter((f) => J30(f.cree)).length, clients: null, gratuit: true, source: "base du Plumeau", erreur: x.erreur }; }
+    if (k === "gousset") { const x = d.gousset || {}, cp = x.comptes || []; return { inscrits: cp.length, mot: "comptes", nouveaux: cp.filter((f) => J30(f.cree)).length, clients: null, source: "base du Gousset", erreur: x.erreur }; }
+    if (k === "reception") return { horsConsole: "Comptes propres à l’app, pas encore lus par la console." };
+    const g = (c.comptes || []).map((x) => (x.apps || []).find((a) => cleApp(a.app) === k)).filter(Boolean);
+    return { inscrits: g.length, mot: g.length > 1 ? "personnes l’ont ouverte" : "personne l’a ouverte", nouveaux: g.filter((v) => J30(v.premiere)).length, clients: null, source: "compte L’Établi", erreur: c.erreur };
+  }
+  const AVEC_AVIS = ["commis", "fanion"];
+  const avisDe = (d, k) => (k === "commis" ? d.commis.avis : k === "fanion" ? d.fanion.avis : []) || [];
+  const coutsDe = (d, k) => (d.couts || []).filter((c) => J30(c.cree) && (!k || (c.app || "commis") === k)).reduce((s, c) => s + Number(c.cout_usd || 0), 0);
+
+  // Aperçu : avis, clients, inscriptions et coûts, selon l’application choisie dans l’en-tête
+  function tuiles(d) {
+    const k = etat.app, apps = k ? [k] : APPS.map(([a]) => a);
+    const tuile = (mot, v, detail, raison) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b><small>${detail}</small>`}</div>`;
+    const avisApps = apps.filter((a) => AVEC_AVIS.includes(a)), avis = avisApps.flatMap((a) => avisDe(d, a));
+    const ch = apps.map((a) => [a, chiffresApp(d, a)]);
+    const payants = ch.filter(([, x]) => x.clients != null && !x.erreur);
+    const inscr = ch.filter(([, x]) => x.nouveaux != null && !x.erreur && !x.horsConsole);
+    const fiche = k ? ch[0][1] : null;
+    return `<div class="tuiles">` +
+      tuile("Avis reçus", avis.filter((a) => J30(a.cree)).length, `30 derniers jours · ${avis.filter((a) => etatAvis(a) === "attente").length} en attente · ${avisApps.map((a) => nomApp[a]).join(", ")}`,
+        avisApps.length ? "" : "Cette app ne recueille pas encore d’avis dans la console.") +
+      tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), `en ce moment · ${payants.map(([a]) => nomApp[a]).join(", ")}`,
+        payants.length ? "" : fiche && fiche.erreur ? `Données illisibles : ${fiche.erreur}` : fiche && fiche.gratuit ? "L’app est gratuite." : "La console ne lit pas de forfait payant pour cette app.") +
+      tuile("Inscriptions", inscr.reduce((s, [, x]) => s + x.nouveaux, 0), k ? `30 derniers jours · ${esc(fiche.source)}` : "30 derniers jours · foyers, groupes et comptes des apps",
+        inscr.length ? "" : fiche && (fiche.horsConsole || (fiche.erreur && `Données illisibles : ${fiche.erreur}`)) || "Aucune source lue.") +
+      tuile("Coûts de Claude", esc(cadUsd(coutsDe(d, k))), "30 derniers jours · mesurés dans les apps · factures complètes dans Coûts", "") +
+      `</div>`;
+  }
+
+  // La file « À traiter » : une ligne par app et par raison, avec le geste à faire
+  function fileTaches(d) {
+    const a = aTraiter(d), r = [];
+    const parApp = (items, cle) => { const m = new Map(); for (const x of items) { const k = cle(x) || "holdingai"; m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()]; };
+    for (const [k, n] of parApp(a.avis, (x) => x.app)) r.push({ app: k, raison: pl(n, "avis à approuver", "avis à approuver"), geste: "Approuver ou écarter", vue: k });
+    if (a.paiements.length) r.push({ app: "commis", raison: pl(a.paiements.length, "paiement à relier", "paiements à relier"), geste: "Relier au foyer", vue: "commis" });
+    if (a.paiementsTiroir.length) r.push({ app: "tiroir", raison: pl(a.paiementsTiroir.length, "paiement à relier", "paiements à relier"), geste: "Relier au foyer", vue: "tiroir" });
+    if (a.acces.length) r.push({ app: "gousset", raison: pl(a.acces.length, "demande d’accès", "demandes d’accès"), geste: "Répondre", vue: "gousset" });
+    if (a.demandes.length) r.push({ app: "fanion", raison: pl(a.demandes.length, "demande de jeu", "demandes de jeux"), geste: "Répondre", vue: "fanion" });
+    if (a.essais.length) r.push({ app: "commis", raison: pl(a.essais.length, "essai finit cette semaine", "essais finissent cette semaine"), geste: "Voir les foyers", vue: "commis", detail: "Rien à faire, sauf pour donner plus de temps." });
+    for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), geste: "Lire et répondre", vue: "courriels" });
+    for (const [k, n] of parApp(a.idees, (x) => x.app)) r.push({ app: k, raison: pl(n, "idée ou question à lire", "idées ou questions à lire"), geste: "Lire", vue: "idees" });
+    if (a.crm.length) r.push({ app: "holdingai", raison: pl(a.crm.length, "relance prévue", "relances prévues"), geste: "Ouvrir le CRM", vue: "crm" });
+    const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
+      .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, raison: "Données illisibles", detail: x.erreur, geste: "Actualiser", vue: "actualiser" }));
+    if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
+    const garde = (x) => !etat.app || x.app === etat.app;
+    const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison"><b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}</div></div>`;
+    const groupe = (titre, items, vide) => `<h3 class="groupe-titre">${titre}</h3>` + (items.length ? `<div class="taches">${items.map(ligne).join("")}</div>` : `<p class="vide">${vide}</p>`);
+    for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les automatisations", vue: "automatisations" });
+    if (d.autoErreur) erreurs.push({ app: "holdingai", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Actualiser", vue: "actualiser" });
+    if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
+    if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
+    const demandes = r.filter(garde), errs = erreurs.filter(garde);
+    // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
+    const decouvertes = vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner" && garde(x)).map((x) => {
+      const b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
+      return { app: x.app, raison: x.titre, detail: [x.demo ? "Démonstration" : "", (VERDICTS_CATALOGUE[(x.catalogue || {}).verdict] || "")].filter(Boolean).join(" · "), geste: "Examiner", vue: "vigie",
+        plus: b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>` : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création…" : "Créer un brouillon GTM"}</button>` }; });
+    const brouillons = gtmDe(d).brouillons.filter((b) => b.statut === "a_valider" && garde(b)).map((b) => {
+      const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id);
+      return { app: b.app, raison: dec ? `Brouillon tiré de « ${dec.titre} »` : "Brouillon à valider", detail: `Simulation${b.demo ? " · démonstration" : ""}`, geste: "Ouvrir le brouillon", brouillon: b.id }; });
+    return section("À traiter", "Chaque ligne dit l’application, la raison et le geste à faire.",
+      groupe("Demandes et messages", demandes, etat.app ? `Rien à traiter pour ${esc(nomApp[etat.app])}.` : "Rien à traiter. Bonne journée.") +
+      groupe("Découvertes à examiner", decouvertes, "Aucune découverte à examiner.") +
+      groupe("Brouillons à valider", brouillons, "Aucun brouillon à valider.") +
+      groupe("Erreurs à corriger", errs, "Aucune erreur. Toutes les sources ont été lues."));
+  }
+  function aTraiterFiltre(d) {
+    const a = aTraiter(d), k = etat.app;
+    if (!k) return a;
+    const si = (app, l) => (k === app ? l : []);
+    return { ...a, avis: a.avis.filter((x) => x.app === k), paiements: si("commis", a.paiements), essais: si("commis", a.essais), fils: a.fils.filter((x) => x.app === k),
+      idees: a.idees.filter((x) => x.app === k), acces: si("gousset", a.acces), paiementsTiroir: si("tiroir", a.paiementsTiroir), crm: [], demandes: si("fanion", a.demandes) };
+  }
+  function vueAujourdhui(d) {
+    return `<section class="section">${tuiles(d)}</section>` + fileTaches(d) +
+      section("État des services", "",
+        `<div class="taches">
+          <div class="ligne-tache"><span class="app"><b>La Vigie</b></span><div class="ligne-raison"><b>${pl(vigieDe(d).missions.length, "mission", "missions")} · ${pl(vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length, "découverte à examiner", "découvertes à examiner")}</b><small>La collecte réelle des sites n’est pas encore raccordée.</small></div>${tamponRaccord}</div>
+          <div class="ligne-tache"><span class="app"><b>GTM</b></span><div class="ligne-raison"><b>Mode simulation · budget publicitaire 0 $ · ${pl(gtmDe(d).brouillons.length, "brouillon", "brouillons")}</b><small>Aucun envoi, aucune publication, aucun achat média.</small></div><span class="tampon attente">Simulation</span></div>
+          ${(d.auto || []).length ? `<div class="ligne-tache"><span class="app"><b>Tâches planifiées</b></span><div class="ligne-raison"><b>${pl(d.auto.length, "tâche", "tâches")} · ${pl(d.auto.reduce((s, x) => s + Number(x.echecs_7j || 0), 0), "échec", "échecs")} en 7 jours</b><small>Dernier passage ${esc(moment(d.auto.map((x) => x.dernier).filter(Boolean).sort().pop()) || "jamais")}.</small></div><button class="btn pale" data-aller="automatisations">Voir</button></div>` : ""}
+        </div>`) +
+      `<h2 class="detail-titre">Le détail, pour agir tout de suite</h2>` + vueTraiter(d);
+  }
+  function vueApplications(d) {
+    const fiches = (d.compte || {}).apps || [];
+    const statut = (k) => {
+      const f = fiches.find((a) => cleApp(a.slug) === k), infra = INFRA.find((x) => x[0] === k);
+      if (infra && infra[5] === "horsligne") return `<span class="tampon neutre">Pas en ligne</span>`;
+      return f ? (f.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`) : `<span class="tampon neutre">Statut inconnu</span>`;
+    };
+    const carte = ([k]) => {
+      const x = chiffresApp(d, k), av = AVEC_AVIS.includes(k) ? avisDe(d, k) : null;
+      const corps = x.horsConsole ? `<p>${indispo(x.horsConsole)}</p>` : x.erreur ? `<p>${indispo(`Données illisibles : ${x.erreur}`)}</p>` :
+        `<p><b>${x.inscrits}</b> ${esc(x.mot)} · <b>${x.nouveaux}</b> en 30 jours${x.clients != null ? ` · <b>${x.clients}</b> payants` : x.gratuit ? " · gratuite" : ""}${av ? ` · <b>${av.filter((a) => etatAvis(a) === "attente").length}</b> avis en attente` : ""}</p>
+         <small>Source : ${esc(x.source)} · depuis le début, sauf mention</small>`;
+      return `<article class="carte-app"><div class="haut">${puce(k)}${statut(k)}</div>${corps}<button class="btn pale" data-aller="${k}">Ouvrir la fiche</button></article>`;
+    };
+    return section("Portefeuille", `${APPS.length} applications. Les chiffres viennent de la base de chaque app ou du compte L’Établi.`, `<div class="catalogue">${APPS.map(carte).join("")}</div>`);
+  }
+  // ---------- La Vigie et le GTM (tranche 2) : lus par les fonctions vigie_lire et gtm_lire, dans l’espace choisi
+  const STATUTS_DECOUVERTE = { a_examiner: ["À examiner", "attente"], pertinent: ["Pertinente", ""], non_pertinent: ["Non pertinente", "refus"], archive: ["Archivée", "neutre"] };
+  const VERDICTS_CATALOGUE = { nouveau: "Sujet nouveau pour le catalogue", amelioration: "Amélioration d’une capsule existante", doublon: "Doublon : déjà couvert" };
+  const STATUTS_MISSION = { brouillon: ["Brouillon", "neutre"], active: ["Active", ""], pause: ["En pause", "attente"] };
+  const FREQUENCES = { manuelle: "Lancement manuel", quotidienne: "Chaque jour", hebdomadaire: "Chaque semaine" };
+  const tamponDemo = `<span class="tampon neutre">Démonstration</span>`;
+  const vigieDe = (d) => d.vigie || { missions: [], decouvertes: [] };
+  const gtmDe = (d) => d.gtm || { produits: [], brouillons: [] };
+  const brouillonDe = (d, decouverteId) => gtmDe(d).brouillons.find((b) => b.decouverte_id === decouverteId);
+  const pourApp = (x) => !etat.app || x.app === etat.app;
+  function ficheDecouverte(d, x) {
+    const [mot, cls] = STATUTS_DECOUVERTE[x.statut] || [x.statut, "neutre"];
+    const c = x.catalogue || null, b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
+    return `<article class="fiche" id="decouverte-${esc(x.id)}">
+      <span class="tampon ${cls}">${esc(mot)}</span>
+      <div class="tete">${puce(x.app)}${x.demo ? tamponDemo : ""}<span>collectée ${esc(moment(x.collecte_le))}</span>${x.publie_le ? `<span>publiée le ${esc(jour(x.publie_le))}</span>` : `<span>date de publication inconnue</span>`}</div>
+      <h3 class="objet">${esc(x.titre)}</h3>
+      <p>${esc(x.resume)}</p>
+      <p class="note"><b>Pourquoi c’est pertinent :</b> ${esc(x.raison)}</p>
+      <div class="preuve"><p class="note"><b>Preuve :</b> ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url.replace(/^https:\/\//, ""))}</a>` : "aucune adresse (donnée de démonstration)"}</p>
+        ${x.extrait ? `<blockquote>${esc(x.extrait)}</blockquote>` : ""}</div>
+      ${x.incertitude ? `<p class="note alerte"><b>Incertitude :</b> ${esc(x.incertitude)}</p>` : ""}
+      ${c ? `<p class="note"><b>Catalogue de ${esc(nomApp[x.app] || x.app)} :</b> ${esc(VERDICTS_CATALOGUE[c.verdict] || c.verdict || "")}${(c.proches || []).length ? ` (proche de ${c.proches.map((p) => `« ${esc(p)} »`).join(", ")})` : ""}. ${esc(c.note || "")}</p>` : `<p class="note">Comparaison avec le catalogue : indisponible.</p>`}
+      <div class="gestes">
+        ${b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>`
+          : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création du brouillon…" : "Créer un brouillon GTM"}</button>`}
+        ${x.statut !== "pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="pertinent">Pertinent</button>` : ""}
+        ${x.statut !== "non_pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="non_pertinent">Non pertinent</button>` : ""}
+        ${x.statut !== "archive" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver</button>` : `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>`}
+      </div></article>`;
+  }
+  function vueVigie(d) {
+    const v = vigieDe(d);
+    if (v.erreur) return section("La Vigie", "", `<div class="bandeau">La Vigie n’a pas pu être lue : ${esc(v.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
+    const missions = v.missions.filter(pourApp), toutes = v.decouvertes.filter(pourApp);
+    const f = etat.filtreVigie || "a_examiner";
+    const vues = f === "toutes" ? toutes : toutes.filter((x) => x.statut === f);
+    const F = [["a_examiner", "À examiner"], ["pertinent", "Pertinentes"], ["non_pertinent", "Non pertinentes"], ["archive", "Archivées"], ["toutes", "Toutes"]];
+    const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
+    return (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
+      `<section class="section">${tuilesListe((() => {
+        const juges = toutes.filter((x) => x.statut === "pertinent" || x.statut === "non_pertinent"), bons = toutes.filter((x) => x.statut === "pertinent");
+        return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
+          ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
+          ["Sources en erreur", 0, "aucune source réelle raccordée", ""],
+          ["Coût par découverte utile", "", "", "Aucune collecte payante : la collecte réelle n’est pas raccordée."]]; })())}</section>` +
+      section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
+        table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
+          missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
+            return [`${puce(m.app)} <span class="nom">${esc(m.titre)}</span>${m.demo ? tamponDemo : ""}<small>Obligatoire : ${esc((cr.obligatoires || []).join(", ") || "—")} · Exclus : ${esc((cr.exclusions || []).join(", ") || "—")}</small>`,
+              `<span class="tampon ${cls}">${esc(mot)}</span>`, (m.sources || []).length, esc(FREQUENCES[m.frequence] || m.frequence), libre(m.dernier_passage), libre(m.prochain_passage), esc(cad(Number(m.plafond_cout_usd || 0) * TAUX))]; }),
+          `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`)) +
+      section("Découvertes", "Chaque découverte montre sa preuve, sa date, la raison de pertinence, l’incertitude et la comparaison avec le catalogue.",
+        `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot}${k !== "toutes" ? ` (${toutes.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
+        liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste.")) +
+      section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""));
+  }
+  function ficheBrouillon(d, b) {
+    const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id), ouvert = etat.brouillonOuvert === b.id;
+    const champ = (mot, val) => `<p><b>${mot} :</b> ${esc(val || "—")}</p>`;
+    return `<article class="fiche brouillon${ouvert ? " ouvert" : ""}" id="brouillon-${esc(b.id)}" tabindex="-1">
+      <span class="tampon attente">${b.statut === "a_valider" ? "À valider" : esc(b.statut)}</span>
+      <div class="tete">${puce(b.app)}<span class="tampon neutre">Simulation</span>${b.demo ? tamponDemo : ""}<span>créé ${esc(moment(b.cree))}</span><span>${b.origine === "vigie" ? "depuis La Vigie" : "saisi à la main"}</span></div>
+      <div class="champs">${champ("Objectif", b.objectif)}${champ("Public", b.public_cible)}${champ("Canal proposé", b.canal)}${champ("Offre", b.offre)}${champ("Action de conversion", b.appel_action)}${champ("Mesure prévue", b.mesure)}</div>
+      ${b.decouverte_id ? `<p class="note"><b>Découverte liée :</b> ${dec ? esc(dec.titre) : "introuvable dans cet espace"}${(b.preuves || [])[0] && b.preuves[0].extrait ? ` · preuve : « ${esc(b.preuves[0].extrait)} »` : ""}</p>
+        <div class="gestes"><button class="btn pale" data-voir-decouverte="${esc(b.decouverte_id)}">Voir la découverte</button></div>` : ""}
+    </article>`;
+  }
+  function vueGtm(d) {
+    const g = gtmDe(d);
+    if (g.erreur) return section("GTM", "", `<div class="bandeau">Le GTM n’a pas pu être lu : ${esc(g.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
+    const brouillons = g.brouillons.filter(pourApp), produits = g.produits.filter(pourApp);
+    return `<section class="section">${tuilesListe([
+        ["Brouillons", brouillons.length, `${brouillons.filter((b) => b.statut === "a_valider").length} à valider`, ""],
+        ["Campagnes", 0, "aucune lancée (simulation)", ""],
+        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."],
+        ["Dépenses", "0 $", "simulation · budget publicitaire 0 $", ""]])}</section>` +
+      section("Mode d’exécution", "",
+        table([{ t: "" }, { t: "État" }, { t: "Détail" }], [
+          [`<span class="nom">Mode</span>`, `<span class="tampon attente">Simulation</span>`, "Le GTM prépare et trace; il n’envoie, ne publie et n’achète rien."],
+          [`<span class="nom">Budget publicitaire</span>`, "<b>0 $</b>", "Aucune dépense permise."],
+          [`<span class="nom">Arrêt d’urgence</span>`, `<span class="tampon neutre">Pas nécessaire</span>`, "Il sera vérifié avant chaque envoi quand un canal réel sera raccordé."]], "")) +
+      section("Brouillons", "Chaque brouillon garde le lien vers sa découverte et ses preuves. Un deuxième clic ou une relance retrouve le même brouillon.",
+        liste(brouillons.map((b) => ficheBrouillon(d, b)), `Aucun brouillon${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}. Créez-en un depuis une découverte de La Vigie.`)) +
+      section("Fiches produit", "Elles préremplissent les brouillons : promesse, public, canal et action de conversion.",
+        table([{ t: "App" }, { t: "Promesse" }, { t: "Public" }, { t: "Action de conversion" }],
+          produits.map((p) => [`${puce(p.app)}${p.demo ? `<small>fiche de démonstration, à compléter</small>` : ""}`, esc(p.promesse), esc(p.public_cible), esc(p.action_conversion)]),
+          "Aucune fiche produit dans cet espace.")) +
+      section("Campagnes", "", `<p class="vide">Aucune campagne.</p>`) +
+      section("Résultats", "Attribués aux campagnes quand les événements des apps seront raccordés.",
+        table([{ t: "Mesure" }, { t: "Valeur" }], [
+          [`<span class="nom">Activation</span>`, indispo("Les événements d’usage ne sont pas encore raccordés.")],
+          [`<span class="nom">Conversion payante</span>`, indispo("Les paiements ne sont pas encore reliés aux campagnes.")],
+          [`<span class="nom">Coûts attribués</span>`, indispo("Aucune campagne.")]], "")) +
+      section("Canaux", "", table([{ t: "Canal" }, { t: "État" }], [
+        [`<span class="nom">Courriel</span><small>Cloudflare Email Sending, déjà utilisé par les réponses de la console</small>`, tamponRaccord],
+        [`<span class="nom">Page de démonstration</span>`, tamponRaccord],
+        [`<span class="nom">Réseaux sociaux</span>`, tamponRaccord],
+        [`<span class="nom">Publicité payante</span>`, `<span class="tampon refus">Bloquée</span><small>simulation, 0 $</small>`]], ""));
+  }
+  // Créer un brouillon GTM : un seul appel à la fois par découverte; en cas d’échec, la découverte reste et le bouton revient
+  async function creerBrouillon(id) {
+    etat.creations = etat.creations || {};
+    if (etat.creations[id]) return;
+    etat.creations[id] = true; rendre();
+    try {
+      const r = await rpc("gtm_brouillon_depuis_decouverte", { p_decouverte: id });
+      const b = r.brouillon, g = gtmDe(etat.d);
+      etat.d.gtm = { ...g, brouillons: [b, ...g.brouillons.filter((x) => x.id !== b.id)] };
+      delete etat.creations[id];
+      ouvrirBrouillon(b.id, r.cree ? "Brouillon créé dans le GTM." : "Ce brouillon existait déjà : le voici.");
+    } catch (e) {
+      delete etat.creations[id]; rendre();
+      toast(`Le brouillon n’a pas pu être créé (${e.message}). La découverte reste là : réessayez.`, true);
+    }
+  }
+  function ouvrirBrouillon(id, message) {
+    const b = gtmDe(etat.d).brouillons.find((x) => x.id === id);
+    etat.brouillonOuvert = id; if (b) etat.app = b.app;
+    etat.vue = "gtm"; rendre();
+    const el = document.getElementById(`brouillon-${id}`);
+    if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); }
+    if (message) toast(message);
+  }
+  // ---------- Automatisations (tranche 3) : tâches planifiées réelles de la base du Commis (pg_cron, heures en UTC)
+  const TACHES = { "rappel-bilan": { app: "commis", mot: "Rappel du bilan", detail: "texto aux foyers qui n’ont pas fait leur bilan" } };
+  const ETATS_TACHE = { succeeded: ["Réussi", ""], failed: ["Échec", "refus"], running: ["En cours", "attente"], starting: ["Démarre", "attente"] };
+  // Prochain passage d’un horaire « minute heure * * * » (le seul format utilisé); sinon null
+  function prochainCron(h) {
+    const p = String(h || "").trim().split(/\s+/);
+    if (p.length !== 5 || p.slice(2).some((x) => x !== "*")) return null;
+    const liste = (x, max) => (x === "*" ? [...Array(max).keys()] : x.split(",").map(Number));
+    const mins = liste(p[0], 60), heures = liste(p[1], 24);
+    if ([...mins, ...heures].some((n) => !Number.isInteger(n))) return null;
+    const now = new Date();
+    for (let j = 0; j < 2; j++) for (const hh of [...heures].sort((a, b) => a - b)) for (const mm of [...mins].sort((a, b) => a - b)) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + j, hh, mm));
+      if (d > now) return d;
+    }
+    return null;
+  }
+  const tuilesListe = (l) => `<div class="tuiles">${l.map(([mot, v, detail, raison]) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b><small>${detail}</small>`}</div>`).join("")}</div>`;
+  function vueAutomatisations(d) {
+    const f = etat.factures, recus = (d.courriels || []).filter((c) => c.sens === "recu").sort((a, b) => t(b.cree) - t(a.cree));
+    const gris = (s) => `<span class="gris">${esc(s)}</span>`;
+    const taches = (d.auto || []).map((x) => {
+      const info = TACHES[x.nom] || { app: "holdingai", mot: x.nom, detail: "" }, [mot, cls] = ETATS_TACHE[x.etat] || [x.etat || "Jamais lancée", "neutre"], pro = x.active ? prochainCron(x.horaire) : null;
+      return [`${puce(info.app)} <span class="nom">${esc(info.mot)}</span><small>${esc(info.detail)}${info.detail ? " · " : ""}horaire ${esc(x.horaire)} (UTC)</small>`,
+        x.dernier ? `${esc(moment(x.dernier))}<small>${x.passages_7j} passage${x.passages_7j > 1 ? "s" : ""} en 7 jours</small>` : gris("jamais"),
+        x.active ? (pro ? esc(moment(pro)) : gris("horaire non reconnu")) : gris("tâche arrêtée"),
+        x.echecs_7j ? `<b>${x.echecs_7j} en 7 jours</b>${x.erreur ? `<small>${esc(x.erreur)}</small>` : ""}` : gris("aucune en 7 jours"),
+        gris("—"), x.active ? `<span class="tampon ${cls}">${esc(mot)}</span>` : `<span class="tampon neutre">Arrêtée</span>`];
+    });
+    return section("Services", "La console lit ces passages; elle ne peut pas encore mettre un service en pause ni l’arrêter. Les commandes paraîtront ici quand un service les prendra en charge.",
+      table([{ t: "Service" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Erreurs" }, { t: "Dépenses" }, { t: "État" }], [
+        [`<span class="nom">La Vigie</span><small>${esc(pl(vigieDe(d).missions.length, "mission", "missions"))}, collecte des sites pas encore raccordée</small>`,
+          ((x) => x ? esc(moment(x)) : gris("jamais"))(vigieDe(d).missions.map((m) => m.dernier_passage).filter(Boolean).sort().pop()), gris("aucun prévu"), vigieDe(d).erreur ? esc(vigieDe(d).erreur) : gris("—"), "0 $", tamponRaccord],
+        [`<span class="nom">GTM</span><small>mode simulation · aucun canal raccordé</small>`, gris("—"), gris("—"), gris("—"), "0 $", `<span class="tampon attente">Simulation</span>`],
+        [`<span class="nom">Courriels reçus</span><small>notés dans Courriels</small>`, recus.length ? esc(moment(recus[0].cree)) : gris("aucun"), "À chaque courriel", gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`],
+        [`<span class="nom">Lecture des factures</span><small>Anthropic, Twilio, Stripe</small>`, f && f.lu ? esc(moment(f.lu)) : gris("pas encore dans cette séance"), "À l’ouverture de Coûts", f && f.erreur ? esc(f.erreur) : gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`]], "")) +
+      section("Tâches planifiées", "Lues dans la base du Commis. « Réussi » veut dire que la base a bien lancé l’appel; le résultat de l’envoi est dans les journaux de la fonction.",
+        d.autoErreur ? `<div class="bandeau">Les tâches planifiées n’ont pas pu être lues : ${esc(d.autoErreur)}.</div>` :
+        table([{ t: "Tâche" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Erreurs" }, { t: "Dépenses" }, { t: "État" }], taches, "Aucune tâche planifiée dans la base du Commis.") +
+        `<p class="note">Tâches des autres bases (Tiroir, Gousset, Seuil et Voûte, Compte L’Établi, Fanion) : <b>indisponibles</b>, pas encore lues par la console.</p>`);
+  }
+
+  function rendre() {
+    const d = etat.d; if (!d) return;
+    const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length;
+    const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
+    if (etat.vue === "traiter") etat.vue = "aujourdhui";
+    if (![...SECTIONS, ...outils, ...APPS].some(([k]) => k === etat.vue)) etat.vue = "aujourdhui";
+    const estApp = APPS.some(([k]) => k === etat.vue);
+    const actif = estApp ? "applications" : etat.vue;
+    const bouton = ([k, mot]) => `<button class="onglet" data-vue="${k}" ${actif === k ? 'aria-current="page"' : ""}>${mot}${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`;
+    $("#onglets").innerHTML = `<p class="menu-titre" id="m-pilotage">Pilotage</p><div class="menu-groupe" role="group" aria-labelledby="m-pilotage">${SECTIONS.map(bouton).join("")}</div>` +
+      `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
+    // En-tête : espace et application (les options se construisent une fois, pour garder le focus)
+    // Le sélecteur montre seulement les espaces auxquels la session a accès (fonction console_espaces)
+    const espaces = (d.espaces || []).map((x) => [x.id, x.nom]), cleEsp = JSON.stringify(espaces);
+    if ($("#f-espace").dataset.cle !== cleEsp) { $("#f-espace").innerHTML = espaces.length ? espaces.map(([k, m]) => `<option value="${esc(k)}">${esc(m)}</option>`).join("") : `<option value="">Aucun espace</option>`; $("#f-espace").dataset.cle = cleEsp; }
+    $("#f-espace").value = etat.espace || "";
+    if (!$("#f-app").options.length) $("#f-app").innerHTML = `<option value="">Toutes les applications</option>` + APPS.map(([k, m]) => `<option value="${k}">${esc(m)}</option>`).join("");
+    if (estApp) etat.app = etat.vue;
+    $("#f-app").value = etat.app || "";
+    $("#mode").textContent = etat.vue === "gtm" ? "Simulation · aucun envoi" : etat.role === "lecture" ? "Consultation seulement" : "";
+    const titre = estApp ? nomApp[etat.vue] : ([...SECTIONS, ...outils].find(([k]) => k === etat.vue) || [])[1];
+    const tete = `<header class="tete-page"><h1 tabindex="-1">${esc(titre)}</h1><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[etat.vue] || "")}</p></header>`;
+    const v = etat.vue;
+    const contenu = v === "aujourdhui" ? vueAujourdhui(d) : v === "applications" ? vueApplications(d) : v === "vigie" ? vueVigie(d) : v === "gtm" ? vueGtm(d) : v === "automatisations" ? vueAutomatisations(d)
+      : v === "commis" ? vueCommis(d) : v === "fanion" ? vueFanion(d) : v === "plumeau" ? vuePlumeau(d) : v === "tiroir" ? vueTiroir(d) : v === "gousset" ? vueGousset(d) : v === "seuil" ? vueSeuil(d) : v === "voute" ? vueVoute(d)
+      : v === "comptes" ? vueComptes(d) : v === "crm" ? vueCrm(d) : v === "journal" ? vueJournal(d) : v === "viralite" ? vueViralite(d) : v === "couts" ? vueCouts(d) : v === "infra" ? vueInfra() : v === "acces" ? vueAcces(d)
+      : v === "reception" ? vueReception() : v === "courriels" ? vueCourriels(d) : v === "idees" ? vueIdees(d) : vueAppCompte(d, v);
+    $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
+    // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut]").forEach((b) => b.remove());
+    $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
+    document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
+    etat.frais = null;
+  }
+  async function charger(silence) {
+    if (!silence && !etat.d) $("#page").innerHTML = `<p class="charge">Lecture des données…</p>`;
+    try {
+      const d = await appel({ action: "tout" });
+      try { d.retour = await rpc("console_retour"); } catch (e) { d.retour = { idees: [], sondages: [], nouveautes: [] }; }
+      // Le Plumeau (projet à part) : comptes, idées, nouveautés, questions à Edda et coûts, ajoutés aux listes communes
+      try {
+        const p = await pont({ action: "tout" });
+        d.plumeau = { comptes: p.comptes || [] };
+        d.retour.idees = [...d.retour.idees, ...(p.idees || [])].sort((a, b) => t(b.cree) - t(a.cree));
+        d.retour.nouveautes = [...(d.retour.nouveautes || []), ...(p.nouveautes || [])].sort((a, b) => t(b.cree) - t(a.cree));
+        d.commis.questions = [...(d.commis.questions || []), ...(p.questions || [])].sort((a, b) => t(b.cree) - t(a.cree));
+        d.couts = [...(d.couts || []), ...(p.couts || [])];
+      } catch (e) { d.plumeau = { comptes: [], erreur: e.message }; }
+      // Le Tiroir et Le Gousset (projets à part), lus en parallèle
+      const [ti, go, se, co] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" })]);
+      d.seuilvoute = se.status === "fulfilled" ? se.value : { seuil: [], voute: [], erreur: se.reason.message };
+      d.compte = co.status === "fulfilled" ? co.value : { comptes: [], apps: [], erreur: co.reason.message };
+      d.retour.idees = [...(d.retour.idees || []), ...ideesDuCompte(d.compte.idees)].sort((a, b) => t(b.cree) - t(a.cree));
+      d.tiroir = ti.status === "fulfilled" ? ti.value : { foyers: [], paiements: [], erreur: ti.reason.message };
+      d.gousset = go.status === "fulfilled" ? go.value : { comptes: [], demandes: [], erreur: go.reason.message };
+      d.couts = [...(d.couts || []), ...((d.tiroir || {}).couts || [])];
+      await chargerEspace(d);
+      etat.d = d; etat.courriel = d.courriel || ""; etat.role = d.role || "lecture"; rendre();
+      crmCharger(); // le CRM se lit à part, puis la page se met à jour
+    } catch (e) {
+      if (e.code === 401) { await sb.auth.signOut(); montrerPorte("Votre session est terminée. Reconnectez-vous."); }
+      else if (e.code === 403) { await sb.auth.signOut(); montrerPorte("Ce compte n'a pas accès à la console.", true); }
+      else if (etat.d) toast(e.message, true);
+      else $("#page").innerHTML = `<p class="vide">Les données n'ont pas pu être lues (${esc(e.message)}). Touchez Actualiser pour réessayer.</p>`;
+    }
+  }
+  // Espaces, La Vigie et le GTM : lus pour l’espace choisi seulement (le serveur refuse les autres)
+  async function chargerEspace(d) {
+    try { d.espaces = await rpc("console_espaces"); } catch (e) { d.espaces = []; }
+    try { d.auto = await rpc("console_automatisations"); d.autoErreur = ""; } catch (e) { d.auto = []; d.autoErreur = e.message; }
+    if (!d.espaces.some((x) => x.id === etat.espace)) etat.espace = (d.espaces[0] || {}).id || "";
+    if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; return; }
+    const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
+    d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
+    d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
+  }
+  async function agir(corps, fait, frais) {
+    try { await appel(corps); etat.frais = frais || null; toast(fait); await charger(true); }
+    catch (e) { toast(e.message, true); }
+  }
+
+  // Petite fenêtre de saisie (réponse à une idée, nouveauté)
+  function saisir({ titre, info, texte, bouton, champTitre, statut, statutActuel }) {
+    return new Promise((res) => {
+      const dlg = $("#dlg-saisie");
+      $("#sa-titre").textContent = titre; $("#sa-info").textContent = info || "";
+      $("#sa-l-titre").hidden = !champTitre; $("#sa-champ-titre").value = ""; $("#sa-champ-titre").required = !!champTitre;
+      $("#sa-texte").value = texte || ""; $("#sa-ok").textContent = bouton;
+      $("#sa-l-statut").hidden = !statut;
+      if (statut) $("#sa-statut").value = statutActuel === "recue" ? "etudiee" : statutActuel;
+      $("#sa-form").onsubmit = (e) => { e.preventDefault(); dlg.close(); res({ titre: $("#sa-champ-titre").value.trim(), texte: $("#sa-texte").value.trim(), statut: statut ? $("#sa-statut").value : undefined }); };
+      $("#sa-annuler").onclick = () => { dlg.close(); res(null); };
+      dlg.showModal(); setTimeout(() => (champTitre ? $("#sa-champ-titre") : $("#sa-texte")).focus(), 30);
+    });
+  }
+  // Testeurs bêta : le bouton dit le nombre de codes; la création renvoie la liste à jour
+  $("#page").addEventListener("input", (e) => {
+    if (e.target.id !== "in-nb-codes") return;
+    const n = Math.max(1, Math.min(100, Number(e.target.value) || 1)); etat.nbCodes = n;
+    $("#b-creer-codes").textContent = `Créer ${n} code${n > 1 ? "s" : ""}`;
+  });
+  $("#page").addEventListener("submit", async (e) => {
+    if (e.target.id !== "f-testeurs") return;
+    e.preventDefault();
+    const nombre = Number($("#in-nb-codes").value), prefixe = $("#in-prefixe").value.trim().toUpperCase() || "BETA", b = $("#b-creer-codes");
+    etat.nbCodes = nombre; etat.prefixeCodes = prefixe; b.disabled = true;
+    try { const r = await pontApp("compte", { action: "testeurs_creer", nombre, prefixe }); etat.d.compte.testeurs = r.testeurs; rendre(); toast(`${(r.crees || []).length} codes créés.`); }
+    catch (err) { b.disabled = false; toast(err.message, true); }
+  });
+  $("#page").addEventListener("submit", (e) => {
+    if (e.target.id !== "f-nouveaute") return;
+    e.preventDefault();
+    agir({ action: "commis.nouveaute", titre: $("#in-nv-titre").value, texte: $("#in-nv-texte").value, app: $("#in-nv-app").value }, `Nouveauté annoncée dans ${nomApp[$("#in-nv-app").value] || "l'app"}.`);
+  });
+
+  // ---------- gestes
+  // Navigation : le titre de la page reçoit le focus (clavier et lecteur d'écran)
+  const aller = (vue) => {
+    if (vue === "actualiser") return $("#actualiser").click();
+    if (vue === "applications") etat.app = "";
+    etat.vue = vue; rendre(); window.scrollTo({ top: 0 });
+    const h = $("#page h1"); if (h) h.focus({ preventScroll: true });
+  };
+  $("#onglets").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (b) aller(b.dataset.vue); });
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-aller],[data-gtm-creer],[data-vigie-statut],[data-ouvrir-brouillon],[data-voir-decouverte],[data-filtre-vigie]"); if (!b) return;
+    if (b.dataset.aller) return aller(b.dataset.aller);
+    if (b.dataset.gtmCreer) return creerBrouillon(b.dataset.gtmCreer);
+    if (b.dataset.ouvrirBrouillon) return ouvrirBrouillon(b.dataset.ouvrirBrouillon);
+    if (b.dataset.filtreVigie) { etat.filtreVigie = b.dataset.filtreVigie; return rendre(); }
+    if (b.dataset.voirDecouverte) {
+      const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.voirDecouverte);
+      etat.filtreVigie = x ? x.statut : "toutes"; etat.vue = "vigie"; rendre();
+      const el = document.getElementById(`decouverte-${b.dataset.voirDecouverte}`); if (el) el.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (b.dataset.vigieStatut) {
+      const id = b.dataset.vigieStatut, statut = b.dataset.statut; b.disabled = true;
+      try {
+        await rpc("vigie_decouverte_statut", { p_id: id, p_statut: statut });
+        const x = vigieDe(etat.d).decouvertes.find((y) => y.id === id); if (x) x.statut = statut;
+        rendre(); toast(`Découverte : ${STATUTS_DECOUVERTE[statut][0].toLowerCase()}.`);
+      } catch (err) { b.disabled = false; toast(err.message, true); }
+    }
+  });
+  $("#f-espace").addEventListener("change", async (e) => {
+    etat.espace = e.target.value; etat.brouillonOuvert = null;
+    await chargerEspace(etat.d); etat.vue = "aujourdhui"; rendre();
+  });
+  $("#f-app").addEventListener("change", (e) => {
+    etat.app = e.target.value;
+    // Sur le catalogue ou une fiche, choisir une app ouvre sa fiche; ailleurs, le choix filtre la page
+    if (etat.vue === "applications" || APPS.some(([k]) => k === etat.vue)) aller(etat.app || "applications"); else rendre();
+  });
+  $("#actualiser").addEventListener("click", async () => { etat.viralite = null; etat.crmInv = null; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
+  $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.hasAttribute("data-factures")) { etat.factures = null; rendre(); factures(true); return; }
+    if (b.hasAttribute("data-vers-crm")) { etat.vue = "crm"; }
+    if (await clicCrm(b)) return;
+    const d = etat.d;
+    if (b.dataset.viralitePeriode) { etat.viralitePeriode = b.dataset.viralitePeriode; rendre(); return; }
+    if (b.dataset.filtre) { etat.filtre = b.dataset.filtre; rendre(); return; }
+    if (b.dataset.filtreidee) { etat.filtreIdee = b.dataset.filtreidee; rendre(); return; }
+    if (b.dataset.appidee) { etat.appIdee = b.dataset.appidee; rendre(); return; }
+    if (b.dataset.nouveaute) {
+      const ok = await confirmer({ titre: "Retirer cette nouveauté ?", texte: "Les membres qui ne l'ont pas encore vue ne la verront pas.", bouton: "Retirer" });
+      if (ok) agir({ action: "commis.nouveaute", geste: "retirer", id: b.dataset.nouveaute }, "Nouveauté retirée.");
+      return;
+    }
+    if (b.dataset.animation) {
+      const a = ((d.compte || {}).animations || []).find((x) => x.id === b.dataset.animation); if (!a) return;
+      const champ = document.getElementById(`anim-note-${a.id}`), note = champ ? champ.value.trim() : a.note || null;
+      b.disabled = true;
+      try { const r = await pontApp("compte", { action: "animation_decider", id: a.id, statut: b.dataset.statut, note: note || null }); Object.assign(a, r.animation); rendre();
+        toast(a.statut === "approuvee" ? `« ${a.titre} » approuvée : elle paraît dans l'app au prochain chargement.` : a.statut === "refusee" ? `« ${a.titre} » refusée.` : `« ${a.titre} » remise à approuver.`); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.avisTesteurStatut) {
+      const a = ((d.compte || {}).avis_testeurs || []).find((x) => x.id === b.dataset.avisTesteurStatut); if (!a) return;
+      b.disabled = true;
+      try { await pontApp("compte", { action: "avis_statut", id: a.id, statut: b.dataset.statut }); a.statut = b.dataset.statut; rendre();
+        toast(a.statut === "fait" ? "Avis marqué fait." : a.statut === "ecarte" ? "Avis écarté." : "Avis remis à traiter."); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.avisTesteurClaude) {
+      const a = ((d.compte || {}).avis_testeurs || []).find((x) => x.id === b.dataset.avisTesteurClaude); if (!a) return;
+      etat.avisTesteurEchec = false;
+      return analyserAvisTesteurs([a], !!(etat.avisIdees || {})[cleAvisTesteur(a)]);
+    }
+    if (b.dataset.copierCode) {
+      try { await navigator.clipboard.writeText(b.dataset.copierCode); toast(`Code ${b.dataset.copierCode} copié.`); } catch (err) { toast("La copie n'a pas fonctionné : sélectionnez le code à la main.", true); }
+      return;
+    }
+    if (b.dataset.testeurActif) {
+      const actif = b.dataset.actif === "1", code = b.dataset.testeurActif;
+      if (!actif && !(await confirmer({ titre: `Retirer le code ${code} ?`, texte: "La personne retrouve l'app normale (sans mode bêta). Vous pourrez réactiver le code plus tard : ses choix reviendront.", bouton: "Retirer le code" }))) return;
+      b.disabled = true;
+      try { const r = await pontApp("compte", { action: "testeur_actif", code, actif }); d.compte.testeurs = r.testeurs; rendre(); toast(actif ? `Code ${code} réactivé.` : `Code ${code} retiré.`); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.statutApp) {
+      const app = ((d.compte || {}).apps || []).find((a) => a.slug === b.dataset.statutApp); if (!app) return;
+      b.disabled = true;
+      try {
+        await pontApp("compte", { action: "statut_app", slug: app.slug, statut: b.dataset.statut || null });
+        app.statut = b.dataset.statut || null; rendre();
+        toast(app.statut === "beta" ? `${app.nom} est maintenant en bêta.` : `${app.nom} est maintenant disponible : « Bêta » n'est plus affiché.`);
+      } catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.tiroir) {
+      const f = ((d.tiroir || {}).foyers || []).find((x) => x.id === b.dataset.tiroir); if (!f) return;
+      if (b.dataset.geste === "retirer" && !confirm(`Retirer le forfait du foyer « ${f.nom} »? Il retombe à 5 fiches.`)) return;
+      return agir({ action: "tiroir.foyer", id: f.id, geste: b.dataset.geste, paiement: b.dataset.paiement || null }, b.dataset.geste === "activer" ? `Forfait de 12 mois activé pour « ${f.nom} ».` : "Forfait retiré.");
+    }
+    if (b.dataset.gousset) {
+      const mots = { approved: "Demande approuvée.", declined: "Demande refusée.", pending: "Demande remise en attente." };
+      return agir({ action: "gousset.demande", id: b.dataset.gousset, statut: b.dataset.statut }, mots[b.dataset.statut]);
+    }
+    if (b.dataset.plumeauCompte) {
+      const bloque = b.dataset.bloque === "1";
+      if (bloque && !confirm("Couper l'IA de ce compte? Edda ne lira plus ses liens et ne répondra plus à ses questions.")) return;
+      return agir({ action: "plumeau.bloquer", user_id: b.dataset.plumeauCompte, bloque }, bloque ? "IA coupée pour ce compte." : "IA rendue à ce compte.");
+    }
+    if (b.dataset.ideeAvis) {
+      const k = b.dataset.ideeAvis, i = ((d.retour || {}).idees || []).find((x) => cleAvis(x) === k); if (!i) return;
+      const encore = !!(etat.avisIdees || {})[k];
+      etat.avisEnCours = { ...(etat.avisEnCours || {}), [k]: true }; rendre();
+      try {
+        const r = await appelAvis({ action: "avis", rafraichir: encore, idee: { id: i.id, app: i.app || "commis", type: i.type, texte: i.texte, ecran: i.ecran || null } });
+        etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
+      } catch (err) { toast(err.message, true); }
+      delete etat.avisEnCours[k]; rendre();
+      return;
+    }
+    if (b.dataset.idee) {
+      const i = ((d.retour || {}).idees || []).find((x) => x.id === b.dataset.idee); if (!i) return;
+      const g = b.dataset.g;
+      if (g === "statut") return agir({ action: "commis.idee", id: i.id, statut: b.dataset.statut }, `Idée marquée « ${STATUTS[b.dataset.statut]} ».`);
+      if (g === "repondre") {
+        const r = await saisir({ titre: "Répondre dans l'app", info: `« ${i.texte.slice(0, 200)} »`, texte: i.reponse || `Merci ${i.prenom || ""}! `.replace(" !", "!"), bouton: "Envoyer la réponse", statut: true, statutActuel: i.statut });
+        if (r) agir({ action: "commis.idee", id: i.id, reponse: r.texte, statut: r.statut }, "Réponse envoyée : la personne la verra dans l'app.");
+        return;
+      }
+      if (g === "annoncer") {
+        const r = await saisir({ titre: "Annoncer cette amélioration à tous", info: `Demandée : « ${i.texte.slice(0, 200)} »`, champTitre: true, texte: "", bouton: "Annoncer" });
+        if (r) agir({ action: "commis.nouveaute", titre: r.titre, texte: r.texte, idee_id: i.id, app: i.app || "commis" }, "Nouveauté annoncée. L'idée est marquée comme faite.");
+        return;
+      }
+    }
+    if (b.dataset.debloquer) {
+      const x = b.dataset.debloquer;
+      if (!(await confirmer({ titre: "Débloquer?", texte: `Les prochains courriels de ${x.startsWith("@") ? "tout le domaine " + x.slice(1) : x} seront de nouveau notés dans la console.`, bouton: "Débloquer" }))) return;
+      return agir({ action: "courriel.debloquer", adresse: x }, "Expéditeur débloqué.");
+    }
+    if (b.dataset.courriel) {
+      const c = (d.courriels || []).find((x) => x.id === b.dataset.courriel), g = b.dataset.geste; if (!c) return;
+      if (g === "repondre") return repondre(c);
+      if (g === "effacer") {
+        const n = (d.courriels || []).filter((x) => x.fil === c.fil).length;
+        if (!(await confirmer({ titre: "Effacer ce courriel?", texte: `${n > 1 ? `Les ${n} messages de cet échange seront effacés` : "Ce courriel sera effacé"} de la console, pour de bon. La copie reçue dans votre boîte personnelle n'est pas touchée.`, bouton: "Effacer" }))) return;
+        return agir({ action: "courriel.supprimer", id: c.id }, n > 1 ? "Échange effacé." : "Courriel effacé.");
+      }
+      if (g === "desabonner") {
+        const mode = c.desabonner_url && c.desabonner_un_clic ? "un_clic" : c.desabonner_mailto ? "courriel" : "page";
+        const texte = mode === "un_clic" ? `La console demande à ${c.de} de vous retirer de sa liste, sans ouvrir son site.`
+          : mode === "courriel" ? `La console écrit à l'adresse de désabonnement de ${c.de}, depuis ${c.a}.`
+          : `La page de désabonnement de ${c.de} s'ouvrira dans un nouvel onglet : confirmez-y le désabonnement.`;
+        if (!(await confirmer({ titre: "Se désabonner?", texte: texte + " Pour un pourriel, mieux vaut bloquer l'expéditeur : se désabonner lui confirme que l'adresse est active.", bouton: "Se désabonner" }))) return;
+        try {
+          const r = await appel({ action: "courriel.desabonner", id: c.id });
+          if (r && r.mode === "page" && r.url) window.open(r.url, "_blank", "noopener");
+          toast(r && r.mode === "page" ? "Page de désabonnement ouverte." : "Désabonnement envoyé."); await charger(true);
+        } catch (e) { toast(e.message, true); }
+        return;
+      }
+      if (g === "bloquer" || g === "bloquer-domaine") {
+        const dom = c.de.split("@")[1] || "", tout = g === "bloquer-domaine";
+        const qui = tout ? `toute adresse @${dom}` : c.de;
+        if (!(await confirmer({ titre: `Bloquer ${qui}?`, texte: `Ses prochains courriels ne seront plus notés dans la console, et ceux déjà reçus ici seront effacés. Vous pourrez le débloquer plus bas dans cet onglet.`, bouton: "Bloquer" }))) return;
+        return agir({ action: "courriel.bloquer", id: c.id, domaine: tout }, tout ? `Tout le domaine ${dom} est bloqué.` : `${c.de} est bloqué.`);
+      }
+      return agir({ action: "courriel.etat", id: c.id, traite: g === "traite" }, g === "traite" ? "Courriel marqué comme traité." : "Courriel remis à traiter.");
+    }
+    if (b.dataset.avis) {
+      const [app, id] = b.dataset.avis.split(":"), cible = b.dataset.etat;
+      const site = app === "commis" ? "lecommis.ai" : "fanion.ai";
+      const a = (app === "commis" ? d.commis.avis : d.fanion.avis).find((x) => String(x.id) === id); if (!a) return;
+      const ok = await confirmer(cible === "publie" ? { titre: "Publier cet avis ?", texte: `Il paraîtra sur ${site}, signé ${a.prenom || "sans nom"}. La mise à jour du site peut prendre une dizaine de minutes.`, bouton: "Publier sur le site" }
+        : cible === "ecarte" ? { titre: "Écarter cet avis ?", texte: "Il ne paraîtra pas sur le site et quittera la liste à traiter. Vous pourrez le remettre en attente.", bouton: "Écarter" }
+        : etatAvis(a) === "publie" ? { titre: "Retirer cet avis du site ?", texte: `Il ne paraîtra plus sur ${site} et reviendra dans la liste à traiter.`, bouton: "Retirer du site" }
+        : { titre: "Remettre cet avis en attente ?", texte: "Il reviendra dans la liste à traiter.", bouton: "Remettre en attente" });
+      if (ok) agir({ action: `${app}.avis`, id, etat: cible }, cible === "publie" ? "Avis publié." : cible === "ecarte" ? "Avis écarté." : "Avis remis en attente.", b.dataset.avis);
+    } else if (b.dataset.foyer) {
+      const f = d.commis.foyers.find((x) => x.id === b.dataset.foyer), g = b.dataset.geste; if (!f) return;
+      const ok = await confirmer(g === "essai" ? { titre: `Prolonger l'essai de « ${f.nom} » ?`, texte: "Le foyer garde l'app complète 30 jours de plus, sans payer.", bouton: "Prolonger l'essai de 30 jours" }
+        : g === "activer" ? { titre: `Activer « ${f.nom} » pour 12 mois ?`, texte: "À utiliser pour un paiement reçu hors Stripe ou un accès offert. Les 12 mois s'ajoutent à la fin de l'essai ou du forfait en cours.", bouton: "Activer 12 mois", raison: true }
+        : { titre: `Retirer le forfait de « ${f.nom} » ?`, texte: "Le foyer retombe sur son essai : s'il est terminé, les membres ne pourront plus modifier leurs listes.", bouton: "Retirer le forfait" });
+      if (ok) agir({ action: "commis.foyer", id: f.id, geste: g, jours: 30, raison: ok.raison }, g === "essai" ? "Essai prolongé." : g === "activer" ? "Forfait activé pour 12 mois." : "Forfait retiré.");
+    } else if (b.dataset.groupe) {
+      const gr = d.fanion.groupes.find((x) => x.id === b.dataset.groupe), g = b.dataset.geste; if (!gr) return;
+      const ok = await confirmer(g === "activer" ? { titre: `Activer le forfait Groupe de « ${gr.nom} » ?`, texte: "Le groupe pourra inscrire jusqu'à 16 joueurs pendant 12 mois. Si un forfait est déjà en cours, les 12 mois s'y ajoutent.", bouton: "Activer le forfait Groupe", raison: true }
+        : { titre: `Retirer le forfait de « ${gr.nom} » ?`, texte: "Le groupe revient au forfait Gratuit, limité à 4 joueurs.", bouton: "Retirer le forfait" });
+      if (ok) agir({ action: "fanion.groupe", id: gr.id, geste: g, raison: ok.raison }, g === "activer" ? "Forfait Groupe activé." : "Forfait retiré.");
+    } else if (b.dataset.acces) {
+      const g = (d.acces || []).find((x) => x.id === b.dataset.acces), r = b.dataset.role; if (!g) return;
+      const ok = await confirmer(!r ? { titre: `Retirer l'accès de ${g.courriel} ?`, texte: "Cette personne ne pourra plus ouvrir la console, dès maintenant.", bouton: "Retirer l'accès" }
+        : r === "gestion" ? { titre: `Donner plus de pouvoirs à ${g.courriel} ?`, texte: "Cette personne pourra publier ou écarter des avis, prolonger des essais et activer ou retirer des forfaits.", bouton: "Permettre de publier et d'activer" }
+        : { titre: `Limiter ${g.courriel} à la consultation ?`, texte: "Cette personne verra tout, mais ne pourra plus rien publier ni activer.", bouton: "Limiter à la consultation" });
+      if (ok) agir(r ? { action: "acces.role", id: g.id, role: r } : { action: "acces.retirer", id: g.id }, r ? "Rôle changé." : "Accès retiré.");
+    } else if (b.dataset.demande) {
+      agir({ action: "fanion.demande", id: b.dataset.demande }, "Demande marquée comme traitée.");
+    }
+  });
+
+  // ---------- réponse à un courriel
+  let reponseA = null;
+  function repondre(c) {
+    // Le brouillon est gardé si on referme et rouvre la réponse au même courriel
+    if (!reponseA || reponseA.id !== c.id) $("#rep-texte").value = "";
+    reponseA = c;
+    $("#rep-titre").textContent = `Répondre à ${c.de_nom || c.de}`;
+    $("#rep-info").textContent = `De ${c.a} (${nomApp[c.app]}), à ${c.repondre_a || c.de}. Objet : ${/^\s*re\s*:/i.test(c.sujet) ? c.sujet : "Re: " + (c.sujet || "")}. Son message sera cité sous votre réponse.`;
+    $("#rep-msg").textContent = ""; $("#rep-ok").disabled = false;
+    $("#dlg-rep").showModal(); $("#rep-texte").focus();
+  }
+  $("#rep-annuler").addEventListener("click", () => $("#dlg-rep").close());
+  $("#rep-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const texte = $("#rep-texte").value.trim(); if (!texte || !reponseA) return;
+    $("#rep-ok").disabled = true; $("#rep-msg").className = "msg"; $("#rep-msg").textContent = "Envoi…";
+    try {
+      const r = await appel({ action: "courriel.repondre", id: reponseA.id, texte });
+      $("#dlg-rep").close(); $("#rep-texte").value = ""; reponseA = null;
+      toast(r.note === false ? "Réponse envoyée, mais elle n'a pas pu être notée dans la console." : "Réponse envoyée.", r.note === false);
+      await charger(true);
+    } catch (err) {
+      // La réponse reste à l'écran : rien n'est perdu si l'envoi échoue
+      $("#rep-msg").className = "msg err"; $("#rep-msg").textContent = `${err.message} Votre réponse n'est pas partie.`; $("#rep-ok").disabled = false;
+    }
+  });
+
+  $("#page").addEventListener("submit", async (e) => {
+    if (e.target.id !== "f-invite") return;
+    e.preventDefault();
+    const courriel = $("#in-invite").value.trim().toLowerCase(), role = $("#in-role").value;
+    const ok = await confirmer({ titre: `Donner l'accès à ${courriel} ?`, texte: role === "gestion" ? "Cette personne verra tous les foyers, groupes, avis et questions, et pourra publier des avis et gérer les forfaits." : "Cette personne verra tous les foyers, groupes, avis et questions, y compris les coordonnées des clients, sans pouvoir rien modifier.", bouton: "Donner l'accès" });
+    if (ok) agir({ action: "acces.inviter", courriel, role }, "Accès donné.");
+  });
+
+  $("#page").addEventListener("submit", (e) => { if (!/^f-crm-/.test(e.target.id)) return; e.preventDefault(); soumettreCrm(e.target); });
+  $("#page").addEventListener("input", (e) => {
+    if (e.target.id !== "crm-q") return;
+    const pos = e.target.selectionStart; etat.crmRecherche = e.target.value; rendre();
+    const q = $("#crm-q"); if (q) { q.focus(); q.setSelectionRange(pos, pos); }
+  });
+  $("#page").addEventListener("change", async (e) => {
+    const el = e.target;
+    if (el.id === "crm-etape") { etat.crmEtape = el.value || null; rendre(); }
+    if (el.id === "crm-etiquette") { etat.crmEtiquette = el.value || null; rendre(); }
+    if (el.dataset && el.dataset.crmTache) { el.disabled = true; await gesteCrm({ action: "tache.faite", id: el.dataset.crmTache, faite: el.checked }, el.checked ? "Tâche faite." : null); }
+    if (el.id === "crm-import-fichier" && el.files && el.files[0]) {
+      if (el.files[0].size > 2e6) { toast("Fichier trop gros (2 Mo au maximum).", true); return; }
+      $("#crm-import-texte").value = await el.files[0].text();
+    }
+  });
+
+  // ---------- connexion par code reçu par courriel
+  let courriel = "";
+  const msg = (m, err) => { const el = $("#porte-msg"); el.textContent = m || ""; el.className = "msg" + (err ? " err" : ""); };
+  function montrerPorte(m, err) {
+    $("#console").hidden = true; $("#porte").hidden = false; $("#f-code").hidden = true; $("#f-courriel").hidden = false; msg(m, err);
+  }
+  $("#f-courriel").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    courriel = $("#in-courriel").value.trim().toLowerCase();
+    const b = e.target.querySelector("button"); b.disabled = true; msg("Envoi du code…");
+    // Le lien du courriel ramène à la console (sinon Supabase envoie vers l'adresse par défaut du projet : app.lecommis.ai).
+    // console.letabli.ai/** est dans les Redirect URLs du projet « Notre épicerie ».
+    const { error } = await sb.auth.signInWithOtp({ email: courriel, options: { shouldCreateUser: false, emailRedirectTo: location.origin + "/" } });
+    b.disabled = false;
+    // Même message que le courriel existe ou non : la page ne dit pas qui a un compte
+    if (error && /rate|seconds|trop/i.test(error.message)) return msg("Un code vient d'être envoyé. Attendez une minute avant d'en demander un autre.", true);
+    $("#f-courriel").hidden = true; $("#f-code").hidden = false; $("#in-code").value = ""; $("#in-code").focus();
+    msg(`Si ${courriel} a accès à la console, un code vient d'y être envoyé.`);
+  });
+  $("#f-code").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector("button"); b.disabled = true; msg("Vérification…");
+    const { error } = await sb.auth.verifyOtp({ email: courriel, token: $("#in-code").value.trim(), type: "email" });
+    b.disabled = false;
+    if (error) return msg("Ce code n'est pas bon ou il est expiré. Vérifiez le dernier courriel reçu.", true);
+    ouvrir();
+  });
+  $("#autre-courriel").addEventListener("click", () => montrerPorte(""));
+  function ouvrir() { $("#porte").hidden = true; $("#console").hidden = false; msg(""); charger(); }
+
+  sb.auth.getSession().then(({ data }) => (data.session ? ouvrir() : montrerPorte("")));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && etat.d && !$("#dlg").open && !$("#dlg-rep").open) charger(true); });
+})();

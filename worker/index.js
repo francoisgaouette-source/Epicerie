@@ -110,6 +110,12 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // Console V2 en essai, à côté de la console actuelle : « /v2 » sans barre finale mène à « /v2/ »
+    if (host === "console.letabli.ai" && url.pathname === "/v2") {
+      url.pathname = "/v2/";
+      return Response.redirect(url.toString(), 302);
+    }
+
     if (host === "www.lecommis.ai") {
       url.hostname = "lecommis.ai";
       return Response.redirect(url.toString(), 301);
