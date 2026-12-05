@@ -93,6 +93,7 @@ section{padding-block:72px;border-top:1px solid var(--line)}
 .feature > *{min-width:0}
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--muted);background:none;padding:0}
 .pill .etabli{width:18px;height:18px}
+.pill .app-ico{width:18px;height:18px;border-radius:4px;flex:none;display:block}
 .feature h3{font-size:clamp(36px,4.6vw,54px);margin-block:14px 6px}
 .feature .sub{font-family:var(--f-display);font-style:italic;font-size:21px;color:var(--etau);margin-bottom:16px}
 .feature p.desc{color:var(--ardoise);max-width:52ch}
@@ -302,14 +303,14 @@ header .mark svg{width:46px;height:46px}
   <section id="apps" aria-labelledby="apps-h">
     <div class="sec-head">
       <h2 id="apps-h">Nos apps</h2>
-      <span class="label">19 apps</span>
+      <span class="label">20 apps</span>
     </div>
     <p class="compte-commun"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Un seul compte pour toutes les apps de L’Établi : vous vous connectez une fois, et il vous suit d’une app à l’autre.</p>
     <p class="indice">Chaque app a son assistant : touchez un visage pour qu’il vous explique l’app.</p>
 
     <article class="feature" style="--etau:#3FA772">
       <div>
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>En ligne</span><button type="button" class="visage" data-fiche="leo" aria-haspopup="dialog" aria-label="Samuel, le caddie du Fanion : découvrir l’app"><span class="v-face"><img src="personnages/samuel.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Samuel</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/fanion.svg" alt="" width="18" height="18">En ligne</span><button type="button" class="visage" data-fiche="leo" aria-haspopup="dialog" aria-label="Samuel, le caddie du Fanion : découvrir l’app"><span class="v-face"><img src="personnages/samuel.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Samuel</span></button></div>
         <h3>Le Fanion</h3>
         <div class="sub">Le 19e · le golf entre amis, organisé</div>
         <p class="desc">Le Fanion offre les dates, recueille les disponibilités, forme les quatuors, compte les points pendant la partie et dit qui doit quoi à la fin. Fini les 40 textos du jeudi soir. Ça marche aussi l’hiver, en simulateur.</p>
@@ -343,7 +344,7 @@ header .mark svg{width:46px;height:46px}
 
     <article class="feature commis" style="--etau:#1F5B3A">
       <div>
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="rosalie" aria-haspopup="dialog" aria-label="Catherine, votre commis : découvrir l’app"><span class="v-face"><img src="personnages/catherine.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Catherine</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/commis.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="rosalie" aria-haspopup="dialog" aria-label="Catherine, votre commis : découvrir l’app"><span class="v-face"><img src="personnages/catherine.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Catherine</span></button></div>
         <h3>Le Commis</h3>
         <div class="sub">L’épicerie de la maison, bien tenue</div>
         <p class="desc">Le Commis garde votre liste d’épicerie et ce qu’il reste à la maison. Photographiez votre facture : les articles entrent dans l’inventaire, avec leur date de péremption. Il compare le coût de votre liste chez IGA, Metro, Maxi, Super C et Provigo. Toute la maison partage la même liste.</p>
@@ -376,7 +377,7 @@ header .mark svg{width:46px;height:46px}
     </article>
     <div class="minis">
       <article class="mini" style="--etau:#5B2A86">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="colette" aria-haspopup="dialog" aria-label="Louis-Philippe, du Plumeau : découvrir l’app"><span class="v-face"><img src="personnages/louis-philippe.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Louis-Philippe</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/plumeau.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="colette" aria-haspopup="dialog" aria-label="Louis-Philippe, du Plumeau : découvrir l’app"><span class="v-face"><img src="personnages/louis-philippe.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Louis-Philippe</span></button></div>
         <h3>Le Plumeau</h3>
         <div class="sub">Vos favoris, enfin en ordre</div>
         <p>Importez vos favoris ou collez un lien : Louis-Philippe les classe en collections, repère ceux qui ne servent plus et vous en suggère de nouveaux.</p>
@@ -384,7 +385,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://leplumeau.ai/" target="_blank" rel="noopener">Ouvrir Le Plumeau ↗</a>
       </article>
       <article class="mini" style="--etau:#2F5D50">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="gaston" aria-haspopup="dialog" aria-label="Christian, du Tiroir : découvrir l’app"><span class="v-face"><img src="personnages/christian.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Christian</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/tiroir.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="gaston" aria-haspopup="dialog" aria-label="Christian, du Tiroir : découvrir l’app"><span class="v-face"><img src="personnages/christian.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Christian</span></button></div>
         <h3>Le Tiroir</h3>
         <div class="sub">La fiche de chaque appareil de la maison</div>
         <p>Une photo de la facture suffit : Le Tiroir note le modèle, le numéro de série et la garantie, puis vous rappelle la date de retour et l’entretien. Tout est prêt le jour d’un bris.</p>
@@ -392,7 +393,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://letiroir.ai/" target="_blank" rel="noopener">Ouvrir Le Tiroir ↗</a>
       </article>
       <article class="mini" style="--etau:#B0491F">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="margaux" aria-haspopup="dialog" aria-label="Raphaëlle, du Gousset : découvrir l’app"><span class="v-face"><img src="personnages/raphaelle.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Raphaëlle</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/gousset.png" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="margaux" aria-haspopup="dialog" aria-label="Raphaëlle, du Gousset : découvrir l’app"><span class="v-face"><img src="personnages/raphaelle.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Raphaëlle</span></button></div>
         <h3>Le Gousset</h3>
         <div class="sub">Vos soldes et vos abonnements, avec Raphaëlle</div>
         <p>Raphaëlle lit l’onglet Promotions de votre Gmail et garde les offres qui comptent, vos codes promo et vos abonnements. Elle vous écrit seulement quand c’est utile.</p>
@@ -400,7 +401,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://legousset.ai/" target="_blank" rel="noopener">Ouvrir Le Gousset ↗</a>
       </article>
       <article class="mini" style="--etau:#3A2347">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau · gratuit</span><button type="button" class="visage" data-fiche="edouard-seuil" aria-haspopup="dialog" aria-label="Louis-Philippe, du Seuil : découvrir l’app"><span class="v-face"><img src="personnages/louis-philippe.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Louis-Philippe</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/seuil.png" alt="" width="18" height="18">Nouveau · gratuit</span><button type="button" class="visage" data-fiche="edouard-seuil" aria-haspopup="dialog" aria-label="Louis-Philippe, du Seuil : découvrir l’app"><span class="v-face"><img src="personnages/louis-philippe.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Louis-Philippe</span></button></div>
         <h3>Le Seuil</h3>
         <div class="sub">Si je pars demain, mes proches trouveraient-ils l’essentiel?</div>
         <p>Une liste gratuite de 34 questions en 8 sections, à cocher d’une touche. Elle montre ce qui reste à régler.</p>
@@ -408,7 +409,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://leseuil.ai/" target="_blank" rel="noopener">Ouvrir Le Seuil ↗</a>
       </article>
       <article class="mini" style="--etau:#C8962E">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="edouard-voute" aria-haspopup="dialog" aria-label="Frank, de La Voûte : découvrir l’app"><span class="v-face"><img src="personnages/frank.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Frank</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/voute.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="edouard-voute" aria-haspopup="dialog" aria-label="Frank, de La Voûte : découvrir l’app"><span class="v-face"><img src="personnages/frank.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Frank</span></button></div>
         <h3>La Voûte</h3>
         <div class="sub">Vos proches trouveront tout</div>
         <p>Un guide vous pose les bonnes questions, une à la fois, en 5 séances&nbsp;: testament, papiers, argent, maison et numérique, volontés. Il rassemble ce que votre liquidateur devra trouver.</p>
@@ -416,7 +417,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://lavoute.ai/" target="_blank" rel="noopener">Ouvrir La Voûte ↗</a>
       </article>
       <article class="mini" style="--etau:#E8462A">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau · gratuit</span><button type="button" class="visage" data-fiche="simon" aria-haspopup="dialog" aria-label="Emma, du Pourquoi : découvrir l’app"><span class="v-face"><img src="personnages/emma.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Emma</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/pourquoi.png" alt="" width="18" height="18">Nouveau · gratuit</span><button type="button" class="visage" data-fiche="simon" aria-haspopup="dialog" aria-label="Emma, du Pourquoi : découvrir l’app"><span class="v-face"><img src="personnages/emma.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Emma</span></button></div>
         <h3>Le Pourquoi</h3>
         <div class="sub">C’est quoi, et comment ça marche?</div>
         <p>Tape une chose qui t’intrigue : Emma te l’explique en une minute, avec un dessin qui se construit sous tes yeux, et il te le lit à voix haute.</p>
@@ -424,7 +425,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://lepourquoi.ai/" target="_blank" rel="noopener">Découvrir Le Pourquoi ↗</a>
       </article>
       <article class="mini" style="--etau:#C2381F">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau · gratuit</span><button type="button" class="visage" data-fiche="jeanne" aria-haspopup="dialog" aria-label="Louis-Éric, de La Nostalgie : découvrir l’app"><span class="v-face"><img src="personnages/louis-eric.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Louis-Éric</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/nostalgie.png" alt="" width="18" height="18">Nouveau · gratuit</span><button type="button" class="visage" data-fiche="jeanne" aria-haspopup="dialog" aria-label="Louis-Éric, de La Nostalgie : découvrir l’app"><span class="v-face"><img src="personnages/louis-eric.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Louis-Éric</span></button></div>
         <h3>La Nostalgie</h3>
         <div class="sub">Ton enfance, retrouvée</div>
         <p>Entre ton année de naissance et l’endroit où tu as grandi : La Nostalgie retrouve la télé du samedi matin, les bonbons du dépanneur et les jouets de tes 5 à 12 ans. Puis tu défies tes amis.</p>
@@ -432,7 +433,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://lanostalgie.ai/" target="_blank" rel="noopener">Découvrir La Nostalgie ↗</a>
       </article>
       <article class="mini" style="--etau:#E0664F">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="charlotte" aria-haspopup="dialog" aria-label="Charlotte, du Vestibule : découvrir l’app"><span class="v-face"><img src="personnages/charlotte.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Charlotte</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/vestibule.png" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="charlotte" aria-haspopup="dialog" aria-label="Charlotte, du Vestibule : découvrir l’app"><span class="v-face"><img src="personnages/charlotte.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Charlotte</span></button></div>
         <h3>Le Vestibule</h3>
         <div class="sub">Laissez le travail à la porte</div>
         <p>Chaque soir, Charlotte vous accueille au vestibule : une minute pour déposer le travail, voir ce qu’il faut pour demain à l’école, et penser à quelqu’un qui compte.</p>
@@ -440,7 +441,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://levestibule.ai/" target="_blank" rel="noopener">Découvrir Le Vestibule ↗</a>
       </article>
       <article class="mini" style="--etau:#D7263D">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="marcel" aria-haspopup="dialog" aria-label="Mireille, de La Donne : découvrir l’app"><span class="v-face"><img src="personnages/mireille.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Mireille</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/donne.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="marcel" aria-haspopup="dialog" aria-label="Mireille, de La Donne : découvrir l’app"><span class="v-face"><img src="personnages/mireille.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Mireille</span></button></div>
         <h3>La Donne</h3>
         <div class="sub">C’est à qui la donne?</div>
         <p>Les règles des jeux de cartes, de dés et de société, expliquées en deux minutes et en animation. Puis on invite les amis et on fixe la soirée de jeux.</p>
@@ -448,7 +449,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://ladonne.ai/" target="_blank" rel="noopener">Découvrir La Donne ↗</a>
       </article>
       <article class="mini" style="--etau:#1F5FBF">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="samuel-echange" aria-haspopup="dialog" aria-label="Samuel, de L’Échange : découvrir l’app"><span class="v-face"><img src="personnages/samuel.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Samuel</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/echange.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="samuel-echange" aria-haspopup="dialog" aria-label="Samuel, de L’Échange : découvrir l’app"><span class="v-face"><img src="personnages/samuel.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Samuel</span></button></div>
         <h3>L’Échange</h3>
         <div class="sub">Les soirées de raquette, organisées</div>
         <p>Pickleball, tennis, badminton et les autres sports de raquette : les soirées, les rotations et le pointage, sans casse-tête pour l’organisateur.</p>
@@ -456,7 +457,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://app.lechange.ai/" target="_blank" rel="noopener">Ouvrir L’Échange ↗</a>
       </article>
       <article class="mini" style="--etau:#0F4C5C">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="maxence" aria-haspopup="dialog" aria-label="Caroline, de L’Escale : découvrir l’app"><span class="v-face"><img src="personnages/caroline.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Caroline</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/escale.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="maxence" aria-haspopup="dialog" aria-label="Caroline, de L’Escale : découvrir l’app"><span class="v-face"><img src="personnages/caroline.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Caroline</span></button></div>
         <h3>L’Escale</h3>
         <div class="sub">Tout votre voyage, au même endroit</div>
         <p>Transférez vos confirmations de réservation : L’Escale construit l’itinéraire jour par jour, et Caroline répond aux questions pendant le voyage.</p>
@@ -464,7 +465,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://lescale.ai/" target="_blank" rel="noopener">Découvrir L’Escale ↗</a>
       </article>
       <article class="mini" style="--etau:#2F6B4F">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Bientôt</span><button type="button" class="visage" data-fiche="frank" aria-haspopup="dialog" aria-label="Marie-Eve, du Débours : découvrir l’app"><span class="v-face"><img src="https://lanostalgie.ai/img/marie-eve-visage.jpg" alt="" style="display:block;width:100%;height:100%;object-fit:cover"></span><span class="v-nom">Marie-Eve</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/debours.svg" alt="" width="18" height="18">Bientôt</span><button type="button" class="visage" data-fiche="frank" aria-haspopup="dialog" aria-label="Marie-Eve, du Débours : découvrir l’app"><span class="v-face"><img src="https://lanostalgie.ai/img/marie-eve-visage.jpg" alt="" style="display:block;width:100%;height:100%;object-fit:cover"></span><span class="v-nom">Marie-Eve</span></button></div>
         <h3>Le Débours</h3>
         <div class="sub">Qui doit quoi, réglé sans chicane</div>
         <p>Une photo du reçu, et le groupe sait qui doit quoi. Pour les voyages de groupe, le couple, la colocation et le chalet : chacun voit sa part, en dollars canadiens.</p>
@@ -472,7 +473,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://ledebours.ai/" target="_blank" rel="noopener">Découvrir Le Débours ↗</a>
       </article>
       <article class="mini" style="--etau:#3D5A73">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="emma-coupdemain" aria-haspopup="dialog" aria-label="Maxence, du Coup de main : découvrir l’app"><span class="v-face"><img src="personnages/maxence.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Maxence</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/coup-de-main.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="emma-coupdemain" aria-haspopup="dialog" aria-label="Maxence, du Coup de main : découvrir l’app"><span class="v-face"><img src="personnages/maxence.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Maxence</span></button></div>
         <h3>Le Coup de main</h3>
         <div class="sub">Tout le monde sait qui fait quoi</div>
         <p>Quand une affaire se règle à plusieurs (la toiture de maman, un déménagement, les papiers d’un parent), tout est dans un seul dossier : en l’ouvrant, chacun voit la prochaine action, qui s’en occupe et pour quand.</p>
@@ -480,7 +481,7 @@ header .mark svg{width:46px;height:46px}
         <a class="go" href="https://lecoupdemain.ai/" target="_blank" rel="noopener">Découvrir Le Coup de main ↗</a>
       </article>
       <article class="mini" style="--etau:#5A4632">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Nouveau</span><button type="button" class="visage" data-fiche="emma-remise" aria-haspopup="dialog" aria-label="Jean-Charles, de La Remise : découvrir l’app"><span class="v-face"><img src="personnages/jean-charles.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Jean-Charles</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/remise.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="emma-remise" aria-haspopup="dialog" aria-label="Jean-Charles, de La Remise : découvrir l’app"><span class="v-face"><img src="personnages/jean-charles.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Jean-Charles</span></button></div>
         <h3>La Remise</h3>
         <div class="sub">Ce qu’on a, on se le prête</div>
         <p>Une perceuse, un escabeau, une remorque pour samedi : demande-le à ton cercle en une phrase. Quelqu’un répond « Je peux te le prêter », et l’app suit le prêt jusqu’au retour.</p>
@@ -509,6 +510,14 @@ header .mark svg{width:46px;height:46px}
         <div class="sub">Les soupers de la semaine, décidés</div>
         <p>Dites ce que vous avez au frigo et combien vous êtes : Le Chef propose les soupers de la semaine, et la liste d’épicerie part au Commis. Au comptoir, André vous guide une étape à la fois.</p>
         <ul><li>Les soupers proposés avec ce qui reste au frigo</li><li>La liste d’épicerie envoyée au Commis</li><li>La recette pas à pas, au comptoir</li></ul>
+        <span class="go bientot">Arrive bientôt</span>
+      </article>
+      <article class="mini" style="--etau:#1D5C63">
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/reception-ia.svg" alt="" width="18" height="18">Bientôt</span></div>
+        <h3>Réception IA</h3>
+        <div class="sub">La réception des PME de services, 24 h sur 24</div>
+        <p>Un assistant de clavardage pour le site d’un salon d’esthétique, d’une entreprise d’entretien de piscines ou d’un studio de danse : il répond aux questions, propose les heures libres et transmet les demandes de rendez-vous. Le propriétaire confirme quand il a une minute.</p>
+        <ul><li>Se présente toujours comme une IA</li><li>Les rendez-vous restent des demandes</li><li>Gratuit pour qui travaille seule ou seul</li></ul>
         <span class="go bientot">Arrive bientôt</span>
       </article>
     </div>
