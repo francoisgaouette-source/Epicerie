@@ -359,3 +359,13 @@ td .gris + small, td small { display: block; }
   .ligne-tache { grid-template-columns: 1fr; justify-items: start; }
 }
 @media (max-width: 560px) { .tuiles { grid-template-columns: 1fr 1fr; gap: 8px; } .tuile { padding: 12px 14px; } .tuile b { font-size: 26px; } }
+
+/* ---------- V2, tranche 2 : découvertes de La Vigie et brouillons du GTM */
+.ligne-gestes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.fiche .preuve blockquote { font-size: 15.5px; border-left: 3px solid var(--ligne); padding-left: 12px; color: var(--gris); margin-top: 4px; }
+.fiche .objet { font-size: 18px; font-weight: 750; font-stretch: 105%; padding-right: 120px; }
+.fiche.brouillon .champs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 22px; font-size: 15px; }
+.fiche.brouillon .champs b { font-weight: 650; }
+.fiche.brouillon.ouvert { border-color: var(--tampon); box-shadow: 0 0 0 3px var(--tampon-pale); }
+.fiche.brouillon:focus { outline: none; }
+@media (max-width: 720px) { .fiche.brouillon .champs { grid-template-columns: 1fr; } .fiche .objet { padding-right: 0; } .ligne-gestes { justify-content: flex-start; } }
