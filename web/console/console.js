@@ -6,7 +6,7 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const JOUR = 864e5;
-  const etat = { vue: "traiter", d: null, courriel: "", role: "lecture", frais: null, filtre: "attente" };
+  const etat = { vue: "aujourdhui", app: "", espace: "", d: null, courriel: "", role: "lecture", frais: null, filtre: "attente" };
 
   // ---------- dates et mots
   const fDate = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "short", year: "numeric" });
@@ -48,7 +48,7 @@
 
   // ---------- serveur
   // Idées, sondages et nouveautés : fonctions de la base, réservées aux comptes de la console
-  const MSG_RPC = { acces_refuse: "Votre accès permet seulement de consulter.", titre_requis: "Donnez un titre à la nouveauté.", introuvable: "Idée introuvable." };
+  const MSG_RPC = { acces_refuse: "Votre accès permet seulement de consulter.", titre_requis: "Donnez un titre à la nouveauté.", introuvable: "Idée introuvable.", statut_invalide: "État invalide." };
   async function rpc(nom, args) {
     const { data, error } = await sb.rpc(nom, args);
     if (error) throw Object.assign(new Error(MSG_RPC[error.message] || error.message), { code: 400 });
@@ -356,7 +356,7 @@
 
   // ---------- vues
   function vueTraiter(d) {
-    const a = aTraiter(d);
+    const a = aTraiterFiltre(d);
     const blocs = [];
     if (a.crm.length) blocs.push(section("Tâches du CRM", "Les relances prévues pour aujourd'hui ou en retard.",
       `<div class="liste">${a.crm.map((k) => { const c = ((etat.crm || {}).contacts || []).find((x) => x.id === k.contact_id) || {};
@@ -370,7 +370,7 @@
     if (a.acces.length) blocs.push(section("Demandes d'accès au Gousset", "Le Gousset est en accès restreint : ces personnes attendent votre réponse.", ficheDemandesGousset(a.acces)));
     if (a.paiementsTiroir.length) blocs.push(section("Paiements du Tiroir à relier", "Stripe a reçu ces paiements sans pouvoir activer un foyer. Activez le bon foyer dans l'onglet Le Tiroir.",
       table([{ t: "Client" }, { t: "Reçu" }, { t: "Montant", n: 1 }], a.paiementsTiroir.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(moment(p.cree)), esc(argent(p.montant, p.devise))]), "")));
-    if (d.fanion.pret) blocs.push(section("Demandes de jeux", "Des groupes Fanion demandent l'ajout d'un jeu.", liste(a.demandes.map(ficheDemande), "Aucune demande de jeu en attente.")));
+    if (d.fanion.pret && (!etat.app || etat.app === "fanion")) blocs.push(section("Demandes de jeux", "Des groupes Fanion demandent l'ajout d'un jeu.", liste(a.demandes.map(ficheDemande), "Aucune demande de jeu en attente.")));
     if (a.essais.length) blocs.push(section("Essais qui se terminent cette semaine", "Rien à faire, sauf si vous voulez donner plus de temps à un foyer.",
       table([{ t: "Foyer" }, { t: "Essai" }, { t: "Geste" }], a.essais.map(({ f, e }) => [celluleFoyer(f), `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, `<div class="gestes"><button class="lien" data-foyer="${esc(f.id)}" data-geste="essai">Prolonger l'essai de 30 jours</button></div>`]), "")));
     return blocs.join("");
@@ -1136,13 +1136,15 @@
       }
     } catch (e) { toast(e.message, true); }
   }
-  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation" };
+  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation", "vigie.decouverte": "Découverte", "gtm.brouillon": "Brouillon GTM" };
   const GESTES = { publie: "publié sur le site", attente: "remis en attente", ecarte: "écarté", essai: "essai prolongé", activer: "forfait activé pour 12 mois", retirer: "forfait retiré", traitee: "marquée comme traitée", traite: "marqué comme traité", atraiter: "remis à traiter", repondu: "réponse envoyée", annoncer: "annoncée dans l'app", recue: "à lire", etudiee: "à l'étude", prevue: "prévue", faite: "faite", non: "non retenue" };
   const ROLES = { proprio: "Propriétaire", gestion: "Gestion", lecture: "Consultation" };
   const gesteJournal = (j) => { const x = j.detail || {};
     if (/^crm\./.test(j.action)) return j.action === "crm.ajout" ? `contact ajouté (${TYPES_CRM[x.type] || ""})` : j.action === "crm.suppression" ? "fiche supprimée" : j.action === "crm.etape" ? `étape : ${NOM_ETAPE[x.etape] || x.etape}` : j.action === "crm.courriel" ? `courriel envoyé : ${x.sujet || ""}` : j.action === "crm.import" ? "import d'une liste" : "";
     if (j.app === "console") return x.geste === "inviter" ? `accès donné (${ROLES[x.role] || ""})` : x.geste === "role" ? `rôle changé (${ROLES[x.role] || ""})` : "accès retiré";
     if (j.action === "gousset.demande") return (ETATS_DEMANDE[x.statut] || [x.statut])[0].toLowerCase();
+    if (j.action === "vigie.decouverte") return (STATUTS_DECOUVERTE[x.statut] || [x.statut || ""])[0].toLowerCase();
+    if (j.action === "gtm.brouillon") return "brouillon créé depuis La Vigie";
     if (j.action === "plumeau.compte") return x.geste === "bloquer" ? "IA coupée" : "IA rendue";
     if (j.action === "commis.idee" || j.action === "plumeau.idee") return [GESTES[x.statut] || "", x.repondu ? "réponse envoyée" : ""].filter(Boolean).join(", ");
     return GESTES[x.etat || x.geste] || ""; };
@@ -1325,21 +1327,327 @@
         <li>Plusieurs conversations avec Claude modifient parfois les mêmes dépôts : mieux vaut en avoir une seule à la fois par app.</li></ul>`);
   }
 
-  // Menu sur deux rangées : les fonctions en haut, les apps en dessous
-  const FONCTIONS = [["traiter", "À traiter"], ["crm", "CRM"], ["comptes", "Comptes"], ["courriels", "Courriels"], ["idees", "Idées"], ["viralite", "Viralité"], ["couts", "Coûts"], ["infra", "Infra"], ["journal", "Journal"]];
+  // ---------- V2 : pilotage. Menu à gauche (Aujourd’hui, Applications, La Vigie, GTM, Automatisations), puis les outils.
+  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
+  const OUTILS = [["crm", "CRM"], ["comptes", "Comptes"], ["courriels", "Courriels"], ["idees", "Idées"], ["viralite", "Viralité"], ["couts", "Coûts"], ["infra", "Infra"], ["journal", "Journal"]];
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"].map((k) => [k, nomApp[k]]);
+  const DESCRIPTIONS = {
+    aujourdhui: "Ce qui demande votre attention, l’application concernée et le geste à faire.",
+    applications: "Le catalogue des applications. Chaque fiche donne ses avis, clients, inscriptions et coûts.",
+    vigie: "Missions de veille, sources et découvertes à examiner.",
+    gtm: "Brouillons, campagnes et résultats commerciaux.",
+    automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.",
+    crm: "Contacts, prospects et relances.", comptes: "Comptes L’Établi, statut des apps, testeurs et animations.", courriels: "Les courriels reçus aux adresses de L’Établi.",
+    idees: "Idées, questions, sondage et nouveautés.", viralite: "Invitations et partages entre les apps.", couts: "Frais fixes et variables, en dollars canadiens.",
+    infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
+  };
+  const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
+  const tamponRaccord = `<span class="tampon neutre">À raccorder</span>`;
+  const indispo = (raison) => `<span class="gris">Indisponible</span><small>${esc(raison)}</small>`;
+
+  // Chiffres d’une app, avec leur source. null = la console ne lit pas cette donnée pour cette app.
+  function chiffresApp(d, k) {
+    const c = d.compte || {};
+    if (k === "commis") { const fo = d.commis.foyers || []; return { inscrits: fo.length, mot: "foyers", nouveaux: fo.filter((f) => J30(f.cree)).length, clients: fo.filter((f) => forfaitCommis(f).cle === "paye").length, source: "base du Commis" }; }
+    if (k === "fanion") { const g = d.fanion.groupes || []; return { inscrits: g.length, mot: "groupes", nouveaux: g.filter((x) => J30(x.cree)).length, clients: g.filter((x) => forfaitFanion(x).cle === "paye").length, source: "Fanion" }; }
+    if (k === "tiroir") { const x = d.tiroir || {}, fo = x.foyers || []; return { inscrits: fo.length, mot: "foyers", nouveaux: fo.filter((f) => J30(f.cree)).length, clients: fo.filter((f) => forfaitTiroir(f).cle === "paye").length, source: "base du Tiroir", erreur: x.erreur }; }
+    if (k === "plumeau") { const x = d.plumeau || {}, cp = x.comptes || []; return { inscrits: cp.length, mot: "comptes", nouveaux: cp.filter((f) => J30(f.cree)).length, clients: null, gratuit: true, source: "base du Plumeau", erreur: x.erreur }; }
+    if (k === "gousset") { const x = d.gousset || {}, cp = x.comptes || []; return { inscrits: cp.length, mot: "comptes", nouveaux: cp.filter((f) => J30(f.cree)).length, clients: null, source: "base du Gousset", erreur: x.erreur }; }
+    if (k === "reception") return { horsConsole: "Comptes propres à l’app, pas encore lus par la console." };
+    const g = (c.comptes || []).map((x) => (x.apps || []).find((a) => cleApp(a.app) === k)).filter(Boolean);
+    return { inscrits: g.length, mot: g.length > 1 ? "personnes l’ont ouverte" : "personne l’a ouverte", nouveaux: g.filter((v) => J30(v.premiere)).length, clients: null, source: "compte L’Établi", erreur: c.erreur };
+  }
+  const AVEC_AVIS = ["commis", "fanion"];
+  const avisDe = (d, k) => (k === "commis" ? d.commis.avis : k === "fanion" ? d.fanion.avis : []) || [];
+  const coutsDe = (d, k) => (d.couts || []).filter((c) => J30(c.cree) && (!k || (c.app || "commis") === k)).reduce((s, c) => s + Number(c.cout_usd || 0), 0);
+
+  // Aperçu : avis, clients, inscriptions et coûts, selon l’application choisie dans l’en-tête
+  function tuiles(d) {
+    const k = etat.app, apps = k ? [k] : APPS.map(([a]) => a);
+    const tuile = (mot, v, detail, raison) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b><small>${detail}</small>`}</div>`;
+    const avisApps = apps.filter((a) => AVEC_AVIS.includes(a)), avis = avisApps.flatMap((a) => avisDe(d, a));
+    const ch = apps.map((a) => [a, chiffresApp(d, a)]);
+    const payants = ch.filter(([, x]) => x.clients != null && !x.erreur);
+    const inscr = ch.filter(([, x]) => x.nouveaux != null && !x.erreur && !x.horsConsole);
+    const fiche = k ? ch[0][1] : null;
+    return `<div class="tuiles">` +
+      tuile("Avis reçus", avis.filter((a) => J30(a.cree)).length, `30 derniers jours · ${avis.filter((a) => etatAvis(a) === "attente").length} en attente · ${avisApps.map((a) => nomApp[a]).join(", ")}`,
+        avisApps.length ? "" : "Cette app ne recueille pas encore d’avis dans la console.") +
+      tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), `en ce moment · ${payants.map(([a]) => nomApp[a]).join(", ")}`,
+        payants.length ? "" : fiche && fiche.erreur ? `Données illisibles : ${fiche.erreur}` : fiche && fiche.gratuit ? "L’app est gratuite." : "La console ne lit pas de forfait payant pour cette app.") +
+      tuile("Inscriptions", inscr.reduce((s, [, x]) => s + x.nouveaux, 0), k ? `30 derniers jours · ${esc(fiche.source)}` : "30 derniers jours · foyers, groupes et comptes des apps",
+        inscr.length ? "" : fiche && (fiche.horsConsole || (fiche.erreur && `Données illisibles : ${fiche.erreur}`)) || "Aucune source lue.") +
+      tuile("Coûts de Claude", esc(cadUsd(coutsDe(d, k))), "30 derniers jours · mesurés dans les apps · factures complètes dans Coûts", "") +
+      `</div>`;
+  }
+
+  // La file « À traiter » : une ligne par app et par raison, avec le geste à faire
+  function fileTaches(d) {
+    const a = aTraiter(d), r = [];
+    const parApp = (items, cle) => { const m = new Map(); for (const x of items) { const k = cle(x) || "holdingai"; m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()]; };
+    for (const [k, n] of parApp(a.avis, (x) => x.app)) r.push({ app: k, raison: pl(n, "avis à approuver", "avis à approuver"), geste: "Approuver ou écarter", vue: k });
+    if (a.paiements.length) r.push({ app: "commis", raison: pl(a.paiements.length, "paiement à relier", "paiements à relier"), geste: "Relier au foyer", vue: "commis" });
+    if (a.paiementsTiroir.length) r.push({ app: "tiroir", raison: pl(a.paiementsTiroir.length, "paiement à relier", "paiements à relier"), geste: "Relier au foyer", vue: "tiroir" });
+    if (a.acces.length) r.push({ app: "gousset", raison: pl(a.acces.length, "demande d’accès", "demandes d’accès"), geste: "Répondre", vue: "gousset" });
+    if (a.demandes.length) r.push({ app: "fanion", raison: pl(a.demandes.length, "demande de jeu", "demandes de jeux"), geste: "Répondre", vue: "fanion" });
+    if (a.essais.length) r.push({ app: "commis", raison: pl(a.essais.length, "essai finit cette semaine", "essais finissent cette semaine"), geste: "Voir les foyers", vue: "commis", detail: "Rien à faire, sauf pour donner plus de temps." });
+    for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), geste: "Lire et répondre", vue: "courriels" });
+    for (const [k, n] of parApp(a.idees, (x) => x.app)) r.push({ app: k, raison: pl(n, "idée ou question à lire", "idées ou questions à lire"), geste: "Lire", vue: "idees" });
+    if (a.crm.length) r.push({ app: "holdingai", raison: pl(a.crm.length, "relance prévue", "relances prévues"), geste: "Ouvrir le CRM", vue: "crm" });
+    const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
+      .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, raison: "Données illisibles", detail: x.erreur, geste: "Actualiser", vue: "actualiser" }));
+    if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
+    const garde = (x) => !etat.app || x.app === etat.app;
+    const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison"><b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}</div></div>`;
+    const groupe = (titre, items, vide) => `<h3 class="groupe-titre">${titre}</h3>` + (items.length ? `<div class="taches">${items.map(ligne).join("")}</div>` : `<p class="vide">${vide}</p>`);
+    for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les automatisations", vue: "automatisations" });
+    if (d.autoErreur) erreurs.push({ app: "holdingai", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Actualiser", vue: "actualiser" });
+    if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
+    if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
+    const demandes = r.filter(garde), errs = erreurs.filter(garde);
+    // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
+    const decouvertes = vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner" && garde(x)).map((x) => {
+      const b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
+      return { app: x.app, raison: x.titre, detail: [x.demo ? "Démonstration" : "", (VERDICTS_CATALOGUE[(x.catalogue || {}).verdict] || "")].filter(Boolean).join(" · "), geste: "Examiner", vue: "vigie",
+        plus: b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>` : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création…" : "Créer un brouillon GTM"}</button>` }; });
+    const brouillons = gtmDe(d).brouillons.filter((b) => b.statut === "a_valider" && garde(b)).map((b) => {
+      const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id);
+      return { app: b.app, raison: dec ? `Brouillon tiré de « ${dec.titre} »` : "Brouillon à valider", detail: `Simulation${b.demo ? " · démonstration" : ""}`, geste: "Ouvrir le brouillon", brouillon: b.id }; });
+    return section("À traiter", "Chaque ligne dit l’application, la raison et le geste à faire.",
+      groupe("Demandes et messages", demandes, etat.app ? `Rien à traiter pour ${esc(nomApp[etat.app])}.` : "Rien à traiter. Bonne journée.") +
+      groupe("Découvertes à examiner", decouvertes, "Aucune découverte à examiner.") +
+      groupe("Brouillons à valider", brouillons, "Aucun brouillon à valider.") +
+      groupe("Erreurs à corriger", errs, "Aucune erreur. Toutes les sources ont été lues."));
+  }
+  function aTraiterFiltre(d) {
+    const a = aTraiter(d), k = etat.app;
+    if (!k) return a;
+    const si = (app, l) => (k === app ? l : []);
+    return { ...a, avis: a.avis.filter((x) => x.app === k), paiements: si("commis", a.paiements), essais: si("commis", a.essais), fils: a.fils.filter((x) => x.app === k),
+      idees: a.idees.filter((x) => x.app === k), acces: si("gousset", a.acces), paiementsTiroir: si("tiroir", a.paiementsTiroir), crm: [], demandes: si("fanion", a.demandes) };
+  }
+  function vueAujourdhui(d) {
+    return `<section class="section">${tuiles(d)}</section>` + fileTaches(d) +
+      section("État des services", "",
+        `<div class="taches">
+          <div class="ligne-tache"><span class="app"><b>La Vigie</b></span><div class="ligne-raison"><b>${pl(vigieDe(d).missions.length, "mission", "missions")} · ${pl(vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length, "découverte à examiner", "découvertes à examiner")}</b><small>La collecte réelle des sites n’est pas encore raccordée.</small></div>${tamponRaccord}</div>
+          <div class="ligne-tache"><span class="app"><b>GTM</b></span><div class="ligne-raison"><b>Mode simulation · budget publicitaire 0 $ · ${pl(gtmDe(d).brouillons.length, "brouillon", "brouillons")}</b><small>Aucun envoi, aucune publication, aucun achat média.</small></div><span class="tampon attente">Simulation</span></div>
+          ${(d.auto || []).length ? `<div class="ligne-tache"><span class="app"><b>Tâches planifiées</b></span><div class="ligne-raison"><b>${pl(d.auto.length, "tâche", "tâches")} · ${pl(d.auto.reduce((s, x) => s + Number(x.echecs_7j || 0), 0), "échec", "échecs")} en 7 jours</b><small>Dernier passage ${esc(moment(d.auto.map((x) => x.dernier).filter(Boolean).sort().pop()) || "jamais")}.</small></div><button class="btn pale" data-aller="automatisations">Voir</button></div>` : ""}
+        </div>`) +
+      `<h2 class="detail-titre">Le détail, pour agir tout de suite</h2>` + vueTraiter(d);
+  }
+  function vueApplications(d) {
+    const fiches = (d.compte || {}).apps || [];
+    const statut = (k) => {
+      const f = fiches.find((a) => cleApp(a.slug) === k), infra = INFRA.find((x) => x[0] === k);
+      if (infra && infra[5] === "horsligne") return `<span class="tampon neutre">Pas en ligne</span>`;
+      return f ? (f.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`) : `<span class="tampon neutre">Statut inconnu</span>`;
+    };
+    const carte = ([k]) => {
+      const x = chiffresApp(d, k), av = AVEC_AVIS.includes(k) ? avisDe(d, k) : null;
+      const corps = x.horsConsole ? `<p>${indispo(x.horsConsole)}</p>` : x.erreur ? `<p>${indispo(`Données illisibles : ${x.erreur}`)}</p>` :
+        `<p><b>${x.inscrits}</b> ${esc(x.mot)} · <b>${x.nouveaux}</b> en 30 jours${x.clients != null ? ` · <b>${x.clients}</b> payants` : x.gratuit ? " · gratuite" : ""}${av ? ` · <b>${av.filter((a) => etatAvis(a) === "attente").length}</b> avis en attente` : ""}</p>
+         <small>Source : ${esc(x.source)} · depuis le début, sauf mention</small>`;
+      return `<article class="carte-app"><div class="haut">${puce(k)}${statut(k)}</div>${corps}<button class="btn pale" data-aller="${k}">Ouvrir la fiche</button></article>`;
+    };
+    return section("Portefeuille", `${APPS.length} applications. Les chiffres viennent de la base de chaque app ou du compte L’Établi.`, `<div class="catalogue">${APPS.map(carte).join("")}</div>`);
+  }
+  // ---------- La Vigie et le GTM (tranche 2) : lus par les fonctions vigie_lire et gtm_lire, dans l’espace choisi
+  const STATUTS_DECOUVERTE = { a_examiner: ["À examiner", "attente"], pertinent: ["Pertinente", ""], non_pertinent: ["Non pertinente", "refus"], archive: ["Archivée", "neutre"] };
+  const VERDICTS_CATALOGUE = { nouveau: "Sujet nouveau pour le catalogue", amelioration: "Amélioration d’une capsule existante", doublon: "Doublon : déjà couvert" };
+  const STATUTS_MISSION = { brouillon: ["Brouillon", "neutre"], active: ["Active", ""], pause: ["En pause", "attente"] };
+  const FREQUENCES = { manuelle: "Lancement manuel", quotidienne: "Chaque jour", hebdomadaire: "Chaque semaine" };
+  const tamponDemo = `<span class="tampon neutre">Démonstration</span>`;
+  const vigieDe = (d) => d.vigie || { missions: [], decouvertes: [] };
+  const gtmDe = (d) => d.gtm || { produits: [], brouillons: [] };
+  const brouillonDe = (d, decouverteId) => gtmDe(d).brouillons.find((b) => b.decouverte_id === decouverteId);
+  const pourApp = (x) => !etat.app || x.app === etat.app;
+  function ficheDecouverte(d, x) {
+    const [mot, cls] = STATUTS_DECOUVERTE[x.statut] || [x.statut, "neutre"];
+    const c = x.catalogue || null, b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
+    return `<article class="fiche" id="decouverte-${esc(x.id)}">
+      <span class="tampon ${cls}">${esc(mot)}</span>
+      <div class="tete">${puce(x.app)}${x.demo ? tamponDemo : ""}<span>collectée ${esc(moment(x.collecte_le))}</span>${x.publie_le ? `<span>publiée le ${esc(jour(x.publie_le))}</span>` : `<span>date de publication inconnue</span>`}</div>
+      <h3 class="objet">${esc(x.titre)}</h3>
+      <p>${esc(x.resume)}</p>
+      <p class="note"><b>Pourquoi c’est pertinent :</b> ${esc(x.raison)}</p>
+      <div class="preuve"><p class="note"><b>Preuve :</b> ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url.replace(/^https:\/\//, ""))}</a>` : "aucune adresse (donnée de démonstration)"}</p>
+        ${x.extrait ? `<blockquote>${esc(x.extrait)}</blockquote>` : ""}</div>
+      ${x.incertitude ? `<p class="note alerte"><b>Incertitude :</b> ${esc(x.incertitude)}</p>` : ""}
+      ${c ? `<p class="note"><b>Catalogue de ${esc(nomApp[x.app] || x.app)} :</b> ${esc(VERDICTS_CATALOGUE[c.verdict] || c.verdict || "")}${(c.proches || []).length ? ` (proche de ${c.proches.map((p) => `« ${esc(p)} »`).join(", ")})` : ""}. ${esc(c.note || "")}</p>` : `<p class="note">Comparaison avec le catalogue : indisponible.</p>`}
+      <div class="gestes">
+        ${b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>`
+          : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création du brouillon…" : "Créer un brouillon GTM"}</button>`}
+        ${x.statut !== "pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="pertinent">Pertinent</button>` : ""}
+        ${x.statut !== "non_pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="non_pertinent">Non pertinent</button>` : ""}
+        ${x.statut !== "archive" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver</button>` : `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>`}
+      </div></article>`;
+  }
+  function vueVigie(d) {
+    const v = vigieDe(d);
+    if (v.erreur) return section("La Vigie", "", `<div class="bandeau">La Vigie n’a pas pu être lue : ${esc(v.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
+    const missions = v.missions.filter(pourApp), toutes = v.decouvertes.filter(pourApp);
+    const f = etat.filtreVigie || "a_examiner";
+    const vues = f === "toutes" ? toutes : toutes.filter((x) => x.statut === f);
+    const F = [["a_examiner", "À examiner"], ["pertinent", "Pertinentes"], ["non_pertinent", "Non pertinentes"], ["archive", "Archivées"], ["toutes", "Toutes"]];
+    const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
+    return (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
+      `<section class="section">${tuilesListe((() => {
+        const juges = toutes.filter((x) => x.statut === "pertinent" || x.statut === "non_pertinent"), bons = toutes.filter((x) => x.statut === "pertinent");
+        return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
+          ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
+          ["Sources en erreur", 0, "aucune source réelle raccordée", ""],
+          ["Coût par découverte utile", "", "", "Aucune collecte payante : la collecte réelle n’est pas raccordée."]]; })())}</section>` +
+      section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
+        table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
+          missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
+            return [`${puce(m.app)} <span class="nom">${esc(m.titre)}</span>${m.demo ? tamponDemo : ""}<small>Obligatoire : ${esc((cr.obligatoires || []).join(", ") || "—")} · Exclus : ${esc((cr.exclusions || []).join(", ") || "—")}</small>`,
+              `<span class="tampon ${cls}">${esc(mot)}</span>`, (m.sources || []).length, esc(FREQUENCES[m.frequence] || m.frequence), libre(m.dernier_passage), libre(m.prochain_passage), esc(cad(Number(m.plafond_cout_usd || 0) * TAUX))]; }),
+          `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`)) +
+      section("Découvertes", "Chaque découverte montre sa preuve, sa date, la raison de pertinence, l’incertitude et la comparaison avec le catalogue.",
+        `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot}${k !== "toutes" ? ` (${toutes.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
+        liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste.")) +
+      section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""));
+  }
+  function ficheBrouillon(d, b) {
+    const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id), ouvert = etat.brouillonOuvert === b.id;
+    const champ = (mot, val) => `<p><b>${mot} :</b> ${esc(val || "—")}</p>`;
+    return `<article class="fiche brouillon${ouvert ? " ouvert" : ""}" id="brouillon-${esc(b.id)}" tabindex="-1">
+      <span class="tampon attente">${b.statut === "a_valider" ? "À valider" : esc(b.statut)}</span>
+      <div class="tete">${puce(b.app)}<span class="tampon neutre">Simulation</span>${b.demo ? tamponDemo : ""}<span>créé ${esc(moment(b.cree))}</span><span>${b.origine === "vigie" ? "depuis La Vigie" : "saisi à la main"}</span></div>
+      <div class="champs">${champ("Objectif", b.objectif)}${champ("Public", b.public_cible)}${champ("Canal proposé", b.canal)}${champ("Offre", b.offre)}${champ("Action de conversion", b.appel_action)}${champ("Mesure prévue", b.mesure)}</div>
+      ${b.decouverte_id ? `<p class="note"><b>Découverte liée :</b> ${dec ? esc(dec.titre) : "introuvable dans cet espace"}${(b.preuves || [])[0] && b.preuves[0].extrait ? ` · preuve : « ${esc(b.preuves[0].extrait)} »` : ""}</p>
+        <div class="gestes"><button class="btn pale" data-voir-decouverte="${esc(b.decouverte_id)}">Voir la découverte</button></div>` : ""}
+    </article>`;
+  }
+  function vueGtm(d) {
+    const g = gtmDe(d);
+    if (g.erreur) return section("GTM", "", `<div class="bandeau">Le GTM n’a pas pu être lu : ${esc(g.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
+    const brouillons = g.brouillons.filter(pourApp), produits = g.produits.filter(pourApp);
+    return `<section class="section">${tuilesListe([
+        ["Brouillons", brouillons.length, `${brouillons.filter((b) => b.statut === "a_valider").length} à valider`, ""],
+        ["Campagnes", 0, "aucune lancée (simulation)", ""],
+        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."],
+        ["Dépenses", "0 $", "simulation · budget publicitaire 0 $", ""]])}</section>` +
+      section("Mode d’exécution", "",
+        table([{ t: "" }, { t: "État" }, { t: "Détail" }], [
+          [`<span class="nom">Mode</span>`, `<span class="tampon attente">Simulation</span>`, "Le GTM prépare et trace; il n’envoie, ne publie et n’achète rien."],
+          [`<span class="nom">Budget publicitaire</span>`, "<b>0 $</b>", "Aucune dépense permise."],
+          [`<span class="nom">Arrêt d’urgence</span>`, `<span class="tampon neutre">Pas nécessaire</span>`, "Il sera vérifié avant chaque envoi quand un canal réel sera raccordé."]], "")) +
+      section("Brouillons", "Chaque brouillon garde le lien vers sa découverte et ses preuves. Un deuxième clic ou une relance retrouve le même brouillon.",
+        liste(brouillons.map((b) => ficheBrouillon(d, b)), `Aucun brouillon${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}. Créez-en un depuis une découverte de La Vigie.`)) +
+      section("Fiches produit", "Elles préremplissent les brouillons : promesse, public, canal et action de conversion.",
+        table([{ t: "App" }, { t: "Promesse" }, { t: "Public" }, { t: "Action de conversion" }],
+          produits.map((p) => [`${puce(p.app)}${p.demo ? `<small>fiche de démonstration, à compléter</small>` : ""}`, esc(p.promesse), esc(p.public_cible), esc(p.action_conversion)]),
+          "Aucune fiche produit dans cet espace.")) +
+      section("Campagnes", "", `<p class="vide">Aucune campagne.</p>`) +
+      section("Résultats", "Attribués aux campagnes quand les événements des apps seront raccordés.",
+        table([{ t: "Mesure" }, { t: "Valeur" }], [
+          [`<span class="nom">Activation</span>`, indispo("Les événements d’usage ne sont pas encore raccordés.")],
+          [`<span class="nom">Conversion payante</span>`, indispo("Les paiements ne sont pas encore reliés aux campagnes.")],
+          [`<span class="nom">Coûts attribués</span>`, indispo("Aucune campagne.")]], "")) +
+      section("Canaux", "", table([{ t: "Canal" }, { t: "État" }], [
+        [`<span class="nom">Courriel</span><small>Cloudflare Email Sending, déjà utilisé par les réponses de la console</small>`, tamponRaccord],
+        [`<span class="nom">Page de démonstration</span>`, tamponRaccord],
+        [`<span class="nom">Réseaux sociaux</span>`, tamponRaccord],
+        [`<span class="nom">Publicité payante</span>`, `<span class="tampon refus">Bloquée</span><small>simulation, 0 $</small>`]], ""));
+  }
+  // Créer un brouillon GTM : un seul appel à la fois par découverte; en cas d’échec, la découverte reste et le bouton revient
+  async function creerBrouillon(id) {
+    etat.creations = etat.creations || {};
+    if (etat.creations[id]) return;
+    etat.creations[id] = true; rendre();
+    try {
+      const r = await rpc("gtm_brouillon_depuis_decouverte", { p_decouverte: id });
+      const b = r.brouillon, g = gtmDe(etat.d);
+      etat.d.gtm = { ...g, brouillons: [b, ...g.brouillons.filter((x) => x.id !== b.id)] };
+      delete etat.creations[id];
+      ouvrirBrouillon(b.id, r.cree ? "Brouillon créé dans le GTM." : "Ce brouillon existait déjà : le voici.");
+    } catch (e) {
+      delete etat.creations[id]; rendre();
+      toast(`Le brouillon n’a pas pu être créé (${e.message}). La découverte reste là : réessayez.`, true);
+    }
+  }
+  function ouvrirBrouillon(id, message) {
+    const b = gtmDe(etat.d).brouillons.find((x) => x.id === id);
+    etat.brouillonOuvert = id; if (b) etat.app = b.app;
+    etat.vue = "gtm"; rendre();
+    const el = document.getElementById(`brouillon-${id}`);
+    if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); }
+    if (message) toast(message);
+  }
+  // ---------- Automatisations (tranche 3) : tâches planifiées réelles de la base du Commis (pg_cron, heures en UTC)
+  const TACHES = { "rappel-bilan": { app: "commis", mot: "Rappel du bilan", detail: "texto aux foyers qui n’ont pas fait leur bilan" } };
+  const ETATS_TACHE = { succeeded: ["Réussi", ""], failed: ["Échec", "refus"], running: ["En cours", "attente"], starting: ["Démarre", "attente"] };
+  // Prochain passage d’un horaire « minute heure * * * » (le seul format utilisé); sinon null
+  function prochainCron(h) {
+    const p = String(h || "").trim().split(/\s+/);
+    if (p.length !== 5 || p.slice(2).some((x) => x !== "*")) return null;
+    const liste = (x, max) => (x === "*" ? [...Array(max).keys()] : x.split(",").map(Number));
+    const mins = liste(p[0], 60), heures = liste(p[1], 24);
+    if ([...mins, ...heures].some((n) => !Number.isInteger(n))) return null;
+    const now = new Date();
+    for (let j = 0; j < 2; j++) for (const hh of [...heures].sort((a, b) => a - b)) for (const mm of [...mins].sort((a, b) => a - b)) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + j, hh, mm));
+      if (d > now) return d;
+    }
+    return null;
+  }
+  const tuilesListe = (l) => `<div class="tuiles">${l.map(([mot, v, detail, raison]) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b><small>${detail}</small>`}</div>`).join("")}</div>`;
+  function vueAutomatisations(d) {
+    const f = etat.factures, recus = (d.courriels || []).filter((c) => c.sens === "recu").sort((a, b) => t(b.cree) - t(a.cree));
+    const gris = (s) => `<span class="gris">${esc(s)}</span>`;
+    const taches = (d.auto || []).map((x) => {
+      const info = TACHES[x.nom] || { app: "holdingai", mot: x.nom, detail: "" }, [mot, cls] = ETATS_TACHE[x.etat] || [x.etat || "Jamais lancée", "neutre"], pro = x.active ? prochainCron(x.horaire) : null;
+      return [`${puce(info.app)} <span class="nom">${esc(info.mot)}</span><small>${esc(info.detail)}${info.detail ? " · " : ""}horaire ${esc(x.horaire)} (UTC)</small>`,
+        x.dernier ? `${esc(moment(x.dernier))}<small>${x.passages_7j} passage${x.passages_7j > 1 ? "s" : ""} en 7 jours</small>` : gris("jamais"),
+        x.active ? (pro ? esc(moment(pro)) : gris("horaire non reconnu")) : gris("tâche arrêtée"),
+        x.echecs_7j ? `<b>${x.echecs_7j} en 7 jours</b>${x.erreur ? `<small>${esc(x.erreur)}</small>` : ""}` : gris("aucune en 7 jours"),
+        gris("—"), x.active ? `<span class="tampon ${cls}">${esc(mot)}</span>` : `<span class="tampon neutre">Arrêtée</span>`];
+    });
+    return section("Services", "La console lit ces passages; elle ne peut pas encore mettre un service en pause ni l’arrêter. Les commandes paraîtront ici quand un service les prendra en charge.",
+      table([{ t: "Service" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Erreurs" }, { t: "Dépenses" }, { t: "État" }], [
+        [`<span class="nom">La Vigie</span><small>${esc(pl(vigieDe(d).missions.length, "mission", "missions"))}, collecte des sites pas encore raccordée</small>`,
+          ((x) => x ? esc(moment(x)) : gris("jamais"))(vigieDe(d).missions.map((m) => m.dernier_passage).filter(Boolean).sort().pop()), gris("aucun prévu"), vigieDe(d).erreur ? esc(vigieDe(d).erreur) : gris("—"), "0 $", tamponRaccord],
+        [`<span class="nom">GTM</span><small>mode simulation · aucun canal raccordé</small>`, gris("—"), gris("—"), gris("—"), "0 $", `<span class="tampon attente">Simulation</span>`],
+        [`<span class="nom">Courriels reçus</span><small>notés dans Courriels</small>`, recus.length ? esc(moment(recus[0].cree)) : gris("aucun"), "À chaque courriel", gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`],
+        [`<span class="nom">Lecture des factures</span><small>Anthropic, Twilio, Stripe</small>`, f && f.lu ? esc(moment(f.lu)) : gris("pas encore dans cette séance"), "À l’ouverture de Coûts", f && f.erreur ? esc(f.erreur) : gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`]], "")) +
+      section("Tâches planifiées", "Lues dans la base du Commis. « Réussi » veut dire que la base a bien lancé l’appel; le résultat de l’envoi est dans les journaux de la fonction.",
+        d.autoErreur ? `<div class="bandeau">Les tâches planifiées n’ont pas pu être lues : ${esc(d.autoErreur)}.</div>` :
+        table([{ t: "Tâche" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Erreurs" }, { t: "Dépenses" }, { t: "État" }], taches, "Aucune tâche planifiée dans la base du Commis.") +
+        `<p class="note">Tâches des autres bases (Tiroir, Gousset, Seuil et Voûte, Compte L’Établi, Fanion) : <b>indisponibles</b>, pas encore lues par la console.</p>`);
+  }
+
   function rendre() {
     const d = etat.d; if (!d) return;
-    const n = aTraiter(d).n;
-    const fonctions = etat.role === "proprio" ? [...FONCTIONS, ["acces", "Accès"]] : FONCTIONS;
-    if (![...fonctions, ...APPS].some(([k]) => k === etat.vue)) etat.vue = "traiter";
-    const bouton = (cls) => ([k, mot]) => `<button class="${cls}" data-vue="${k}" ${etat.vue === k ? 'aria-current="page"' : ""}>${cls === "app" ? `<i class="pastille ${k}"></i>` : ""}${mot}${k === "traiter" && n ? `<span class="compte">${n}</span>` : ""}</button>`;
-    $("#onglets").innerHTML = `<div class="rangee fonctions" role="group" aria-label="Fonctions">${fonctions.map(bouton("onglet")).join("")}</div>` +
-      `<div class="rangee apps" role="group" aria-label="Apps">${APPS.map(bouton("app")).join("")}</div>`;
-    $("#page").innerHTML = etat.vue === "commis" ? vueCommis(d) : etat.vue === "fanion" ? vueFanion(d) : etat.vue === "plumeau" ? vuePlumeau(d) : etat.vue === "tiroir" ? vueTiroir(d) : etat.vue === "gousset" ? vueGousset(d) : etat.vue === "seuil" ? vueSeuil(d) : etat.vue === "voute" ? vueVoute(d) : etat.vue === "comptes" ? vueComptes(d) : etat.vue === "crm" ? vueCrm(d) : etat.vue === "journal" ? vueJournal(d) : etat.vue === "viralite" ? vueViralite(d) : etat.vue === "couts" ? vueCouts(d) : etat.vue === "infra" ? vueInfra() : etat.vue === "acces" ? vueAcces(d) : etat.vue === "reception" ? vueReception() : etat.vue === "courriels" ? vueCourriels(d) : etat.vue === "idees" ? vueIdees(d) : nomApp[etat.vue] ? vueAppCompte(d, etat.vue) : vueTraiter(d);
-    if (nomApp[etat.vue] && APPS.some(([k]) => k === etat.vue)) $("#page").insertAdjacentHTML("afterbegin", ouvrirApp(d, etat.vue));
+    const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length;
+    const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
+    if (etat.vue === "traiter") etat.vue = "aujourdhui";
+    if (![...SECTIONS, ...outils, ...APPS].some(([k]) => k === etat.vue)) etat.vue = "aujourdhui";
+    const estApp = APPS.some(([k]) => k === etat.vue);
+    const actif = estApp ? "applications" : etat.vue;
+    const bouton = ([k, mot]) => `<button class="onglet" data-vue="${k}" ${actif === k ? 'aria-current="page"' : ""}>${mot}${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`;
+    $("#onglets").innerHTML = `<p class="menu-titre" id="m-pilotage">Pilotage</p><div class="menu-groupe" role="group" aria-labelledby="m-pilotage">${SECTIONS.map(bouton).join("")}</div>` +
+      `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
+    // En-tête : espace et application (les options se construisent une fois, pour garder le focus)
+    // Le sélecteur montre seulement les espaces auxquels la session a accès (fonction console_espaces)
+    const espaces = (d.espaces || []).map((x) => [x.id, x.nom]), cleEsp = JSON.stringify(espaces);
+    if ($("#f-espace").dataset.cle !== cleEsp) { $("#f-espace").innerHTML = espaces.length ? espaces.map(([k, m]) => `<option value="${esc(k)}">${esc(m)}</option>`).join("") : `<option value="">Aucun espace</option>`; $("#f-espace").dataset.cle = cleEsp; }
+    $("#f-espace").value = etat.espace || "";
+    if (!$("#f-app").options.length) $("#f-app").innerHTML = `<option value="">Toutes les applications</option>` + APPS.map(([k, m]) => `<option value="${k}">${esc(m)}</option>`).join("");
+    if (estApp) etat.app = etat.vue;
+    $("#f-app").value = etat.app || "";
+    $("#mode").textContent = etat.vue === "gtm" ? "Simulation · aucun envoi" : etat.role === "lecture" ? "Consultation seulement" : "";
+    const titre = estApp ? nomApp[etat.vue] : ([...SECTIONS, ...outils].find(([k]) => k === etat.vue) || [])[1];
+    const tete = `<header class="tete-page"><h1 tabindex="-1">${esc(titre)}</h1><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[etat.vue] || "")}</p></header>`;
+    const v = etat.vue;
+    const contenu = v === "aujourdhui" ? vueAujourdhui(d) : v === "applications" ? vueApplications(d) : v === "vigie" ? vueVigie(d) : v === "gtm" ? vueGtm(d) : v === "automatisations" ? vueAutomatisations(d)
+      : v === "commis" ? vueCommis(d) : v === "fanion" ? vueFanion(d) : v === "plumeau" ? vuePlumeau(d) : v === "tiroir" ? vueTiroir(d) : v === "gousset" ? vueGousset(d) : v === "seuil" ? vueSeuil(d) : v === "voute" ? vueVoute(d)
+      : v === "comptes" ? vueComptes(d) : v === "crm" ? vueCrm(d) : v === "journal" ? vueJournal(d) : v === "viralite" ? vueViralite(d) : v === "couts" ? vueCouts(d) : v === "infra" ? vueInfra() : v === "acces" ? vueAcces(d)
+      : v === "reception" ? vueReception() : v === "courriels" ? vueCourriels(d) : v === "idees" ? vueIdees(d) : vueAppCompte(d, v);
+    $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
     etat.frais = null;
@@ -1366,6 +1674,7 @@
       d.tiroir = ti.status === "fulfilled" ? ti.value : { foyers: [], paiements: [], erreur: ti.reason.message };
       d.gousset = go.status === "fulfilled" ? go.value : { comptes: [], demandes: [], erreur: go.reason.message };
       d.couts = [...(d.couts || []), ...((d.tiroir || {}).couts || [])];
+      await chargerEspace(d);
       etat.d = d; etat.courriel = d.courriel || ""; etat.role = d.role || "lecture"; rendre();
       crmCharger(); // le CRM se lit à part, puis la page se met à jour
     } catch (e) {
@@ -1374,6 +1683,16 @@
       else if (etat.d) toast(e.message, true);
       else $("#page").innerHTML = `<p class="vide">Les données n'ont pas pu être lues (${esc(e.message)}). Touchez Actualiser pour réessayer.</p>`;
     }
+  }
+  // Espaces, La Vigie et le GTM : lus pour l’espace choisi seulement (le serveur refuse les autres)
+  async function chargerEspace(d) {
+    try { d.espaces = await rpc("console_espaces"); } catch (e) { d.espaces = []; }
+    try { d.auto = await rpc("console_automatisations"); d.autoErreur = ""; } catch (e) { d.auto = []; d.autoErreur = e.message; }
+    if (!d.espaces.some((x) => x.id === etat.espace)) etat.espace = (d.espaces[0] || {}).id || "";
+    if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; return; }
+    const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
+    d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
+    d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
   }
   async function agir(corps, fait, frais) {
     try { await appel(corps); etat.frais = frais || null; toast(fait); await charger(true); }
@@ -1415,7 +1734,44 @@
   });
 
   // ---------- gestes
-  $("#onglets").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (!b) return; etat.vue = b.dataset.vue; rendre(); window.scrollTo({ top: 0 }); });
+  // Navigation : le titre de la page reçoit le focus (clavier et lecteur d'écran)
+  const aller = (vue) => {
+    if (vue === "actualiser") return $("#actualiser").click();
+    if (vue === "applications") etat.app = "";
+    etat.vue = vue; rendre(); window.scrollTo({ top: 0 });
+    const h = $("#page h1"); if (h) h.focus({ preventScroll: true });
+  };
+  $("#onglets").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (b) aller(b.dataset.vue); });
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-aller],[data-gtm-creer],[data-vigie-statut],[data-ouvrir-brouillon],[data-voir-decouverte],[data-filtre-vigie]"); if (!b) return;
+    if (b.dataset.aller) return aller(b.dataset.aller);
+    if (b.dataset.gtmCreer) return creerBrouillon(b.dataset.gtmCreer);
+    if (b.dataset.ouvrirBrouillon) return ouvrirBrouillon(b.dataset.ouvrirBrouillon);
+    if (b.dataset.filtreVigie) { etat.filtreVigie = b.dataset.filtreVigie; return rendre(); }
+    if (b.dataset.voirDecouverte) {
+      const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.voirDecouverte);
+      etat.filtreVigie = x ? x.statut : "toutes"; etat.vue = "vigie"; rendre();
+      const el = document.getElementById(`decouverte-${b.dataset.voirDecouverte}`); if (el) el.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (b.dataset.vigieStatut) {
+      const id = b.dataset.vigieStatut, statut = b.dataset.statut; b.disabled = true;
+      try {
+        await rpc("vigie_decouverte_statut", { p_id: id, p_statut: statut });
+        const x = vigieDe(etat.d).decouvertes.find((y) => y.id === id); if (x) x.statut = statut;
+        rendre(); toast(`Découverte : ${STATUTS_DECOUVERTE[statut][0].toLowerCase()}.`);
+      } catch (err) { b.disabled = false; toast(err.message, true); }
+    }
+  });
+  $("#f-espace").addEventListener("change", async (e) => {
+    etat.espace = e.target.value; etat.brouillonOuvert = null;
+    await chargerEspace(etat.d); etat.vue = "aujourdhui"; rendre();
+  });
+  $("#f-app").addEventListener("change", (e) => {
+    etat.app = e.target.value;
+    // Sur le catalogue ou une fiche, choisir une app ouvre sa fiche; ailleurs, le choix filtre la page
+    if (etat.vue === "applications" || APPS.some(([k]) => k === etat.vue)) aller(etat.app || "applications"); else rendre();
+  });
   $("#actualiser").addEventListener("click", async () => { etat.viralite = null; etat.crmInv = null; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
   $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
