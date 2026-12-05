@@ -84,6 +84,8 @@ Le bouton appareil photo à gauche du champ « Ajouter un article » ouvre la ca
 
 La fonction a besoin du secret `ANTHROPIC_API_KEY` dans Supabase (**Edge Functions > Secrets**). Chaque photo coûte une fraction de cent.
 
+**Recettes (en préparation).** Le dossier `recettes/` contient le catalogue de 25 recettes originales (`catalogue-v1.json`, état « brouillon »), produit à partir de `recettes-src.js` par `node recettes-build.js .`, qui vérifie aussi que chaque ingrédient sert dans les étapes et que les temps concordent. `A-RELIRE.md` est la version à relire; `maquette.html` (construite depuis `maquette-src.html`) est la maquette du parcours bibliothèque → fiche → favoris. Rien de cela n'est encore dans l'app.
+
 ## Bon à savoir
 
 - **Testeurs bêta (console, onglet Comptes)** : « Créer 10 codes » (nombre et début du code modifiables, ex. `BETA-7K2Q`), copier un code, voir qui l'a utilisé, quand, et son mode par app; retirer ou réactiver un code. Les codes vivent dans HoldingAI Compte (table `testeurs`), lus et changés par le pont `console-pont` de ce projet (`console_testeurs`, `console_testeurs_creer`, `console_testeur_actif`). Après un changement de `console-pont`, le redéployer dans HoldingAI Compte (et dans les autres projets qui l'ont).
