@@ -2052,7 +2052,7 @@
     setTimeout(() => focusIfDesktop($("#idee-texte")), 80);
   }
   const PLACE = { idee: "Ce serait pratique si…", probleme: "Qu'est-ce qui accroche? Sur quel écran?", aime: "Ce que vous aimez le plus…", autre: "Votre message…" };
-  // Ampoule = « Une idée? », point d'interrogation = « Questions et pépins » (icônes communes de L'Établi)
+  // Ampoule = « Une idée? », point d'interrogation = « Questions et problèmes » (icônes communes de L'Établi)
   document.querySelectorAll("[data-ic]").forEach((b) => b.addEventListener("click", () => {
     const type = b.dataset.ic === "idee" ? "idee" : "probleme";
     if (!$("#idee").hidden && ideeType === type) { $("#idee").hidden = true; return; }

@@ -632,7 +632,7 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
 .login .login-installer{align-self:center;width:100%;max-width:440px}
 @media (max-width:1099px){#app{padding-top:0}}
 
-/* Les deux icônes « Une idée? » et « Questions et pépins » : rondes, sans fond, cible de 44 px */
+/* Les deux icônes « Une idée? » et « Questions et problèmes » : rondes, sans fond, cible de 44 px */
 .ic-rond{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
 .ic-rond:hover{background:rgba(250,243,230,.14)}
 .ic-rond:focus-visible{outline:3px solid var(--orange);outline-offset:1px}
