@@ -254,7 +254,7 @@
     : `<p class="vide">${vide}</p>`);
 
   // ---------- idées, sondages et nouveautés du Commis
-  const TYPES = { idee: ["💡", "Idée"], probleme: ["🐞", "Problème"], question: ["?", "Question ou pépin"], aime: ["❤️", "J'aime"], autre: ["💬", "Commentaire"] };
+  const TYPES = { idee: ["💡", "Idée"], probleme: ["🐞", "Problème"], question: ["?", "Question ou problème"], aime: ["❤️", "J'aime"], autre: ["💬", "Commentaire"] };
   const STATUTS = { recue: "À lire", etudiee: "À l'étude", prevue: "Prévue", faite: "Faite", non: "Non retenue" };
   const SOURCES = { app: "", sondage: "réponse au sondage", rosalie: "proposée par Catherine", fenetre: "petite fenêtre commune", boite: "boîte à idées de letabli.ai" };
   // Idées et questions envoyées avec 💡 et ? par la petite fenêtre commune des apps (table idees du compte commun)
