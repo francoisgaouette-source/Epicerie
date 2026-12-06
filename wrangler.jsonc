@@ -17,6 +17,8 @@
   ],
   // Envoi de courriels (Cloudflare Email Sending, domaine letabli.ai) : /api/envoyer sur console.letabli.ai
   "send_email": [{ "name": "EMAIL" }],
+  // L'aiguillage (dépôt laiguillage) : les courriels écrits à recus+<code>@letabli.ai lui sont passés (worker/index.js)
+  "services": [{ "binding": "AIGUILLAGE", "service": "aiguillage" }],
   "assets": {
     "directory": "./web",
     "binding": "ASSETS",

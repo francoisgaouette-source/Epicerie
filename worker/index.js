@@ -90,8 +90,32 @@ async function envoyer(request, env) {
   }
 }
 
+// L'aiguillage : recus+<code>@letabli.ai est l'adresse où chaque personne renvoie ses confirmations, factures et promos.
+// Ces courriels ne vont pas à la console : ils passent au Worker « aiguillage », qui les remet aux apps (Le Débours, L'Escale…).
+// Cloudflare peut retirer le « +code » de l'enveloppe : on regarde aussi les en-têtes, et l'aiguillage retrouve le code.
+const pourAiguillage = (message) => /^recus(\+[a-z0-9]{8})?@letabli\.ai$/i.test(message.to || "");
+async function aiguiller(message, env) {
+  if (!env.AIGUILLAGE) return message.setReject("Cette adresse ne reçoit pas encore de courriels. Réessayez bientôt.");
+  if (message.rawSize > 15 * 1024 * 1024) return message.setReject("Courriel trop gros : 15 Mo au plus.");
+  const brut = await new Response(message.raw).arrayBuffer();
+  let r = null;
+  try {
+    r = await env.AIGUILLAGE.fetch("https://aiguillage.interne/courriel", {
+      method: "POST", body: brut,
+      headers: { "Content-Type": "message/rfc822", "x-a": message.to || "", "x-de": message.from || "" },
+    });
+  } catch (e) { console.error("Aiguillage injoignable :", String(e && e.message || e)); }
+  if (r && r.ok) return;
+  const raison = r ? (await r.text()).slice(0, 200) : "";
+  if (r) console.error("Aiguillage :", r.status, raison);
+  if (r && r.status === 404) return message.setReject("Adresse inconnue. Vérifiez votre adresse de renvoi dans l'app (Le Débours ou L'Escale).");
+  if (r && (r.status === 413 || r.status === 422)) return message.setReject(raison);
+  message.setReject("Ce courriel n'a pas pu être remis à vos apps. Réessayez dans quelques minutes.");
+}
+
 export default {
   async email(message, env, ctx) {
+    if (pourAiguillage(message)) return aiguiller(message, env);
     await recevoir(message, env);
   },
   async fetch(request, env) {
