@@ -101,7 +101,12 @@ function urlPublique(brut: string) {
   } catch { return null; }
 }
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", "#39": "'", "#x27": "'" };
-const deHtml = (s: string) => s.replace(/&(#?\w+);/g, (m, n) => ENT[n.toLowerCase()] ?? (n.startsWith("#") ? String.fromCodePoint(Number(n.slice(1)) || 32) : m)).trim();
+const deHtml = (s: string) => s.replace(/&(#?\w+);/g, (m, n) => {
+  if (ENT[n.toLowerCase()]) return ENT[n.toLowerCase()];
+  if (!n.startsWith("#")) return m;
+  const code = /^#x/i.test(n) ? parseInt(n.slice(2), 16) : Number(n.slice(1));
+  return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+}).trim();
 
 // Aperçu d'une page (titre, description, image) lu dans ses balises Open Graph. Rien si la page ne répond pas vite.
 export async function apercu(lien: string) {
@@ -231,7 +236,14 @@ export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: stri
 
   // Aiguillage : l'objet d'abord, sinon Claude, sinon « À classer »
   let app = appDeObjet(sujet), aiguillage = app ? "objet" : "aucun", raison: string | null = app ? "Nommée dans l'objet du courriel." : null;
+  // Un objet qui ne fait que nommer l'app (« Fanion ») ne dit rien de la trouvaille : on prend plutôt le titre de la page
   let titre = sujet.replace(/^(tr|fw|fwd|re)\s*:\s*/i, "");
+  if (app && plat(titre).split(" ").filter((w) => !["le", "la", "l", "pour", "app"].includes(w)).join(" ") === plat(APPS.find((a) => a.cle === app)!.nom).replace(/^(le|la|l) /, "")) titre = "";
+  if (!titre && liens[0]?.titre) {
+    // « Compte sur Instagram : "texte" » → « texte », coupé à 120 caractères
+    const t = liens[0].titre.replace(/^.{0,80}?\s(?:sur|on)\s(?:Instagram|TikTok|Facebook|Threads)\s*:\s*/i, "").replace(/^["“«\s]+|["”»\s]+$/g, "").replace(/\s+/g, " ").trim();
+    titre = t.length > 120 ? t.slice(0, Math.max(60, t.lastIndexOf(" ", 120))) + "…" : t;
+  }
   if (!app) {
     const choix = await choisirAvecClaude({ sujet, texte, liens, images: imageApercu ? [imageApercu, ...images] : images });
     if (choix) {
