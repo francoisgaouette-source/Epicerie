@@ -91,6 +91,7 @@
   <button type="button" class="ml-plus" data-sp-ajout-ouvrir aria-label="Ajouter des articles à surveiller" title="Ajouter des articles à surveiller">＋</button></div>
   <div class="ml-lieux" id="ml-spec-lieux" role="group" aria-label="Spéciaux par lieu"></div>
   <button type="button" data-nav-view="recettes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Recettes</button>
+  <button type="button" class="ml-reglages" data-ouvrir-foyer><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Réglages</button>
 </nav>
 <div class="wrap" id="app" hidden>
   <header>
@@ -153,23 +154,26 @@
 
   <section class="help compte" id="compte" hidden aria-labelledby="compte-title">
     <div class="help-head">
-      <h2 id="compte-title">Mon profil</h2>
+      <h2 id="compte-title">Réglages</h2>
       <button class="icon" type="button" id="close-compte" aria-label="Fermer">✕</button>
     </div>
-    <div class="compte-tete">
+    <!-- Réglages communs de L’Établi (reglages.js, compétence etabli-reglages, 6 décembre 2026) -->
+    <div id="rg-communs"></div>
+    <h3 class="compte-sous">Réglages du Commis</h3>
+    <div class="compte-tete" hidden>
       <span class="compte-rond" id="compte-rond" aria-hidden="true">👤</span>
       <div><b id="who"></b><span class="hint" id="compte-info"></span></div>
     </div>
-    <h3 class="compte-sous">Mon foyer</h3>
+    <h4 class="compte-sous">Mon foyer</h4>
     <div id="compte-forfait"></div>
     <nav class="compte-menu" aria-label="Menu du compte">
       <button type="button" id="open-membres"><span aria-hidden="true">👥</span> Membres du foyer<span class="cm-fin" id="compte-nmembres"></span></button>
-      <button type="button" data-hai-inviter><span aria-hidden="true">💌</span> Inviter quelqu'un</button>
+      <button type="button" id="rg-rappel"><span aria-hidden="true">🔔</span> Rappel du bilan à 21 h</button>
       <button type="button" hidden id="open-commis"><span aria-hidden="true">💬</span> Aide · demander à Catherine</button>
       <button type="button" data-installer hidden><span aria-hidden="true">📲</span> Installer l'app sur ce téléphone</button>
-      <a class="compte-lien" id="compte-hai" href="https://compte.letabli.ai/compte?app=le-commis" target="_blank" rel="noopener"><span aria-hidden="true">🔒</span> Votre compte : cellulaire et mot de passe</a>
+
     </nav>
-    <button class="btn ghost danger-txt compte-logout" id="logout" type="button">Se déconnecter</button>
+    <button class="btn ghost danger-txt compte-logout" id="logout" type="button" hidden>Se déconnecter</button>
   </section>
 
   <section class="help" id="membres" hidden aria-labelledby="membres-title">
@@ -477,6 +481,7 @@
   <button type="button" data-nav-view="produits"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 7c-1-2.5-4.5-3-6-1-1.8 2.3-.5 7 2 10 1.5 1.8 2.6 2 4 1.3 1.4.7 2.5.5 4-1.3 2.5-3 3.8-7.7 2-10-1.5-2-5-1.5-6 1zM12 7c0-2 1-3.5 3-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Articles</span></button>
   <button type="button" data-nav-view="liste"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8M5 20h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Listes</span></button>
   <button type="button" data-nav-view="speciaux"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12V4h8l9.5 9.5-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/></svg><span>Spéciaux</span></button>
+  <button type="button" data-ouvrir-foyer><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Réglages</button>
 </nav>
 
 <div class="ajout-fond" id="ajout-feuille" hidden>
@@ -547,6 +552,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="holdingai.js"></script>
+<script src="reglages.js"></script>
 <script src="installer.js"></script>
 <script src="https://compte.letabli.ai/porte.js" charset="utf-8" defer></script>
 <script src="/commun/commis-guide.js"></script>

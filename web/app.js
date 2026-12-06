@@ -2961,8 +2961,14 @@
   $("#open-compte").addEventListener("click", () => {
     const ouvrir = $("#compte").hidden; fermerPanneaux(ouvrir ? "#compte" : null);
     $("#compte").hidden = !ouvrir;
-    if (ouvrir) { majCompte(); $("#compte").scrollIntoView({ block: "start", behavior: "smooth" }); }
+    if (ouvrir) {
+      majCompte(); $("#compte").scrollIntoView({ block: "start", behavior: "smooth" });
+      // Le bloc commun des Réglages (reglages.js, etabli-reglages) : profil, forfait, factures, données, déconnexion
+      if (window.Reglages) Reglages.monter($("#rg-communs"), { app: "le-commis", nom: "Le Commis", tu: false,
+        base: { url: cfg.supabaseUrl, cle: cfg.supabaseAnonKey }, surDeconnexion: () => deconnecter() });
+    }
   });
+  $("#rg-rappel").addEventListener("click", () => { $("#compte").hidden = true; $("#open-rappel").click(); });
   $("#close-compte").addEventListener("click", () => { $("#compte").hidden = true; });
   // Le rond en haut à droite ouvre ou ferme « Mon profil »
   document.querySelectorAll("[data-ouvrir-foyer]").forEach((b) => b.addEventListener("click", () => $("#open-compte").click()));
@@ -3065,7 +3071,7 @@
     // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (le retour de connexion passe toujours).
     if (session && !verifierInstallation()) return;
     window.HOLDINGAI_PORTE = { app: "le-commis", nomApp: "Le Commis", prenom: session ? session.user.nom : "",
-      liens: [{ texte: "Mon foyer, membres et forfait", action: () => { const b = $("#open-compte"); if (b && $("#compte").hidden) b.click(); } }],
+      liens: [{ texte: "Réglages", action: () => { const b = $("#open-compte"); if (b && $("#compte").hidden) b.click(); } }],
       surDeconnexion: () => deconnecter() };
     // Première connexion HoldingAI : reprendre ce qui était lié à l'ancien compte du Commis (propriétaire, idées…)
     if (session) { try { await sb.rpc("reprendre_compte"); } catch (e) { /* rien */ } }

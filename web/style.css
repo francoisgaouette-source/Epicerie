@@ -590,7 +590,7 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
   .btn-essai{max-width:none}
   .carte-resultat{padding:12px 14px}
   body:has(#app:not([hidden])){padding-bottom:calc(140px + env(safe-area-inset-bottom))}
-  body:has(#app:not([hidden])) .onglets-bas{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  body:has(#app:not([hidden])) .onglets-bas{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .onglets-bas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;border:0;background:none;color:var(--muted);font:600 .72rem var(--f-body);cursor:pointer;padding:0 2px}
   .onglets-bas button.actif{color:var(--accent)}
   .onglets-bas .hai-porte-btn{all:unset}
@@ -618,6 +618,7 @@ html.gate-on .cg-lanceur,html.gate-on .cg-fond{display:none!important}
   .menu-lateral .ml-marque i{font:italic 500 .78rem var(--f-display);opacity:.85;margin-top:3px}
   .menu-lateral button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--creme);font:600 1rem var(--f-body);text-align:left;cursor:pointer}
   .menu-lateral button:hover{background:rgba(250,243,230,.08)}
+  .menu-lateral .ml-reglages{margin-top:auto}   /* Réglages : en bas du menu (etabli-reglages) */
   .menu-lateral button.actif{background:rgba(250,243,230,.16)}
   .menu-lateral .ml-compte{margin-top:auto}
   body:has(#app:not([hidden])) #app .tabs{display:none}
