@@ -56,11 +56,20 @@ export async function expediteurPermis(admin: SupabaseClient, de: string, entete
   const d = domaine.replace(/\./g, "\\.");
   const signe = new RegExp(`dkim=pass[^;]*header\\.(d=|i=[^;\\s]*@)${d}\\b`, "i").test(auth) || new RegExp(`dmarc=pass[^;]*header\\.from=${d}\\b`, "i").test(auth);
   if (!signe) return { ok: false, raison: `non authentifié (${auth.slice(0, 300) || "aucun en-tête"})` };
-  const { data: id } = await admin.rpc("console_compte", { p_courriel: de });
-  if (!id) return { ok: false, raison: "pas un compte de la console" };
-  const { data: a } = await admin.from("console_admins").select("role").eq("user_id", id).maybeSingle();
-  if (!a || !["proprio", "gestion"].includes(a.role)) return { ok: false, raison: "accès insuffisant" };
-  return { ok: true, raison: "" };
+  // Comptes de la console avec plein accès ; pour Gmail, les points et le « +… » ne comptent pas (francois.gaouette = francoisgaouette)
+  const { data: admins } = await admin.from("console_admins").select("user_id").in("role", ["proprio", "gestion"]).limit(20);
+  const moi = memeBoite(de);
+  for (const a of admins || []) {
+    const { data } = await admin.auth.admin.getUserById(a.user_id);
+    if (data?.user?.email && memeBoite(data.user.email) === moi) return { ok: true, raison: "" };
+  }
+  return { ok: false, raison: "pas un compte de la console avec plein accès" };
+}
+function memeBoite(adresse: string) {
+  let [local, dom] = String(adresse || "").trim().toLowerCase().split("@");
+  if (dom === "googlemail.com") dom = "gmail.com";
+  if (dom === "gmail.com") local = local.split("+")[0].replace(/\./g, "");
+  return `${local}@${dom}`;
 }
 
 // Liens trouvés dans le texte et dans le HTML (sans les désabonnements ni les images), sans doublons
