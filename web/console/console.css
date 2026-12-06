@@ -398,3 +398,7 @@ td .gris + small, td small { display: block; }
 .terr-photo-ligne { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .terr-web ul { margin: 6px 0 0; padding-left: 20px; }
 @media (max-width: 720px) { .terr-tertre { grid-template-columns: 1fr 1fr; } }
+/* Répertoire des terrains du Québec */
+.rep-photo { display: block; width: 96px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ligne); }
+.rep-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+#repertoire-terrains select, .terr-form select { border: 1.5px solid var(--ligne); background: var(--papier); border-radius: 8px; padding: 9px 10px; font-size: 16px; min-height: 42px; }

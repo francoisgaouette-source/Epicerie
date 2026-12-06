@@ -22,6 +22,15 @@
 //     { action: "terrain_enregistrer", terrain, demande? } → crée ou corrige un terrain; avec demande : l'approuve (gestion)
 //     { action: "terrain_refuser", demande } → la demande est refusée (gestion)
 //     { action: "terrain_retirer", id, retire } → retiré de la banque pour tous, ou remis (gestion)
+//   Le Fanion, répertoire des terrains du Québec préparé par Samuel (6 décembre 2026, table terrains_repertoire) :
+//     { action: "repertoire" } → { clubs } (lecture)
+//     { action: "repertoire_ajouter", region, clubs } → ajoute les clubs trouvés dans une région, sans écraser ceux déjà là (gestion)
+//     { action: "repertoire_fiche", id, fiche } → garde la photo, le descriptif, l'accès, l'adresse et le site trouvés (gestion)
+//     { action: "repertoire_statut", id, statut: "a_verifier" | "en_banque" | "ecarte", courseId? } (gestion)
+//   Le Fanion, fiche de la console (remplace Firebase le 6 décembre 2026) :
+//     { action: "fanion" } → { pret, groupes, avis, demandes } (lecture)
+//     { action: "avis_etat", id, etat: "publie" | "attente" | "ecarte" }, { action: "groupe_forfait", id, geste: "activer" | "retirer" },
+//     { action: "demande_traitee", id } (gestion)
 // Déployer avec verify_jwt = false : le jeton vient du projet du Commis, la vérification est faite ici.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -92,6 +101,29 @@ Deno.serve(async (req: Request) => {
       });
       return json({ terrains: (te.data || []).map((x) => ({ ...(x.data || {}), id: x.id })), demandes, role });
     }
+    if (APP === "fanion" && action === "fanion") {
+      const [gr, av, de, pa] = await Promise.all([
+        db.from("groupes").select("id, owner, plan, paid_until, max_joueurs, n_players, archived, data, created_at").eq("deleted", false).limit(2000),
+        db.from("avis").select("*").order("at", { ascending: false }).limit(500),
+        db.from("demandes").select("id, data, created_at").order("created_at", { ascending: false }).limit(300),
+        db.from("parties").select("group_id, updated_at").order("updated_at", { ascending: false }).limit(5000)]);
+      const err = gr.error || av.error || de.error || pa.error; if (err) return json({ erreur: err.message }, 500);
+      // Nom du propriétaire de chaque groupe (son joueur)
+      const proprios = [...new Set((gr.data || []).map((g) => g.owner).filter(Boolean))];
+      const noms: Record<string, string> = {};
+      if (proprios.length) { const { data } = await db.from("joueurs").select("id, data").in("id", proprios.slice(0, 1000)); for (const j of data || []) noms[j.id] = String((j.data || {}).name || ""); }
+      const parties: Record<string, { n: number; derniere: number }> = {};
+      for (const x of pa.data || []) { const p = parties[x.group_id] || (parties[x.group_id] = { n: 0, derniere: 0 }); p.n++; p.derniere = Math.max(p.derniere, new Date(x.updated_at).getTime()); }
+      const groupes = (gr.data || []).map((g) => {
+        const d = (g.data || {}) as Record<string, unknown>;
+        return { id: g.id, nom: String(d.name || g.id), proprio: noms[g.owner] || "", cree: Number(d.createdAt) || new Date(g.created_at).getTime(), joueurs: g.n_players, plan: g.plan || "",
+          paye_jusqua: g.paid_until ? Number(g.paid_until) : null, max_joueurs: g.max_joueurs || 0, ref: String(d.ref || ""), archive: g.archived, parties: parties[g.id]?.n ?? 0, derniere_partie: parties[g.id]?.derniere || null };
+      }).sort((a, b) => b.cree - a.cree);
+      const avis = (av.data || []).map((a) => ({ id: a.uid, cree: Number(a.at) || null, texte: a.text || "", etoiles: a.stars || null, prenom: a.name || "", groupe: a.group_name || "", accord: a.ok === true, publie: a.approved === true, ecarte: a.ecarte === true }));
+      const demandes = (de.data || []).filter((x) => !(x.data || {}).done).map((x) => { const d = (x.data || {}) as Record<string, unknown>;
+        return { id: x.id, cree: Number(d.at) || new Date(x.created_at).getTime(), nom: String(d.name || ""), lien: String(d.url || ""), texte: String(d.text || ""), groupe: String(d.group || ""), par: String(d.by || "") }; });
+      return json({ pret: true, groupes, avis, demandes, role });
+    }
     if (APP === "fanion" && action === "terrain_photos") {
       if (b.demande) {
         const { data } = await db.from("terrains_proposes").select("data").eq("id", String(b.demande)).maybeSingle();
@@ -99,6 +131,11 @@ Deno.serve(async (req: Request) => {
       }
       const { data } = await db.from("cartes_terrains").select("photos").eq("course_id", String(b.terrain || "")).maybeSingle();
       return json({ photos: data?.photos || [] });
+    }
+    if (APP === "fanion" && action === "repertoire") {
+      const { data, error } = await db.from("terrains_repertoire").select("id, region, statut, data, cree, maj").limit(3000);
+      if (error) return json({ erreur: error.message }, 500);
+      return json({ clubs: (data || []).map((x) => ({ ...(x.data || {}), id: x.id, region: x.region, statut: x.statut, cree: x.cree, maj: x.maj })), role });
     }
     if (role !== "proprio" && role !== "gestion") return json({ erreur: "Votre accès permet seulement de consulter." }, 403);
 
@@ -178,6 +215,107 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ erreur: error.message }, 500);
       if (!data) return json({ erreur: "Demande introuvable." }, 404);
       await noter("demande", data.email, { statut });
+      return json({ ok: true });
+    }
+    if (APP === "fanion" && action === "avis_etat") {
+      const id = String(b.id || ""); if (!/^[\w-]{1,80}$/.test(id)) return json({ erreur: "Avis invalide." }, 400);
+      const e = String(b.etat || ""); if (!["publie", "attente", "ecarte"].includes(e)) return json({ erreur: "État invalide." }, 400);
+      const { data: a } = await db.from("avis").select("ok, name, group_name").eq("uid", id).maybeSingle();
+      if (!a) return json({ erreur: "Avis introuvable." }, 404);
+      if (e === "publie" && a.ok !== true) return json({ erreur: "Le joueur n'a pas accepté que son avis soit affiché." }, 400);
+      const ch: Record<string, unknown> = { approved: e === "publie" };
+      if (e === "ecarte" || e === "attente") ch.ecarte = e === "ecarte";
+      let { error } = await db.from("avis").update(ch).eq("uid", id);
+      // Sans la colonne « ecarte » (pas encore ajoutée) : publier et retirer marchent quand même
+      if (error && /ecarte/.test(error.message)) {
+        if (e === "ecarte") return json({ erreur: "« Écarter » n'est pas encore activé pour Le Fanion : il manque la colonne ecarte dans la table avis." }, 400);
+        ({ error } = await db.from("avis").update({ approved: e === "publie" }).eq("uid", id));
+      }
+      if (error) return json({ erreur: error.message }, 500);
+      await noter("avis", `${a.name || ""}, ${a.group_name || ""}`, { etat: e });
+      return json({ ok: true });
+    }
+    if (APP === "fanion" && action === "groupe_forfait") {
+      const id = String(b.id || ""); if (!/^[\w-]{1,80}$/.test(id)) return json({ erreur: "Groupe invalide." }, 400);
+      const { data: g } = await db.from("groupes").select("plan, paid_until, data").eq("id", id).maybeSingle();
+      if (!g) return json({ erreur: "Groupe introuvable." }, 404);
+      const nom = String((g.data || {}).name || id);
+      if (b.geste === "activer") {
+        const base = g.plan === "groupe" && Number(g.paid_until) > Date.now() ? Number(g.paid_until) : Date.now();
+        const fin = Math.round(base + 365 * 864e5);
+        const { error } = await db.from("groupes").update({ plan: "groupe", paid_until: fin }).eq("id", id);
+        if (error) return json({ erreur: error.message }, 500);
+        await noter("groupe", nom, { geste: "activer", paye_jusqua: new Date(fin).toISOString(), raison: String(b.raison || "").slice(0, 200) });
+      } else if (b.geste === "retirer") {
+        const { error } = await db.from("groupes").update({ plan: "", paid_until: null }).eq("id", id);
+        if (error) return json({ erreur: error.message }, 500);
+        await noter("groupe", nom, { geste: "retirer", avant: g.paid_until || null });
+      } else return json({ erreur: "Geste invalide." }, 400);
+      return json({ ok: true });
+    }
+    if (APP === "fanion" && action === "demande_traitee") {
+      const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Demande invalide." }, 400);
+      const { data: d } = await db.from("demandes").select("data").eq("id", id).maybeSingle();
+      if (!d) return json({ erreur: "Demande introuvable." }, 404);
+      const { error } = await db.from("demandes").update({ data: { ...(d.data || {}), done: true } }).eq("id", id);
+      if (error) return json({ erreur: error.message }, 500);
+      await noter("demande", String((d.data || {}).name || id), { geste: "traitee" });
+      return json({ ok: true });
+    }
+    if (APP === "fanion" && action === "repertoire_ajouter") {
+      const region = texte(b.region, 80); if (region.length < 2) return json({ erreur: "Région manquante." }, 400);
+      const recus = (Array.isArray(b.clubs) ? b.clubs : []).slice(0, 120).map(clubValide).filter(Boolean) as Record<string, unknown>[];
+      if (!recus.length) return json({ ok: true, ajoutes: 0, completes: 0 });
+      const ids = [...new Set(recus.map((c) => String(c.id)))];
+      const { data: deja, error: e1 } = await db.from("terrains_repertoire").select("id, data").in("id", ids);
+      if (e1) return json({ erreur: e1.message }, 500);
+      const avant = new Map((deja || []).map((x) => [x.id, (x.data || {}) as Record<string, unknown>]));
+      const maintenant = new Date().toISOString();
+      let ajoutes = 0, completes = 0;
+      const lignes = new Map<string, Record<string, unknown>>();
+      for (const c of recus) {
+        const { id, ...d } = c, vieux = avant.get(String(id));
+        if (!vieux) { ajoutes += lignes.has(String(id)) ? 0 : 1; lignes.set(String(id), { id, region, data: d, maj: maintenant }); continue; }
+        // Déjà dans le répertoire : on ne fait que remplir les champs encore vides
+        const neuf: Record<string, unknown> = { ...vieux };
+        for (const k of ["ville", "adresse", "site", "acces"]) if (!neuf[k] && d[k]) neuf[k] = d[k];
+        if (JSON.stringify(neuf) !== JSON.stringify(vieux)) { completes++; lignes.set(String(id), { id, region, data: neuf, maj: maintenant }); }
+      }
+      // upsert sans toucher au statut : les clubs déjà vérifiés ou écartés le restent
+      const nouveaux = [...lignes.values()].filter((l) => !avant.has(String(l.id))), changes = [...lignes.values()].filter((l) => avant.has(String(l.id)));
+      if (nouveaux.length) { const { error } = await db.from("terrains_repertoire").insert(nouveaux); if (error) return json({ erreur: error.message }, 500); }
+      for (const l of changes) await db.from("terrains_repertoire").update({ data: l.data, maj: maintenant }).eq("id", String(l.id));
+      await noter("repertoire", region, { geste: "region", ajoutes, completes });
+      return json({ ok: true, ajoutes, completes });
+    }
+    if (APP === "fanion" && action === "repertoire_fiche") {
+      const id = texte(b.id, 90);
+      const { data } = await db.from("terrains_repertoire").select("data").eq("id", id).maybeSingle();
+      if (!data) return json({ erreur: "Club introuvable dans le répertoire." }, 404);
+      // deno-lint-ignore no-explicit-any
+      const f: any = b.fiche && typeof b.fiche === "object" ? b.fiche : {};
+      const lien = (u: unknown) => /^https?:\/\/[^\s<>"]+$/i.test(String(u || "")) ? texte(u, 600) : "";
+      const p = f.photo && typeof f.photo === "object" && lien(f.photo.url) ? { url: lien(f.photo.url), vue: lien(f.photo.vue), page: lien(f.photo.page), domaine: texte(f.photo.domaine, 80), credit: texte(f.photo.credit, 120) } : null;
+      const vieux = data.data as Record<string, unknown>;
+      const acces = accesValide(f.acces), adresse = texte(f.adresse, 160), site = lien(f.site) ? texte(f.site, 200) : "";
+      const neuf = { ...vieux, descriptif: texte(f.descriptif, 400), photo: p, notes: texte(f.notes, 400),
+        sources: (Array.isArray(f.sources) ? f.sources : []).map(lien).filter(Boolean).slice(0, 6), ficheLe: Date.now(),
+        // Ce que Samuel lit sur le site du club passe avant la liste de la région
+        ...(acces ? { acces } : {}), ...(adresse ? { adresse } : {}), ...(site ? { site } : {}) };
+      const { error } = await db.from("terrains_repertoire").update({ data: neuf, maj: new Date().toISOString() }).eq("id", id);
+      if (error) return json({ erreur: error.message }, 500);
+      return json({ ok: true, club: { ...neuf, id } });
+    }
+    if (APP === "fanion" && action === "repertoire_statut") {
+      const id = texte(b.id, 90), statut = String(b.statut || "");
+      if (!["a_verifier", "en_banque", "ecarte"].includes(statut)) return json({ erreur: "Statut inconnu." }, 400);
+      const { data } = await db.from("terrains_repertoire").select("data").eq("id", id).maybeSingle();
+      if (!data) return json({ erreur: "Club introuvable dans le répertoire." }, 404);
+      const d = { ...(data.data as Record<string, unknown>) };
+      if (statut === "en_banque" && b.courseId) d.courseId = texte(b.courseId, 80);
+      const { error } = await db.from("terrains_repertoire").update({ statut, data: d, maj: new Date().toISOString() }).eq("id", id);
+      if (error) return json({ erreur: error.message }, 500);
+      await noter("repertoire", String(d.nom || id), { geste: statut });
       return json({ ok: true });
     }
     if (APP === "fanion" && action === "terrain_enregistrer") {
@@ -260,9 +398,20 @@ function terrainValide(x: any): Record<string, unknown> | string {
   if (bad) return `Tertre ${bad.name} : évaluation entre 50 et 90, slope entre 55 et 155.`;
   const id = x.id == null || x.id === "" ? "" : texte(x.id, 80);
   if (id && !/^[\w-]+$/.test(id)) return "Identifiant invalide.";
-  const site = texte(x.site, 200), region = texte(x.region, 80);
-  return { ...(id ? { id } : {}), name, city: texte(x.city, 80), ...(region ? { region } : {}), ...(site ? { site } : {}),
+  const site = texte(x.site, 200), region = texte(x.region, 80), adresse = texte(x.adresse, 160), acces = accesValide(x.acces);
+  return { ...(id ? { id } : {}), name, city: texte(x.city, 80), ...(region ? { region } : {}), ...(site ? { site } : {}), ...(adresse ? { adresse } : {}), ...(acces ? { acces } : {}),
     descriptif: texte(x.descriptif, 400), sim: !!x.sim, holes: h, tees, ...photoValide(x) };
+}
+// Accès d'un club : public, semi-privé ou privé ("" si on ne sait pas)
+const accesValide = (a: unknown) => ["public", "semi_prive", "prive"].includes(String(a)) ? String(a) : "";
+// Un club trouvé par Samuel dans une région (répertoire des terrains du Québec)
+// deno-lint-ignore no-explicit-any
+function clubValide(c: any): Record<string, unknown> | null {
+  if (!c || typeof c !== "object") return null;
+  const nom = texte(c.nom, 90); if (nom.length < 3) return null;
+  const ville = texte(c.ville, 60), site = /^https?:\/\/[^\s<>"]+$/i.test(String(c.site || "")) ? texte(c.site, 200) : "";
+  const parcours = (Array.isArray(c.parcours) ? c.parcours : []).slice(0, 6).map((p: { nom?: unknown; trous?: unknown }) => ({ nom: texte(p?.nom, 60), trous: Number(p?.trous) === 9 ? 9 : Number(p?.trous) === 27 ? 27 : Number(p?.trous) === 36 ? 36 : 18 }));
+  return { id: `${slugTerrain(nom)}-${slugTerrain(ville || "qc")}`.slice(0, 90), nom, ville, adresse: texte(c.adresse, 160), site, acces: accesValide(c.acces), parcours };
 }
 // La photo du terrain : une image JPEG réduite par la console (comme dans l'app), ou null pour l'enlever
 // deno-lint-ignore no-explicit-any

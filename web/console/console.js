@@ -30,8 +30,9 @@
     if (essai > now) { const j = Math.ceil((essai - now) / JOUR); return { cle: "essai", mot: "Essai", detail: `encore ${pl(j, "jour", "jours")}`, jours: j }; }
     return { cle: "fini", mot: "Terminé", detail: paye ? `forfait fini le ${jour(paye)}` : `essai fini le ${jour(essai)}` };
   }
+  // Forfait Groupe du Fanion : 32 joueurs (forfaits de l'app, 3 décembre 2026), ou le maximum inscrit pour ce groupe
   function forfaitFanion(g) {
-    if (g.plan === "groupe" && (!g.paye_jusqua || t(g.paye_jusqua) > Date.now())) return { cle: "paye", mot: "Groupe", detail: g.paye_jusqua ? `jusqu'au ${jour(g.paye_jusqua)}` : "sans date de fin", max: 16 };
+    if (g.plan === "groupe" && (!g.paye_jusqua || t(g.paye_jusqua) > Date.now())) return { cle: "paye", mot: "Groupe", detail: g.paye_jusqua ? `jusqu'au ${jour(g.paye_jusqua)}` : "sans date de fin", max: g.max_joueurs || 32 };
     if (g.plan === "groupe") return { cle: "fini", mot: "Saison finie", detail: `le ${jour(g.paye_jusqua)}`, max: 4 };
     return { cle: "gratuit", mot: "Gratuit", detail: "", max: 4 };
   }
@@ -99,6 +100,9 @@
     if (corps.action === "commis.idee" && appDe("idees", corps.id) === "plumeau") return pont({ action: "idee", id: corps.id, statut: corps.statut ?? null, reponse: corps.reponse ?? null });
     if (corps.action === "commis.nouveaute" && (corps.geste === "retirer" ? appDe("nouveautes", corps.id) === "plumeau" : corps.app === "plumeau"))
       return pont(corps.geste === "retirer" ? { action: "nouveaute", retirer: corps.id } : { action: "nouveaute", titre: corps.titre, texte: corps.texte || null, idee_id: corps.idee_id || null });
+    if (corps.action === "fanion.avis") return pontApp("fanion", { action: "avis_etat", id: corps.id, etat: corps.etat });
+    if (corps.action === "fanion.groupe") return pontApp("fanion", { action: "groupe_forfait", id: corps.id, geste: corps.geste, raison: corps.raison || null });
+    if (corps.action === "fanion.demande") return pontApp("fanion", { action: "demande_traitee", id: corps.id });
     if (corps.action === "tiroir.foyer") return pontApp("tiroir", { action: "foyer", id: corps.id, geste: corps.geste, paiement: corps.paiement || null });
     if (corps.action === "gousset.demande") return pontApp("gousset", { action: "demande", id: corps.id, statut: corps.statut });
     if (corps.action === "plumeau.bloquer") return pont({ action: "bloquer", user_id: corps.user_id, bloque: corps.bloque });
@@ -400,11 +404,11 @@
   function vueFanion(d) {
     const f = d.fanion, gr = f.groupes.map((g) => ({ g, e: forfaitFanion(g) }));
     const q = d.commis.questions.filter((x) => x.app === "fanion");
-    const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Fanion est en lecture seule.</b> Vous voyez les groupes et les avis déjà publiés. Pour voir les avis en attente, activer un forfait et lire les demandes de jeux, il reste à relier Firebase à la console :
-      <ol><li>Dans la console Firebase, projet « pelland » : Paramètres du projet, Comptes de service, « Générer une nouvelle clé privée ».</li><li>Dans Supabase, projet du Commis : Edge Functions, Secrets, ajoutez <b>FIREBASE_SERVICE_ACCOUNT</b> et collez tout le contenu du fichier téléchargé.</li><li>Revenez ici et touchez Actualiser.</li></ol>${f.erreur ? `<p class="note">Détail : ${esc(f.erreur)}</p>` : ""}</div></section>`;
-    return relier + sectionTerrains() +
+    // Depuis le 6 décembre 2026 : lu dans la base Supabase du Fanion par son console-pont (plus Firebase)
+    const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Les groupes et les avis du Fanion n’ont pas pu être lus.</b>${f.erreur ? ` ${esc(f.erreur)}` : ""} Touchez Actualiser pour réessayer.</div></section>`;
+    return relier + sectionTerrains() + sectionRepertoire() +
       `<section class="section">${chiffres([[gr.length, gr.length > 1 ? "groupes inscrits" : "groupe inscrit"], [gr.filter((x) => x.e.cle === "paye").length, "au forfait Groupe"], [gr.reduce((s, x) => s + (Number(x.g.joueurs) || 0), 0), "joueurs"], [gr.filter((x) => Date.now() - t(x.g.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
-      section("Groupes et forfaits", "Après un paiement Stripe, le courriel de Stripe donne le nom du groupe : activez-le ici pour lui ouvrir 16 joueurs pendant 12 mois.",
+      section("Groupes et forfaits", "Après un paiement Stripe, le courriel de Stripe donne le nom du groupe : activez-le ici pour lui ouvrir 32 joueurs pendant 12 mois.",
         table([{ t: "Groupe" }, { t: "Inscrit" }, { t: "Forfait" }, { t: "Joueurs", n: 1 }, { t: "Parties", n: 1 }, { t: "Dernière partie" }, { t: "Gestes" }],
           gr.map(({ g, e }) => [`<span class="nom">${esc(g.nom)}</span><small>${esc([g.proprio, g.ref ? `parrainé par ${g.ref}` : ""].filter(Boolean).join(", "))}</small>`, esc(jour(g.cree)) || "Avant les inscriptions",
             `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, `${g.joueurs ?? "?"} / ${e.max}`, g.parties ?? (f.pret ? 0 : "?"), g.derniere_partie ? esc(ilYA(g.derniere_partie)) : f.pret ? "aucune" : "?",
@@ -431,6 +435,77 @@
     const r = await fetch("https://lefanion.ai/api/terrains", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `Erreur ${r.status}`); return d;
   }
+  // ---------- Répertoire des terrains du Québec (6 décembre 2026, demande de Francois) ----------
+  // Samuel dresse la liste des clubs région par région, puis prépare pour chacun : accès (public, semi-privé, privé),
+  // adresse, site, photo et descriptif. Table terrains_repertoire du projet « Le Fanion », par son console-pont.
+  // Rien n'entre dans la banque sans vérification : « Créer le terrain » ouvre la fiche habituelle, préremplie.
+  const REGIONS_QC = ["Abitibi-Témiscamingue", "Bas-Saint-Laurent", "Cantons-de-l’Est", "Centre-du-Québec", "Charlevoix", "Chaudière-Appalaches", "Côte-Nord", "Gaspésie", "Lanaudière", "Laurentides", "Laval", "Mauricie", "Montérégie", "Montréal", "Outaouais", "Québec (Capitale-Nationale)", "Saguenay–Lac-Saint-Jean"];
+  const ACCES = { public: "Public", semi_prive: "Semi-privé", prive: "Privé" };
+  const REP = { charge: false, en: false, clubs: [], erreur: "", region: "", acces: "", statut: "a_verifier", travail: null };
+  async function chargerRepertoire() {
+    if (REP.en) return; REP.en = true;
+    try { REP.clubs = (await pontApp("fanion", { action: "repertoire" })).clubs || []; REP.erreur = ""; }
+    catch (e) { REP.erreur = e.message; }
+    REP.en = false; REP.charge = true; if (etat.vue === "fanion") rendre();
+  }
+  // Un travail à la fois (régions ou fiches), une recherche après l'autre; « Arrêter » le termine après la recherche en cours
+  async function travailRepertoire(sorte, elements, un) {
+    REP.travail = { sorte, fait: 0, total: elements.length, echecs: 0, arret: false, encours: "" }; rendre();
+    for (const x of elements) {
+      if (REP.travail.arret) break;
+      REP.travail.encours = sorte === "regions" ? x : x.nom; rendre();
+      try { await un(x); } catch (e) { REP.travail.echecs++; REP.travail.derniereErreur = e.message; if (/connexion requise|beaucoup de recherches/i.test(e.message)) break; }
+      REP.travail.fait++;
+    }
+    const t = REP.travail; REP.travail = null;
+    toast(`${sorte === "regions" ? "Régions" : "Fiches"} : ${t.fait - t.echecs} sur ${t.total} faites${t.echecs ? `, ${t.echecs} en échec (${t.derniereErreur})` : ""}.`, !!t.echecs);
+    REP.charge = false; await chargerRepertoire();
+  }
+  const repertorierRegions = (regions, frais = false) => travailRepertoire("regions", regions, async (region) => {
+    const d = await samuelTerrain({ action: "region", region, frais });
+    await pontApp("fanion", { action: "repertoire_ajouter", region, clubs: d.clubs || [] });
+  });
+  const preparerFiches = (clubs, frais = false) => travailRepertoire("fiches", clubs, async (c) => {
+    const d = await samuelTerrain({ action: "fiche", nom: c.nom, ville: c.ville, site: c.site || "", frais });
+    await pontApp("fanion", { action: "repertoire_fiche", id: c.id, fiche: d });
+  });
+  function sectionRepertoire() {
+    if (!REP.charge && !REP.en) setTimeout(chargerRepertoire, 0);
+    const titre = "Répertoire des terrains du Québec";
+    const sous = "Samuel dresse la liste des clubs de golf, région par région, puis prépare pour chacun l’accès (public, semi-privé ou privé), l’adresse, le site, une photo et un descriptif. Tout est à vérifier : « Créer le terrain » ouvre la fiche de la banque, préremplie, où Samuel peut aussi chercher la carte de pointage.";
+    if (!REP.charge) return section(titre, sous, `<p class="charge">Lecture du répertoire…</p>`);
+    if (REP.erreur) return section(titre, sous, `<div class="bandeau"><b>Le répertoire n’a pas pu être lu.</b> ${esc(REP.erreur)}<br>Il faut la table « terrains_repertoire » (migration du dépôt le-fanion) et le pont « console-pont » à jour dans le projet Supabase « Le Fanion ». <button class="lien" type="button" data-terr="rep-relire">Réessayer</button></div>`);
+    const tous = REP.clubs, parRegion = (r) => tous.filter((c) => c.region === r).length;
+    const choisis = tous.filter((c) => (!REP.region || c.region === REP.region) && (!REP.acces || (REP.acces === "inconnu" ? !c.acces : c.acces === REP.acces)));
+    const vus = choisis.filter((c) => c.statut === REP.statut).sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr"));
+    const sansFiche = choisis.filter((c) => c.statut === "a_verifier" && !c.ficheLe);
+    const regionsVides = REGIONS_QC.filter((r) => !parRegion(r));
+    const t = REP.travail;
+    const marche = t ? `<div class="bandeau"><b>Samuel travaille : ${t.fait} sur ${t.total} ${t.sorte === "regions" ? "régions" : "fiches"}</b>${t.encours ? ` · ${esc(t.encours)}` : ""}${t.echecs ? ` · ${t.echecs} en échec` : ""}<br><small>Gardez cette page ouverte. Chaque recherche prend jusqu’à une minute.</small> <button class="btn pale" type="button" data-terr="rep-arreter">${t.arret ? "Arrêt après celle-ci…" : "Arrêter"}</button></div>` : "";
+    const lien = (u) => u ? `<a href="${esc(/^https?:/i.test(u) ? u : "https://" + u)}" target="_blank" rel="noopener">${esc(String(u).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""))}</a>` : "–";
+    const lignes = vus.slice(0, 300).map((c) => [
+      c.photo ? `<img class="rep-photo" src="${esc(c.photo.vue || c.photo.url)}" alt="" loading="lazy">` : `<small>${c.ficheLe ? "Sans photo" : "–"}</small>`,
+      `<span class="nom">${esc(c.nom)}</span><small>${esc([c.adresse || c.ville, c.region].filter(Boolean).join(" · "))}</small>${(c.parcours || []).length > 1 ? `<small>${esc(c.parcours.map((p) => [p.nom, p.trous ? p.trous + " trous" : ""].filter(Boolean).join(", ")).join(" · "))}</small>` : ""}`,
+      c.acces ? `<span class="tampon ${c.acces === "public" ? "" : "neutre"}">${ACCES[c.acces]}</span>` : `<small>À confirmer</small>`,
+      lien(c.site),
+      c.descriptif ? `<small>${esc(c.descriptif)}</small>` : `<small>${c.ficheLe ? "Rien de fiable trouvé" : "Fiche pas encore préparée"}</small>`,
+      `<div class="gestes">${c.statut === "a_verifier" ? `<button class="lien" type="button" data-terr="rep-creer" data-id="${esc(c.id)}">Créer le terrain</button><button class="lien" type="button" data-terr="rep-une-fiche" data-id="${esc(c.id)}">${c.ficheLe ? "Refaire la fiche" : "Préparer la fiche"}</button><button class="lien" type="button" data-terr="rep-ecarter" data-id="${esc(c.id)}">Écarter</button>`
+        : c.statut === "ecarte" ? `<button class="lien" type="button" data-terr="rep-remettre" data-id="${esc(c.id)}">Remettre à vérifier</button>` : `<small>Dans la banque</small>`}</div>`]);
+    const nb = (st) => choisis.filter((c) => c.statut === st).length;
+    return `<section class="section" id="repertoire-terrains"><h2>${titre}</h2><p class="sous">${sous}</p>
+      ${chiffres([[tous.length, tous.length > 1 ? "clubs trouvés" : "club trouvé"], [tous.filter((c) => c.acces === "public").length, "publics"], [tous.filter((c) => c.acces === "semi_prive").length, "semi-privés"], [tous.filter((c) => c.acces === "prive").length, "privés"], [REGIONS_QC.length - regionsVides.length, `régions sur ${REGIONS_QC.length}`]])}
+      ${marche}
+      ${t ? "" : `<div class="gestes rep-gestes">
+        ${regionsVides.length ? `<button class="btn claude" type="button" data-terr="rep-regions">Samuel répertorie ${regionsVides.length === REGIONS_QC.length ? "les 17 régions" : `les ${regionsVides.length} régions qui restent`}</button>` : ""}
+        ${REP.region ? `<button class="btn pale claude" type="button" data-terr="rep-une-region">Samuel refait la liste : ${esc(REP.region)}</button>` : ""}
+        ${sansFiche.length ? `<button class="btn pale claude" type="button" data-terr="rep-fiches">Samuel prépare ${sansFiche.length > 1 ? `les ${sansFiche.length} fiches` : "la fiche"} qui manque${sansFiche.length > 1 ? "nt" : ""}${REP.region ? ` (${esc(REP.region)})` : ""}</button>` : ""}</div>`}
+      <div class="filtres terr-outils">
+        <select id="rep-region" aria-label="Région"><option value="">Toutes les régions</option>${REGIONS_QC.map((r) => `<option value="${esc(r)}" ${REP.region === r ? "selected" : ""}>${esc(r)} (${parRegion(r)})</option>`).join("")}</select>
+        <select id="rep-acces" aria-label="Accès"><option value="">Tous les accès</option>${[...Object.entries(ACCES), ["inconnu", "À confirmer"]].map(([k, m]) => `<option value="${k}" ${REP.acces === k ? "selected" : ""}>${m}</option>`).join("")}</select>
+        ${[["a_verifier", "À vérifier"], ["en_banque", "Dans la banque"], ["ecarte", "Écartés"]].map(([k, m]) => `<button class="filtre" type="button" data-terr="rep-voir" data-statut="${k}" aria-pressed="${REP.statut === k}">${m} (${nb(k)})</button>`).join("")}</div>
+      ${table([{ t: "Photo" }, { t: "Club" }, { t: "Accès" }, { t: "Site" }, { t: "Descriptif" }, { t: "Gestes" }], lignes, tous.length ? "Aucun club ne correspond." : "Le répertoire est vide : demandez à Samuel de répertorier les régions.")}
+      ${vus.length > 300 ? `<p class="note">${vus.length - 300} autres : choisissez une région pour les voir.</p>` : ""}</section>`;
+  }
   // Photo d'un terrain réduite (environ 800 px, JPEG), comme le faisait l'app
   async function photoReduite(url) {
     try {
@@ -443,11 +518,11 @@
   const vide18 = () => Array.from({ length: 18 }, () => ({ par: 4, si: "" }));
   function ouvrirTerrain(c, demande) {
     const base = JSON.parse(JSON.stringify(c || {}));
-    TERR.edit = { id: base.id || "", name: base.name || "", city: base.city || "", region: base.region || ((base.web || {}).region) || "", site: base.site || "", descriptif: base.descriptif || "",
+    TERR.edit = { id: base.id || "", name: base.name || "", city: base.city || "", region: base.region || ((base.web || {}).region) || "", site: base.site || "", descriptif: base.descriptif || "", adresse: base.adresse || "", acces: base.acces || "", repertoire: base.repertoire || null,
       sim: !!base.sim, photo: base.photo || "", photoSource: base.photoSource || null, ficheProposee: base.ficheProposee || null,
       holes: (base.holes || []).length === 9 || (base.holes || []).length === 18 ? base.holes.map((h) => ({ par: h.par ?? "", si: h.si ?? "" })) : vide18(),
       tees: (base.tees || []).length ? base.tees.map((t) => ({ name: t.name || "", rating: t.rating ?? "", slope: t.slope ?? "" })) : [{ name: "Blanc", rating: "", slope: "" }],
-      demande: demande || null, photos: [], web: base.web || null, fiche: null, sansFiche: false };
+      demande: demande || null, photos: [], web: base.web || null, fiche: base.fiche || null, sansFiche: false };
     TERR.samuel = "";
     if (demande) pontApp("fanion", { action: "terrain_photos", demande: demande.id }).then((d) => { if (TERR.edit && TERR.edit.demande === demande) { TERR.edit.photos = d.photos || []; rendre(); } }).catch(() => {});
     else if (base.id && base.photosCarte) pontApp("fanion", { action: "terrain_photos", terrain: base.id }).then((d) => { if (TERR.edit && TERR.edit.id === base.id) { TERR.edit.photos = d.photos || []; rendre(); } }).catch(() => {});
@@ -457,7 +532,7 @@
   function lireTerrain() {
     const f = document.getElementById("f-terrain"), e = TERR.edit; if (!f || !e) return;
     const v = (n) => (f.querySelector(`[name="${n}"]`) || {}).value ?? "";
-    Object.assign(e, { name: v("name").trim(), city: v("city").trim(), region: v("region").trim(), site: v("site").trim(), descriptif: v("descriptif").trim(), sim: !!(f.querySelector('[name="sim"]') || {}).checked });
+    Object.assign(e, { name: v("name").trim(), city: v("city").trim(), region: v("region").trim(), site: v("site").trim(), adresse: v("adresse").trim(), acces: v("acces"), descriptif: v("descriptif").trim(), sim: !!(f.querySelector('[name="sim"]') || {}).checked });
     e.holes = e.holes.map((h, i) => ({ par: v(`par${i}`).trim(), si: v(`si${i}`).trim() }));
     e.tees = e.tees.map((t, i) => ({ name: v(`tn${i}`).trim(), rating: v(`tr${i}`).trim(), slope: v(`ts${i}`).trim() }));
   }
@@ -475,7 +550,8 @@
       <div class="gestes"><button class="btn" type="button" data-terr="fiche-ok" data-cle="${cle}">Accepter</button><button class="btn pale" type="button" data-terr="fiche-non" data-cle="${cle}">Refuser</button></div></div>`;
     const changes = dem && dem.type === "maj" && (dem.changes || []).length ? `<ul>${dem.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
     return `<form class="terr-form" id="f-terrain">
-      <h3>${dem ? (dem.type === "maj" ? "Mise à jour à vérifier" : "Demande à traiter") : e.id ? "Modifier le terrain" : "Nouveau terrain"}</h3>
+      <h3>${dem ? (dem.type === "maj" ? "Mise à jour à vérifier" : "Demande à traiter") : e.id ? "Modifier le terrain" : e.repertoire ? "Nouveau terrain, depuis le répertoire" : "Nouveau terrain"}</h3>
+      ${e.repertoire ? `<p class="note">Samuel a trouvé ce club dans le répertoire. Vérifiez l’accès, l’adresse, la photo et le descriptif, puis faites chercher la carte de pointage : la banque a besoin des trous et des tertres.</p>` : ""}
       ${dem ? `<div class="bandeau">Demandé par <b>${esc(dem.proposePar || "un joueur")}</b>${dem.groupeNom ? ` (${esc(dem.groupeNom)})` : ""}, ${esc(ilYA(dem.cree))}.${dem.course && dem.course.site ? ` Site du club : <a href="${esc(/^https?:/i.test(dem.course.site) ? dem.course.site : "https://" + dem.course.site)}" target="_blank" rel="noopener">${esc(dem.course.site)}</a>.` : ""}${changes}
         ${dem.n_photos ? (e.photos.length ? `<div class="terr-photos">${e.photos.map((u, i) => `<button type="button" data-terr="voir-photo" data-i="${i}"><img src="${esc(u)}" alt="Carte de pointage ${i + 1}"></button>`).join("")}</div>${e.grande != null && e.photos[e.grande] ? `<img class="terr-grande" src="${esc(e.photos[e.grande])}" alt="Carte de pointage, en grand">` : "<small>Touchez une photo pour l’agrandir.</small>"}` : "<p class=\"note\">Lecture des photos de la carte…</p>") : ""}</div>` : ""}
       ${!dem && e.photos.length ? `<details><summary>Photos de la carte jointes à ce terrain</summary><div class="terr-photos">${e.photos.map((u, i) => `<button type="button" data-terr="voir-photo" data-i="${i}"><img src="${esc(u)}" alt="Carte ${i + 1}"></button>`).join("")}</div>${e.grande != null && e.photos[e.grande] ? `<img class="terr-grande" src="${esc(e.photos[e.grande])}" alt="Carte de pointage, en grand">` : ""}</details>` : ""}
@@ -483,6 +559,7 @@
       ${TERR.samuel ? `<p class="note">${esc(TERR.samuel)}</p>` : ""}
       ${web}${fp && !e.sansFiche ? ficheBloc(fp, "prop") : ""}${fi ? ficheBloc(fi, "neuve") : ""}
       <div class="terr-champs">${champ("Nom du terrain", "name", e.name, 'required maxlength="120" placeholder="Club de golf …, parcours …"')}${champ("Ville", "city", e.city, 'maxlength="80"')}${champ("Région", "region", e.region, 'maxlength="80" placeholder="ex. Montérégie"')}${champ("Site web du club", "site", e.site, 'maxlength="200" placeholder="ex. golfroyallaval.com"')}</div>
+      <div class="terr-champs">${champ("Adresse", "adresse", e.adresse, 'maxlength="160" placeholder="Numéro, rue, ville, code postal"')}<label>Accès<select name="acces"><option value="">À confirmer</option>${Object.entries(ACCES).map(([k, m]) => `<option value="${k}" ${e.acces === k ? "selected" : ""}>${m}</option>`).join("")}</select></label></div>
       <label>Petit descriptif<textarea name="descriptif" rows="3" maxlength="400" placeholder="Ce qui rend ce terrain unique, en quelques mots.">${esc(e.descriptif)}</textarea></label>
       <div class="terr-photo-ligne">${e.photo ? `<img class="terr-img" src="${esc(e.photo)}" alt="Photo du terrain"><button class="lien" type="button" data-terr="sans-photo">Enlever la photo</button>` : `<span class="note">Pas de photo du terrain.</span>`}</div>
       <label class="case"><input type="checkbox" name="sim" ${e.sim ? "checked" : ""}> Terrain virtuel (simulateur)</label>
@@ -526,6 +603,7 @@
     if (e) lireTerrain();
     const id = b.dataset.id;
     if (g === "relire") { TERR.charge = false; return chargerTerrains(); }
+    if (g.startsWith("rep-")) return gesteRepertoire(b, g, id);
     if (g === "nouveau") return ouvrirTerrain(null, null);
     if (g === "modifier") return ouvrirTerrain(TERR.terrains.find((c) => c.id === id), null);
     if (g === "ouvrir-demande") { const p = TERR.demandes.find((x) => x.id === id); if (!p) return; const base = p.type === "maj" && p.courseId ? { ...(TERR.terrains.find((c) => c.id === p.courseId) || {}), ...p.course } : p.course; return ouvrirTerrain(base, p); }
@@ -577,14 +655,48 @@
       catch (err) { return toast(err.message, true); }
     }
   }
+  async function gesteRepertoire(b, g, id) {
+    const c = REP.clubs.find((x) => x.id === id);
+    if (g === "rep-relire") { REP.charge = false; return chargerRepertoire(); }
+    if (g === "rep-voir") { REP.statut = b.dataset.statut; return rendre(); }
+    if (g === "rep-arreter") { if (REP.travail) REP.travail.arret = true; return rendre(); }
+    if (REP.travail && /^rep-(regions|une-region|fiches|une-fiche)$/.test(g)) return toast("Samuel travaille déjà : attendez la fin ou arrêtez-le.", true);
+    if (g === "rep-regions") {
+      const vides = REGIONS_QC.filter((r) => !REP.clubs.some((x) => x.region === r));
+      if (!(await confirmer({ titre: `Répertorier ${vides.length} région${vides.length > 1 ? "s" : ""} ?`, texte: "Samuel cherche sur le web la liste des clubs de chaque région (environ une minute par région). Chaque recherche est facturée par Anthropic : quelques sous par région.", bouton: "Lancer Samuel" }))) return;
+      return repertorierRegions(vides);
+    }
+    if (g === "rep-une-region") return repertorierRegions([REP.region], true);
+    if (g === "rep-fiches") {
+      const l = REP.clubs.filter((x) => x.statut === "a_verifier" && !x.ficheLe && (!REP.region || x.region === REP.region) && (!REP.acces || (REP.acces === "inconnu" ? !x.acces : x.acces === REP.acces)));
+      if (!(await confirmer({ titre: `Préparer ${l.length} fiche${l.length > 1 ? "s" : ""} ?`, texte: `Pour chaque club, Samuel lit son site et cherche l’accès, l’adresse, une photo et un descriptif (jusqu’à une minute chacun, environ ${Math.ceil(l.length / 60)} h en tout). Chaque fiche est facturée par Anthropic : compter de 10 à 25 sous par club, soit environ ${Math.round(l.length * 0.1)} à ${Math.round(l.length * 0.25)} $ pour ces ${l.length} clubs. Vous pouvez arrêter en tout temps.`, bouton: "Lancer Samuel" }))) return;
+      return preparerFiches(l);
+    }
+    if (!c) return;
+    if (g === "rep-une-fiche") return preparerFiches([c], !!c.ficheLe);
+    if (g === "rep-ecarter" || g === "rep-remettre") {
+      try { await pontApp("fanion", { action: "repertoire_statut", id, statut: g === "rep-ecarter" ? "ecarte" : "a_verifier" }); c.statut = g === "rep-ecarter" ? "ecarte" : "a_verifier"; toast(g === "rep-ecarter" ? "Club écarté du répertoire." : "Club remis à vérifier."); return rendre(); }
+      catch (err) { return toast(err.message, true); }
+    }
+    if (g === "rep-creer") {
+      // Déjà dans la banque sous le même nom ? On le signale avant d'en créer un deuxième
+      const n = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+      const pareil = TERR.terrains.find((x) => !x.retire && n(x.name).includes(n(c.nom).replace(/^(club de golf|golf) /, "")));
+      if (pareil && !(await confirmer({ titre: "Ce club est peut-être déjà dans la banque", texte: `« ${pareil.name} » ressemble à « ${c.nom} ». Créer quand même un nouveau terrain ?`, bouton: "Créer quand même" }))) return;
+      const fiche = c.descriptif || c.photo ? { descriptif: c.descriptif || "", photo: c.photo || null, notes: c.notes || "" } : null;
+      return ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, adresse: c.adresse, acces: c.acces, repertoire: c.id, fiche }, null);
+    }
+  }
   async function enregistrerTerrain() {
     lireTerrain(); const e = TERR.edit; if (!e) return;
-    const terrain = { id: e.id || (e.demande && e.demande.type === "maj" ? e.demande.courseId : "") || "", name: e.name, city: e.city, region: e.region, site: e.site, descriptif: e.descriptif, sim: e.sim,
+    const terrain = { id: e.id || (e.demande && e.demande.type === "maj" ? e.demande.courseId : "") || "", name: e.name, city: e.city, region: e.region, site: e.site, adresse: e.adresse, acces: e.acces, descriptif: e.descriptif, sim: e.sim,
       holes: e.holes, tees: e.tees.filter((t) => t.name), ...(e.photo ? (e.photo.startsWith("data:image/jpeg") ? { photo: e.photo, photoSource: e.photoSource } : {}) : { photo: null }) };
     const bouton = document.querySelector('#f-terrain [type="submit"]'); if (bouton) bouton.disabled = true;
     try {
-      await pontApp("fanion", { action: "terrain_enregistrer", terrain, demande: e.demande ? e.demande.id : null, sansFiche: e.sansFiche });
-      toast(e.demande ? "Terrain approuvé : il est dans la banque." : "Terrain enregistré."); TERR.edit = null; TERR.charge = false; await chargerTerrains();
+      const r = await pontApp("fanion", { action: "terrain_enregistrer", terrain, demande: e.demande ? e.demande.id : null, sansFiche: e.sansFiche });
+      // Un club du répertoire passe « dans la banque »
+      if (e.repertoire) await pontApp("fanion", { action: "repertoire_statut", id: e.repertoire, statut: "en_banque", courseId: (r.terrain || {}).id || "" }).catch(() => toast("Terrain enregistré, mais le répertoire n’a pas pu être mis à jour.", true));
+      toast(e.demande ? "Terrain approuvé : il est dans la banque." : "Terrain enregistré."); TERR.edit = null; TERR.charge = false; if (e.repertoire) REP.charge = false; await chargerTerrains();
     } catch (err) { if (bouton) bouton.disabled = false; toast(err.message, true); }
   }
   function vuePlumeau(d) {
@@ -1820,7 +1932,7 @@
       : v === "reception" ? vueReception() : v === "courriels" ? vueCourriels(d) : v === "idees" ? vueIdees(d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande]").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
     etat.frais = null;
@@ -1840,7 +1952,9 @@
         d.couts = [...(d.couts || []), ...(p.couts || [])];
       } catch (e) { d.plumeau = { comptes: [], erreur: e.message }; }
       // Le Tiroir et Le Gousset (projets à part), lus en parallèle
-      const [ti, go, se, co] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" })]);
+      const [ti, go, se, co, fa] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" }), pontApp("fanion", { action: "fanion" })]);
+      // Le Fanion : groupes, avis et demandes de jeux lus dans sa base Supabase (plus Firebase, 6 décembre 2026)
+      d.fanion = fa.status === "fulfilled" ? fa.value : { pret: false, erreur: fa.reason.message, groupes: [], avis: [], demandes: [] };
       d.seuilvoute = se.status === "fulfilled" ? se.value : { seuil: [], voute: [], erreur: se.reason.message };
       d.compte = co.status === "fulfilled" ? co.value : { comptes: [], apps: [], erreur: co.reason.message };
       d.retour.idees = [...(d.retour.idees || []), ...ideesDuCompte(d.compte.idees)].sort((a, b) => t(b.cree) - t(a.cree));
@@ -1948,11 +2062,12 @@
   // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
+  $("#page").addEventListener("change", (e) => { if (e.target.id === "rep-region") { REP.region = e.target.value; rendre(); } else if (e.target.id === "rep-acces") { REP.acces = e.target.value; rendre(); } });
   $("#page").addEventListener("input", (e) => {
     if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (/^par\d+$/.test(e.target.name || "") && TERR.edit) { lireTerrain(); const el = document.getElementById("terr-par"); if (el) el.textContent = parTerrain(TERR.edit) || "–"; }
   });
-  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; etat.viralite = null; etat.crmInv = null; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
+  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.crmInv = null; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
   $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
@@ -2089,7 +2204,7 @@
     }
     if (b.dataset.avis) {
       const [app, id] = b.dataset.avis.split(":"), cible = b.dataset.etat;
-      const site = app === "commis" ? "lecommis.ai" : "fanion.ai";
+      const site = app === "commis" ? "lecommis.ai" : "lefanion.ai";
       const a = (app === "commis" ? d.commis.avis : d.fanion.avis).find((x) => String(x.id) === id); if (!a) return;
       const ok = await confirmer(cible === "publie" ? { titre: "Publier cet avis ?", texte: `Il paraîtra sur ${site}, signé ${a.prenom || "sans nom"}. La mise à jour du site peut prendre une dizaine de minutes.`, bouton: "Publier sur le site" }
         : cible === "ecarte" ? { titre: "Écarter cet avis ?", texte: "Il ne paraîtra pas sur le site et quittera la liste à traiter. Vous pourrez le remettre en attente.", bouton: "Écarter" }
@@ -2104,7 +2219,7 @@
       if (ok) agir({ action: "commis.foyer", id: f.id, geste: g, jours: 30, raison: ok.raison }, g === "essai" ? "Essai prolongé." : g === "activer" ? "Forfait activé pour 12 mois." : "Forfait retiré.");
     } else if (b.dataset.groupe) {
       const gr = d.fanion.groupes.find((x) => x.id === b.dataset.groupe), g = b.dataset.geste; if (!gr) return;
-      const ok = await confirmer(g === "activer" ? { titre: `Activer le forfait Groupe de « ${gr.nom} » ?`, texte: "Le groupe pourra inscrire jusqu'à 16 joueurs pendant 12 mois. Si un forfait est déjà en cours, les 12 mois s'y ajoutent.", bouton: "Activer le forfait Groupe", raison: true }
+      const ok = await confirmer(g === "activer" ? { titre: `Activer le forfait Groupe de « ${gr.nom} » ?`, texte: "Le groupe pourra inscrire jusqu'à 32 joueurs pendant 12 mois. Si un forfait est déjà en cours, les 12 mois s'y ajoutent.", bouton: "Activer le forfait Groupe", raison: true }
         : { titre: `Retirer le forfait de « ${gr.nom} » ?`, texte: "Le groupe revient au forfait Gratuit, limité à 4 joueurs.", bouton: "Retirer le forfait" });
       if (ok) agir({ action: "fanion.groupe", id: gr.id, geste: g, raison: ok.raison }, g === "activer" ? "Forfait Groupe activé." : "Forfait retiré.");
     } else if (b.dataset.acces) {
