@@ -1,5 +1,5 @@
-// Console HoldingAI : pont déployé DANS les projets du Commis, du Tiroir, du Gousset, du Seuil et de La Voûte (projet commun)
-// et de HoldingAI Compte (même fichier).
+// Console HoldingAI : pont déployé DANS les projets du Commis, du Tiroir, du Gousset, du Seuil et de La Voûte (projet commun),
+// de HoldingAI Compte et du Fanion (même fichier).
 // Aucun secret à ajouter : la fonction utilise la clé de service de son propre projet, et vérifie la personne
 // auprès du projet du Commis (RPC console_suis_admin avec le jeton de la console). Le journal passe par console_noter.
 //   { action: "tout" }                                   → données de l'app (console_donnees) + rôle
@@ -17,6 +17,11 @@
 //     avec la clé de service : la table reste en dépôt seulement pour le public);
 //     { action: "idee_statut", id, statut: "recue" | "etudiee" | "prevue" | "faite" | "non" } (gestion) → statut traduit pour la table
 //   { action: "viralite" }                               → console_viralite() du projet (Commis, Gousset, Tiroir, HoldingAI Compte)
+//   Le Fanion, banque de terrains (sortie de l'app le 6 décembre 2026, gérée ici) :
+//     { action: "terrains" } → { terrains, demandes } (lecture); { action: "terrain_photos", demande? | terrain? } → { photos }
+//     { action: "terrain_enregistrer", terrain, demande? } → crée ou corrige un terrain; avec demande : l'approuve (gestion)
+//     { action: "terrain_refuser", demande } → la demande est refusée (gestion)
+//     { action: "terrain_retirer", id, retire } → retiré de la banque pour tous, ou remis (gestion)
 // Déployer avec verify_jwt = false : le jeton vient du projet du Commis, la vérification est faite ici.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -25,7 +30,7 @@ const COMMIS_URL = "https://gandliltstmtfsmsjaew.supabase.co";
 const COMMIS_CLE = "sb_publishable_8b0VbS6YyEf5vrsn5u9m4Q_JJZ1vkmP"; // clé publique
 const ORIGINES = /^https:\/\/(console\.letabli\.ai|[a-z0-9-]+\.francois-gaouette\.workers\.dev)$/;
 const UUID = /^[0-9a-f-]{36}$/i;
-const PROJETS: Record<string, string> = { gandliltstmtfsmsjaew: "commis", inhheqccvhwybmcdboip: "tiroir", jdgflxesnaiumxodrkzd: "gousset", wuvpckyktoukttkbdzql: "seuil", wwakxuzuhmdmweluafiz: "compte" };
+const PROJETS: Record<string, string> = { gandliltstmtfsmsjaew: "commis", inhheqccvhwybmcdboip: "tiroir", jdgflxesnaiumxodrkzd: "gousset", wuvpckyktoukttkbdzql: "seuil", wwakxuzuhmdmweluafiz: "compte", iuoaiambosdpsvsymupz: "fanion" };
 const APP = Object.entries(PROJETS).find(([ref]) => (Deno.env.get("SUPABASE_URL") || "").includes(ref))?.[1] || "inconnu";
 
 Deno.serve(async (req: Request) => {
@@ -75,6 +80,25 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await db.rpc("console_viralite");
       if (error) return json({ erreur: error.message }, 500);
       return json(data);
+    }
+    if (APP === "fanion" && action === "terrains") {
+      const [te, de] = await Promise.all([db.from("terrains").select("id, data").limit(2000),
+        db.from("terrains_proposes").select("id, groupe, statut, data").eq("statut", "propose").limit(300)]);
+      if (te.error || de.error) return json({ erreur: (te.error || de.error)!.message }, 500);
+      // Les photos de la carte restent à part (lues à l'ouverture d'une demande) : seulement leur nombre ici
+      const demandes = (de.data || []).map((x) => {
+        const { photos, ...d } = (x.data || {}) as Record<string, unknown>;
+        return { ...d, id: x.id, groupe: x.groupe, statut: x.statut, n_photos: Array.isArray(photos) ? photos.length : 0 };
+      });
+      return json({ terrains: (te.data || []).map((x) => ({ ...(x.data || {}), id: x.id })), demandes, role });
+    }
+    if (APP === "fanion" && action === "terrain_photos") {
+      if (b.demande) {
+        const { data } = await db.from("terrains_proposes").select("data").eq("id", String(b.demande)).maybeSingle();
+        return json({ photos: ((data?.data || {}) as Record<string, unknown>).photos || [] });
+      }
+      const { data } = await db.from("cartes_terrains").select("photos").eq("course_id", String(b.terrain || "")).maybeSingle();
+      return json({ photos: data?.photos || [] });
     }
     if (role !== "proprio" && role !== "gestion") return json({ erreur: "Votre accès permet seulement de consulter." }, 403);
 
@@ -156,9 +180,97 @@ Deno.serve(async (req: Request) => {
       await noter("demande", data.email, { statut });
       return json({ ok: true });
     }
+    if (APP === "fanion" && action === "terrain_enregistrer") {
+      const t = terrainValide(b.terrain);
+      if (typeof t === "string") return json({ erreur: t }, 400);
+      let dem: Record<string, unknown> | null = null;
+      if (b.demande) {
+        const { data } = await db.from("terrains_proposes").select("id, statut, data").eq("id", String(b.demande)).maybeSingle();
+        if (!data) return json({ erreur: "Demande introuvable." }, 404);
+        if (data.statut !== "propose") return json({ erreur: "Cette demande est déjà traitée." }, 409);
+        dem = data.data as Record<string, unknown>;
+        if (dem.type === "maj" && dem.courseId && !t.id) t.id = String(dem.courseId);
+      }
+      const maintenant = Date.now();
+      const nouveau = !t.id;
+      if (nouveau) t.id = `${slugTerrain(String(t.name))}-${Math.random().toString(36).slice(2, 6)}`;
+      const { data: avant } = await db.from("terrains").select("data").eq("id", t.id).maybeSingle();
+      // On garde ce que la console ne montre pas (photo, source de la carte, date de création…)
+      const ancien = (avant?.data || {}) as Record<string, unknown>;
+      const photos = dem && Array.isArray(dem.photos) ? dem.photos as unknown[] : [];
+      const data = { ...ancien, ...t, createdAt: ancien.createdAt || maintenant, updatedAt: maintenant,
+        ...(dem ? { verifieLe: maintenant, approuveLe: ancien.approuveLe || maintenant } : {}), ...(photos.length ? { photosCarte: photos.length } : {}) };
+      // Photo enlevée, et la fiche préparée par Samuel une fois acceptée ou refusée
+      for (const k of ["photo", "photoSource"]) if ((data as Record<string, unknown>)[k] === null) delete (data as Record<string, unknown>)[k];
+      if (b.sansFiche) delete (data as Record<string, unknown>).ficheProposee;
+      const { error } = await db.from("terrains").upsert({ id: t.id, data });
+      if (error) return json({ erreur: error.message }, 500);
+      if (photos.length) await db.from("cartes_terrains").upsert({ course_id: t.id, photos, cree: maintenant });
+      if (dem) await db.from("terrains_proposes").update({ statut: "approuve", data: { ...dem, statut: "approuve", decideLe: maintenant, decideUid: "console", courseId: t.id } }).eq("id", String(b.demande));
+      await noter("terrain", String(t.name), { geste: dem ? "approuve" : nouveau ? "ajoute" : "corrige", id: t.id });
+      return json({ ok: true, terrain: data });
+    }
+    if (APP === "fanion" && action === "terrain_refuser") {
+      const { data } = await db.from("terrains_proposes").select("statut, data").eq("id", String(b.demande || "")).maybeSingle();
+      if (!data) return json({ erreur: "Demande introuvable." }, 404);
+      const d = data.data as Record<string, unknown>;
+      const { error } = await db.from("terrains_proposes").update({ statut: "refuse", data: { ...d, statut: "refuse", decideLe: Date.now(), decideUid: "console" } }).eq("id", String(b.demande));
+      if (error) return json({ erreur: error.message }, 500);
+      await noter("terrain", String(((d.course || {}) as Record<string, unknown>).name || b.demande), { geste: "refuse" });
+      return json({ ok: true });
+    }
+    if (APP === "fanion" && action === "terrain_retirer") {
+      const id = String(b.id || "");
+      const { data } = await db.from("terrains").select("data").eq("id", id).maybeSingle();
+      if (!data) return json({ erreur: "Terrain introuvable." }, 404);
+      const d = { ...(data.data as Record<string, unknown>), retire: !!b.retire, updatedAt: Date.now() };
+      if (!b.retire) delete (d as Record<string, unknown>).retire;
+      const { error } = await db.from("terrains").update({ data: d }).eq("id", id);
+      if (error) return json({ erreur: error.message }, 500);
+      await noter("terrain", String(d.name || id), { geste: b.retire ? "retire" : "remis" });
+      return json({ ok: true });
+    }
     return json({ erreur: "Action inconnue." }, 400);
   } catch (e) {
     console.error(action, String(e));
     return json({ erreur: "L'app ne répond pas. Réessayez dans un instant." }, 502);
   }
 });
+
+// ---------- Le Fanion : vérification d'un terrain envoyé par la console ----------
+const slugTerrain = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "terrain";
+const texte = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+// deno-lint-ignore no-explicit-any
+function terrainValide(x: any): Record<string, unknown> | string {
+  if (!x || typeof x !== "object") return "Terrain manquant.";
+  const name = texte(x.name, 120); if (name.length < 2) return "Donnez le nom du terrain.";
+  const holes = Array.isArray(x.holes) ? x.holes : [];
+  if (holes.length !== 9 && holes.length !== 18) return "Il faut 9 ou 18 trous.";
+  const h = holes.map((y: { par?: unknown; si?: unknown }) => ({ par: Number(y?.par), si: Number(y?.si) }));
+  const n = h.findIndex((y: { par: number }) => !Number.isInteger(y.par) || y.par < 3 || y.par > 6);
+  if (n >= 0) return `Trou ${n + 1} : la normale va de 3 à 6.`;
+  const sis = h.map((y: { si: number }) => y.si);
+  if (sis.some((v: number) => !Number.isInteger(v) || v < 1 || v > 18) || new Set(sis).size !== sis.length) return "Handicaps des trous : chaque nombre une seule fois (1 = le plus difficile).";
+  const tees = (Array.isArray(x.tees) ? x.tees : []).slice(0, 10).map((t: { name?: unknown; rating?: unknown; slope?: unknown }) => {
+    const r = Number(String(t?.rating ?? "").replace(",", ".")), s = Number(t?.slope);
+    return { name: texte(t?.name, 30), rating: Number.isFinite(r) && r > 0 ? r : "", slope: Number.isFinite(s) && s > 0 ? s : "" };
+  }).filter((t: { name: string }) => t.name);
+  if (!tees.length) return "Ajoutez au moins un tertre.";
+  const bad = tees.find((t: { rating: number | string; slope: number | string }) => (t.rating !== "" && (Number(t.rating) < 50 || Number(t.rating) > 90)) || (t.slope !== "" && (Number(t.slope) < 55 || Number(t.slope) > 155)));
+  if (bad) return `Tertre ${bad.name} : évaluation entre 50 et 90, slope entre 55 et 155.`;
+  const id = x.id == null || x.id === "" ? "" : texte(x.id, 80);
+  if (id && !/^[\w-]+$/.test(id)) return "Identifiant invalide.";
+  const site = texte(x.site, 200), region = texte(x.region, 80);
+  return { ...(id ? { id } : {}), name, city: texte(x.city, 80), ...(region ? { region } : {}), ...(site ? { site } : {}),
+    descriptif: texte(x.descriptif, 400), sim: !!x.sim, holes: h, tees, ...photoValide(x) };
+}
+// La photo du terrain : une image JPEG réduite par la console (comme dans l'app), ou null pour l'enlever
+// deno-lint-ignore no-explicit-any
+function photoValide(x: any): Record<string, unknown> {
+  if (x.photo === null) return { photo: null, photoSource: null };
+  if (typeof x.photo !== "string" || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo) || x.photo.length > 600e3) return {};
+  const ps = x.photoSource && typeof x.photoSource === "object" ? x.photoSource : null;
+  const lien = (u: unknown) => /^https?:\/\//i.test(String(u || "")) ? texte(u, 500) : "";
+  return { photo: x.photo, photoSource: ps ? { page: lien(ps.page), domaine: texte(ps.domaine, 80), credit: texte(ps.credit, 120) } : null };
+}
+

@@ -374,3 +374,27 @@ td .gris + small, td small { display: block; }
 .sauter { position: absolute; left: 12px; top: -60px; z-index: 20; background: var(--encre); color: var(--feuille); padding: 10px 14px; border-radius: 8px; font-weight: 650; text-decoration: none; }
 .sauter:focus { top: 12px; }
 #page:focus { outline: none; }
+
+/* Le Fanion : banque de terrains (6 décembre 2026) */
+.terr-outils { align-items: center; }
+.terr-outils input[type="search"] { flex: 1 1 260px; border: 1.5px solid var(--ligne); background: var(--papier); border-radius: 8px; padding: 9px 10px; font-size: 16px; min-height: 42px; }
+.terr-outils .btn { margin-left: auto; }
+.terr-form { display: grid; gap: 14px; background: var(--feuille); border: 2px solid var(--encre); border-radius: 12px; padding: 18px 20px; margin: 14px 0; scroll-margin-top: 80px; }
+.terr-form h3, .terr-form h4 { margin: 0; }
+.terr-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; min-width: 0; }
+.terr-form input:not([type="checkbox"]), .terr-form textarea { border: 1.5px solid var(--ligne); background: var(--papier); border-radius: 8px; padding: 9px 10px; font-weight: 400; font-size: 16px; width: 100%; min-width: 0; }
+.terr-form .gestes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.terr-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.terr-tertres { display: grid; gap: 8px; }
+.terr-tertre { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 10px; align-items: end; }
+.terr-trous { display: grid; grid-template-columns: repeat(3, minmax(0, 120px)); gap: 6px 10px; align-items: center; }
+.terr-trous > span { font-size: 13px; font-weight: 650; color: var(--gris); }
+.terr-trous input { text-align: center; }
+.terr-photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.terr-photos button { padding: 0; border: 1px solid var(--ligne); border-radius: 8px; background: none; cursor: zoom-in; }
+.terr-photos img { display: block; height: 110px; border-radius: 7px; }
+.terr-grande { display: block; max-width: 100%; margin-top: 10px; border-radius: 8px; border: 1px solid var(--ligne); }
+.terr-img { max-width: 260px; border-radius: 8px; }
+.terr-photo-ligne { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.terr-web ul { margin: 6px 0 0; padding-left: 20px; }
+@media (max-width: 720px) { .terr-tertre { grid-template-columns: 1fr 1fr; } }

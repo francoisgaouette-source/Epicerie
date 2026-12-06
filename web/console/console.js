@@ -81,7 +81,8 @@
   }
   const PROJETS = { commis: URL_SB, tiroir: "https://inhheqccvhwybmcdboip.supabase.co", gousset: "https://jdgflxesnaiumxodrkzd.supabase.co",
     seuil: "https://wuvpckyktoukttkbdzql.supabase.co", // Le Seuil et La Voûte (projet commun)
-    compte: "https://wwakxuzuhmdmweluafiz.supabase.co" }; // HoldingAI Compte
+    compte: "https://wwakxuzuhmdmweluafiz.supabase.co", // HoldingAI Compte
+    fanion: "https://iuoaiambosdpsvsymupz.supabase.co" }; // Le Fanion : la banque de terrains
   async function pontApp(app, corps) {
     const { data: s } = await sb.auth.getSession();
     if (!s.session) throw Object.assign(new Error("Connexion requise."), { code: 401 });
@@ -401,7 +402,7 @@
     const q = d.commis.questions.filter((x) => x.app === "fanion");
     const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Fanion est en lecture seule.</b> Vous voyez les groupes et les avis déjà publiés. Pour voir les avis en attente, activer un forfait et lire les demandes de jeux, il reste à relier Firebase à la console :
       <ol><li>Dans la console Firebase, projet « pelland » : Paramètres du projet, Comptes de service, « Générer une nouvelle clé privée ».</li><li>Dans Supabase, projet du Commis : Edge Functions, Secrets, ajoutez <b>FIREBASE_SERVICE_ACCOUNT</b> et collez tout le contenu du fichier téléchargé.</li><li>Revenez ici et touchez Actualiser.</li></ol>${f.erreur ? `<p class="note">Détail : ${esc(f.erreur)}</p>` : ""}</div></section>`;
-    return relier +
+    return relier + sectionTerrains() +
       `<section class="section">${chiffres([[gr.length, gr.length > 1 ? "groupes inscrits" : "groupe inscrit"], [gr.filter((x) => x.e.cle === "paye").length, "au forfait Groupe"], [gr.reduce((s, x) => s + (Number(x.g.joueurs) || 0), 0), "joueurs"], [gr.filter((x) => Date.now() - t(x.g.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
       section("Groupes et forfaits", "Après un paiement Stripe, le courriel de Stripe donne le nom du groupe : activez-le ici pour lui ouvrir 16 joueurs pendant 12 mois.",
         table([{ t: "Groupe" }, { t: "Inscrit" }, { t: "Forfait" }, { t: "Joueurs", n: 1 }, { t: "Parties", n: 1 }, { t: "Dernière partie" }, { t: "Gestes" }],
@@ -413,6 +414,178 @@
       (f.pret ? section("Demandes de jeux", "", liste(f.demandes.map(ficheDemande), "Aucune demande de jeu en attente.")) : "") +
       section("Questions posées au Caddie", "Ce que les joueurs demandent à l'assistant dans l'app.",
         liste(q.map(ficheQuestion), "Aucune question notée pour l'instant. Elles s'inscrivent ici à mesure que les joueurs en posent."));
+  }
+  // ---------- Le Fanion : banque de terrains (sortie de l'app le 6 décembre 2026, demande de Francois) ----------
+  // Tables terrains, terrains_proposes et cartes_terrains du projet « Le Fanion », lues et changées par son console-pont.
+  // Samuel (recherche de la carte et de la fiche sur le web) passe par lefanion.ai/api/terrains, qui accepte l'équipe de la console.
+  const TERR = { charge: false, en: false, terrains: [], demandes: [], erreur: "", filtre: "", retires: false, edit: null, samuel: "" };
+  const parTerrain = (c) => (c.holes || []).reduce((s, h) => s + (Number(h.par) || 0), 0);
+  async function chargerTerrains() {
+    if (TERR.en) return; TERR.en = true;
+    try { const d = await pontApp("fanion", { action: "terrains" }); TERR.terrains = d.terrains || []; TERR.demandes = (d.demandes || []).sort((a, b) => (a.cree || 0) - (b.cree || 0)); TERR.erreur = ""; }
+    catch (e) { TERR.erreur = e.message; }
+    TERR.en = false; TERR.charge = true; if (etat.vue === "fanion") rendre();
+  }
+  async function samuelTerrain(corps) {
+    const { data: s } = await sb.auth.getSession();
+    const r = await fetch("https://lefanion.ai/api/terrains", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `Erreur ${r.status}`); return d;
+  }
+  // Photo d'un terrain réduite (environ 800 px, JPEG), comme le faisait l'app
+  async function photoReduite(url) {
+    try {
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+      const k = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL("image/jpeg", 0.6);
+    } catch (e) { return ""; }
+  }
+  const vide18 = () => Array.from({ length: 18 }, () => ({ par: 4, si: "" }));
+  function ouvrirTerrain(c, demande) {
+    const base = JSON.parse(JSON.stringify(c || {}));
+    TERR.edit = { id: base.id || "", name: base.name || "", city: base.city || "", region: base.region || ((base.web || {}).region) || "", site: base.site || "", descriptif: base.descriptif || "",
+      sim: !!base.sim, photo: base.photo || "", photoSource: base.photoSource || null, ficheProposee: base.ficheProposee || null,
+      holes: (base.holes || []).length === 9 || (base.holes || []).length === 18 ? base.holes.map((h) => ({ par: h.par ?? "", si: h.si ?? "" })) : vide18(),
+      tees: (base.tees || []).length ? base.tees.map((t) => ({ name: t.name || "", rating: t.rating ?? "", slope: t.slope ?? "" })) : [{ name: "Blanc", rating: "", slope: "" }],
+      demande: demande || null, photos: [], web: base.web || null, fiche: null, sansFiche: false };
+    TERR.samuel = "";
+    if (demande) pontApp("fanion", { action: "terrain_photos", demande: demande.id }).then((d) => { if (TERR.edit && TERR.edit.demande === demande) { TERR.edit.photos = d.photos || []; rendre(); } }).catch(() => {});
+    else if (base.id && base.photosCarte) pontApp("fanion", { action: "terrain_photos", terrain: base.id }).then((d) => { if (TERR.edit && TERR.edit.id === base.id) { TERR.edit.photos = d.photos || []; rendre(); } }).catch(() => {});
+    rendre(); setTimeout(() => { const f = document.getElementById("f-terrain"); if (f) f.scrollIntoView({ block: "start" }); }, 30);
+  }
+  // Ce qui est tapé dans la fiche est gardé avant chaque nouvel affichage
+  function lireTerrain() {
+    const f = document.getElementById("f-terrain"), e = TERR.edit; if (!f || !e) return;
+    const v = (n) => (f.querySelector(`[name="${n}"]`) || {}).value ?? "";
+    Object.assign(e, { name: v("name").trim(), city: v("city").trim(), region: v("region").trim(), site: v("site").trim(), descriptif: v("descriptif").trim(), sim: !!(f.querySelector('[name="sim"]') || {}).checked });
+    e.holes = e.holes.map((h, i) => ({ par: v(`par${i}`).trim(), si: v(`si${i}`).trim() }));
+    e.tees = e.tees.map((t, i) => ({ name: v(`tn${i}`).trim(), rating: v(`tr${i}`).trim(), slope: v(`ts${i}`).trim() }));
+  }
+  function formTerrain() {
+    const e = TERR.edit, dem = e.demande, fp = e.ficheProposee, fi = e.fiche;
+    const domaine = (u) => esc(String(u || "").replace(/^https?:\/\/(www\.)?/, "").split("/")[0]);
+    const champ = (mot, n, val, extra = "") => `<label>${mot}<input name="${n}" value="${esc(val)}" ${extra}></label>`;
+    const web = e.web ? `<div class="bandeau terr-web"><b>Carte trouvée par Samuel · à vérifier</b> (fiabilité ${e.web.confiance === "haute" ? "élevée" : e.web.confiance === "moyenne" ? "moyenne" : "faible"}). Comparez chaque normale, handicap, évaluation et slope avec la carte officielle du club.
+      ${e.web.carte ? `<p><a href="${esc(e.web.carte.vue || e.web.carte.url)}" target="_blank" rel="noopener">Ouvrir la carte de pointage du club</a>${e.web.cartePage ? ` · <a href="${esc(e.web.cartePage)}" target="_blank" rel="noopener">page source</a>` : ""}</p>` : ""}
+      ${(e.web.alertes || []).length ? `<ul>${e.web.alertes.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}${e.web.notes ? `<p class="note">${esc(e.web.notes)}</p>` : ""}
+      ${(e.web.sources || []).length ? `<p class="note">Sources : ${e.web.sources.slice(0, 6).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${domaine(u)}</a>`).join(" · ")}</p>` : ""}</div>` : "";
+    const ficheBloc = (x, cle) => `<div class="bandeau terr-web"><b>${cle === "prop" ? "Description proposée par Samuel · à vérifier" : "Ce que Samuel a trouvé · à vérifier"}</b>
+      ${x.photo ? `<p><img class="terr-img" src="${esc(x.photo.vue)}" alt="Photo proposée"><br><small>Source : <a href="${esc(x.photo.page)}" target="_blank" rel="noopener">${esc(x.photo.domaine || domaine(x.photo.page))}</a>${x.photo.credit ? " · " + esc(x.photo.credit) : ""}. Vérifiez qu’elle montre bien ce terrain et qu’on a le droit de l’utiliser.</small></p>` : ""}
+      ${x.descriptif ? `<p>${esc(x.descriptif)}</p>` : ""}${x.notes ? `<p class="note">${esc(x.notes)}</p>` : ""}
+      <div class="gestes"><button class="btn" type="button" data-terr="fiche-ok" data-cle="${cle}">Accepter</button><button class="btn pale" type="button" data-terr="fiche-non" data-cle="${cle}">Refuser</button></div></div>`;
+    const changes = dem && dem.type === "maj" && (dem.changes || []).length ? `<ul>${dem.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    return `<form class="terr-form" id="f-terrain">
+      <h3>${dem ? (dem.type === "maj" ? "Mise à jour à vérifier" : "Demande à traiter") : e.id ? "Modifier le terrain" : "Nouveau terrain"}</h3>
+      ${dem ? `<div class="bandeau">Demandé par <b>${esc(dem.proposePar || "un joueur")}</b>${dem.groupeNom ? ` (${esc(dem.groupeNom)})` : ""}, ${esc(ilYA(dem.cree))}.${dem.course && dem.course.site ? ` Site du club : <a href="${esc(/^https?:/i.test(dem.course.site) ? dem.course.site : "https://" + dem.course.site)}" target="_blank" rel="noopener">${esc(dem.course.site)}</a>.` : ""}${changes}
+        ${dem.n_photos ? (e.photos.length ? `<div class="terr-photos">${e.photos.map((u, i) => `<button type="button" data-terr="voir-photo" data-i="${i}"><img src="${esc(u)}" alt="Carte de pointage ${i + 1}"></button>`).join("")}</div>${e.grande != null && e.photos[e.grande] ? `<img class="terr-grande" src="${esc(e.photos[e.grande])}" alt="Carte de pointage, en grand">` : "<small>Touchez une photo pour l’agrandir.</small>"}` : "<p class=\"note\">Lecture des photos de la carte…</p>") : ""}</div>` : ""}
+      ${!dem && e.photos.length ? `<details><summary>Photos de la carte jointes à ce terrain</summary><div class="terr-photos">${e.photos.map((u, i) => `<button type="button" data-terr="voir-photo" data-i="${i}"><img src="${esc(u)}" alt="Carte ${i + 1}"></button>`).join("")}</div>${e.grande != null && e.photos[e.grande] ? `<img class="terr-grande" src="${esc(e.photos[e.grande])}" alt="Carte de pointage, en grand">` : ""}</details>` : ""}
+      <div class="gestes"><button class="btn pale claude" type="button" data-terr="samuel-carte">Samuel cherche la carte sur le web</button><button class="btn pale claude" type="button" data-terr="samuel-fiche">Samuel prépare la photo et le descriptif</button></div>
+      ${TERR.samuel ? `<p class="note">${esc(TERR.samuel)}</p>` : ""}
+      ${web}${fp && !e.sansFiche ? ficheBloc(fp, "prop") : ""}${fi ? ficheBloc(fi, "neuve") : ""}
+      <div class="terr-champs">${champ("Nom du terrain", "name", e.name, 'required maxlength="120" placeholder="Club de golf …, parcours …"')}${champ("Ville", "city", e.city, 'maxlength="80"')}${champ("Région", "region", e.region, 'maxlength="80" placeholder="ex. Montérégie"')}${champ("Site web du club", "site", e.site, 'maxlength="200" placeholder="ex. golfroyallaval.com"')}</div>
+      <label>Petit descriptif<textarea name="descriptif" rows="3" maxlength="400" placeholder="Ce qui rend ce terrain unique, en quelques mots.">${esc(e.descriptif)}</textarea></label>
+      <div class="terr-photo-ligne">${e.photo ? `<img class="terr-img" src="${esc(e.photo)}" alt="Photo du terrain"><button class="lien" type="button" data-terr="sans-photo">Enlever la photo</button>` : `<span class="note">Pas de photo du terrain.</span>`}</div>
+      <label class="case"><input type="checkbox" name="sim" ${e.sim ? "checked" : ""}> Terrain virtuel (simulateur)</label>
+      <h4>Tertres</h4><p class="note">Évaluation et slope, au verso de la carte de pointage.</p>
+      <div class="terr-tertres">${e.tees.map((t, i) => `<div class="terr-tertre">${champ("Nom", `tn${i}`, t.name, 'maxlength="30"')}${champ("Évaluation", `tr${i}`, String(t.rating).replace(".", ","), 'inputmode="decimal"')}${champ("Slope", `ts${i}`, t.slope, 'inputmode="numeric"')}<button class="lien" type="button" data-terr="sans-tertre" data-i="${i}" aria-label="Retirer ce tertre">Retirer</button></div>`).join("")}</div>
+      <button class="btn pale" type="button" data-terr="plus-tertre">Ajouter un tertre</button>
+      <h4>Trous</h4><p class="note">Normale et handicap (1 = le trou le plus difficile, chaque nombre une seule fois). <button class="lien" type="button" data-terr="nb-trous">${e.holes.length === 18 ? "Passer à 9 trous" : "Passer à 18 trous"}</button></p>
+      <div class="terr-trous"><span>Trou</span><span>Normale</span><span>Handicap</span>${e.holes.map((h, i) => `<b>${i + 1}</b><input name="par${i}" value="${esc(h.par)}" inputmode="numeric" aria-label="Normale du trou ${i + 1}"><input name="si${i}" value="${esc(h.si)}" inputmode="numeric" aria-label="Handicap du trou ${i + 1}">`).join("")}</div>
+      <p class="note">Normale totale : <b id="terr-par">${parTerrain(e) || "–"}</b></p>
+      <div class="gestes"><button class="btn" type="submit">${dem ? "Approuver et ajouter à la banque" : "Enregistrer le terrain"}</button>${dem ? `<button class="btn pale" type="button" data-terr="refuser" data-id="${esc(dem.id)}">Refuser la demande</button>` : ""}<button class="lien" type="button" data-terr="fermer">Annuler</button></div>
+    </form>`;
+  }
+  function sectionTerrains() {
+    if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
+    if (!TERR.charge) return section("Banque de terrains", "", `<p class="charge">Lecture des terrains…</p>`);
+    if (TERR.erreur) return section("Banque de terrains", "", `<div class="bandeau"><b>Les terrains n’ont pas pu être lus.</b> ${esc(TERR.erreur)}<br>Le pont « console-pont » doit être déployé dans le projet Supabase « Le Fanion ». <button class="lien" type="button" data-terr="relire">Réessayer</button></div>`);
+    const n = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const actifs = TERR.terrains.filter((c) => !c.retire), retires = TERR.terrains.filter((c) => c.retire);
+    const liste0 = (TERR.retires ? retires : actifs).filter((c) => !TERR.filtre || n(`${c.name} ${c.city} ${c.region}`).includes(n(TERR.filtre))).sort((a, b) => String(a.name).localeCompare(String(b.name), "fr"));
+    const aVerifier = actifs.filter((c) => c.ficheProposee).length;
+    const demande = (p) => `<article class="fiche"><span class="tampon attente">${p.type === "maj" ? "Mise à jour" : "Demande"}</span>
+      <div class="tete">${puce("fanion")}<b>${esc((p.course || {}).name || "Terrain")}</b><span>${esc(p.proposePar || "un joueur")}${p.groupeNom ? `, ${esc(p.groupeNom)}` : ""}</span><span>${esc(ilYA(p.cree))}</span>${p.n_photos ? `<span>${p.n_photos} photo${p.n_photos > 1 ? "s" : ""} de la carte</span>` : ""}</div>
+      ${p.type === "maj" && (p.changes || []).length ? `<p class="note">${esc(p.changes.slice(0, 3).join(" · "))}${p.changes.length > 3 ? ` · et ${p.changes.length - 3} autres` : ""}</p>` : ""}
+      <div class="gestes"><button class="btn" type="button" data-terr="ouvrir-demande" data-id="${esc(p.id)}">Vérifier et créer le terrain</button><button class="btn pale" type="button" data-terr="refuser" data-id="${esc(p.id)}">Refuser</button></div></article>`;
+    const lignes = liste0.map((c) => { const tees = (c.tees || []).filter((x) => x && x.name);
+      return [`<span class="nom">${esc(c.name)}</span><small>${esc([c.city, c.region].filter(Boolean).join(" · "))}${c.sim ? " · simulateur" : ""}</small>`,
+        `${(c.holes || []).length || "–"}`, `${parTerrain(c) || "–"}`, tees.length ? esc(tees.map((x) => x.name).join(", ")) : "–",
+        c.ficheProposee ? `<span class="tampon attente">Description à vérifier</span>` : c.photo && c.descriptif ? "Fiche complète" : `<small>${!c.photo && !c.descriptif ? "Sans photo ni descriptif" : !c.photo ? "Sans photo" : "Sans descriptif"}</small>`,
+        `<div class="gestes"><button class="lien" type="button" data-terr="modifier" data-id="${esc(c.id)}">Modifier</button><button class="lien" type="button" data-terr="${c.retire ? "remettre" : "retirer"}" data-id="${esc(c.id)}">${c.retire ? "Remettre" : "Retirer"}</button></div>`]; });
+    return `<section class="section" id="banque-terrains"><h2>Banque de terrains</h2><p class="sous">Les terrains que les organisateurs choisissent dans Créer une partie. Ils se gèrent seulement ici : l’app ne fait plus que les montrer, et ses organisateurs envoient leurs demandes (nom, site du club, photos de la carte).</p>
+      ${chiffres([[actifs.length, actifs.length > 1 ? "terrains" : "terrain"], [TERR.demandes.length, TERR.demandes.length > 1 ? "demandes à traiter" : "demande à traiter"], [aVerifier, "descriptions à vérifier"], [retires.length, retires.length > 1 ? "retirés" : "retiré"]])}
+      ${TERR.edit ? formTerrain() : ""}
+      ${TERR.demandes.length ? `<h3>Demandes reçues</h3>${liste(TERR.demandes.map(demande), "")}` : ""}
+      <div class="filtres terr-outils"><input type="search" id="terr-filtre" placeholder="Chercher par nom, ville ou région" value="${esc(TERR.filtre)}" aria-label="Chercher un terrain">
+        <button class="filtre" type="button" data-terr="voir-actifs" ${TERR.retires ? "" : 'aria-pressed="true"'}>Dans la banque (${actifs.length})</button><button class="filtre" type="button" data-terr="voir-retires" ${TERR.retires ? 'aria-pressed="true"' : ""}>Retirés (${retires.length})</button>
+        <button class="btn" type="button" data-terr="nouveau">Ajouter un terrain</button></div>
+      ${table([{ t: "Terrain" }, { t: "Trous", n: 1 }, { t: "Normale", n: 1 }, { t: "Tertres" }, { t: "Fiche" }, { t: "Gestes" }], lignes, TERR.retires ? "Aucun terrain retiré." : TERR.filtre ? "Aucun terrain ne correspond." : "Aucun terrain pour l’instant.")}</section>`;
+  }
+  async function gesteTerrain(b) {
+    const g = b.dataset.terr, e = TERR.edit;
+    if (e) lireTerrain();
+    const id = b.dataset.id;
+    if (g === "relire") { TERR.charge = false; return chargerTerrains(); }
+    if (g === "nouveau") return ouvrirTerrain(null, null);
+    if (g === "modifier") return ouvrirTerrain(TERR.terrains.find((c) => c.id === id), null);
+    if (g === "ouvrir-demande") { const p = TERR.demandes.find((x) => x.id === id); if (!p) return; const base = p.type === "maj" && p.courseId ? { ...(TERR.terrains.find((c) => c.id === p.courseId) || {}), ...p.course } : p.course; return ouvrirTerrain(base, p); }
+    if (g === "fermer") { TERR.edit = null; return rendre(); }
+    if (g === "voir-actifs" || g === "voir-retires") { TERR.retires = g === "voir-retires"; return rendre(); }
+    if (g === "voir-photo") { e.grande = e.grande === +b.dataset.i ? null : +b.dataset.i; return rendre(); }
+    if (g === "plus-tertre") { e.tees.push({ name: "", rating: "", slope: "" }); return rendre(); }
+    if (g === "sans-tertre") { e.tees.splice(+b.dataset.i, 1); if (!e.tees.length) e.tees.push({ name: "", rating: "", slope: "" }); return rendre(); }
+    if (g === "nb-trous") { e.holes = e.holes.length === 18 ? e.holes.slice(0, 9) : [...e.holes, ...Array.from({ length: 9 }, () => ({ par: 4, si: "" }))]; return rendre(); }
+    if (g === "sans-photo") { e.photo = ""; e.photoSource = null; return rendre(); }
+    if (g === "fiche-ok" || g === "fiche-non") {
+      const x = b.dataset.cle === "prop" ? e.ficheProposee : e.fiche;
+      if (g === "fiche-ok" && x) {
+        if (x.descriptif) e.descriptif = x.descriptif;
+        if (x.photo) { b.disabled = true; const img = await photoReduite(x.photo.vue); if (img) { e.photo = img; e.photoSource = { page: x.photo.page, domaine: x.photo.domaine, credit: x.photo.credit || "" }; } else toast("La photo n’a pas pu être copiée : le descriptif est gardé.", true); }
+      }
+      if (b.dataset.cle === "prop") e.sansFiche = true; else e.fiche = null;
+      toast(g === "fiche-ok" ? "Ajouté à la fiche : enregistrez le terrain pour le garder." : "Proposition écartée : enregistrez le terrain pour l’effacer."); return rendre();
+    }
+    if (g === "samuel-carte" || g === "samuel-fiche") {
+      if (e.name.length < 3) return toast("Écrivez d’abord le nom du club.", true);
+      b.disabled = true; TERR.samuel = g === "samuel-carte" ? "Samuel lit le site du club et les sites de cartes de pointage… (jusqu’à une minute)" : "Samuel cherche une photo et écrit un descriptif… (jusqu’à une minute)"; rendre();
+      try {
+        if (g === "samuel-carte") {
+          const d = await samuelTerrain({ action: "carte", nom: e.name, ville: e.city, region: e.region, frais: true });
+          const h = (d.holes || []).slice(0, 18);
+          if (h.length === 9 || h.length === 18) e.holes = h.map((x) => ({ par: x.par ?? "", si: x.si ?? "" }));
+          if ((d.tees || []).length) e.tees = d.tees.map((t) => ({ name: t.name || "", rating: t.rating ?? "", slope: t.slope ?? "" }));
+          if (d.city && !e.city) e.city = d.city;
+          e.web = { region: e.region, sources: d.sources || [], alertes: d.alertes || [], notes: d.notes || "", confiance: d.confiance || "basse", carte: d.carte || null, cartePage: d.cartePage || null };
+          TERR.samuel = h.length ? "Carte remplie : vérifiez chaque valeur avant d’enregistrer." : "Samuel n’a pas trouvé de carte complète : rien n’a été changé.";
+        } else {
+          const d = await samuelTerrain({ action: "fiche", nom: e.name, ville: e.city, site: e.site });
+          e.fiche = d.descriptif || d.photo ? { descriptif: d.descriptif || "", photo: d.photo || null, notes: d.notes || "" } : null;
+          TERR.samuel = e.fiche ? "" : "Samuel n’a rien trouvé de fiable.";
+        }
+      } catch (err) { TERR.samuel = "Samuel n’a pas pu chercher : " + err.message; }
+      return rendre();
+    }
+    if (g === "refuser") {
+      const p = TERR.demandes.find((x) => x.id === id); if (!p || !confirm(`Refuser la demande « ${(p.course || {}).name || "terrain"} » ? Le terrain n’entrera pas dans la banque.`)) return;
+      try { await pontApp("fanion", { action: "terrain_refuser", demande: id }); if (e && e.demande && e.demande.id === id) TERR.edit = null; toast("Demande refusée."); TERR.charge = false; return chargerTerrains(); }
+      catch (err) { return toast(err.message, true); }
+    }
+    if (g === "retirer" || g === "remettre") {
+      const c = TERR.terrains.find((x) => x.id === id); if (!c) return;
+      if (g === "retirer" && !confirm(`Retirer « ${c.name} » de la banque ? Il n’apparaîtra plus dans Créer une partie, pour aucun groupe. Les parties déjà jouées gardent leur terrain. Vous pourrez le remettre.`)) return;
+      try { await pontApp("fanion", { action: "terrain_retirer", id, retire: g === "retirer" }); toast(g === "retirer" ? "Terrain retiré de la banque." : "Terrain remis dans la banque."); TERR.charge = false; return chargerTerrains(); }
+      catch (err) { return toast(err.message, true); }
+    }
+  }
+  async function enregistrerTerrain() {
+    lireTerrain(); const e = TERR.edit; if (!e) return;
+    const terrain = { id: e.id || (e.demande && e.demande.type === "maj" ? e.demande.courseId : "") || "", name: e.name, city: e.city, region: e.region, site: e.site, descriptif: e.descriptif, sim: e.sim,
+      holes: e.holes, tees: e.tees.filter((t) => t.name), ...(e.photo ? (e.photo.startsWith("data:image/jpeg") ? { photo: e.photo, photoSource: e.photoSource } : {}) : { photo: null }) };
+    const bouton = document.querySelector('#f-terrain [type="submit"]'); if (bouton) bouton.disabled = true;
+    try {
+      await pontApp("fanion", { action: "terrain_enregistrer", terrain, demande: e.demande ? e.demande.id : null, sansFiche: e.sansFiche });
+      toast(e.demande ? "Terrain approuvé : il est dans la banque." : "Terrain enregistré."); TERR.edit = null; TERR.charge = false; await chargerTerrains();
+    } catch (err) { if (bouton) bouton.disabled = false; toast(err.message, true); }
   }
   function vuePlumeau(d) {
     const p = d.plumeau || { comptes: [] }, cp = p.comptes || [];
@@ -1136,7 +1309,7 @@
       }
     } catch (e) { toast(e.message, true); }
   }
-  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation", "vigie.decouverte": "Découverte", "gtm.brouillon": "Brouillon GTM" };
+  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "fanion.terrain": "Terrain", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation", "vigie.decouverte": "Découverte", "gtm.brouillon": "Brouillon GTM" };
   const GESTES = { publie: "publié sur le site", attente: "remis en attente", ecarte: "écarté", essai: "essai prolongé", activer: "forfait activé pour 12 mois", retirer: "forfait retiré", traitee: "marquée comme traitée", traite: "marqué comme traité", atraiter: "remis à traiter", repondu: "réponse envoyée", annoncer: "annoncée dans l'app", recue: "à lire", etudiee: "à l'étude", prevue: "prévue", faite: "faite", non: "non retenue" };
   const ROLES = { proprio: "Propriétaire", gestion: "Gestion", lecture: "Consultation" };
   const gesteJournal = (j) => { const x = j.detail || {};
@@ -1322,7 +1495,7 @@
           INFRA.map(([k, , app, h, sb]) => [k === "holdingai" ? `<span class="app"><i class="pastille holdingai"></i>Compte L'Établi</span>` : puce(k), lien(app), esc(h), esc(sb)]), "")) +
       section("Bon à savoir", "",
         `<ul class="note-liste"><li>Les fonctions Supabase en ligne ont été comparées à GitHub le 28 novembre : elles sont à jour.</li>
-        <li>console-pont tourne dans 5 projets (Commis, Compte, Seuil et Voûte, Gousset, Tiroir), avec la même version partout.</li>
+        <li>console-pont tourne dans 6 projets (Commis, Compte, Seuil et Voûte, Gousset, Tiroir, Fanion), avec la même version partout.</li>
         <li>holdingai.app ne s'affiche plus nulle part : ses anciennes adresses redirigent vers letabli.ai, console.letabli.ai, compte.letabli.ai et app.lavoute.ai.</li>
         <li>Plusieurs conversations avec Claude modifient parfois les mêmes dépôts : mieux vaut en avoir une seule à la fois par app.</li></ul>`);
   }
@@ -1647,7 +1820,7 @@
       : v === "reception" ? vueReception() : v === "courriels" ? vueCourriels(d) : v === "idees" ? vueIdees(d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut]").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
     etat.frais = null;
@@ -1772,7 +1945,14 @@
     // Sur le catalogue ou une fiche, choisir une app ouvre sa fiche; ailleurs, le choix filtre la page
     if (etat.vue === "applications" || APPS.some(([k]) => k === etat.vue)) aller(etat.app || "applications"); else rendre();
   });
-  $("#actualiser").addEventListener("click", async () => { etat.viralite = null; etat.crmInv = null; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
+  // Banque de terrains du Fanion
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
+  $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
+  $("#page").addEventListener("input", (e) => {
+    if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
+    else if (/^par\d+$/.test(e.target.name || "") && TERR.edit) { lireTerrain(); const el = document.getElementById("terr-par"); if (el) el.textContent = parTerrain(TERR.edit) || "–"; }
+  });
+  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; etat.viralite = null; etat.crmInv = null; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
   $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
