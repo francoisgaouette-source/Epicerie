@@ -8,7 +8,7 @@ const SITES = {
 // Pour tester sur l'adresse workers.dev : ?hote=lecommis.ai ou ?hote=console.letabli.ai (mémorisé dans un témoin)
 const TEST = /\.workers\.dev$|^localhost$/;
 
-const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://lefanion.ai; connect-src https://lefanion.ai https://iuoaiambosdpsvsymupz.supabase.co https://gandliltstmtfsmsjaew.supabase.co https://inhheqccvhwybmcdboip.supabase.co https://jdgflxesnaiumxodrkzd.supabase.co https://wuvpckyktoukttkbdzql.supabase.co https://wwakxuzuhmdmweluafiz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
+const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://lefanion.ai https://gandliltstmtfsmsjaew.supabase.co; connect-src https://lefanion.ai https://iuoaiambosdpsvsymupz.supabase.co https://gandliltstmtfsmsjaew.supabase.co https://inhheqccvhwybmcdboip.supabase.co https://jdgflxesnaiumxodrkzd.supabase.co https://wuvpckyktoukttkbdzql.supabase.co https://wwakxuzuhmdmweluafiz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
   // Aperçus des animations à approuver (onglet Comptes) : seulement les apps de L'Établi
   "frame-src https://app.lefanion.ai https://app.lechange.ai https://app.legousset.ai https://app.lepourquoi.ai https://app.lecommis.ai https://app.leseuil.ai https://app.leplumeau.ai https://app.levestibule.ai https://app.letiroir.ai https://app.lavoute.ai https://app.ladonne.ai https://app.lanostalgie.ai https://app.lescale.ai https://app.ledebours.ai;";
 
@@ -44,7 +44,9 @@ async function lireBrut(flux, max) {
 async function recevoir(message, env) {
   const { tout, tronque } = await lireBrut(message.raw, MAX_BRUT);
   let copie = false, erreurCopie = "";
-  if (env.COPIE_COURRIEL) {
+  // Une trouvaille (trouvailles@letabli.ai) vient de vous : pas de copie dans votre boîte personnelle
+  const trouvaille = /^trouvailles@letabli\.ai$/i.test(message.to || "");
+  if (env.COPIE_COURRIEL && !trouvaille) {
     try { await message.forward(env.COPIE_COURRIEL); copie = true; } catch (e) { erreurCopie = String(e && e.message || e); console.error("Copie non transmise :", erreurCopie); }
   }
   let note = false;

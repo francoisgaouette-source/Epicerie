@@ -16,6 +16,7 @@ const cors = (o: string) => ({
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOUR = 864e5;
 import { actionCourriel, listeBloques, listeCourriels, Refus } from "./courriels.ts";
+import { actionTrouvaille, listeTrouvailles } from "./trouvailles.ts";
 
 // ---------- Firebase (Fanion) ----------
 const PROJET = "pelland";
@@ -166,7 +167,12 @@ Deno.serve(async (req: Request) => {
         .gte("cree", depuis).order("cree", { ascending: false }).limit(20000);
       return json({ commis, fanion, courriels, bloques, couts: couts || [], courriel: u.user.email, role, acces });
     }
+    // Trouvailles (trouvailles@letabli.ai) : lues seulement à l'ouverture de l'onglet
+    if (action === "trouvailles") return json({ trouvailles: await listeTrouvailles(admin) });
     if (role !== "proprio" && role !== "gestion") throw new Refus("Votre accès permet seulement de consulter.", 403);
+
+    // ---------- Trouvailles ----------
+    if (action.startsWith("trouvaille.")) return json(await actionTrouvaille(action, b, admin, noter));
 
     // ---------- Accès à la console : le propriétaire seulement ----------
     if (action.startsWith("acces.")) {

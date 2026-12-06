@@ -44,7 +44,7 @@
   };
   // Les apps de L'Établi, avec leur nom exact (clé courte = slug de HoldingAI Compte sans « le- », « la- » ou « l »)
   const nomApp = { echange: "L'Échange", gousset: "Le Gousset", pourquoi: "Le Pourquoi", commis: "Le Commis", fanion: "Le Fanion", seuil: "Le Seuil", plumeau: "Le Plumeau",
-    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", accord: "L’Accord", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
+    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
   const puce = (app) => `<span class="app"><i class="pastille ${esc(app)}"></i>${esc(nomApp[app] || app)}</span>`;
 
   // ---------- serveur
@@ -217,6 +217,82 @@
       ((d.bloques || []).length ? section("Expéditeurs bloqués", "Leurs courriels ne sont plus notés ici. Une copie peut encore arriver dans votre boîte personnelle.",
         table([{ t: "Expéditeur" }, { t: "Bloqué" }, { t: "Geste" }], d.bloques.map((x) => [`<span class="nom">${esc(x.adresse.startsWith("@") ? "Tout le domaine " + x.adresse.slice(1) : x.adresse)}</span>`, esc(moment(x.cree)), `<div class="gestes"><button class="lien" data-debloquer="${esc(x.adresse)}">Débloquer</button></div>`]), "")) : "");
   }
+
+  // ---------- Trouvailles : ce que vous envoyez à trouvailles@letabli.ai, rangé sous une app (lu seulement à l'ouverture de l'onglet)
+  const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "accord", "album", "chef", "holdingai"];
+  const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], utilisee: ["Utilisée", ""], ecartee: ["Écartée", "neutre"] };
+  async function chargerTrouvailles() {
+    if (etat.trouvEnCours) return;
+    etat.trouvEnCours = true;
+    try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
+    catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
+    etat.trouvEnCours = false;
+    if (etat.vue === "trouvailles") rendre();
+  }
+  function ficheTrouvaille(x) {
+    const [mot, cls] = STATUTS_TROUV[x.statut] || STATUTS_TROUV.nouvelle;
+    const pieces = x.pieces || [], images = pieces.filter((p) => p.url && /^image\//.test(p.type) && !p.apercu), apercuImg = pieces.find((p) => p.url && p.apercu);
+    const l = (x.liens || [])[0];
+    const choix = [...APPS_TROUV, "aclasser"].map((k) => `<option value="${k}" ${x.app === k ? "selected" : ""}>${esc(nomApp[k] || k)}</option>`).join("");
+    const comment = x.aiguillage === "objet" ? "nommée dans l'objet" : x.aiguillage === "claude" ? "choisie par Claude" : x.aiguillage === "manuel" ? "choisie dans la console" : "";
+    const lien = l ? `<a class="apercu" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
+        ${apercuImg ? `<img src="${esc(apercuImg.url)}" alt="" loading="lazy">` : ""}
+        <span><small>${esc(l.site || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ""); } catch { return ""; } })())}</small><b>${esc(l.titre || l.url)}</b>${l.description ? `<span>${esc(l.description.slice(0, 220))}</span>` : ""}</span></a>` : "";
+    const gestes = [
+      x.statut !== "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
+      x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
+      x.statut !== "nouvelle" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
+      `<button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>`,
+    ].join("");
+    return `<article class="fiche trouvaille">
+      <span class="tampon ${cls}">${mot}</span>
+      <div class="tete">${puce(x.app === "aclasser" ? "aclasser" : x.app)}<span>${esc(moment(x.cree))}</span>${comment ? `<span>${esc(comment)}</span>` : ""}</div>
+      <h3 class="objet">${esc(x.titre || "Trouvaille")}</h3>
+      ${lien}
+      ${images.length ? `<div class="images">${images.map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.url)}" alt="${esc(p.nom)}" loading="lazy"></a>`).join("")}</div>` : ""}
+      ${x.texte ? `<details><summary>Lire le message</summary><p class="lettre">${esc(String(x.texte).slice(0, 6000))}</p></details>` : ""}
+      ${(x.liens || []).length > 1 ? `<p class="note">Autres liens : ${x.liens.slice(1, 8).map((y) => `<a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${esc(y.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(", ")}</p>` : ""}
+      ${x.raison && x.aiguillage === "claude" ? `<p class="note">Claude : ${esc(x.raison)}</p>` : ""}
+      <div class="gestes"><label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label>${gestes}</div>
+    </article>`;
+  }
+  function vueTrouvailles() {
+    if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
+    const tout = etat.trouv, k = etat.filtreTrouv || "tous", s = etat.statutTrouv || "nouvelle";
+    const parApp = new Map(); for (const x of tout) parApp.set(x.app, (parApp.get(x.app) || 0) + 1);
+    const FILTRES = [["tous", `Toutes les apps (${tout.length})`], ...[...APPS_TROUV, "aclasser"].filter((a) => parApp.get(a)).map((a) => [a, `${nomApp[a] || a} (${parApp.get(a)})`])];
+    const STATUTS = [["nouvelle", "Nouvelles"], ["utilisee", "Utilisées"], ["ecartee", "Écartées"], ["toutes", "Toutes"]];
+    const vus = tout.filter((x) => (k === "tous" || x.app === k) && (s === "toutes" || x.statut === s));
+    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Envoyez un courriel à trouvailles@letabli.ai (le partage « Courriel » d'Instagram, un lien, une capture, une note) : il arrivera ici." : "Aucune trouvaille dans cette liste.";
+    return (etat.trouvErreur ? `<div class="bandeau">Les trouvailles n'ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>` : "") +
+      section("Trouvailles", "Écrivez à trouvailles@letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
+        `<div class="filtres" role="group" aria-label="Filtrer par app">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre-trouv="${c}" aria-pressed="${k === c}">${esc(mot)}</button>`).join("")}</div>` +
+        `<div class="filtres" role="group" aria-label="Filtrer par état">${STATUTS.map(([c, mot]) => `<button class="filtre" data-statut-trouv="${c}" aria-pressed="${s === c}">${mot}</button>`).join("")}</div>` +
+        liste(vus.slice(0, 100).map(ficheTrouvaille), vide));
+  }
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-filtre-trouv],[data-statut-trouv],[data-trouv]"); if (!b) return;
+    if (b.dataset.filtreTrouv) { etat.filtreTrouv = b.dataset.filtreTrouv; return rendre(); }
+    if (b.dataset.statutTrouv) { etat.statutTrouv = b.dataset.statutTrouv; return rendre(); }
+    const id = b.dataset.trouv, statut = b.dataset.statut, x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
+    if (statut === "effacer") {
+      if (!(await confirmer({ titre: "Effacer la trouvaille?", texte: `« ${x.titre} » et ses images seront effacés. On ne peut pas revenir en arrière.`, bouton: "Effacer" }))) return;
+      b.disabled = true;
+      try { await appel({ action: "trouvaille.supprimer", id }); etat.trouv = etat.trouv.filter((y) => y.id !== id); rendre(); toast("Trouvaille effacée."); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    b.disabled = true;
+    try { await appel({ action: "trouvaille.statut", id, statut }); x.statut = statut; rendre(); toast(`Trouvaille : ${STATUTS_TROUV[statut][0].toLowerCase()}.`); }
+    catch (err) { b.disabled = false; toast(err.message, true); }
+  });
+  $("#page").addEventListener("change", async (e) => {
+    const sel = e.target.closest("[data-trouv-app]"); if (!sel) return;
+    const x = (etat.trouv || []).find((y) => y.id === sel.dataset.trouvApp); if (!x) return;
+    const avant = x.app; sel.disabled = true;
+    try { await appel({ action: "trouvaille.app", id: x.id, app: sel.value }); x.app = sel.value; x.aiguillage = "manuel"; rendre(); toast(`Rangée sous ${nomApp[sel.value] || sel.value}.`); }
+    catch (err) { sel.value = avant; sel.disabled = false; toast(err.message, true); }
+  });
 
   // ---------- morceaux d'écran
   function ficheAvis(a, app) {
@@ -1614,7 +1690,7 @@
 
   // ---------- V2 : pilotage. Menu à gauche (Aujourd’hui, Applications, La Vigie, GTM, Automatisations), puis les outils.
   const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
-  const OUTILS = [["crm", "CRM"], ["comptes", "Comptes"], ["courriels", "Courriels"], ["idees", "Idées"], ["viralite", "Viralité"], ["couts", "Coûts"], ["infra", "Infra"], ["journal", "Journal"]];
+  const OUTILS = [["crm", "CRM"], ["comptes", "Comptes"], ["courriels", "Courriels"], ["trouvailles", "Trouvailles"], ["idees", "Idées"], ["viralite", "Viralité"], ["couts", "Coûts"], ["infra", "Infra"], ["journal", "Journal"]];
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     aujourdhui: "Ce qui demande votre attention, l’application concernée et le geste à faire.",
@@ -1622,7 +1698,7 @@
     vigie: "Missions de veille, sources et découvertes à examiner.",
     gtm: "Brouillons, campagnes et résultats commerciaux.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.",
-    crm: "Contacts, prospects et relances.", comptes: "Comptes L’Établi, statut des apps, testeurs et animations.", courriels: "Les courriels reçus aux adresses de L’Établi.",
+    crm: "Contacts, prospects et relances.", comptes: "Comptes L’Établi, statut des apps, testeurs et animations.", courriels: "Les courriels reçus aux adresses de L’Établi.", trouvailles: "Les idées que vous envoyez à trouvailles@letabli.ai, rangées par app.",
     idees: "Idées, questions, sondage et nouveautés.", viralite: "Invitations et partages entre les apps.", couts: "Frais fixes et variables, en dollars canadiens.",
     infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
@@ -1929,10 +2005,10 @@
     const contenu = v === "aujourdhui" ? vueAujourdhui(d) : v === "applications" ? vueApplications(d) : v === "vigie" ? vueVigie(d) : v === "gtm" ? vueGtm(d) : v === "automatisations" ? vueAutomatisations(d)
       : v === "commis" ? vueCommis(d) : v === "fanion" ? vueFanion(d) : v === "plumeau" ? vuePlumeau(d) : v === "tiroir" ? vueTiroir(d) : v === "gousset" ? vueGousset(d) : v === "seuil" ? vueSeuil(d) : v === "voute" ? vueVoute(d)
       : v === "comptes" ? vueComptes(d) : v === "crm" ? vueCrm(d) : v === "journal" ? vueJournal(d) : v === "viralite" ? vueViralite(d) : v === "couts" ? vueCouts(d) : v === "infra" ? vueInfra() : v === "acces" ? vueAcces(d)
-      : v === "reception" ? vueReception() : v === "courriels" ? vueCourriels(d) : v === "idees" ? vueIdees(d) : vueAppCompte(d, v);
+      : v === "reception" ? vueReception() : v === "courriels" ? vueCourriels(d) : v === "trouvailles" ? vueTrouvailles() : v === "idees" ? vueIdees(d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
     etat.frais = null;
@@ -2067,7 +2143,7 @@
     if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (/^par\d+$/.test(e.target.name || "") && TERR.edit) { lireTerrain(); const el = document.getElementById("terr-par"); if (el) el.textContent = parTerrain(TERR.edit) || "–"; }
   });
-  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.crmInv = null; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
+  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.crmInv = null; etat.trouv = undefined; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
   $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;

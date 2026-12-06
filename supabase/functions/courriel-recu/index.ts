@@ -1,10 +1,12 @@
 // Reçoit du Worker Cloudflare chaque courriel écrit à @letabli.ai, @lecommis.ai ou @fanion.ai (et à l'ancienne @holdingai.app)
 // et le note dans console_courriels, pour l'onglet « Courriels » de la console.
 // Garde aussi le lien de désabonnement de l'expéditeur (List-Unsubscribe) et ignore les expéditeurs bloqués (console_bloques).
+// Les courriels écrits à trouvailles@letabli.ai ne vont pas dans Courriels : ils deviennent des trouvailles (trouvailles.ts).
 // Appelée sans jeton Supabase (verify_jwt = false) : elle exige le secret COURRIEL_SECRET, partagé avec le Worker.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import PostalMime from "npm:postal-mime@4.2.1";
+import { ADRESSE_TROUVAILLES, recevoirTrouvaille } from "./trouvailles.ts";
 
 const APPS: Record<string, string> = { "letabli.ai": "holdingai", "holdingai.app": "holdingai", "lecommis.ai": "commis", "fanion.ai": "fanion" };
 // List-Unsubscribe : « <https://…>, <mailto:…> ». On garde la première adresse web (https seulement) et la première adresse courriel.
@@ -63,6 +65,10 @@ Deno.serve(async (req: Request) => {
   const refs = String(m.references || "").trim().slice(0, 4000) || null;
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  if (a === ADRESSE_TROUVAILLES) {
+    try { return json(await recevoirTrouvaille(admin, m, de, texte)); }
+    catch (e) { console.error(e); return json({ erreur: "Écriture impossible" }, 500); }
+  }
   // Expéditeur bloqué dans la console (adresse exacte ou tout son domaine) : rien n'est noté
   const { data: bloque } = await admin.from("console_bloques").select("adresse").in("adresse", [de, "@" + de.split("@")[1]]).limit(1);
   if (bloque?.length) return json({ ok: true, bloque: true });

@@ -402,3 +402,17 @@ td .gris + small, td small { display: block; }
 .rep-photo { display: block; width: 96px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ligne); }
 .rep-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 #repertoire-terrains select, .terr-form select { border: 1.5px solid var(--ligne); background: var(--papier); border-radius: 8px; padding: 9px 10px; font-size: 16px; min-height: 42px; }
+
+/* Trouvailles : aperçu du lien, images jointes, choix de l'app */
+.fiche .apercu { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; border: 1px solid var(--ligne); border-radius: 10px; padding: 10px; text-decoration: none; color: var(--encre); max-width: 640px; }
+.fiche .apercu:hover { border-color: var(--encre); }
+.fiche .apercu img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: var(--ligne); }
+.fiche .apercu > span { display: grid; gap: 3px; min-width: 0; }
+.fiche .apercu small { color: var(--gris); font-size: 13px; }
+.fiche .apercu b { font-weight: 700; overflow-wrap: anywhere; }
+.fiche .apercu > span > span { font-size: 14px; color: var(--gris); overflow-wrap: anywhere; }
+.fiche .images { display: flex; flex-wrap: wrap; gap: 8px; }
+.fiche .images img { height: 140px; max-width: 220px; object-fit: cover; border-radius: 8px; border: 1px solid var(--ligne); display: block; }
+.fiche .choix-app { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; color: var(--gris); }
+.fiche .choix-app select { min-height: 42px; border: 1.5px solid var(--ligne); border-radius: 8px; padding: 6px 10px; font: inherit; color: var(--encre); background: var(--feuille); }
+@media (max-width: 560px) { .fiche .apercu img { width: 72px; height: 72px; } .fiche .images img { height: 110px; } }
