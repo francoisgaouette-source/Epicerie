@@ -78,7 +78,7 @@
       etat.factures = r.ok ? d : { erreur: d.erreur || `Erreur ${r.status}` };
     } catch (e) { etat.factures = { erreur: e.message }; }
     etat.facturesEnCours = false;
-    if (etat.vue === "couts") rendre();
+    if (["couts", "finance", "revenus"].includes(etat.vue)) rendre();
   }
   const PROJETS = { commis: URL_SB, tiroir: "https://inhheqccvhwybmcdboip.supabase.co", gousset: "https://jdgflxesnaiumxodrkzd.supabase.co",
     seuil: "https://wuvpckyktoukttkbdzql.supabase.co", // Le Seuil et La Voûte (projet commun)
@@ -227,7 +227,7 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (etat.vue === "trouvailles") rendre();
+    if (etat.vue === "idees") rendre();
   }
   function ficheTrouvaille(x) {
     const [mot, cls] = STATUTS_TROUV[x.statut] || STATUTS_TROUV.nouvelle;
@@ -363,7 +363,7 @@
     try { const d = await appelAvis({ action: "tous" }); etat.avisIdees = Object.fromEntries((d.avis || []).map((a) => [`${a.app}|${a.idee_id}`, { ...a.avis, cree: a.cree }])); }
     catch { etat.avisIdees = {}; }
     etat.avisIdeesEnCours = false;
-    if (etat.vue === "idees" || etat.vue === "comptes") rendre();
+    if (["idees", "problemes", "activation"].includes(etat.vue)) rendre();
   }
   const blocAvis = (i) => {
     const k = cleAvis(i), a = (etat.avisIdees || {})[k];
@@ -851,24 +851,6 @@
   const cellPersonne = (d, uid) => { const p = personne(d, uid);
     return p ? `<span class="nom">${esc(p.nom || "Sans nom")}</span><small>${esc(tel(p.cellulaire))}</small>` : `<span class="nom">Compte inconnu</span><small>${esc(String(uid).slice(0, 8))}</small>`; };
   const pucesApps = (apps) => apps.length ? `<span class="puces">${apps.map((a) => `<span class="puce-app" title="Dernière visite ${esc(ilYA(a.derniere))}"><i class="pastille ${esc(cleApp(a.app))}"></i>${esc(nomApp[cleApp(a.app)] || a.app)}</span>`).join("")}</span>` : "aucune";
-  function vueComptes(d) {
-    const c = d.compte || {}, cp = c.comptes || [];
-    const visitesDe = (cle) => cp.filter((x) => (x.apps || []).some((a) => cleApp(a.app) === cle)).length;
-    const parApp = (c.apps || []).filter((a) => a.slug !== "holdingai").map((a) => [visitesDe(cleApp(a.slug)), `sur ${a.nom}`]).filter(([n]) => n);
-    return bandeauErreur(c, "Compte L’Établi") +
-      `<section class="section">${chiffres([[cp.length, cp.length > 1 ? "comptes L’Établi" : "compte L’Établi"], [cp.filter((x) => Date.now() - t(x.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], ((n) => [n, `${n > 1 ? "connectés" : "connecté"} depuis 7 jours`])(cp.filter((x) => x.vu && Date.now() - t(x.vu) < 7 * JOUR).length), ...parApp])}</section>` +
-      section("Comptes", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. Les apps pas encore branchées gardent leurs propres comptes et n'apparaissent pas ici.",
-        table([{ t: "Personne" }, { t: "Créé" }, { t: "Dernière connexion" }, { t: "Apps utilisées" }],
-          cp.map((x) => [`<span class="nom">${esc(x.nom || "Sans nom")}</span><small>${esc(tel(x.cellulaire))}</small>`, esc(jour(x.cree)), esc(x.vu ? ilYA(x.vu) : "jamais"), pucesApps(x.apps || [])]),
-          "Aucun compte L’Établi pour l'instant.")) +
-      section("Statut des apps", "Une app en bêta affiche « Bêta » à côté de Philou, dans son menu, à l'entrée et sur les invitations. Une app disponible n'affiche rien. Le changement paraît dans l'app au prochain chargement.",
-        table([{ t: "App" }, { t: "Statut" }, { t: "" }],
-          (c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [`${puce(cleApp(a.slug))}`,
-            a.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`,
-            `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button>`]),
-          "La liste des apps n'a pas pu être lue.")) +
-      sectionTesteurs(c) + sectionAvisTesteurs(c) + sectionAnimations(c);
-  }
   // Animations à approuver (HoldingAI Compte, table animations) : ajoutées cachées dans l'app, elles y paraissent
   // dès qu'elles sont approuvées ici (l'app lit animations_statut, sans republier). L'aperçu joue dans un cadre.
   const STATUTS_ANIM = { a_approuver: ["À approuver", " attente"], approuvee: ["Approuvée", ""], refusee: ["Refusée", " refus"] };
@@ -904,12 +886,12 @@
     for (const a of liste) {
       const k = cleAvisTesteur(a);
       if (etat.avisEnCours[k] || (!forcer && (etat.avisIdees || {})[k])) continue;
-      etat.avisEnCours[k] = true; if (etat.vue === "comptes") rendre();
+      etat.avisEnCours[k] = true; if (["problemes", "activation", "contenu"].includes(etat.vue)) rendre();
       try {
         const r = await appelAvis({ action: "testeur", rafraichir: !!forcer, avis: { id: a.id, app: a.app, mode: a.mode, texte: a.texte, page: a.page, appareil: a.appareil } });
         etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
       } catch (e) { toast(e.message, true); etat.avisTesteurEchec = true; }
-      delete etat.avisEnCours[k]; if (etat.vue === "comptes") rendre();
+      delete etat.avisEnCours[k]; if (["problemes", "activation", "contenu"].includes(etat.vue)) rendre();
       if (etat.avisTesteurEchec) break;
     }
   }
@@ -1052,6 +1034,17 @@
     const f = etat.factures;
     if (!f) { factures(); return section("Frais variables par app", "", `<p class="charge">Lecture des factures…</p>`); }
     if (f.erreur) return section("Frais variables par app", "", `<p class="vide">Les factures n'ont pas pu être lues (${esc(f.erreur)}). <button class="lien" data-factures>Réessayer</button></p>`);
+    const { a, tw, st, lignes, somme } = calculFrais(f);
+    const manque = [!a.pret && "Anthropic", !tw.pret && "Twilio", !st.pret && "Stripe"].filter(Boolean);
+    const cellule = (pret, v) => (pret ? esc(cad(v)) : `<span class="gris">—</span>`);
+    const rangs = [...lignes.entries()].filter(([k, l]) => ORDRE_APPS.includes(k) || l.claude + l.textos + l.stripe > 0.004)
+      .map(([k, l]) => [k === "autre" ? `<span class="nom">Commun ou non attribué</span><small>numéros loués, clés sans nom d'app, paiements sans description</small>` : k === "holdingai" ? `<span class="nom">Compte L’Établi</span><small>textos de connexion</small>` : puce(k),
+        cellule(a.pret, l.claude), cellule(tw.pret, l.textos), cellule(st.pret, l.stripe), `<b>${esc(cad(l.claude + l.textos + l.stripe))}</b>`, st.pret && l.ventes ? esc(cad(l.ventes)) : ""]);
+    rangs.push([`<span class="nom">Total</span>`, cellule(a.pret, somme("claude")), cellule(tw.pret, somme("textos")), cellule(st.pret, somme("stripe")), `<b>${esc(cad(somme("claude") + somme("textos") + somme("stripe")))}</b>`, st.pret ? esc(cad(somme("ventes"))) : ""]);
+    return finFrais(f, a, tw, st, manque, rangs);
+  }
+  // Frais variables et ventes des 30 derniers jours, par app, en $ CA (factures Anthropic, Twilio, Stripe). Sert à Coûts et au Sommaire.
+  function calculFrais(f) {
     const a = f.anthropic || {}, tw = f.twilio || {}, st = f.stripe || {};
     const enCad = (montant, devise) => (String(devise || "cad").toLowerCase() === "usd" ? montant * TAUX : montant);
     const lignes = new Map([...ORDRE_APPS, "autre"].map((k) => [k, { claude: 0, textos: 0, stripe: 0, ventes: 0 }]));
@@ -1069,12 +1062,9 @@
     if (st.pret) for (const [app, x] of Object.entries(st.par_app || {})) { ajouter(app === "inconnue" ? null : app, "stripe", enCad(x.frais, st.devise)); ajouter(app === "inconnue" ? null : app, "ventes", enCad(x.ventes, st.devise)); }
     const somme = (k) => [...lignes.values()].reduce((s, l) => s + l[k], 0);
     etat.fraisVariables = { total: somme("claude") + somme("textos") + somme("stripe"), claude: a.pret ? somme("claude") : null }; // $ CA, pour les chiffres du haut
-    const manque = [!a.pret && "Anthropic", !tw.pret && "Twilio", !st.pret && "Stripe"].filter(Boolean);
-    const cellule = (pret, v) => (pret ? esc(cad(v)) : `<span class="gris">—</span>`);
-    const rangs = [...lignes.entries()].filter(([k, l]) => ORDRE_APPS.includes(k) || l.claude + l.textos + l.stripe > 0.004)
-      .map(([k, l]) => [k === "autre" ? `<span class="nom">Commun ou non attribué</span><small>numéros loués, clés sans nom d'app, paiements sans description</small>` : k === "holdingai" ? `<span class="nom">Compte L’Établi</span><small>textos de connexion</small>` : puce(k),
-        cellule(a.pret, l.claude), cellule(tw.pret, l.textos), cellule(st.pret, l.stripe), `<b>${esc(cad(l.claude + l.textos + l.stripe))}</b>`, st.pret && l.ventes ? esc(cad(l.ventes)) : ""]);
-    rangs.push([`<span class="nom">Total</span>`, cellule(a.pret, somme("claude")), cellule(tw.pret, somme("textos")), cellule(st.pret, somme("stripe")), `<b>${esc(cad(somme("claude") + somme("textos") + somme("stripe")))}</b>`, st.pret ? esc(cad(somme("ventes"))) : ""]);
+    return { a, tw, st, lignes, somme };
+  }
+  function finFrais(f, a, tw, st, manque, rangs) {
     const aide = manque.length ? `<div class="bandeau"><b>À brancher : ${esc(manque.join(", "))}.</b> Chaque source se branche avec une clé de lecture, ajoutée dans Supabase, projet « Notre épicerie », Edge Functions, Secrets. La clé reste sur le serveur : la console ne reçoit que les montants.<ol>
       ${!a.pret ? `<li><b>Anthropic</b> : dans la console Anthropic, Settings, Admin keys, créez une clé d'administration. Secret <b>ANTHROPIC_ADMIN_KEY</b>. Le nom de chaque clé API doit contenir le nom de son app (ex. « Le Gousset ») pour que le coût soit classé.</li>` : ""}
       ${!tw.pret ? `<li><b>Twilio</b> : dans Twilio, Account, API keys &amp; tokens, créez une clé API (restreinte en lecture si offert). Secrets <b>TWILIO_ACCOUNT_SID</b>, <b>TWILIO_API_KEY</b> et <b>TWILIO_API_SECRET</b>. Les services Verify et les numéros doivent porter le nom de leur app.</li>` : ""}
@@ -1301,12 +1291,56 @@
       ${p.contact && p.contact.invite_par ? `<p data-crm-ecrit><button class="lien" data-crm="oublier-invitation">Retirer l'invitation inscrite à la main</button></p>` : ""}`);
   }
 
+  // CRM, Organisations : regroupées par le champ « Organisation » des fiches (en attendant de vraies fiches d’organisation)
+  const ficheBtn = (p) => `<button class="nom-fiche" data-fiche="${esc(p.cle)}">${esc(p.nom)}</button>`;
+  const prochaineTexte = (p) => (p.prochaine ? `${esc(p.prochaine.titre)}<small class="${p.prochaine.echeance && p.prochaine.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(p.prochaine))}</small>` : `<span class="gris">À planifier</span>`);
+  function vueCrmOrganisations(gens) {
+    const m = new Map();
+    for (const p of gens) { const o = String(p.organisation || "").trim(); if (!o) continue; const k = o.toLowerCase(); if (!m.has(k)) m.set(k, { nom: o, gens: [] }); m.get(k).gens.push(p); }
+    const orgs = [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    return section("Organisations", "Clubs, entreprises et partenaires, tirés du champ « Organisation » des fiches. Les fiches d’organisation (contacts et occasions) arrivent avec le pilote Fanion.",
+      table([{ t: "Organisation" }, { t: "Contacts" }, { t: "Étape" }, { t: "Prochaine action" }],
+        orgs.map((o) => { const pros = o.gens.filter((p) => p.etape), suiv = o.gens.filter((p) => p.prochaine).sort((a, b) => String(a.prochaine.echeance || "9999").localeCompare(String(b.prochaine.echeance || "9999")))[0];
+          return [`<button class="nom-fiche" data-crm-org="${esc(o.nom)}">${esc(o.nom)}</button>`, o.gens.map(ficheBtn).join(", "),
+            pros.length ? pros.map((p) => tamponCrm(p)).join(" ") : `<span class="gris">—</span>`, suiv ? prochaineTexte(suiv) : `<span class="gris">À planifier</span>`]; }),
+        "Aucune organisation pour l’instant. Inscrivez l’organisation dans la fiche d’un contact."));
+  }
+  // CRM, Ventes et partenariats : les prospects et partenaires par étape, avec leur prochaine action
+  function vueCrmVentes(gens) {
+    const suivis = gens.filter((p) => p.etape);
+    const colonne = ([k, mot]) => { const l = suivis.filter((p) => p.etape === k);
+      return `<div class="colonne"><h3>${esc(mot)} <span class="gris">${l.length}</span></h3>${l.length ? l.map((p) => `<article class="fiche carte-vente">${ficheBtn(p)}<small>${esc(p.organisation || "Organisation à préciser")}</small><p class="note">${prochaineTexte(p)}</p></article>`).join("") : `<p class="vide">Aucune</p>`}</div>`; };
+    return section("Ventes et partenariats", "Chaque occasion ouverte montre sa prochaine action. Sans action, elle paraît dans Suivis, À planifier. Étapes actuelles du CRM; le parcours À contacter, Échange commencé, Démo, Proposition, Gagné ou Perdu arrive avec le pilote Fanion.",
+      `<div class="pipeline">${ETAPES_CRM.map(colonne).join("")}</div>`);
+  }
+  // CRM, Suivis : à faire aujourd’hui (ou en retard), à venir, à planifier
+  function vueCrmSuivis(gens) {
+    const auj = aujourdHui(), parId = new Map(gens.filter((p) => p.contact).map((p) => [p.contact.id, p]));
+    const ouvertes = ((etat.crm || {}).taches || []).filter((k) => !k.faite && parId.has(k.contact_id));
+    const ligne = (k) => { const p = parId.get(k.contact_id);
+      return `<div class="ligne-tache"><span class="app">${ficheBtn(p)}</span><div class="ligne-raison"><b>${esc(k.titre)}</b><small class="${k.echeance && k.echeance < auj ? "retard" : ""}">${esc([echeanceTexte(k), p.organisation].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" data-fiche="${esc(p.cle)}">Ouvrir la fiche</button></div></div>`; };
+    const bloc = (titre, l, vide) => `<h3 class="groupe-titre">${titre}</h3>` + (l.length ? `<div class="taches">${l.join("")}</div>` : `<p class="vide">${vide}</p>`);
+    const tri = (a, b) => String(a.echeance || "").localeCompare(String(b.echeance || ""));
+    const sansAction = gens.filter((p) => ["a_contacter", "contacte", "interesse"].includes(p.etape) && !p.prochaine)
+      .map((p) => `<div class="ligne-tache"><span class="app">${ficheBtn(p)}</span><div class="ligne-raison"><b>Prochaine action à définir</b><small>${esc([NOM_ETAPE[p.etape], p.organisation].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" data-fiche="${esc(p.cle)}">Planifier</button></div></div>`);
+    return section("Suivis", "Une tâche faite reste dans l’historique de la fiche et sort de cette liste.",
+      bloc("À faire aujourd’hui", ouvertes.filter((k) => k.echeance && k.echeance <= auj).sort(tri).map(ligne), "Aucun suivi dû aujourd’hui.") +
+      bloc("À venir", ouvertes.filter((k) => k.echeance && k.echeance > auj).sort(tri).map(ligne), "Aucun suivi à venir.") +
+      bloc("À planifier", [...ouvertes.filter((k) => !k.echeance).map(ligne), ...sansAction], "Toutes les prochaines actions sont planifiées."));
+  }
   function vueCrm(d) {
     if (!etat.crm) { crmCharger(); return `<p class="charge">Lecture du CRM…</p>`; }
     if (etat.crmImport) return vueCrmImport();
     if (etat.crmFiche === "nouveau") return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` + section("Nouveau contact", "", formContact(null));
     const gens = personnesCrm(d);
     if (etat.crmFiche) { const p = gens.find((g) => g.cle === etat.crmFiche) || gens.find((g) => g.contact && "c:" + g.contact.id === etat.crmFiche); if (p) return vueCrmFiche(d, p); etat.crmFiche = null; }
+    const onglet = etat.crmOnglet || "utilisateurs";
+    const erreur = etat.crmErreur ? `<section class="section"><div class="bandeau">Le CRM n'a pas pu être lu : ${esc(etat.crmErreur)}</div></section>` : "";
+    if (onglet === "organisations") return erreur + vueCrmOrganisations(gens);
+    if (onglet === "ventes") return erreur + vueCrmVentes(gens);
+    if (onglet === "suivis") return erreur + vueCrmSuivis(gens);
+    // Filtre par app (depuis Activation : « Voir les utilisateurs »)
+    if (etat.crmApp) { const k = etat.crmApp; for (let i = gens.length - 1; i >= 0; i--) if (!gens[i].apps.has(k)) gens.splice(i, 1); }
     const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const actifs = gens.filter((p) => p.type === "prospect" && ["a_contacter", "contacte", "interesse"].includes(p.etape));
     const FILTRES = [["tous", `Tous (${gens.length})`], ["client", `Clients (${gens.filter((p) => p.type === "client").length})`], ["prospect", `Prospects (${gens.filter((p) => p.type === "prospect").length})`],
@@ -1316,7 +1350,8 @@
     const vus = gens.filter((p) => (f === "tous" || (f === "autres" ? ["partenaire", "testeur", "media", "autre"].includes(p.type) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui() : p.type === f))
       && (!etat.crmEtape || p.etape === etat.crmEtape) && (!etat.crmEtiquette || p.etiquettes.includes(etat.crmEtiquette))
       && (!q || [p.nom, p.courriel, p.cellulaire, p.organisation, ...p.etiquettes].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
-    return (etat.crmErreur ? `<section class="section"><div class="bandeau">Le CRM n'a pas pu être lu : ${esc(etat.crmErreur)}</div></section>` : "") +
+    return erreur +
+      (etat.crmApp ? `<section class="section"><div class="bandeau">Utilisateurs de ${puce(etat.crmApp)} seulement. <button class="lien" data-crm-app="">Voir tout le monde</button></div></section>` : "") +
       `<section class="section">${chiffres([[gens.length, gens.length > 1 ? "personnes" : "personne"], [gens.filter((p) => p.type === "client").length, "clients"], [actifs.length, "prospects en cours"],
         [gens.filter((p) => p.etape === "converti").length, "prospects convertis"], [tachesDues().length, "tâches à faire aujourd'hui ou en retard"]])}</section>` +
       `<section class="section"><div class="crm-barre">
@@ -1698,20 +1733,36 @@
         <li>Plusieurs conversations avec Claude modifient parfois les mêmes dépôts : mieux vaut en avoir une seule à la fois par app.</li></ul>`);
   }
 
-  // ---------- V2 : pilotage. Menu à gauche (Aujourd’hui, Applications, La Vigie, GTM, Automatisations), puis les outils.
-  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
-  const OUTILS = [["crm", "CRM"], ["comptes", "Comptes"], ["courriels", "Courriels"], ["trouvailles", "Trouvailles"], ["idees", "Idées"], ["viralite", "Viralité"], ["couts", "Coûts"], ["infra", "Infra"], ["journal", "Journal"]];
+  // ---------- V3 (brief « Nouvelle console », 6 décembre 2026) : menu principal, puis les outils. Pas de sélecteur global :
+  // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
+  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["activation", "Activation"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
+  const OUTILS = [["crm", "CRM"], ["soutien", "Soutien"], ["finance", "Finance"], ["infra", "Infra"], ["journal", "Journal"]];
+  const SOUS = {
+    gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
+    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"]],
+    finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
+  };
+  const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Organisations"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"]];
+  const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
+  // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
+  const ANCIENNES = { applications: "activation", comptes: "crm", trouvailles: "idees", traiter: "aujourdhui", soutien: "courriels" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
-    aujourdhui: "Ce qui demande votre attention, l’application concernée et le geste à faire.",
-    applications: "Le catalogue des applications. Chaque fiche donne ses avis, clients, inscriptions et coûts.",
+    aujourdhui: "Seulement ce qui demande un geste ou une décision : l’application, la raison et le geste à faire.",
+    activation: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
+    contenu: "Les outils de production et de révision du contenu des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
-    gtm: "Brouillons, campagnes et résultats commerciaux.",
+    gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.",
-    crm: "Contacts, prospects et relances.", comptes: "Comptes L’Établi, statut des apps, testeurs et animations.", courriels: "Les courriels reçus aux adresses de L’Établi.", trouvailles: "Les idées que vous envoyez à trouvailles@letabli.ai, rangées par app.",
-    idees: "Idées, questions, sondage et nouveautés.", viralite: "Invitations et partages entre les apps.", couts: "Frais fixes et variables, en dollars canadiens.",
+    crm: "Utilisateurs, organisations, ventes et partenariats, suivis.",
+    courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres, sondage, nouveautés et vos trouvailles.",
+    problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
+    finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
+  const titreVue = (v) => (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
+  // Filtre par application, posé sur les écrans qui en ont besoin
+  const filtreApp = (garder) => `<label class="filtre-app">Application <select data-filtre-app><option value="">Toutes les applications</option>${APPS.filter(([k]) => !garder || garder.includes(k)).map(([k, m]) => `<option value="${k}" ${etat.app === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
   const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
   const tamponRaccord = `<span class="tampon neutre">À raccorder</span>`;
   const indispo = (raison) => `<span class="gris">Indisponible</span><small>${esc(raison)}</small>`;
@@ -1763,8 +1814,9 @@
     if (a.demandes.length) r.push({ app: "fanion", raison: pl(a.demandes.length, "demande de jeu", "demandes de jeux"), geste: "Répondre", vue: "fanion" });
     if (a.essais.length) r.push({ app: "commis", raison: pl(a.essais.length, "essai finit cette semaine", "essais finissent cette semaine"), geste: "Voir les foyers", vue: "commis", detail: "Rien à faire, sauf pour donner plus de temps." });
     for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), geste: "Lire et répondre", vue: "courriels" });
-    for (const [k, n] of parApp(a.idees, (x) => x.app)) r.push({ app: k, raison: pl(n, "idée ou question à lire", "idées ou questions à lire"), geste: "Lire", vue: "idees" });
-    if (a.crm.length) r.push({ app: "holdingai", raison: pl(a.crm.length, "relance prévue", "relances prévues"), geste: "Ouvrir le CRM", vue: "crm" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), geste: "Lire", vue: "idees" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), geste: "Ouvrir le problème", vue: "problemes" });
+    if (a.crm.length) r.push({ app: "holdingai", raison: pl(a.crm.length, "relance due aujourd’hui ou en retard", "relances dues aujourd’hui ou en retard"), geste: "Voir les suivis", vue: "crm/suivis" });
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
       .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, raison: "Données illisibles", detail: x.erreur, geste: "Actualiser", vue: "actualiser" }));
     if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
@@ -1797,31 +1849,118 @@
     return { ...a, avis: a.avis.filter((x) => x.app === k), paiements: si("commis", a.paiements), essais: si("commis", a.essais), fils: a.fils.filter((x) => x.app === k),
       idees: a.idees.filter((x) => x.app === k), acces: si("gousset", a.acces), paiementsTiroir: si("tiroir", a.paiementsTiroir), crm: [], demandes: si("fanion", a.demandes) };
   }
+  // Aujourd’hui : seulement ce qui demande un geste ou une décision. Les chiffres sont dans Activation et Finance.
   function vueAujourdhui(d) {
-    return `<section class="section">${tuiles(d)}</section>` + fileTaches(d) +
-      section("État des services", "",
-        `<div class="taches">
-          <div class="ligne-tache"><span class="app"><b>La Vigie</b></span><div class="ligne-raison"><b>${pl(vigieDe(d).missions.length, "mission", "missions")} · ${pl(vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length, "découverte à examiner", "découvertes à examiner")}</b><small>La collecte réelle des sites n’est pas encore raccordée.</small></div>${tamponRaccord}</div>
-          <div class="ligne-tache"><span class="app"><b>GTM</b></span><div class="ligne-raison"><b>Mode simulation · budget publicitaire 0 $ · ${pl(gtmDe(d).brouillons.length, "brouillon", "brouillons")}</b><small>Aucun envoi, aucune publication, aucun achat média.</small></div><span class="tampon attente">Simulation</span></div>
-          ${(d.auto || []).length ? `<div class="ligne-tache"><span class="app"><b>Tâches planifiées</b></span><div class="ligne-raison"><b>${pl(d.auto.length, "tâche", "tâches")} · ${pl(d.auto.reduce((s, x) => s + Number(x.echecs_7j || 0), 0), "échec", "échecs")} en 7 jours</b><small>Dernier passage ${esc(moment(d.auto.map((x) => x.dernier).filter(Boolean).sort().pop()) || "jamais")}.</small></div><button class="btn pale" data-aller="automatisations">Voir</button></div>` : ""}
-        </div>`) +
-      `<h2 class="detail-titre">Le détail, pour agir tout de suite</h2>` + vueTraiter(d);
+    return fileTaches(d) + `<h2 class="detail-titre">Le détail, pour agir tout de suite</h2>` + vueTraiter(d);
   }
-  function vueApplications(d) {
-    const fiches = (d.compte || {}).apps || [];
-    const statut = (k) => {
-      const f = fiches.find((a) => cleApp(a.slug) === k), infra = INFRA.find((x) => x[0] === k);
-      if (infra && infra[5] === "horsligne") return `<span class="tampon neutre">Pas en ligne</span>`;
-      return f ? (f.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`) : `<span class="tampon neutre">Statut inconnu</span>`;
+  // Activation : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
+  function vueActivation(d) {
+    const c = d.compte || {}, cp = c.comptes || [];
+    const ligne = ([k]) => {
+      const x = chiffresApp(d, k);
+      const inscr = x.horsConsole ? indispo(x.horsConsole) : x.erreur ? indispo(`Données illisibles : ${x.erreur}`) : `<b>${x.inscrits}</b><small>${esc(x.mot)} · ${x.nouveaux} en 30 jours</small>`;
+      return [`${puce(k)}<small>Source : ${esc(x.source || "—")}</small>`, inscr,
+        indispo(k === "fanion" ? "Première invitation envoyée : à raccorder (pilote Fanion)." : "Événement utile à définir pour cette app."),
+        `<span class="gris">—</span>`,
+        `<div class="gestes"><button class="lien" data-crm-app="${k}">Voir les utilisateurs</button><button class="lien" data-aller="${k}">Ouvrir la fiche</button></div>`];
     };
-    const carte = ([k]) => {
-      const x = chiffresApp(d, k), av = AVEC_AVIS.includes(k) ? avisDe(d, k) : null;
-      const corps = x.horsConsole ? `<p>${indispo(x.horsConsole)}</p>` : x.erreur ? `<p>${indispo(`Données illisibles : ${x.erreur}`)}</p>` :
-        `<p><b>${x.inscrits}</b> ${esc(x.mot)} · <b>${x.nouveaux}</b> en 30 jours${x.clients != null ? ` · <b>${x.clients}</b> payants` : x.gratuit ? " · gratuite" : ""}${av ? ` · <b>${av.filter((a) => etatAvis(a) === "attente").length}</b> avis en attente` : ""}</p>
-         <small>Source : ${esc(x.source)} · depuis le début, sauf mention</small>`;
-      return `<article class="carte-app"><div class="haut">${puce(k)}${statut(k)}</div>${corps}<button class="btn pale" data-aller="${k}">Ouvrir la fiche</button></article>`;
-    };
-    return section("Portefeuille", `${APPS.length} applications. Les chiffres viennent de la base de chaque app ou du compte L’Établi.`, `<div class="catalogue">${APPS.map(carte).join("")}</div>`);
+    return `<section class="section">${tuiles(d)}</section>` +
+      section("Adoption par application", "Le taux d’activation se calcule sur les inscrits d’une même période, dès que l’événement utile de l’app est raccordé.",
+        table([{ t: "Application" }, { t: "Inscriptions" }, { t: "Activations" }, { t: "Taux" }, { t: "" }], APPS.map(ligne), "")) +
+      section("Le Fanion · Tournois pilotes", "Demande de démo, démo faite, tournoi pilote planifié, tournoi créé, tournoi joué.",
+        `<p class="vide">Aucun tournoi pilote suivi pour l’instant. Le suivi des clubs arrive avec le pilote Fanion.</p>`) +
+      bandeauErreur(c, "Compte L’Établi") +
+      section("Comptes L’Établi", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. La liste des personnes est dans CRM, Utilisateurs.",
+        chiffres([[cp.length, cp.length > 1 ? "comptes L’Établi" : "compte L’Établi"], [cp.filter((x) => Date.now() - t(x.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], ((n) => [n, `${n > 1 ? "connectés" : "connecté"} depuis 7 jours`])(cp.filter((x) => x.vu && Date.now() - t(x.vu) < 7 * JOUR).length)])) +
+      section("Statut des apps", "Une app en bêta affiche « Bêta » à côté de Philou, dans son menu, à l'entrée et sur les invitations. Une app disponible n'affiche rien. Le changement paraît dans l'app au prochain chargement.",
+        table([{ t: "App" }, { t: "Statut" }, { t: "" }],
+          (c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [`${puce(cleApp(a.slug))}`,
+            a.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`,
+            `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button>`]),
+          "La liste des apps n'a pas pu être lue.")) +
+      sectionTesteurs(c);
+  }
+  // Contenu : Le Fanion → Animation (atelier privé), puis les animations à approuver
+  const ATELIER_ANIMATION = "https://fanion-revision-animations.woodytrout3.chatgpt.site";
+  function vueContenu(d) {
+    return section("Le Fanion · Animation", "L’atelier privé : Nouvelle, En cours et Bibliothèque. Il s’ouvre dans un nouvel onglet.",
+        `<div class="taches"><div class="ligne-tache">${puce("fanion")}<div class="ligne-raison"><b>Atelier d’animation</b><small>Nouvelles capsules, révisions et envois à publier.</small></div><div class="ligne-gestes"><a class="btn" href="${ATELIER_ANIMATION}" target="_blank" rel="noopener noreferrer">Ouvrir l’atelier</a></div></div></div>`) +
+      sectionAnimations(d.compte || {});
+  }
+  // ---------- Soutien : Courriels, Idées, Problèmes
+  function vueSoutienCourriels(d) {
+    return vueCourriels(d) +
+      section("Envois des apps", "Invitations, partages et courriels transactionnels envoyés par les apps : heure, statut (envoyé, livré, échoué) et détail d’un échec.",
+        `<p class="vide">À raccorder : la console ne reçoit pas encore le journal des envois des apps. Il arrive avec le pilote Fanion (invitations).</p>`);
+  }
+  function vueSoutienIdees(d) {
+    const src = etat.ideesSource === "trouvailles" ? "trouvailles" : "membres", r = d.retour || { idees: [], sondages: [], nouveautes: [] };
+    const choix = `<section class="section"><div class="filtres" role="group" aria-label="Provenance des idées">${[["membres", "Idées des membres"], ["trouvailles", "Vos trouvailles"]].map(([k, m]) => `<button class="filtre" data-idees-source="${k}" aria-pressed="${src === k}">${m}</button>`).join("")}</div></section>`;
+    return choix + (src === "trouvailles" ? vueTrouvailles() : vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question") } }));
+  }
+  function vueProblemes(d) {
+    const qs = ((d.retour || {}).idees || []).filter((x) => x.type === "question");
+    const F = [["recue", "À traiter"], ["etudiee", "À l’étude"], ["prevue", "Prévus"], ["faite", "Réglés"], ["non", "Non retenus"], ["tous", "Tous"]];
+    const f = F.some(([k]) => k === etat.filtreProbleme) ? etat.filtreProbleme : "recue";
+    const vus = qs.filter((x) => f === "tous" || x.statut === f);
+    if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
+    return section("Questions et problèmes", "Ce que les personnes signalent avec « ? Questions et problèmes » dans les apps. Répondez par courriel; l’état sert à suivre le problème jusqu’à ce qu’il soit réglé.",
+        `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-probleme="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${qs.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
+        liste(vus.map(ficheIdee), f === "recue" ? "Aucun problème à traiter." : "Aucun problème dans cette liste.")) +
+      sectionAvisTesteurs(d.compte || {}) +
+      section("Envois en échec", "Une invitation ou un courriel qui échoue deviendra un problème suivi ici, lié au contact, avec la relance.",
+        `<p class="vide">À raccorder avec le journal des envois (pilote Fanion).</p>`);
+  }
+  // ---------- Finance : Sommaire, Revenus (Coûts = vueCouts)
+  function sourcesFinance(f, a, tw, st) {
+    const etatSrc = (x, nom) => (x.pret ? `<span class="tampon">Raccordé</span>` : x.erreur ? `<span class="tampon refus">Erreur</span><small>${esc(x.erreur)}</small>` : `<span class="tampon neutre">À brancher</span><small>${esc(nom)}</small>`);
+    return section("Sources", `${f.lu ? `Dernière lecture ${esc(moment(f.lu))}.` : ""} <button class="lien" data-factures="1">Relire les factures</button>`,
+      table([{ t: "Source" }, { t: "Donne" }, { t: "État" }], [
+        [`<span class="nom">Stripe</span>`, "ventes et frais de paiement", etatSrc(st, "clé de lecture à ajouter")],
+        [`<span class="nom">Anthropic</span>`, "factures de Claude", etatSrc(a, "clé d’administration à ajouter")],
+        [`<span class="nom">Twilio</span>`, "textos", etatSrc(tw, "clé de lecture à ajouter")],
+        [`<span class="nom">Frais fixes</span>`, "abonnements et domaines, tenus dans la console", `<span class="tampon">Saisis</span>`],
+        [`<span class="nom">Écritures manuelles</span>`, "revenus ou dépenses hors des sources", `<span class="tampon neutre">À venir</span>`]], ""));
+  }
+  function vueSommaire() {
+    const f = etat.factures;
+    if (!f) { factures(); return `<p class="charge">Lecture des factures…</p>`; }
+    if (f.erreur) return section("Sommaire", "", `<p class="vide">Les factures n'ont pas pu être lues (${esc(f.erreur)}). <button class="lien" data-factures>Réessayer</button></p>`);
+    const { a, tw, st, lignes } = calculFrais(f);
+    const fixes = FRAIS_FIXES.reduce((s, x) => s + x.usd, 0) * TAUX;
+    const variable = (l) => l.claude + l.textos + l.stripe;
+    const commun = fixes + variable(lignes.get("holdingai")) + variable(lignes.get("autre"));
+    const apps = ORDRE_APPS.filter((k) => k !== "holdingai");
+    const rev = (k) => (st.pret ? lignes.get(k).ventes : null);
+    const totRev = st.pret ? apps.reduce((s, k) => s + lignes.get(k).ventes, 0) + lignes.get("autre").ventes : null;
+    const totCout = commun + apps.reduce((s, k) => s + variable(lignes.get(k)), 0);
+    const m = (v) => (v == null ? `<span class="gris">—</span>` : esc(cad(v)));
+    const rangs = apps.map((k) => [puce(k), m(rev(k)), m(variable(lignes.get(k))), rev(k) == null ? `<span class="gris">—</span>` : `<b>${esc(cad(rev(k) - variable(lignes.get(k))))}</b>`]);
+    rangs.push([`<span class="nom">L’Établi · Frais communs</span><small>frais fixes d’un mois, textos de connexion, coûts sans app</small>`, m(st.pret ? lignes.get("autre").ventes : null), m(commun), totRev == null ? `<span class="gris">—</span>` : `<b>${esc(cad(-commun + lignes.get("autre").ventes))}</b>`]);
+    rangs.push([`<span class="nom">Total</span>`, m(totRev), `<b>${esc(cad(totCout))}</b>`, totRev == null ? `<span class="gris">—</span>` : `<b>${esc(cad(totRev - totCout))}</b>`]);
+    return `<section class="section">${tuilesListe([
+        ["Revenus", esc(cad(totRev || 0)), "30 derniers jours · ventes Stripe", st.pret ? "" : "Stripe n’est pas encore branché."],
+        ["Coûts", esc(cad(totCout)), "30 derniers jours · factures et frais fixes d’un mois", ""],
+        ["Résultat net", esc(cad((totRev || 0) - totCout)), "revenus moins coûts", st.pret ? "" : "Il manque les revenus (Stripe)."]])}</section>` +
+      section("Par application", "En dollars canadiens, sur les 30 derniers jours. Un tiret veut dire une source pas encore branchée; 0,00 $ veut dire zéro. Les estimations de Claude mesurées dans les apps ne sont pas additionnées ici (voir Coûts).",
+        table([{ t: "Application" }, { t: "Revenus", n: 1 }, { t: "Coûts", n: 1 }, { t: "Résultat net", n: 1 }], rangs, "")) +
+      sourcesFinance(f, a, tw, st);
+  }
+  function vueRevenus(d) {
+    const f = etat.factures;
+    if (!f) { factures(); return `<p class="charge">Lecture des factures…</p>`; }
+    const { a, tw, st, lignes } = f.erreur ? { a: {}, tw: {}, st: {}, lignes: null } : calculFrais(f);
+    const paiements = [...((d.commis || {}).paiements || []).map((p) => ({ ...p, app: "commis" })), ...((d.tiroir || {}).paiements || []).map((p) => ({ ...p, app: "tiroir" }))].sort((x, y) => t(y.cree) - t(x.cree));
+    const ventes = st.pret && lignes ? ORDRE_APPS.filter((k) => lignes.get(k).ventes > 0.004).map((k) => [puce(k), esc(cad(lignes.get(k).ventes))]) : [];
+    return `<section class="section">${tuilesListe([["Ventes, 30 derniers jours", st.pret && lignes ? esc(cad([...lignes.values()].reduce((s, l) => s + l.ventes, 0))) : "", "lues dans Stripe", st.pret ? "" : f.erreur ? `Factures illisibles : ${f.erreur}` : "Stripe n’est pas encore branché."],
+        ["Paiements reçus", paiements.length, "depuis le début · Le Commis et Le Tiroir", ""]])}</section>` +
+      section("Ventes par application", "Synchronisées depuis Stripe (30 derniers jours).",
+        st.pret ? table([{ t: "Application" }, { t: "Ventes", n: 1 }], ventes, "Aucune vente dans les 30 derniers jours.") : `<p class="vide">Stripe n’est pas encore branché : aucune vente lue.</p>`) +
+      section("Paiements reçus", "Le détail des paiements que les apps ont reçus (synchronisés). Les écritures manuelles arriveront ici, marquées « Manuelle ».",
+        table([{ t: "Application" }, { t: "Client" }, { t: "Reçu" }, { t: "Montant", n: 1 }, { t: "Origine" }],
+          paiements.map((p) => [puce(p.app), `<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.foyer || "")}</small>`, esc(moment(p.cree)), esc(argent(p.montant, p.devise)), `<span class="tampon neutre">Synchronisé</span>`]),
+          "Aucun paiement reçu pour l'instant.")) +
+      (f.erreur ? "" : sourcesFinance(f, a, tw, st));
   }
   // ---------- La Vigie et le GTM (tranche 2) : lus par les fonctions vigie_lire et gtm_lire, dans l’espace choisi
   const STATUTS_DECOUVERTE = { a_examiner: ["À examiner", "attente"], pertinent: ["Pertinente", ""], non_pertinent: ["Non pertinente", "refus"], archive: ["Archivée", "neutre"] };
@@ -1993,35 +2132,46 @@
     const d = etat.d; if (!d) return;
     const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length;
     const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
-    if (etat.vue === "traiter") etat.vue = "aujourdhui";
-    if (![...SECTIONS, ...outils, ...APPS].some(([k]) => k === etat.vue)) etat.vue = "aujourdhui";
-    const estApp = APPS.some(([k]) => k === etat.vue);
-    const actif = estApp ? "applications" : etat.vue;
-    const bouton = ([k, mot]) => `<button class="onglet" data-vue="${k}" ${actif === k ? 'aria-current="page"' : ""}>${mot}${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`;
-    $("#onglets").innerHTML = `<p class="menu-titre" id="m-pilotage">Pilotage</p><div class="menu-groupe" role="group" aria-labelledby="m-pilotage">${SECTIONS.map(bouton).join("")}</div>` +
+    if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
+    const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k]));
+    if (!feuilles.includes(etat.vue) && !APPS.some(([k]) => k === etat.vue)) etat.vue = "aujourdhui";
+    const v = etat.vue, estApp = APPS.some(([k]) => k === v);
+    const actif = estApp ? "activation" : PARENT[v] || v;
+    // Menu : un bouton par rubrique; une rubrique à sous-onglets ouvre son premier sous-onglet
+    const bouton = ([k, mot]) => `<button class="onglet" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${mot}${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`;
+    $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
-    // En-tête : espace et application (les options se construisent une fois, pour garder le focus)
-    // Le sélecteur montre seulement les espaces auxquels la session a accès (fonction console_espaces)
-    const espaces = (d.espaces || []).map((x) => [x.id, x.nom]), cleEsp = JSON.stringify(espaces);
-    if ($("#f-espace").dataset.cle !== cleEsp) { $("#f-espace").innerHTML = espaces.length ? espaces.map(([k, m]) => `<option value="${esc(k)}">${esc(m)}</option>`).join("") : `<option value="">Aucun espace</option>`; $("#f-espace").dataset.cle = cleEsp; }
-    $("#f-espace").value = etat.espace || "";
-    if (!$("#f-app").options.length) $("#f-app").innerHTML = `<option value="">Toutes les applications</option>` + APPS.map(([k, m]) => `<option value="${k}">${esc(m)}</option>`).join("");
-    if (estApp) etat.app = etat.vue;
-    $("#f-app").value = etat.app || "";
-    $("#mode").textContent = etat.vue === "gtm" ? "Simulation · aucun envoi" : etat.role === "lecture" ? "Consultation seulement" : "";
-    const titre = estApp ? nomApp[etat.vue] : ([...SECTIONS, ...outils].find(([k]) => k === etat.vue) || [])[1];
-    const tete = `<header class="tete-page"><h1 tabindex="-1">${esc(titre)}</h1><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[etat.vue] || "")}</p></header>`;
-    const v = etat.vue;
-    const contenu = v === "aujourdhui" ? vueAujourdhui(d) : v === "applications" ? vueApplications(d) : v === "vigie" ? vueVigie(d) : v === "gtm" ? vueGtm(d) : v === "automatisations" ? vueAutomatisations(d)
-      : v === "commis" ? vueCommis(d) : v === "fanion" ? vueFanion(d) : v === "plumeau" ? vuePlumeau(d) : v === "tiroir" ? vueTiroir(d) : v === "gousset" ? vueGousset(d) : v === "seuil" ? vueSeuil(d) : v === "voute" ? vueVoute(d)
-      : v === "comptes" ? vueComptes(d) : v === "crm" ? vueCrm(d) : v === "journal" ? vueJournal(d) : v === "viralite" ? vueViralite(d) : v === "couts" ? vueCouts(d) : v === "infra" ? vueInfra() : v === "acces" ? vueAcces(d)
-      : v === "reception" ? vueReception() : v === "courriels" ? vueCourriels(d) : v === "trouvailles" ? vueTrouvailles() : v === "idees" ? vueIdees(d) : vueAppCompte(d, v);
-    $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
+    $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
+    // Titre, sous-onglets et filtres propres à l’écran
+    const titre = estApp ? nomApp[v] : titreVue(v);
+    const sous = SOUS[actif] ? `<div class="sous-onglets" role="group" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="filtre" data-vue="${k}" aria-pressed="${v === k}">${esc(m)}</button>`).join("")}</div>`
+      : v === "crm" ? `<div class="sous-onglets" role="group" aria-label="Rubriques du CRM">${CRM_ONGLETS.map(([k, m]) => `<button class="filtre" data-crm-onglet="${k}" aria-pressed="${(etat.crmOnglet || "utilisateurs") === k && !etat.crmFiche && !etat.crmImport}">${esc(m)}</button>`).join("")}</div>` : "";
+    const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
+    const filtres = v === "vigie" || v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
+    const vues = { aujourdhui: vueAujourdhui, activation: vueActivation, contenu: vueContenu, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations,
+      crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      infra: vueInfra, journal: vueJournal, acces: vueAcces,
+      commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
+    const contenu = vues[v] ? vues[v](d) : vueAppCompte(d, v);
+    $("#page").innerHTML = tete + (estApp ? `<p><button class="lien" data-aller="activation">Retour à Activation</button></p>` + ouvrirApp(d, v) : "") + contenu;
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
     if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
-    document.title = (n ? `(${n}) ` : "") + "Console · L’Établi";
+    document.title = (n ? `(${n}) ` : "") + `${titre} · Console · L’Établi`;
+    // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
+    const adresse = "#" + v + (v === "crm" && etat.crmOnglet && etat.crmOnglet !== "utilisateurs" ? "/" + etat.crmOnglet : "");
+    if (location.hash !== adresse) history[etat.ajouterHistorique ? "pushState" : "replaceState"](null, "", adresse);
+    etat.ajouterHistorique = false;
     etat.frais = null;
+  }
+  // Lit l’adresse (#vue ou #crm/onglet). Les anciennes adresses (#comptes, #applications…) mènent à leur nouvelle place.
+  function lireAdresse() {
+    const [vue, sous] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
+    if (!vue) return false;
+    etat.vue = ANCIENNES[vue] || vue;
+    if (etat.vue === "crm") { etat.crmOnglet = CRM_ONGLETS.some(([k]) => k === sous) ? sous : "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; }
+    return true;
   }
   async function charger(silence) {
     if (!silence && !etat.d) $("#page").innerHTML = `<p class="charge">Lecture des données…</p>`;
@@ -2110,10 +2260,23 @@
   // Navigation : le titre de la page reçoit le focus (clavier et lecteur d'écran)
   const aller = (vue) => {
     if (vue === "actualiser") return $("#actualiser").click();
-    if (vue === "applications") etat.app = "";
-    etat.vue = vue; rendre(); window.scrollTo({ top: 0 });
+    if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; vue = "crm"; }
+    vue = ANCIENNES[vue] || vue;
+    // Changer de rubrique par le menu remet les filtres à zéro; un sous-onglet garde le filtre d'application
+    if (PARENT[vue] !== PARENT[etat.vue] || !PARENT[vue]) etat.app = "";
+    if (vue === "crm" && etat.vue !== "crm") { etat.crmFiche = null; etat.crmImport = null; etat.crmApp = ""; }
+    etat.vue = vue; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 });
     const h = $("#page h1"); if (h) h.focus({ preventScroll: true });
   };
+  // Bouton Précédent du navigateur, ou adresse tapée à la main
+  window.addEventListener("popstate", () => { if (etat.d && lireAdresse()) { rendre(); window.scrollTo({ top: 0 }); } });
+  // Téléphone : le menu se replie derrière le bouton « Menu »
+  $("#ouvrir-menu").addEventListener("click", () => {
+    const ouvert = document.body.classList.toggle("menu-ouvert");
+    $("#ouvrir-menu").setAttribute("aria-expanded", String(ouvert));
+    if (ouvert) { const b = $("#onglets [aria-current]") || $("#onglets button"); if (b) b.focus(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("menu-ouvert")) { document.body.classList.remove("menu-ouvert"); $("#ouvrir-menu").setAttribute("aria-expanded", "false"); $("#ouvrir-menu").focus(); } });
   $("#onglets").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (b) aller(b.dataset.vue); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-aller],[data-gtm-creer],[data-vigie-statut],[data-ouvrir-brouillon],[data-voir-decouverte],[data-filtre-vigie]"); if (!b) return;
@@ -2136,16 +2299,17 @@
       } catch (err) { b.disabled = false; toast(err.message, true); }
     }
   });
-  $("#f-espace").addEventListener("change", async (e) => {
-    etat.espace = e.target.value; etat.brouillonOuvert = null;
-    await chargerEspace(etat.d); etat.vue = "aujourdhui"; rendre();
-  });
-  $("#f-app").addEventListener("change", (e) => {
-    etat.app = e.target.value;
-    // Sur le catalogue ou une fiche, choisir une app ouvre sa fiche; ailleurs, le choix filtre la page
-    if (etat.vue === "applications" || APPS.some(([k]) => k === etat.vue)) aller(etat.app || "applications"); else rendre();
-  });
-  // Banque de terrains du Fanion
+  // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
+  $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme]"); if (!b) return;
+    if (b.dataset.vue) return aller(b.dataset.vue);
+    if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
+    if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
+    if (b.dataset.crmOrg) { etat.crmRecherche = b.dataset.crmOrg; etat.crmOnglet = "utilisateurs"; etat.ajouterHistorique = true; rendre(); return; }
+    if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
+    if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
+  });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
   $("#page").addEventListener("change", (e) => { if (e.target.id === "rep-region") { REP.region = e.target.value; rendre(); } else if (e.target.id === "rep-acces") { REP.acces = e.target.value; rendre(); } });
@@ -2158,7 +2322,7 @@
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
     if (b.hasAttribute("data-factures")) { etat.factures = null; rendre(); factures(true); return; }
-    if (b.hasAttribute("data-vers-crm")) { etat.vue = "crm"; }
+    if (b.hasAttribute("data-vers-crm") || (b.dataset.fiche && etat.vue !== "crm")) { etat.vue = "crm"; etat.crmImport = null; etat.ajouterHistorique = true; }
     if (await clicCrm(b)) return;
     const d = etat.d;
     if (b.dataset.viralitePeriode) { etat.viralitePeriode = b.dataset.viralitePeriode; rendre(); return; }
@@ -2399,7 +2563,7 @@
     ouvrir();
   });
   $("#autre-courriel").addEventListener("click", () => montrerPorte(""));
-  function ouvrir() { $("#porte").hidden = true; $("#console").hidden = false; msg(""); charger(); }
+  function ouvrir() { $("#porte").hidden = true; $("#console").hidden = false; msg(""); lireAdresse(); charger(); }
 
   sb.auth.getSession().then(({ data }) => (data.session ? ouvrir() : montrerPorte("")));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && etat.d && !$("#dlg").open && !$("#dlg-rep").open) charger(true); });
