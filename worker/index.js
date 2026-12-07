@@ -141,6 +141,11 @@ export default {
       url.pathname = "/";
       return Response.redirect(url.toString(), 301);
     }
+    // Console V3 en essai (6 déc. 2026), à côté de la console actuelle : « /v3 » sans barre finale mène à « /v3/ »
+    if (host === "console.letabli.ai" && url.pathname === "/v3") {
+      url.pathname = "/v3/";
+      return Response.redirect(url.toString(), 302);
+    }
 
     if (host === "www.lecommis.ai") {
       url.hostname = "lecommis.ai";
