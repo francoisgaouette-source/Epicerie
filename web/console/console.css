@@ -448,3 +448,6 @@ td .gris + small, td small { display: block; }
 /* Pilote Fanion : journal des envois et problèmes */
 .mono { font-family: var(--mono); }
 p.note.alerte { color: var(--refus); font-weight: 600; }
+/* Contenu : titre d'app avec son symbole */
+.titre-app { display: flex; align-items: center; gap: 10px; font-family: var(--titre); font-weight: 800; font-size: 1.35rem; margin: 6px 0 4px; }
+.titre-app .symbole-app { width: 34px; height: 34px; flex: none; }

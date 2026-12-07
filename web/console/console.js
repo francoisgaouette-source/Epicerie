@@ -869,14 +869,23 @@
         ${a.apercu_url ? `<a class="lien" href="${esc(a.apercu_url)}" target="_blank" rel="noopener">Ouvrir l'aperçu</a>` : ""}
       </div></article>`;
   }
+  // Approbation : les animations ajoutées cachées dans l'app, à approuver ou refuser (les refusées restent ici)
   function sectionAnimations(c) {
     const sous = "Les nouvelles animations sont ajoutées cachées dans l'app. Regardez l'aperçu, puis Approuver (elle paraît dans l'app au prochain chargement, sans republier) ou Refuser (avec une note pour la corriger).";
     const an = c.animations;
-    if (!an) return section("Animations à approuver", sous, `<div class="bandeau">Les animations n'ont pas pu être lues${c.animations_erreur ? ` : ${esc(c.animations_erreur)}` : ""}.</div>`);
-    const aFaire = an.filter((a) => a.statut === "a_approuver"), faites = an.filter((a) => a.statut !== "a_approuver");
-    return section("Animations à approuver", sous,
+    if (!an) return section("Approbation", sous, `<div class="bandeau">Les animations n'ont pas pu être lues${c.animations_erreur ? ` : ${esc(c.animations_erreur)}` : ""}.</div>`);
+    const aFaire = an.filter((a) => a.statut === "a_approuver"), refusees = an.filter((a) => a.statut === "refusee");
+    return section("Approbation", sous,
       liste(aFaire.map((a) => ficheAnimation(a, true)), "Aucune animation à approuver.") +
-      (faites.length ? `<details class="plus"><summary>Décidées (${faites.length})</summary>${liste(faites.map((a) => ficheAnimation(a, false)), "")}</details>` : ""));
+      (refusees.length ? `<details class="plus"><summary>Refusées (${refusees.length})</summary>${liste(refusees.map((a) => ficheAnimation(a, false)), "")}</details>` : ""));
+  }
+  // Publication : les animations approuvées, visibles dans l'app
+  function sectionPublication(c) {
+    const an = c.animations;
+    if (!an) return section("Publication", "", `<p class="vide">Les animations n'ont pas pu être lues.</p>`);
+    const pub = an.filter((a) => a.statut === "approuvee");
+    return section("Publication", "Les animations approuvées : elles paraissent dans l'app. « Remettre à approuver » les cache de nouveau.",
+      liste(pub.map((a) => ficheAnimation(a, false)), "Aucune animation publiée pour l’instant."));
   }
   // Avis de vive voix des testeurs (HoldingAI Compte, avis_testeurs; menu de Philippe dans les apps).
   // Claude analyse chaque nouvel avis à l'ouverture (console-idee-avis, action « testeur »; gardé avec app = "testeur").
@@ -1993,12 +2002,19 @@
           "La liste des apps n'a pas pu être lue.")) +
       sectionTesteurs(c);
   }
-  // Contenu : Le Fanion → Animation (atelier privé), puis les animations à approuver
-  const ATELIER_ANIMATION = "https://fanion-revision-animations.woodytrout3.chatgpt.site";
+  // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
+  // L’atelier ChatGPT n’est plus lié d’ici. Banque d’idées et Création attendent un endroit sur le serveur (leurs états ne
+  // vivent aujourd’hui que dans le navigateur de l’atelier) : à brancher avec l’accord de Francois (tables du compte commun).
+  const SYMBOLE_FANION = `<svg class="symbole-app" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>`;
   function vueContenu(d) {
-    return section("Le Fanion · Animation", "L’atelier privé : Nouvelle, En cours et Bibliothèque. Il s’ouvre dans un nouvel onglet.",
-        `<div class="taches"><div class="ligne-tache">${puce("fanion")}<div class="ligne-raison"><b>Atelier d’animation</b><small>Nouvelles capsules, révisions et envois à publier.</small></div><div class="ligne-gestes"><a class="btn" href="${ATELIER_ANIMATION}" target="_blank" rel="noopener noreferrer">Ouvrir l’atelier</a></div></div></div>`) +
-      sectionAnimations(d.compte || {});
+    const c = d.compte || {};
+    const aBrancher = (quoi) => `<p class="vide">${quoi} À brancher : ces informations doivent être gardées sur le serveur pour suivre aussi sur l’iPad et le téléphone.</p>`;
+    return `<h2 class="detail-titre">Animation</h2>` +
+      `<h3 class="titre-app">${SYMBOLE_FANION}Le Fanion</h3>` +
+      section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire).", aBrancher("Aucune idée gardée ici pour l’instant.")) +
+      section("Création", "Les animations demandées et en production, jusqu’à leur livraison.", aBrancher("Aucune création suivie ici pour l’instant.")) +
+      sectionAnimations(c) +
+      sectionPublication(c);
   }
   // ---------- Soutien : Courriels, Idées, Problèmes
   function vueSoutienCourriels(d) {
