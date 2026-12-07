@@ -136,15 +136,10 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    // Ancienne adresse d'essai de la V2 (déc. 2026) : la V2 est maintenant la console, à l'accueil
-    if (host === "console.letabli.ai" && (url.pathname === "/v2" || url.pathname.startsWith("/v2/"))) {
+    // Anciennes adresses d'essai de la V2 et de la V3 (déc. 2026) : la console est maintenant à l'accueil (l'écran choisi, #…, est gardé)
+    if (host === "console.letabli.ai" && /^\/v[23](\/|$)/.test(url.pathname)) {
       url.pathname = "/";
       return Response.redirect(url.toString(), 301);
-    }
-    // Console V3 en essai (6 déc. 2026), à côté de la console actuelle : « /v3 » sans barre finale mène à « /v3/ »
-    if (host === "console.letabli.ai" && url.pathname === "/v3") {
-      url.pathname = "/v3/";
-      return Response.redirect(url.toString(), 302);
     }
 
     if (host === "www.lecommis.ai") {
