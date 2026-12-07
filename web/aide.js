@@ -6,6 +6,8 @@
 // et la réponse de l'équipe y arrive, annoncée par un texto. Version de référence : web/aide.js du dépôt holdingai-compte.
 //   Aide.regler({ app: "Le Coup de main", slug: "le-coup-de-main", source: "app.lecoupdemain.ai", marque: "#3D5A73", tu: true, portrait: "guide.webp" });
 //   slug : celui de la table apps du compte (lien « Voir dans mon compte » vers compte.letabli.ai/compte?app=<slug>).
+//   installer : les mêmes réglages que Installer.demander({ nom, personnage, portrait, marque, douce, tu, raison }) dans l’app ;
+//     « Continuer » montre d’abord l’écran d’accueil sur téléphone (règle « Résultat d’abord »). Sans installer : connexion directe.
 // La fenêtre parle au nom de l'app : son nom dans le titre, le portrait de son guide (portrait), et seulement ce qu'on a
 // touché (idée ou question), sans onglet vers l'autre (demande de Francois, 3 décembre 2026).
 //   Aide.ouvrir("idee") ou Aide.ouvrir("question"), ou un bouton avec data-aide="idee" / data-aide="question".
@@ -63,7 +65,10 @@
       '<button type="button" class="aide-envoyer">Continuer</button>' +
       '<p class="aide-note">Un seul compte pour toutes les apps de L’Établi.</p>';
     var b = fen.querySelector(".aide-envoyer");
-    b.onclick = function () { b.disabled = true; HAI().connecter().catch(function () { b.disabled = false; }); };
+    b.onclick = function () {
+      // « Résultat d’abord » : sur téléphone, d’abord l’écran d’accueil (installer.js), comme le bouton de connexion de l’app.
+      if (R.installer && window.Installer && !window.Installer.demander(R.installer)) { fermer(); return; }
+      b.disabled = true; HAI().connecter().catch(function () { b.disabled = false; }); };
     setTimeout(function () { b.focus(); }, 30);
   }
   function rendre(genre) {
