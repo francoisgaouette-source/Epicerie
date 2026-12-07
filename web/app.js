@@ -2043,21 +2043,14 @@
     // Ouvrir la liste vaut lecture des réponses
     const vu = vuRetour().idees || {}; l.forEach((i) => { vu[i.id] = cleIdee(i); }); noterVu({ idees: vu });
   }
-  function ouvrirIdee(type, texte) {
-    fermerPanneaux("#idee"); $("#idee").hidden = false;
-    if (type) { ideeType = type; document.querySelectorAll("[data-itype]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.itype === ideeType))); }
-    if (texte) $("#idee-texte").value = texte;
-    renderMiennes(); renderRetourCarte();
-    $("#idee").scrollIntoView({ block: "start", behavior: "smooth" });
-    setTimeout(() => focusIfDesktop($("#idee-texte")), 80);
-  }
+  function ouvrirIdee(type) { fermerPanneaux(); window.Aide.ouvrir(type === "probleme" ? "question" : "idee"); }
   const PLACE = { idee: "Ce serait pratique si…", probleme: "Qu'est-ce qui accroche? Sur quel écran?", aime: "Ce que vous aimez le plus…", autre: "Votre message…" };
   // Ampoule = « Une idée? », point d'interrogation = « Questions et problèmes » (icônes communes de L'Établi)
-  document.querySelectorAll("[data-ic]").forEach((b) => b.addEventListener("click", () => {
-    const type = b.dataset.ic === "idee" ? "idee" : "probleme";
-    if (!$("#idee").hidden && ideeType === type) { $("#idee").hidden = true; return; }
-    ouvrirIdee(type); $("#idee-texte").placeholder = PLACE[type];
-  }));
+  // Depuis le 7 décembre 2026 (règle commune) : la fenêtre commune aide.js. Il faut être connecté, le message va dans
+  // « Votre compte » (table idees du compte commun) et la réponse y arrive. L'ancien panneau #idee n'est plus ouvert.
+  window.Aide.regler({ app: "Le Commis", slug: "le-commis", source: "app.lecommis.ai", marque: "#575E21", tu: false,
+    portrait: "https://compte.letabli.ai/personnages/catherine.webp" });
+  document.querySelectorAll("[data-ic]").forEach((b) => b.addEventListener("click", () => ouvrirIdee(b.dataset.ic === "idee" ? "idee" : "probleme")));
   $("#close-idee").addEventListener("click", () => { $("#idee").hidden = true; });
   $("#f-idee").addEventListener("click", (e) => {
     const b = e.target.closest("[data-itype]"); if (!b) return;
