@@ -1635,12 +1635,13 @@
   }
 
   // ---------- infra : où vit chaque app, état des sites et ce qui reste à faire.
-  // Relevé du 28 novembre 2026 (tour des 15 sites sur ordinateur et téléphone). À tenir à jour quand une app change d'hébergement ou de base.
-  const INFRA_RELEVE = "28 novembre 2026";
+  // Relevé du 28 novembre 2026 (tour des 15 sites sur ordinateur et téléphone), mis à jour le 6 décembre 2026
+  // (messagerie, forfait Cloudflare, fenêtre « écran d'accueil »). À tenir à jour quand une app change d'hébergement ou de base.
+  const INFRA_RELEVE = "6 décembre 2026";
   // [app, site, adresse de l'app, hébergement, projet Supabase, état du site, note]
   const INFRA = [
     ["commis", "lecommis.ai", "app.lecommis.ai", "Worker lecommis (sert aussi la console)", "Notre épicerie", "pret", ""],
-    ["voute", "lavoute.ai", "app.lavoute.ai", "Worker la-voute; relais du guide : la-voute-agent", "Le Seuil et La Voûte", "pret", "Partage sa base avec Le Seuil et La Nostalgie."],
+    ["voute", "lavoute.ai", "app.lavoute.ai/app", "Worker la-voute; relais du guide : la-voute-agent", "Le Seuil et La Voûte", "pret", "Partage sa base avec Le Seuil et La Nostalgie."],
     ["seuil", "leseuil.ai", "app.leseuil.ai", "Worker leseuil", "Le Seuil et La Voûte", "pret", ""],
     ["nostalgie", "lanostalgie.ai", "app.lanostalgie.ai", "Worker lanostalgie", "Le Seuil et La Voûte", "pret", ""],
     ["debours", "ledebours.ai", "app.ledebours.ai", "Worker le-debours", "Le Débours", "corrige", "Pages Conditions et Confidentialité ajoutées; « Nous écrire » vers bonjour@letabli.ai."],
@@ -1663,7 +1664,10 @@
     ["Nommer la personne responsable des renseignements personnels", "La Loi 25 demande de publier son titre et ses coordonnées. Les pages de confidentialité renvoient seulement à bonjour@letabli.ai pour l'instant."],
     ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre."],
     ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
-    ["Activer l'envoi de courriels pour letabli.ai dans Cloudflare", "Aucun envoi n'a encore réussi depuis la console (réponses et CRM). Ensuite, envoyer un courriel d'essai."],
+    ["Entrer les secrets de la messagerie", "Textos : créer une clé d'API Twilio, puis TWILIO_API_KEY et TWILIO_API_SECRET dans le projet Supabase HoldingAI Compte. Courriels : un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet Notre épicerie et le projet HoldingAI Compte, plus COURRIEL_ACTIF = 1 dans HoldingAI Compte. Le 6 décembre, ni les textos ni les courriels ne sont encore actifs : les apps ouvrent encore Messages et Courriel."],
+    ["Envoyer un texto et un courriel d'essai", "Dès que les secrets sont entrés : un vrai texto (numéro +1 438 901-7219) et un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console."],
+    ["Décider si on garde le forfait Workers Paid", "Pris le 1er décembre (5 $ US par mois) pour envoyer des courriels. Cloudflare offre maintenant l'envoi de courriels sur le forfait gratuit, avec des limites plus basses."],
+    ["Enregistrer le numéro pour les textos vers les États-Unis", "Twilio demande un enregistrement (A2P 10DLC) pour écrire à des numéros américains. Vers le Canada, ça marche sans."],
     ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
     ["Décider du sort de holdingai.app", "Il ne sert plus qu'à rediriger et à recevoir en silence les courriels écrits à @holdingai.app (≈ 15 $ par an)."],
   ];
@@ -1681,9 +1685,15 @@
       section("Où vit chaque app", "Domaines achetés et gérés dans Cloudflare. Bases Supabase au Canada (ca-central-1). Connexion commune : compte.letabli.ai.",
         table([{ t: "App" }, { t: "App en ligne" }, { t: "Hébergement" }, { t: "Projet Supabase" }],
           INFRA.map(([k, , app, h, sb]) => [k === "holdingai" ? `<span class="app"><i class="pastille holdingai"></i>Compte L'Établi</span>` : puce(k), lien(app), esc(h), esc(sb)]), "")) +
+      section("Messagerie", "Les textos et les courriels que les apps envoient au nom d'une personne (invitations, partages), signés « L'Établi ».",
+        `<ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada et les États-Unis permis. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
+        <li><b>Courriels</b> : depuis bonjour@letabli.ai, par Cloudflare Email Sending (activé le 1er décembre; DNS cf-bounce et DMARC ajoutés). Le Worker lecommis a la liaison EMAIL (console.letabli.ai/api/envoyer).</li>
+        <li><b>Fonction « envoyer »</b> du projet HoldingAI Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent. Tant qu'un canal n'est pas prêt, porte.js laisse l'app ouvrir Messages ou Courriel comme avant.</li>
+        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul>`) +
       section("Bon à savoir", "",
         `<ul class="note-liste"><li>Les fonctions Supabase en ligne ont été comparées à GitHub le 28 novembre : elles sont à jour.</li>
         <li>console-pont tourne dans 6 projets (Commis, Compte, Seuil et Voûte, Gousset, Tiroir, Fanion), avec la même version partout.</li>
+        <li>Fenêtre « Ajouter à mon écran d'accueil » sur les 15 sites, sur téléphone et iPad seulement (1er décembre). Son bouton ouvre l'app, qui montre tout de suite les étapes d'installation (installer.js, ?ecran-accueil). Pour la changer : ecran-accueil.js, le même fichier dans chaque site.</li>
         <li>holdingai.app ne s'affiche plus nulle part : ses anciennes adresses redirigent vers letabli.ai, console.letabli.ai, compte.letabli.ai et app.lavoute.ai.</li>
         <li>Plusieurs conversations avec Claude modifient parfois les mêmes dépôts : mieux vaut en avoir une seule à la fois par app.</li></ul>`);
   }
