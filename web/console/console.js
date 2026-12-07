@@ -227,7 +227,14 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (etat.vue === "idees") rendre();
+    if (["idees", "contenu", "textes"].includes(etat.vue)) rendre();
+  }
+  // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées), Contenu › Textes ou Idées d’amélioration (demande de Francois, 7 décembre 2026)
+  const DEST_TROUV = [["", "Vos trouvailles"], ["animation", "Contenu › Animations"], ["texte", "Contenu › Textes"], ["amelioration", "Idées d’amélioration"]];
+  function trouvaillesVers(dest, vide) {
+    if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
+    const vus = etat.trouv.filter((x) => x.destination === dest).sort((a, b) => (a.statut === "nouvelle" ? 0 : 1) - (b.statut === "nouvelle" ? 0 : 1));
+    return (etat.trouvErreur ? `<div class="bandeau">Les trouvailles n'ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>` : "") + liste(vus.slice(0, 100).map(ficheTrouvaille), vide);
   }
   function ficheTrouvaille(x) {
     const [mot, cls] = STATUTS_TROUV[x.statut] || STATUTS_TROUV.nouvelle;
@@ -253,12 +260,13 @@
       ${x.texte ? `<details><summary>Lire le message</summary><p class="lettre">${esc(String(x.texte).slice(0, 6000))}</p></details>` : ""}
       ${(x.liens || []).length > 1 ? `<p class="note">Autres liens : ${x.liens.slice(1, 8).map((y) => `<a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${esc(y.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(", ")}</p>` : ""}
       ${x.raison && x.aiguillage === "claude" ? `<p class="note">Claude : ${esc(x.raison)}</p>` : ""}
-      <div class="gestes"><label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label>${gestes}</div>
+      <div class="gestes"><label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label><label class="choix-app">Déplacer vers <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>${gestes}</div>
     </article>`;
   }
   function vueTrouvailles() {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
-    const tout = etat.trouv, k = etat.filtreTrouv || "tous", s = etat.statutTrouv || "nouvelle";
+    const deplacees = etat.trouv.filter((x) => x.destination).length;
+    const tout = etat.trouv.filter((x) => !x.destination), k = etat.filtreTrouv || "tous", s = etat.statutTrouv || "nouvelle";
     const parApp = new Map(); for (const x of tout) parApp.set(x.app, (parApp.get(x.app) || 0) + 1);
     const FILTRES = [["tous", `Toutes les apps (${tout.length})`], ...[...APPS_TROUV, "aclasser"].filter((a) => parApp.get(a)).map((a) => [a, `${nomApp[a] || a} (${parApp.get(a)})`])];
     const STATUTS = [["nouvelle", "Nouvelles"], ["utilisee", "Utilisées"], ["ecartee", "Écartées"], ["toutes", "Toutes"]];
@@ -268,7 +276,8 @@
       section("Trouvailles", "Écrivez à trouvailles@letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
         `<div class="filtres" role="group" aria-label="Filtrer par app">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre-trouv="${c}" aria-pressed="${k === c}">${esc(mot)}</button>`).join("")}</div>` +
         `<div class="filtres" role="group" aria-label="Filtrer par état">${STATUTS.map(([c, mot]) => `<button class="filtre" data-statut-trouv="${c}" aria-pressed="${s === c}">${mot}</button>`).join("")}</div>` +
-        liste(vus.slice(0, 100).map(ficheTrouvaille), vide));
+        liste(vus.slice(0, 100).map(ficheTrouvaille), vide) +
+        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations, Contenu › Textes ou Idées d’amélioration) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : ""));
   }
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-filtre-trouv],[data-statut-trouv],[data-trouv]"); if (!b) return;
@@ -285,6 +294,13 @@
     b.disabled = true;
     try { await appel({ action: "trouvaille.statut", id, statut }); x.statut = statut; rendre(); toast(`Trouvaille : ${STATUTS_TROUV[statut][0].toLowerCase()}.`); }
     catch (err) { b.disabled = false; toast(err.message, true); }
+  });
+  $("#page").addEventListener("change", async (e) => {
+    const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return;
+    const x = (etat.trouv || []).find((y) => y.id === dep.dataset.trouvDeplacer); if (!x) return;
+    const avant = x.destination || "", vers = dep.value; dep.disabled = true;
+    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Déplacée dans ${(DEST_TROUV.find(([k]) => k === vers) || DEST_TROUV[0])[1]}.`); }
+    catch (err) { dep.value = avant; dep.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
     const sel = e.target.closest("[data-trouv-app]"); if (!sel) return;
@@ -2004,7 +2020,7 @@
       sectionTesteurs(c);
   }
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
-  // L’atelier ChatGPT n’est plus lié d’ici. Banque d’idées et Création attendent un endroit sur le serveur (leurs états ne
+  // L’atelier ChatGPT n’est plus lié d’ici. La Banque d’idées montre les trouvailles déplacées vers « animation ». Création attend un endroit sur le serveur (ses états ne
   // vivent aujourd’hui que dans le navigateur de l’atelier) : à brancher avec l’accord de Francois (tables du compte commun).
   const SYMBOLE_FANION = `<svg class="symbole-app" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>`;
   function vueContenu(d) {
@@ -2012,7 +2028,7 @@
     const aBrancher = (quoi) => `<p class="vide">${quoi} À brancher : ces informations doivent être gardées sur le serveur pour suivre aussi sur l’iPad et le téléphone.</p>`;
     return `<h2 class="detail-titre">Animations</h2>` +
       `<h3 class="titre-app">${SYMBOLE_FANION}Le Fanion</h3>` +
-      section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire).", aBrancher("Aucune idée gardée ici pour l’instant.")) +
+      section("Banque d’idées", "Les idées d’animation à produire. Pour en ajouter une : Soutien › Idées › Vos trouvailles, puis « Déplacer vers » Contenu › Animations.", trouvaillesVers("animation", "Aucune idée pour l’instant. Déplacez ici une trouvaille depuis Soutien › Idées › Vos trouvailles.")) +
       section("Création", "Les animations demandées et en production, jusqu’à leur livraison.", aBrancher("Aucune création suivie ici pour l’instant.")) +
       sectionAnimations(c) +
       sectionPublication(c);
@@ -2020,7 +2036,7 @@
   // Contenu, Textes : sous-menu demandé par Francois (7 décembre 2026); son contenu reste à définir avec lui
   function vueTextes() {
     return `<h2 class="detail-titre">Textes</h2>` +
-      section("Textes des applications", "", `<p class="vide">Rien ici pour l’instant. Ce qu’on gère dans Textes reste à préciser.</p>`);
+      section("Idées de textes", "Les trouvailles déplacées ici depuis Soutien › Idées › Vos trouvailles (« Déplacer vers » Contenu › Textes).", trouvaillesVers("texte", "Aucune idée de texte pour l’instant. Déplacez ici une trouvaille depuis Soutien › Idées › Vos trouvailles."));
   }
   // ---------- Soutien : Courriels, Idées, Problèmes
   function vueSoutienCourriels(d) {
@@ -2033,8 +2049,9 @@
           tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")));
   }
   function vueSoutienIdees(d) {
-    const src = etat.ideesSource === "trouvailles" ? "trouvailles" : "membres", r = d.retour || { idees: [], sondages: [], nouveautes: [] };
-    const choix = `<section class="section"><div class="filtres" role="group" aria-label="Provenance des idées">${[["membres", "Idées des membres"], ["trouvailles", "Vos trouvailles"]].map(([k, m]) => `<button class="filtre" data-idees-source="${k}" aria-pressed="${src === k}">${m}</button>`).join("")}</div></section>`;
+    const src = ["trouvailles", "amelioration"].includes(etat.ideesSource) ? etat.ideesSource : "membres", r = d.retour || { idees: [], sondages: [], nouveautes: [] };
+    const choix = `<section class="section"><div class="filtres" role="group" aria-label="Provenance des idées">${[["membres", "Idées des membres"], ["trouvailles", "Vos trouvailles"], ["amelioration", "Idées d’amélioration"]].map(([k, m]) => `<button class="filtre" data-idees-source="${k}" aria-pressed="${src === k}">${m}</button>`).join("")}</div></section>`;
+    if (src === "amelioration") return choix + section("Idées d’amélioration", "Les trouvailles à retenir pour améliorer les apps, déplacées ici depuis Vos trouvailles.", trouvaillesVers("amelioration", "Aucune idée d’amélioration pour l’instant. Dans Vos trouvailles, choisissez « Déplacer vers » Idées d’amélioration."));
     return choix + (src === "trouvailles" ? vueTrouvailles() : vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question") } }));
   }
   function vueProblemes(d) {

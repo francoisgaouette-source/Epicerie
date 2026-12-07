@@ -1,16 +1,17 @@
 // Trouvailles de la console : ce que Francois envoie à trouvailles@letabli.ai (écrit par la fonction « courriel-recu »).
-// Lecture (avec des liens signés d'une heure vers les images du stockage privé), app, statut et effacement.
+// Lecture (avec des liens signés d'une heure vers les images du stockage privé), app, statut, déplacement et effacement.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { Refus } from "./courriels.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUTS = ["nouvelle", "utilisee", "ecartee"];
+const DESTINATIONS = ["animation", "texte", "amelioration"];
 type Noter = (app: string, cible: string, detail?: Record<string, unknown>) => unknown;
 type Piece = { nom: string; type: string; taille: number; chemin: string; apercu?: boolean; url?: string };
 
 export async function listeTrouvailles(admin: SupabaseClient) {
   const { data, error } = await admin.from("console_trouvailles")
-    .select("id, cree, app, aiguillage, raison, titre, texte, liens, pieces, statut, de")
+    .select("id, cree, app, aiguillage, raison, titre, texte, liens, pieces, statut, de, destination")
     .order("cree", { ascending: false }).limit(300);
   if (error) throw new Refus(error.message, 500);
   const lignes = data || [];
@@ -41,6 +42,14 @@ export async function actionTrouvaille(action: string, b: Record<string, unknown
     const { error } = await admin.from("console_trouvailles").update({ statut, maj: new Date().toISOString() }).eq("id", id);
     if (error) throw new Refus(error.message, 500);
     await noter(t.app, t.titre.slice(0, 200), { geste: "trouvaille_statut", statut });
+    return { ok: true };
+  }
+  if (action === "trouvaille.deplacer") {
+    const destination = b.destination ? String(b.destination) : null;
+    if (destination && !DESTINATIONS.includes(destination)) throw new Refus("Destination invalide.");
+    const { error } = await admin.from("console_trouvailles").update({ destination, maj: new Date().toISOString() }).eq("id", id);
+    if (error) throw new Refus(error.message, 500);
+    await noter(t.app, t.titre.slice(0, 200), { geste: "trouvaille_deplacee", destination });
     return { ok: true };
   }
   if (action === "trouvaille.supprimer") {
