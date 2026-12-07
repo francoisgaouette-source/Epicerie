@@ -445,3 +445,6 @@ td .gris + small, td small { display: block; }
 .fiche .choix-app { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; color: var(--gris); }
 .fiche .choix-app select { min-height: 42px; border: 1.5px solid var(--ligne); border-radius: 8px; padding: 6px 10px; font: inherit; color: var(--encre); background: var(--feuille); }
 @media (max-width: 560px) { .fiche .apercu img { width: 72px; height: 72px; } .fiche .images img { height: 110px; } }
+/* Pilote Fanion : journal des envois et problèmes */
+.mono { font-family: var(--mono); }
+p.note.alerte { color: var(--refus); font-weight: 600; }

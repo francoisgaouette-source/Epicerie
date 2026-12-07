@@ -8,6 +8,9 @@
 //   { action: "tache.ajouter", contact_id, titre, echeance? } · { action: "tache.faite", id, faite } · { action: "tache.supprimer", id }
 //   { action: "courriel.envoyer", contact_id, de, sujet, texte }
 //   { action: "importer", lignes: [...] }                       → ajoute ou complète (même courriel ou même cellulaire)
+//   { action: "organisation.enregistrer", organisation } · { action: "organisation.supprimer", id }   (clubs, partenaires)
+//   { action: "probleme.regler", id, regle, commentaire? }      → problème d'envoi réglé (ou rouvert)
+// « tout » renvoie aussi organisations, envois (90 jours) et problèmes (journal-envois les remplit).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -15,7 +18,12 @@ const ORIGINES = /^https:\/\/(console\.letabli\.ai|app\.lecommis\.ai|[a-z0-9-]+\
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COURRIEL = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/;
 const TYPES = ["client", "prospect", "partenaire", "testeur", "media", "autre"];
-const ETAPES = ["a_contacter", "contacte", "interesse", "converti", "perdu"];
+// Étapes du brief (7 décembre 2026) : À contacter → Échange commencé → Démo → Proposition → Gagné / Perdu
+const ETAPES = ["a_contacter", "echange", "demo", "proposition", "gagne", "perdu"];
+// Anciennes étapes (console d'avant, imports) : traduites
+const ANCIENNES_ETAPES: Record<string, string> = { contacte: "echange", interesse: "demo", converti: "gagne" };
+const etapeValide = (v: unknown) => { if (!v) return null; let e = String(v).toLowerCase(); e = ANCIENNES_ETAPES[e] || e; if (!ETAPES.includes(e)) throw new Refus(`Étape inconnue : ${e}`); return e; };
+const GENRES_ORG = ["club", "partenaire", "media", "autre"];
 const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale"];
 const EXPEDITEURS: Record<string, { app: string; nom: string }> = {
   "bonjour@letabli.ai": { app: "holdingai", nom: "L’Établi" },
@@ -56,7 +64,8 @@ export function propre(c: Record<string, unknown>, partiel = false) {
   if (a("organisation")) p.organisation = texte(c.organisation, 120);
   if (a("source")) p.source = texte(c.source, 120);
   if (a("type")) { const t = String(c.type || "prospect").toLowerCase(); if (!TYPES.includes(t)) throw new Refus(`Type inconnu : ${t}`); p.type = t; }
-  if (a("etape")) { const e = c.etape ? String(c.etape).toLowerCase() : null; if (e && !ETAPES.includes(e)) throw new Refus(`Étape inconnue : ${e}`); p.etape = e; }
+  if (a("etape")) p.etape = etapeValide(c.etape);
+  if (a("organisation_id")) { const v = c.organisation_id ? String(c.organisation_id) : null; if (v && !UUID.test(v)) throw new Refus("Organisation invalide."); p.organisation_id = v; }
   if (a("etiquettes")) p.etiquettes = liste(c.etiquettes);
   if (a("apps")) p.apps = liste(c.apps, APPS);
   if (a("holdingai_uid")) p.holdingai_uid = texte(c.holdingai_uid, 80);
@@ -64,6 +73,18 @@ export function propre(c: Record<string, unknown>, partiel = false) {
   if (a("invite_par")) { const v = c.invite_par ? String(c.invite_par) : null; if (v && !UUID.test(v)) throw new Refus("Invité par : fiche invalide."); p.invite_par = v; }
   if (a("invite_app")) { const v = c.invite_app ? String(c.invite_app).toLowerCase() : null; if (v && !APPS.includes(v)) throw new Refus(`App inconnue : ${v}`); p.invite_app = v; }
   if (a("invite_le")) { const v = c.invite_le ? String(c.invite_le).slice(0, 10) : null; if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Refus("Date d'invitation invalide."); p.invite_le = v; }
+  return p;
+}
+// Fiche d'organisation (club de golf, partenaire…)
+export function propreOrg(c: Record<string, unknown>, partiel = false) {
+  const p: Record<string, unknown> = {};
+  const a = (k: string) => !partiel || k in c;
+  if (a("nom")) p.nom = texte(c.nom, 120);
+  if (a("genre")) { const g = String(c.genre || "club").toLowerCase(); if (!GENRES_ORG.includes(g)) throw new Refus(`Genre inconnu : ${g}`); p.genre = g; }
+  if (a("app")) { const v = c.app ? String(c.app).toLowerCase() : null; if (v && !APPS.includes(v)) throw new Refus(`App inconnue : ${v}`); p.app = v; }
+  if (a("ville")) p.ville = texte(c.ville, 120);
+  if (a("etape")) p.etape = etapeValide(c.etape);
+  if (a("groupe")) p.groupe = texte(c.groupe, 80);
   return p;
 }
 
@@ -93,6 +114,7 @@ Deno.serve(async (req: Request) => {
   };
   const doublon = (e: { code?: string; message?: string } | null) => {
     if (e?.code === "23505") throw new Refus(/cellulaire/.test(e.message || "") ? "Un autre contact a déjà ce cellulaire." : /holdingai/.test(e.message || "") ? "Ce compte L’Établi a déjà sa fiche." : "Un autre contact a déjà ce courriel.");
+    if (e?.code === "23503") throw new Refus("Organisation introuvable.");
     if (e) throw new Refus(e.message || "Erreur", 500);
   };
 
@@ -195,9 +217,54 @@ Deno.serve(async (req: Request) => {
       }
       // Le courriel est gardé avec les autres, et paraît dans la fiche du contact
       await db.from("console_courriels").insert({ sens: "envoye", app: exp.app, de, de_nom: exp.nom, a: c.courriel, sujet, texte: corps, traite: true, envoye_par: uid });
-      // Un prospect « à contacter » passe à « contacté »
-      await db.from("crm_contacts").update({ maj: new Date().toISOString(), ...(c.etape === "a_contacter" ? { etape: "contacte" } : {}) }).eq("id", c.id);
+      // Un prospect « à contacter » passe à « échange commencé »
+      await db.from("crm_contacts").update({ maj: new Date().toISOString(), ...(c.etape === "a_contacter" ? { etape: "echange" } : {}) }).eq("id", c.id);
       await noter("courriel", c.nom, { sujet });
+      return json({ ok: true });
+    }
+
+    // Organisations (clubs de golf, partenaires) : l'étape de vente se suit ici
+    if (action === "organisation.enregistrer") {
+      const o = (b.organisation || {}) as Record<string, unknown>;
+      const nomPris = (e: { code?: string } | null) => { if (e?.code === "23505") throw new Refus("Une organisation porte déjà ce nom."); if (e) throw new Refus("Erreur", 500); };
+      if (o.id) {
+        if (!UUID.test(String(o.id))) throw new Refus("Organisation invalide.");
+        const { data: avant } = await db.from("crm_organisations").select("*").eq("id", String(o.id)).maybeSingle();
+        if (!avant) throw new Refus("Organisation introuvable.", 404);
+        const p = propreOrg(o, true);
+        if ("nom" in p && !p.nom) throw new Refus("Le nom est obligatoire.");
+        const { data, error } = await db.from("crm_organisations").update({ ...p, maj: new Date().toISOString() }).eq("id", avant.id).select().single();
+        nomPris(error);
+        if (p.etape && p.etape !== avant.etape) await noter("organisation.etape", data.nom, { etape: p.etape });
+        return json({ ok: true, organisation: data });
+      }
+      const p = propreOrg(o);
+      if (!p.nom) throw new Refus("Le nom est obligatoire.");
+      const { data, error } = await db.from("crm_organisations").insert({ ...p, etape: p.etape ?? "a_contacter", cree_par: uid }).select().single();
+      nomPris(error);
+      await noter("organisation.ajout", data.nom, { genre: data.genre });
+      return json({ ok: true, organisation: data });
+    }
+    if (action === "organisation.supprimer") {
+      if (!UUID.test(String(b.id || ""))) throw new Refus("Organisation invalide.");
+      const { data, error } = await db.from("crm_organisations").delete().eq("id", String(b.id)).select("nom").maybeSingle();
+      if (error) throw new Refus(error.message, 500);
+      if (!data) throw new Refus("Organisation introuvable.", 404);
+      await noter("organisation.suppression", data.nom);
+      return json({ ok: true });
+    }
+
+    // Problèmes d'envoi (ouverts par journal-envois) : réglé ou rouvert, avec un mot
+    if (action === "probleme.regler") {
+      if (!UUID.test(String(b.id || ""))) throw new Refus("Problème invalide.");
+      const regle = b.regle !== false;
+      const { data, error } = await db.from("console_problemes").update({
+        statut: regle ? "regle" : "ouvert", regle_le: regle ? new Date().toISOString() : null, regle_par: regle ? uid : null,
+        regle_comment: regle ? texte(b.commentaire, 300) : null, maj: new Date().toISOString(),
+      }).eq("id", String(b.id)).select("titre").maybeSingle();
+      if (error) throw new Refus(error.message, 500);
+      if (!data) throw new Refus("Problème introuvable.", 404);
+      await db.from("console_journal").insert({ admin: uid, app: "console", action: regle ? "probleme.regle" : "probleme.rouvert", cible: data.titre.slice(0, 200), detail: {} });
       return json({ ok: true });
     }
 

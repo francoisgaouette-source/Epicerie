@@ -1126,8 +1126,30 @@
   }
   // ---------- CRM : une fiche par personne (clients des apps et prospects), notes, tâches, courriels, import
   const TYPES_CRM = { client: "Client", prospect: "Prospect", partenaire: "Partenaire", testeur: "Testeur", media: "Média", autre: "Autre" };
-  const ETAPES_CRM = [["a_contacter", "À contacter"], ["contacte", "Contacté"], ["interesse", "Intéressé"], ["converti", "Converti"], ["perdu", "Perdu"]];
-  const NOM_ETAPE = Object.fromEntries(ETAPES_CRM);
+  // Étapes de vente (brief du 7 décembre 2026) : À contacter → Échange commencé → Démo → Proposition → Gagné / Perdu
+  const ETAPES_CRM = [["a_contacter", "À contacter"], ["echange", "Échange commencé"], ["demo", "Démo"], ["proposition", "Proposition"], ["gagne", "Gagné"], ["perdu", "Perdu"]];
+  const ETAPES_OUVERTES = ["a_contacter", "echange", "demo", "proposition"];
+  const NOM_ETAPE = { ...Object.fromEntries(ETAPES_CRM), contacte: "Échange commencé", interesse: "Démo", converti: "Gagné" };
+  const tamponEtape = (e) => `<span class="tampon ${e === "perdu" ? "refus" : e === "gagne" ? "" : "attente"}">${esc(NOM_ETAPE[e] || e)}</span>`;
+  const GENRES_ORG = { club: "Club de golf", partenaire: "Partenaire", media: "Média", autre: "Autre" };
+  // Journal des envois des apps (journal-envois) et problèmes ouverts quand un envoi échoue
+  const STATUT_ENVOI = { envoye: ["Envoyé", "attente"], livre: ["Livré", ""], echoue: ["Échoué", "refus"], simule: ["Essai", "neutre"] };
+  const tamponEnvoi = (s) => { const [m, c] = STATUT_ENVOI[s] || [s, "neutre"]; return `<span class="tampon ${c}">${esc(m)}</span>`; };
+  const envoisCrm = () => (etat.crm || {}).envois || [];
+  const problemesCrm = () => (etat.crm || {}).problemes || [];
+  const essai = (x) => (x.simule ? ` <span class="tampon neutre">Essai</span>` : "");
+  function bilanEnvois(l) {
+    const vrais = l.filter((e) => !e.simule), n = (s) => vrais.filter((e) => e.statut === s).length;
+    const partis = vrais.length - n("echoue");
+    return { total: vrais.length, livres: n("livre"), echoues: n("echoue"), enRoute: n("envoye"), taux: vrais.length ? Math.round((partis / vrais.length) * 100) : null, essais: l.length - vrais.length };
+  }
+  function tableEnvois(l, vide) {
+    return table([{ t: "Quand" }, { t: "App" }, { t: "Envoi" }, { t: "Numéro" }, { t: "Statut" }, { t: "Détail" }],
+      l.slice(0, 300).map((e) => [esc(moment(e.cree)), puce(cleApp(e.app)),
+        `${e.sorte === "invitation" ? "Invitation" : "Texto"}${essai(e)}<small>${esc([e.offre ? `invitation ${e.offre}` : "", e.groupe ? `groupe ${e.groupe}` : ""].filter(Boolean).join(" · "))}</small>`,
+        `<span class="mono">•••${esc(e.dest)}</span>`, tamponEnvoi(e.statut), esc(e.raison || (e.statut === "livre" && e.maj ? `confirmé ${moment(e.maj)}` : ""))]),
+      vide);
+  }
   const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"];
   const EXPEDITEURS_CRM = ["bonjour@letabli.ai", "bonjour@lecommis.ai", "bonjour@fanion.ai"];
   const cellCrm = (v) => { const b = String(v || "").trim(), x = b.replace(/\D/g, ""); if (!x) return null;
@@ -1201,7 +1223,7 @@
   const tachesDues = () => ((etat.crm || {}).taches || []).filter((k) => !k.faite && k.echeance && k.echeance <= aujourdHui());
 
   function tamponCrm(p) {
-    if (p.type === "prospect" && p.etape) return `<span class="tampon ${p.etape === "perdu" ? "refus" : p.etape === "converti" ? "" : "attente"}">${esc(NOM_ETAPE[p.etape])}</span>`;
+    if (p.type === "prospect" && p.etape) return tamponEtape(p.etape);
     return `<span class="tampon ${p.type === "client" ? "" : "neutre"}">${esc(TYPES_CRM[p.type] || p.type)}</span>`;
   }
   const pucesCrm = (apps) => (apps.size || apps.length ? `<span class="puces">${[...apps].map((a) => `<span class="puce-app"><i class="pastille ${esc(a)}"></i>${esc(nomApp[a] || a)}</span>`).join("")}</span>` : "");
@@ -1296,23 +1318,73 @@
   // CRM, Organisations : regroupées par le champ « Organisation » des fiches (en attendant de vraies fiches d’organisation)
   const ficheBtn = (p) => `<button class="nom-fiche" data-fiche="${esc(p.cle)}">${esc(p.nom)}</button>`;
   const prochaineTexte = (p) => (p.prochaine ? `${esc(p.prochaine.titre)}<small class="${p.prochaine.echeance && p.prochaine.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(p.prochaine))}</small>` : `<span class="gris">À planifier</span>`);
-  function vueCrmOrganisations(gens) {
-    const m = new Map();
-    for (const p of gens) { const o = String(p.organisation || "").trim(); if (!o) continue; const k = o.toLowerCase(); if (!m.has(k)) m.set(k, { nom: o, gens: [] }); m.get(k).gens.push(p); }
-    const orgs = [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-    return section("Organisations", "Clubs, entreprises et partenaires, tirés du champ « Organisation » des fiches. Les fiches d’organisation (contacts et occasions) arrivent avec le pilote Fanion.",
-      table([{ t: "Organisation" }, { t: "Contacts" }, { t: "Étape" }, { t: "Prochaine action" }],
-        orgs.map((o) => { const pros = o.gens.filter((p) => p.etape), suiv = o.gens.filter((p) => p.prochaine).sort((a, b) => String(a.prochaine.echeance || "9999").localeCompare(String(b.prochaine.echeance || "9999")))[0];
-          return [`<button class="nom-fiche" data-crm-org="${esc(o.nom)}">${esc(o.nom)}</button>`, o.gens.map(ficheBtn).join(", "),
-            pros.length ? pros.map((p) => tamponCrm(p)).join(" ") : `<span class="gris">—</span>`, suiv ? prochaineTexte(suiv) : `<span class="gris">À planifier</span>`]; }),
-        "Aucune organisation pour l’instant. Inscrivez l’organisation dans la fiche d’un contact."));
+  // CRM, Organisations : vraies fiches (clubs de golf, partenaires…), avec leurs contacts, leur étape de vente et leurs envois
+  const orgsCrm = () => ((etat.crm || {}).organisations || []);
+  const contactsOrg = (o, gens) => gens.filter((p) => (p.contact && p.contact.organisation_id === o.id) || (!(p.contact && p.contact.organisation_id) && String(p.organisation || "").trim().toLowerCase() === o.nom.toLowerCase()));
+  const envoisOrg = (o) => (o.groupe ? envoisCrm().filter((e) => e.groupe === o.groupe) : []);
+  const prochaineDe = (l) => l.filter((p) => p.prochaine).sort((a, b) => String(a.prochaine.echeance || "9999").localeCompare(String(b.prochaine.echeance || "9999")))[0];
+  const orgBtn = (o) => `<button class="nom-fiche" data-crm-orgfiche="${esc(o.id)}">${esc(o.nom)}</button>`;
+  const texteInvitations = (b) => (b.total ? `${pl(b.total, "invitation", "invitations")} · ${b.livres} livrée${b.livres > 1 ? "s" : ""}${b.echoues ? ` · <span class="retard">${b.echoues} en échec</span>` : ""}` : `<span class="gris">Aucune</span>`);
+  function formOrg(o) {
+    const v = (k) => esc((o && o[k]) || "");
+    return `<form id="f-crm-org" class="crm-form" data-id="${esc((o && o.id) || "")}">
+      <label>Nom<input name="nom" required maxlength="120" value="${v("nom")}" placeholder="ex. Club de golf de Magog"></label>
+      <label>Genre<select name="genre">${Object.entries(GENRES_ORG).map(([k, m]) => `<option value="${k}" ${((o && o.genre) || "club") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      <label>Ville<input name="ville" maxlength="120" value="${v("ville")}"></label>
+      <label>App<select name="app"><option value="">Aucune en particulier</option>${APPS_CRM.map((a) => `<option value="${a}" ${((o && o.app) || (o ? "" : "fanion")) === a ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
+      <label>Étape<select name="etape">${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${((o && o.etape) || "a_contacter") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      <label>Groupe dans l’app<input name="groupe" maxlength="80" value="${v("groupe")}" placeholder="pour relier ses invitations"></label>
+      <div class="dlg-actions"><button class="btn" type="submit">${o && o.id ? "Enregistrer" : "Ajouter l’organisation"}</button>${o && o.id ? `<button class="btn pale" type="button" data-crm="org-annuler">Annuler</button>` : ""}</div>
+    </form>`;
   }
-  // CRM, Ventes et partenariats : les prospects et partenaires par étape, avec leur prochaine action
+  function vueCrmOrganisation(gens, o) {
+    const retour = `<p><button class="lien" data-crm="org-liste">Retour aux organisations</button></p>`;
+    if (etat.crmOrgEdition) return retour + section(`Modifier ${esc(o.nom)}`, "", formOrg(o));
+    const gensOrg = contactsOrg(o, gens), env = envoisOrg(o), b = bilanEnvois(env);
+    const probs = problemesCrm().filter((p) => p.statut === "ouvert" && env.some((e) => e.id === p.envoi));
+    return retour +
+      `<section class="section crm-entete"><div><h2>${esc(o.nom)}</h2><p class="sous">${esc([GENRES_ORG[o.genre] || o.genre, o.ville, o.app ? nomApp[o.app] || o.app : "", o.groupe ? `groupe ${o.groupe}` : ""].filter(Boolean).join(" · "))}</p></div>
+        <div class="crm-statut">${o.etape ? tamponEtape(o.etape) : ""}</div></section>` +
+      `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-org-etape="${k}" aria-pressed="${o.etape === k}">${m}</button>`).join("")}</div></section>` +
+      section("Contacts", "Les personnes de cette organisation. Les tâches et les notes se font dans leur fiche.",
+        gensOrg.length ? table([{ t: "Personne" }, { t: "Statut" }, { t: "Prochaine action" }], gensOrg.map((p) => [ficheBtn(p), tamponCrm(p), prochaineTexte(p)]), "")
+          : `<p class="vide">Aucun contact relié. Choisissez cette organisation dans la fiche d’un contact.</p>`) +
+      section("Invitations envoyées", o.groupe ? `Groupe ${esc(o.groupe)} dans l’app. ${b.total ? `${b.taux} % des invitations sont parties.` : ""}` : "Inscrivez le groupe de l’app dans la fiche pour voir ses invitations.",
+        (probs.length ? `<p class="note alerte">${pl(probs.length, "invitation non reçue à régler", "invitations non reçues à régler")} : voir Soutien, Problèmes.</p>` : "") +
+        (o.groupe ? tableEnvois(env, "Aucune invitation notée pour ce groupe.") : "")) +
+      `<p class="crm-bas" data-crm-ecrit><button class="lien" data-crm="org-modifier">Modifier la fiche</button> <button class="lien" data-crm="org-supprimer">Supprimer l’organisation</button></p>`;
+  }
+  function vueCrmOrganisations(gens) {
+    const orgs = orgsCrm();
+    if (etat.crmOrgFiche) { const o = orgs.find((x) => x.id === etat.crmOrgFiche); if (o) return vueCrmOrganisation(gens, o); etat.crmOrgFiche = null; }
+    // Noms inscrits dans les fiches de contact, sans fiche d'organisation encore
+    const connus = new Set(orgs.map((o) => o.nom.toLowerCase())), libres = new Map();
+    for (const p of gens) { const n = String(p.organisation || "").trim(); if (!n || connus.has(n.toLowerCase()) || (p.contact && p.contact.organisation_id)) continue; const k = n.toLowerCase(); if (!libres.has(k)) libres.set(k, { nom: n, gens: [] }); libres.get(k).gens.push(p); }
+    const ouvertes = orgs.filter((o) => ETAPES_OUVERTES.includes(o.etape)).length;
+    return `<section class="section">${chiffres([[orgs.length, orgs.length > 1 ? "organisations" : "organisation"], [orgs.filter((o) => o.genre === "club").length, "clubs de golf"], [ouvertes, "occasions ouvertes"], [orgs.filter((o) => o.etape === "gagne").length, "gagnées"]])}</section>` +
+      section("Organisations", "Clubs de golf, entreprises et partenaires. L’étape de vente se suit sur la fiche; les invitations envoyées s’y ajoutent quand le groupe de l’app est inscrit.",
+        table([{ t: "Organisation" }, { t: "Étape" }, { t: "Contacts" }, { t: "Invitations" }, { t: "Prochaine action" }],
+          orgs.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => { const l = contactsOrg(o, gens), s = prochaineDe(l);
+            return [`${orgBtn(o)}<small>${esc([GENRES_ORG[o.genre] || o.genre, o.ville].filter(Boolean).join(" · "))}</small>`, o.etape ? tamponEtape(o.etape) : `<span class="gris">—</span>`,
+              l.length ? l.map(ficheBtn).join(", ") : `<span class="gris">Aucun</span>`, texteInvitations(bilanEnvois(envoisOrg(o))), s ? prochaineTexte(s) : `<span class="gris">À planifier</span>`]; }),
+          "Aucune fiche d’organisation pour l’instant. Ajoutez-en une ci-dessous.")) +
+      (libres.size ? section("Organisations nommées dans les fiches", "Ces noms viennent du champ « Organisation » des contacts. Créez la fiche pour suivre l’étape de vente.",
+        table([{ t: "Nom" }, { t: "Contacts" }, { t: "" }], [...libres.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => [esc(o.nom), o.gens.map(ficheBtn).join(", "),
+          `<button class="btn pale" data-crm-org-creer="${esc(o.nom)}" data-crm-ecrit>Créer la fiche</button>`]), "")) : "") +
+      `<div data-crm-ecrit>` + section("Ajouter une organisation", "", formOrg(null)) + `</div>`;
+  }
+  // CRM, Ventes et partenariats : organisations et prospects par étape, avec leur prochaine action
   function vueCrmVentes(gens) {
-    const suivis = gens.filter((p) => p.etape);
-    const colonne = ([k, mot]) => { const l = suivis.filter((p) => p.etape === k);
-      return `<div class="colonne"><h3>${esc(mot)} <span class="gris">${l.length}</span></h3>${l.length ? l.map((p) => `<article class="fiche carte-vente">${ficheBtn(p)}<small>${esc(p.organisation || "Organisation à préciser")}</small><p class="note">${prochaineTexte(p)}</p></article>`).join("") : `<p class="vide">Aucune</p>`}</div>`; };
-    return section("Ventes et partenariats", "Chaque occasion ouverte montre sa prochaine action. Sans action, elle paraît dans Suivis, À planifier. Étapes actuelles du CRM; le parcours À contacter, Échange commencé, Démo, Proposition, Gagné ou Perdu arrive avec le pilote Fanion.",
+    const orgs = orgsCrm().filter((o) => o.etape);
+    const dansOrg = new Set(orgs.flatMap((o) => contactsOrg(o, gens).map((p) => p.cle)));
+    const suivis = gens.filter((p) => p.etape && !dansOrg.has(p.cle));
+    const colonne = ([k, mot]) => { const lo = orgs.filter((o) => o.etape === k), l = suivis.filter((p) => p.etape === k);
+      const cartesOrg = lo.map((o) => { const c = contactsOrg(o, gens), s = prochaineDe(c);
+        return `<article class="fiche carte-vente">${orgBtn(o)}<small>${esc([GENRES_ORG[o.genre] || o.genre, pl(c.length, "contact", "contacts")].join(" · "))}</small><p class="note">${s ? prochaineTexte(s) : `<span class="gris">À planifier</span>`}</p></article>`; });
+      const cartes = l.map((p) => `<article class="fiche carte-vente">${ficheBtn(p)}<small>${esc(p.organisation || "Organisation à préciser")}</small><p class="note">${prochaineTexte(p)}</p></article>`);
+      const n = lo.length + l.length;
+      return `<div class="colonne"><h3>${esc(mot)} <span class="gris">${n}</span></h3>${n ? [...cartesOrg, ...cartes].join("") : `<p class="vide">Aucune</p>`}</div>`; };
+    return section("Ventes et partenariats", "Chaque occasion ouverte montre sa prochaine action. Sans action, elle paraît dans Suivis, À planifier. Les organisations suivent leur propre étape; leurs contacts n’y sont pas comptés deux fois.",
       `<div class="pipeline">${ETAPES_CRM.map(colonne).join("")}</div>`);
   }
   // CRM, Suivis : à faire aujourd’hui (ou en retard), à venir, à planifier
@@ -1323,7 +1395,7 @@
       return `<div class="ligne-tache"><span class="app">${ficheBtn(p)}</span><div class="ligne-raison"><b>${esc(k.titre)}</b><small class="${k.echeance && k.echeance < auj ? "retard" : ""}">${esc([echeanceTexte(k), p.organisation].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" data-fiche="${esc(p.cle)}">Ouvrir la fiche</button></div></div>`; };
     const bloc = (titre, l, vide) => `<h3 class="groupe-titre">${titre}</h3>` + (l.length ? `<div class="taches">${l.join("")}</div>` : `<p class="vide">${vide}</p>`);
     const tri = (a, b) => String(a.echeance || "").localeCompare(String(b.echeance || ""));
-    const sansAction = gens.filter((p) => ["a_contacter", "contacte", "interesse"].includes(p.etape) && !p.prochaine)
+    const sansAction = gens.filter((p) => ETAPES_OUVERTES.includes(p.etape) && !p.prochaine)
       .map((p) => `<div class="ligne-tache"><span class="app">${ficheBtn(p)}</span><div class="ligne-raison"><b>Prochaine action à définir</b><small>${esc([NOM_ETAPE[p.etape], p.organisation].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" data-fiche="${esc(p.cle)}">Planifier</button></div></div>`);
     return section("Suivis", "Une tâche faite reste dans l’historique de la fiche et sort de cette liste.",
       bloc("À faire aujourd’hui", ouvertes.filter((k) => k.echeance && k.echeance <= auj).sort(tri).map(ligne), "Aucun suivi dû aujourd’hui.") +
@@ -1344,7 +1416,7 @@
     // Filtre par app (depuis Applications : « Voir les utilisateurs »)
     if (etat.crmApp) { const k = etat.crmApp; for (let i = gens.length - 1; i >= 0; i--) if (!gens[i].apps.has(k)) gens.splice(i, 1); }
     const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-    const actifs = gens.filter((p) => p.type === "prospect" && ["a_contacter", "contacte", "interesse"].includes(p.etape));
+    const actifs = gens.filter((p) => p.type === "prospect" && ETAPES_OUVERTES.includes(p.etape));
     const FILTRES = [["tous", `Tous (${gens.length})`], ["client", `Clients (${gens.filter((p) => p.type === "client").length})`], ["prospect", `Prospects (${gens.filter((p) => p.type === "prospect").length})`],
       ["autres", `Partenaires, testeurs et médias (${gens.filter((p) => ["partenaire", "testeur", "media", "autre"].includes(p.type)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
       ["invitations", etat.crmInv ? `Invitations bêta (${liensInvitation(gens).parent.size})` : "Invitations bêta"]];
@@ -1355,7 +1427,7 @@
     return erreur +
       (etat.crmApp ? `<section class="section"><div class="bandeau">Utilisateurs de ${puce(etat.crmApp)} seulement. <button class="lien" data-crm-app="">Voir tout le monde</button></div></section>` : "") +
       `<section class="section">${chiffres([[gens.length, gens.length > 1 ? "personnes" : "personne"], [gens.filter((p) => p.type === "client").length, "clients"], [actifs.length, "prospects en cours"],
-        [gens.filter((p) => p.etape === "converti").length, "prospects convertis"], [tachesDues().length, "tâches à faire aujourd'hui ou en retard"]])}</section>` +
+        [gens.filter((p) => p.etape === "gagne").length, "prospects gagnés"], [tachesDues().length, "tâches à faire aujourd'hui ou en retard"]])}</section>` +
       `<section class="section"><div class="crm-barre">
         <input id="crm-q" type="search" placeholder="Chercher un nom, un courriel, une étiquette" value="${esc(etat.crmRecherche || "")}" aria-label="Chercher dans le CRM">
         <div class="crm-boutons" data-crm-ecrit><button class="btn" data-crm="nouveau">Ajouter un contact</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
@@ -1376,7 +1448,8 @@
     const v = (k) => esc((c && c[k]) || "");
     return `<form id="f-crm-contact" class="crm-form" data-id="${esc((c && c.id) || "")}">
       <label>Nom<input name="nom" required maxlength="120" value="${v("nom")}"></label>
-      <label>Organisation<input name="organisation" maxlength="120" value="${v("organisation")}" placeholder="ex. Club de golf de Magog"></label>
+      <label>Organisation<select name="organisation_id"><option value="">${orgsCrm().length ? "Aucune fiche d’organisation" : "Aucune fiche (à créer dans Organisations)"}</option>${orgsCrm().slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => `<option value="${esc(o.id)}" ${c && c.organisation_id === o.id ? "selected" : ""}>${esc(o.nom)}</option>`).join("")}</select></label>
+      <label>Organisation (texte libre)<input name="organisation" maxlength="120" value="${v("organisation")}" placeholder="si elle n’a pas encore de fiche"></label>
       <label>Courriel<input name="courriel" type="email" maxlength="200" value="${v("courriel")}"></label>
       <label>Cellulaire<input name="cellulaire" inputmode="tel" maxlength="30" value="${esc(c && c.cellulaire ? tel(c.cellulaire) : "")}"></label>
       <label>Type<select name="type">${Object.entries(TYPES_CRM).map(([k, m]) => `<option value="${k}" ${(c ? c.type : "prospect") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
@@ -1475,6 +1548,11 @@
     if (b.hasAttribute("data-crm-etape-fiche")) { const p = ficheCourante(); if (!p) return true;
       try { const id = await assurerFiche(p); await gesteCrm({ action: "contact.enregistrer", contact: { id, etape: b.dataset.crmEtapeFiche } }, `Étape : ${NOM_ETAPE[b.dataset.crmEtapeFiche]}.`); } catch (e) { toast(e.message, true); }
       return true; }
+    // Organisations (fiches), étape de vente, problèmes d'envoi
+    if (b.dataset.crmOrgfiche) { etat.vue = "crm"; etat.crmOnglet = "organisations"; etat.crmOrgFiche = b.dataset.crmOrgfiche; etat.crmOrgEdition = false; etat.crmFiche = null; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return true; }
+    if (b.dataset.crmOrgEtape) { const o = orgsCrm().find((x) => x.id === etat.crmOrgFiche); if (o) await gesteCrm({ action: "organisation.enregistrer", organisation: { id: o.id, etape: b.dataset.crmOrgEtape } }, `Étape : ${NOM_ETAPE[b.dataset.crmOrgEtape]}.`); return true; }
+    if (b.dataset.crmOrgCreer) { const r = await gesteCrm({ action: "organisation.enregistrer", organisation: { nom: b.dataset.crmOrgCreer } }, "Fiche d’organisation créée."); if (r) rendre(); return true; }
+    if (b.dataset.problemeRegler) { await gesteCrm({ action: "probleme.regler", id: b.dataset.problemeRegler, regle: b.dataset.regle !== "non" }, b.dataset.regle === "non" ? "Problème rouvert." : "Problème marqué réglé."); return true; }
     if (b.dataset.crmNoteSuppr) { if (await confirmer({ titre: "Supprimer cette note ?", texte: "Elle sera effacée pour de bon.", bouton: "Supprimer la note" })) gesteCrm({ action: "note.supprimer", id: b.dataset.crmNoteSuppr }, "Note supprimée."); return true; }
     if (!g) return false;
     if (g === "liste") { etat.crmFiche = null; etat.crmEdition = false; etat.crmImport = null; rendre(); return true; }
@@ -1487,6 +1565,13 @@
       return true; }
     if (g === "oublier-invitation") { const p = ficheCourante(); if (!p || !p.contact) return true;
       await gesteCrm({ action: "contact.enregistrer", contact: { id: p.contact.id, invite_par: null, invite_app: null, invite_le: null } }, "Invitation retirée.");
+      return true; }
+    if (g === "org-liste") { etat.crmOrgFiche = null; etat.crmOrgEdition = false; rendre(); return true; }
+    if (g === "org-modifier") { etat.crmOrgEdition = true; rendre(); return true; }
+    if (g === "org-annuler") { etat.crmOrgEdition = false; rendre(); return true; }
+    if (g === "org-supprimer") { const o = orgsCrm().find((x) => x.id === etat.crmOrgFiche); if (!o) return true;
+      if (await confirmer({ titre: `Supprimer ${o.nom} ?`, texte: "La fiche d’organisation est effacée pour de bon. Les contacts restent, sans organisation reliée.", bouton: "Supprimer l’organisation" })) {
+        if (await gesteCrm({ action: "organisation.supprimer", id: o.id }, "Organisation supprimée.")) { etat.crmOrgFiche = null; rendre(); } }
       return true; }
     if (g === "importer") { etat.crmImport = { type: "prospect" }; rendre(); return true; }
     if (g === "apercu") { const x = etat.crmImport; x.texte = $("#crm-import-texte").value; x.type = $("#crm-import-type").value; x.etiquette = $("#crm-import-etiquette").value.trim(); x.apercu = lireCsv(x.texte); x.resultat = null; rendre(); return true; }
@@ -1502,11 +1587,19 @@
   async function soumettreCrm(form) {
     const fd = new FormData(form), v = (k) => String(fd.get(k) || "").trim();
     if (form.id === "f-crm-contact") {
-      const contact = { nom: v("nom"), organisation: v("organisation"), courriel: v("courriel"), cellulaire: v("cellulaire"), type: v("type"), etape: v("etape") || (v("type") === "prospect" && !form.dataset.id ? "a_contacter" : null), source: v("source"),
+      const org = orgsCrm().find((o) => o.id === v("organisation_id"));
+      const contact = { nom: v("nom"), organisation_id: org ? org.id : null, organisation: v("organisation") || (org ? org.nom : ""), courriel: v("courriel"), cellulaire: v("cellulaire"), type: v("type"), etape: v("etape") || (v("type") === "prospect" && !form.dataset.id ? "a_contacter" : null), source: v("source"),
         etiquettes: v("etiquettes").split(",").map((x) => x.trim()).filter(Boolean), apps: fd.getAll("apps") };
       const p = ficheCourante();
       if (form.dataset.id) contact.id = form.dataset.id; else if (p && p.uid) contact.holdingai_uid = p.uid;
       try { const r = await crm({ action: "contact.enregistrer", contact }); toast(contact.id ? "Fiche enregistrée." : "Contact ajouté."); etat.crmFiche = "c:" + r.contact.id; etat.crmEdition = false; await crmCharger(); }
+      catch (e) { toast(e.message, true); }
+      return;
+    }
+    if (form.id === "f-crm-org") {
+      const organisation = { nom: v("nom"), genre: v("genre"), ville: v("ville"), app: v("app") || null, etape: v("etape"), groupe: v("groupe") };
+      if (form.dataset.id) organisation.id = form.dataset.id;
+      try { const r = await crm({ action: "organisation.enregistrer", organisation }); toast(organisation.id ? "Organisation enregistrée." : "Organisation ajoutée."); etat.crmOrgFiche = r.organisation.id; etat.crmOrgEdition = false; await crmCharger(); }
       catch (e) { toast(e.message, true); }
       return;
     }
@@ -1819,6 +1912,8 @@
     for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), geste: "Lire", vue: "idees" });
     for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), geste: "Ouvrir le problème", vue: "problemes" });
     if (a.crm.length) r.push({ app: "holdingai", raison: pl(a.crm.length, "relance due aujourd’hui ou en retard", "relances dues aujourd’hui ou en retard"), geste: "Voir les suivis", vue: "crm/suivis" });
+    // Envois en échec (journal des envois) : les essais ne comptent pas
+    for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), geste: "Voir les problèmes", vue: "problemes", detail: "Prévenir l’organisateur, puis marquer réglé." });
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
       .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, raison: "Données illisibles", detail: x.erreur, geste: "Actualiser", vue: "actualiser" }));
     if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
@@ -1855,6 +1950,23 @@
   function vueAujourdhui(d) {
     return fileTaches(d) + `<h2 class="detail-titre">Le détail, pour agir tout de suite</h2>` + vueTraiter(d);
   }
+  // Le Fanion : l'événement utile est « première invitation envoyée » (journal des envois, 30 derniers jours, sans les essais)
+  function activationFanion() {
+    if (!etat.crm) return { cellule: `<span class="gris">Lecture…</span>`, taux: `<span class="gris">—</span>` };
+    const l = envoisCrm().filter((e) => e.app === "fanion" && !e.simule && e.sorte === "invitation" && Date.now() - t(e.cree) < 30 * JOUR);
+    const orgas = new Set(l.map((e) => e.expediteur).filter(Boolean)), b = bilanEnvois(l);
+    return { cellule: `<b>${orgas.size}</b><small>${orgas.size > 1 ? "organisateurs ont" : "organisateur a"} envoyé une invitation · ${pl(b.total, "texto", "textos")} en 30 jours</small>`,
+      taux: b.taux === null ? `<span class="gris">—</span>` : `<b>${b.taux} %</b><small>des invitations sont parties</small>` };
+  }
+  // Le Fanion : les clubs (organisations du CRM) et leurs invitations
+  function sectionClubsFanion() {
+    const clubs = orgsCrm().filter((o) => o.app === "fanion" || o.genre === "club");
+    return section("Le Fanion · Clubs pilotes", "Les clubs suivis dans le CRM, leur étape (À contacter, Échange commencé, Démo, Proposition, Gagné ou Perdu) et les invitations envoyées par leur groupe.",
+      !etat.crm ? `<p class="charge">Lecture…</p>` : table([{ t: "Club" }, { t: "Étape" }, { t: "Invitations" }, { t: "" }],
+        clubs.sort((a, b) => ETAPES_CRM.findIndex(([k]) => k === b.etape) - ETAPES_CRM.findIndex(([k]) => k === a.etape)).map((o) => [`${orgBtn(o)}<small>${esc(o.ville || "")}</small>`, o.etape ? tamponEtape(o.etape) : "",
+          texteInvitations(bilanEnvois(envoisOrg(o))), `<button class="lien" data-crm-orgfiche="${esc(o.id)}">Ouvrir la fiche</button>`]),
+        `Aucun club suivi pour l’instant. Ajoutez-en un dans CRM, Organisations.`));
+  }
   // Applications : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
   function vueActivation(d) {
     const c = d.compte || {}, cp = c.comptes || [];
@@ -1862,15 +1974,14 @@
       const x = chiffresApp(d, k);
       const inscr = x.horsConsole ? indispo(x.horsConsole) : x.erreur ? indispo(`Données illisibles : ${x.erreur}`) : `<b>${x.inscrits}</b><small>${esc(x.mot)} · ${x.nouveaux} en 30 jours</small>`;
       return [`${puce(k)}<small>Source : ${esc(x.source || "—")}</small>`, inscr,
-        indispo(k === "fanion" ? "Première invitation envoyée : à raccorder (pilote Fanion)." : "Événement utile à définir pour cette app."),
-        `<span class="gris">—</span>`,
+        k === "fanion" ? activationFanion().cellule : indispo("Événement utile à définir pour cette app."),
+        k === "fanion" ? activationFanion().taux : `<span class="gris">—</span>`,
         `<div class="gestes"><button class="lien" data-crm-app="${k}">Voir les utilisateurs</button><button class="lien" data-aller="${k}">Ouvrir la fiche</button></div>`];
     };
     return `<section class="section">${tuiles(d)}</section>` +
       section("Adoption par application", "Le taux d’activation se calcule sur les inscrits d’une même période, dès que l’événement utile de l’app est raccordé.",
         table([{ t: "Application" }, { t: "Inscriptions" }, { t: "Activations" }, { t: "Taux" }, { t: "" }], APPS.map(ligne), "")) +
-      section("Le Fanion · Tournois pilotes", "Demande de démo, démo faite, tournoi pilote planifié, tournoi créé, tournoi joué.",
-        `<p class="vide">Aucun tournoi pilote suivi pour l’instant. Le suivi des clubs arrive avec le pilote Fanion.</p>`) +
+      sectionClubsFanion() +
       bandeauErreur(c, "Compte L’Établi") +
       section("Comptes L’Établi", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. La liste des personnes est dans CRM, Utilisateurs.",
         chiffres([[cp.length, cp.length > 1 ? "comptes L’Établi" : "compte L’Établi"], [cp.filter((x) => Date.now() - t(x.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], ((n) => [n, `${n > 1 ? "connectés" : "connecté"} depuis 7 jours`])(cp.filter((x) => x.vu && Date.now() - t(x.vu) < 7 * JOUR).length)])) +
@@ -1891,9 +2002,13 @@
   }
   // ---------- Soutien : Courriels, Idées, Problèmes
   function vueSoutienCourriels(d) {
+    const env = envoisCrm(), b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
     return vueCourriels(d) +
-      section("Envois des apps", "Invitations, partages et courriels transactionnels envoyés par les apps : heure, statut (envoyé, livré, échoué) et détail d’un échec.",
-        `<p class="vide">À raccorder : la console ne reçoit pas encore le journal des envois des apps. Il arrive avec le pilote Fanion (invitations).</p>`);
+      section("Envois des apps", "Les textos envoyés par les apps (Le Fanion d’abord : les invitations), avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés. Les courriels des apps s’ajouteront ici.",
+        (!etat.crm ? `<p class="charge">Lecture du journal…</p>` :
+          chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route (sans confirmation)"], [b.echoues, b.echoues > 1 ? "en échec" : "en échec"]]) +
+          (b.essais ? `<p class="note">Plus ${pl(b.essais, "envoi d’essai", "envois d’essai")} (rien n’est parti), marqué${b.essais > 1 ? "s" : ""} « Essai ».</p>` : "") +
+          tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")));
   }
   function vueSoutienIdees(d) {
     const src = etat.ideesSource === "trouvailles" ? "trouvailles" : "membres", r = d.retour || { idees: [], sondages: [], nouveautes: [] };
@@ -1910,8 +2025,22 @@
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-probleme="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${qs.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vus.map(ficheIdee), f === "recue" ? "Aucun problème à traiter." : "Aucun problème dans cette liste.")) +
       sectionAvisTesteurs(d.compte || {}) +
-      section("Envois en échec", "Une invitation ou un courriel qui échoue deviendra un problème suivi ici, lié au contact, avec la relance.",
-        `<p class="vide">À raccorder avec le journal des envois (pilote Fanion).</p>`);
+      sectionEnvoisEchec();
+  }
+  // Envois en échec : un problème s'ouvre tout seul quand un texto n'arrive pas; il se règle seul si un renvoi réussit
+  function sectionEnvoisEchec() {
+    if (!etat.crm) return section("Envois en échec", "", `<p class="charge">Lecture…</p>`);
+    const ps = problemesCrm(), ouverts = ps.filter((p) => p.statut === "ouvert"), regles = ps.filter((p) => p.statut === "regle");
+    const env = new Map(envoisCrm().map((e) => [e.id, e]));
+    const orgDe = (e) => e && e.groupe && orgsCrm().find((o) => o.groupe === e.groupe);
+    const ligne = (p) => { const e = env.get(p.envoi), o = orgDe(e);
+      return `<div class="ligne-tache">${puce(cleApp(p.app))}<div class="ligne-raison"><b>${esc(p.titre)}${p.simule ? " (essai)" : ""}</b><small>${esc([p.detail, moment(p.cree)].filter(Boolean).join(" · "))}</small></div>
+        <div class="ligne-gestes">${o ? `<button class="btn pale" data-crm-orgfiche="${esc(o.id)}">${esc(o.nom)}</button>` : ""}<button class="btn" data-probleme-regler="${esc(p.id)}" data-crm-ecrit>Marquer réglé</button></div></div>`; };
+    return section("Envois en échec", "Une invitation qui n’arrive pas ouvre un problème ici, avec la raison. Prévenez l’organisateur (numéro à corriger, cellulaire éteint…). Si l’invitation est renvoyée avec succès, le problème se règle tout seul.",
+      (ouverts.length ? `<div class="taches">${ouverts.map(ligne).join("")}</div>` : `<p class="vide">Aucun envoi en échec. Tout est arrivé.</p>`) +
+      (regles.length ? `<details class="plus"><summary>Réglés (${regles.length})</summary>` + table([{ t: "Problème" }, { t: "Réglé" }, { t: "" }],
+        regles.slice(0, 100).map((p) => [`${esc(p.titre)}${essai(p)}<small>${esc(p.detail || "")}</small>`, `${esc(p.regle_le ? moment(p.regle_le) : "")}<small>${esc(p.regle_comment || (p.regle_par ? `par ${p.regle_par}` : ""))}</small>`,
+          `<button class="lien" data-probleme-regler="${esc(p.id)}" data-regle="non" data-crm-ecrit>Rouvrir</button>`]), "") + `</details>` : ""));
   }
   // ---------- Finance : Sommaire, Revenus (Coûts = vueCouts)
   function sourcesFinance(f, a, tw, st) {
@@ -2132,7 +2261,8 @@
 
   function rendre() {
     const d = etat.d; if (!d) return;
-    const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length;
+    const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length
+      + problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule).length;
     const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
     const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k]));
@@ -2172,7 +2302,7 @@
     const [vue, sous] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
     if (!vue) return false;
     etat.vue = ANCIENNES[vue] || vue;
-    if (etat.vue === "crm") { etat.crmOnglet = CRM_ONGLETS.some(([k]) => k === sous) ? sous : "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; }
+    if (etat.vue === "crm") { etat.crmOnglet = CRM_ONGLETS.some(([k]) => k === sous) ? sous : "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; }
     return true;
   }
   async function charger(silence) {
@@ -2262,11 +2392,11 @@
   // Navigation : le titre de la page reçoit le focus (clavier et lecteur d'écran)
   const aller = (vue) => {
     if (vue === "actualiser") return $("#actualiser").click();
-    if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; vue = "crm"; }
+    if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
     vue = ANCIENNES[vue] || vue;
     // Changer de rubrique par le menu remet les filtres à zéro; un sous-onglet garde le filtre d'application
     if (PARENT[vue] !== PARENT[etat.vue] || !PARENT[vue]) etat.app = "";
-    if (vue === "crm" && etat.vue !== "crm") { etat.crmFiche = null; etat.crmImport = null; etat.crmApp = ""; }
+    if (vue === "crm" && etat.vue !== "crm") { etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.crmApp = ""; }
     etat.vue = vue; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 });
     const h = $("#page h1"); if (h) h.focus({ preventScroll: true });
   };
@@ -2306,8 +2436,8 @@
   $("#page").addEventListener("click", (e) => {
     const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
-    if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
-    if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
+    if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
+    if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.crmOrg) { etat.crmRecherche = b.dataset.crmOrg; etat.crmOnglet = "utilisateurs"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
