@@ -363,7 +363,7 @@
     try { const d = await appelAvis({ action: "tous" }); etat.avisIdees = Object.fromEntries((d.avis || []).map((a) => [`${a.app}|${a.idee_id}`, { ...a.avis, cree: a.cree }])); }
     catch { etat.avisIdees = {}; }
     etat.avisIdeesEnCours = false;
-    if (["idees", "problemes", "activation"].includes(etat.vue)) rendre();
+    if (["idees", "problemes", "applications"].includes(etat.vue)) rendre();
   }
   const blocAvis = (i) => {
     const k = cleAvis(i), a = (etat.avisIdees || {})[k];
@@ -886,12 +886,12 @@
     for (const a of liste) {
       const k = cleAvisTesteur(a);
       if (etat.avisEnCours[k] || (!forcer && (etat.avisIdees || {})[k])) continue;
-      etat.avisEnCours[k] = true; if (["problemes", "activation", "contenu"].includes(etat.vue)) rendre();
+      etat.avisEnCours[k] = true; if (["problemes", "applications", "contenu"].includes(etat.vue)) rendre();
       try {
         const r = await appelAvis({ action: "testeur", rafraichir: !!forcer, avis: { id: a.id, app: a.app, mode: a.mode, texte: a.texte, page: a.page, appareil: a.appareil } });
         etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
       } catch (e) { toast(e.message, true); etat.avisTesteurEchec = true; }
-      delete etat.avisEnCours[k]; if (["problemes", "activation", "contenu"].includes(etat.vue)) rendre();
+      delete etat.avisEnCours[k]; if (["problemes", "applications", "contenu"].includes(etat.vue)) rendre();
       if (etat.avisTesteurEchec) break;
     }
   }
@@ -1339,7 +1339,7 @@
     if (onglet === "organisations") return erreur + vueCrmOrganisations(gens);
     if (onglet === "ventes") return erreur + vueCrmVentes(gens);
     if (onglet === "suivis") return erreur + vueCrmSuivis(gens);
-    // Filtre par app (depuis Activation : « Voir les utilisateurs »)
+    // Filtre par app (depuis Applications : « Voir les utilisateurs »)
     if (etat.crmApp) { const k = etat.crmApp; for (let i = gens.length - 1; i >= 0; i--) if (!gens[i].apps.has(k)) gens.splice(i, 1); }
     const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const actifs = gens.filter((p) => p.type === "prospect" && ["a_contacter", "contacte", "interesse"].includes(p.etape));
@@ -1735,7 +1735,7 @@
 
   // ---------- V3 (brief « Nouvelle console », 6 décembre 2026) : menu principal, puis les outils. Pas de sélecteur global :
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
-  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["activation", "Activation"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
+  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
   const OUTILS = [["crm", "CRM"], ["soutien", "Soutien"], ["finance", "Finance"], ["infra", "Infra"], ["journal", "Journal"]];
   const SOUS = {
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
@@ -1745,11 +1745,11 @@
   const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Organisations"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"]];
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
-  const ANCIENNES = { applications: "activation", comptes: "crm", trouvailles: "idees", traiter: "aujourdhui", soutien: "courriels" };
+  const ANCIENNES = { activation: "applications", comptes: "crm", trouvailles: "idees", traiter: "aujourdhui", soutien: "courriels" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     aujourdhui: "Seulement ce qui demande un geste ou une décision : l’application, la raison et le geste à faire.",
-    activation: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
+    applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     contenu: "Les outils de production et de révision du contenu des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent.",
@@ -1849,11 +1849,11 @@
     return { ...a, avis: a.avis.filter((x) => x.app === k), paiements: si("commis", a.paiements), essais: si("commis", a.essais), fils: a.fils.filter((x) => x.app === k),
       idees: a.idees.filter((x) => x.app === k), acces: si("gousset", a.acces), paiementsTiroir: si("tiroir", a.paiementsTiroir), crm: [], demandes: si("fanion", a.demandes) };
   }
-  // Aujourd’hui : seulement ce qui demande un geste ou une décision. Les chiffres sont dans Activation et Finance.
+  // Aujourd’hui : seulement ce qui demande un geste ou une décision. Les chiffres sont dans Applications et Finance.
   function vueAujourdhui(d) {
     return fileTaches(d) + `<h2 class="detail-titre">Le détail, pour agir tout de suite</h2>` + vueTraiter(d);
   }
-  // Activation : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
+  // Applications : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
   function vueActivation(d) {
     const c = d.compte || {}, cp = c.comptes || [];
     const ligne = ([k]) => {
@@ -2136,7 +2136,7 @@
     const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k]));
     if (!feuilles.includes(etat.vue) && !APPS.some(([k]) => k === etat.vue)) etat.vue = "aujourdhui";
     const v = etat.vue, estApp = APPS.some(([k]) => k === v);
-    const actif = estApp ? "activation" : PARENT[v] || v;
+    const actif = estApp ? "applications" : PARENT[v] || v;
     // Menu : un bouton par rubrique; une rubrique à sous-onglets ouvre son premier sous-onglet
     const bouton = ([k, mot]) => `<button class="onglet" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${mot}${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`;
     $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
@@ -2149,12 +2149,12 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "vigie" || v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, activation: vueActivation, contenu: vueContenu, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations,
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations,
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     const contenu = vues[v] ? vues[v](d) : vueAppCompte(d, v);
-    $("#page").innerHTML = tete + (estApp ? `<p><button class="lien" data-aller="activation">Retour à Activation</button></p>` + ouvrirApp(d, v) : "") + contenu;
+    $("#page").innerHTML = tete + (estApp ? `<p><button class="lien" data-aller="applications">Retour aux applications</button></p>` + ouvrirApp(d, v) : "") + contenu;
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
     if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
