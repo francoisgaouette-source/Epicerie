@@ -1842,6 +1842,7 @@
   const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
   const OUTILS = [["crm", "CRM"], ["soutien", "Soutien"], ["finance", "Finance"], ["infra", "Infra"], ["journal", "Journal"]];
   const SOUS = {
+    contenu: [["contenu", "Animations"], ["textes", "Textes"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"]],
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
@@ -1854,7 +1855,7 @@
   const DESCRIPTIONS = {
     aujourdhui: "Seulement ce qui demande un geste ou une décision : l’application, la raison et le geste à faire.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
-    contenu: "Les outils de production et de révision du contenu des applications.",
+    contenu: "Les outils de production et de révision du contenu des applications.", textes: "Les textes des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.",
@@ -2009,12 +2010,17 @@
   function vueContenu(d) {
     const c = d.compte || {};
     const aBrancher = (quoi) => `<p class="vide">${quoi} À brancher : ces informations doivent être gardées sur le serveur pour suivre aussi sur l’iPad et le téléphone.</p>`;
-    return `<h2 class="detail-titre">Animation</h2>` +
+    return `<h2 class="detail-titre">Animations</h2>` +
       `<h3 class="titre-app">${SYMBOLE_FANION}Le Fanion</h3>` +
       section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire).", aBrancher("Aucune idée gardée ici pour l’instant.")) +
       section("Création", "Les animations demandées et en production, jusqu’à leur livraison.", aBrancher("Aucune création suivie ici pour l’instant.")) +
       sectionAnimations(c) +
       sectionPublication(c);
+  }
+  // Contenu, Textes : sous-menu demandé par Francois (7 décembre 2026); son contenu reste à définir avec lui
+  function vueTextes() {
+    return `<h2 class="detail-titre">Textes</h2>` +
+      section("Textes des applications", "", `<p class="vide">Rien ici pour l’instant. Ce qu’on gère dans Textes reste à préciser.</p>`);
   }
   // ---------- Soutien : Courriels, Idées, Problèmes
   function vueSoutienCourriels(d) {
@@ -2297,7 +2303,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "vigie" || v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations,
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations,
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
