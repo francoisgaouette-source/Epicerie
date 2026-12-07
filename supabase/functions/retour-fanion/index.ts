@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
     const contact_ok = !!b.contact;
     const { data, error } = await admin.from("fanion_idees").insert({
       qui: m.uid, type: TYPES.includes(b.type) ? b.type : "idee", texte, prenom: txt(b.prenom, 40) || null, groupe: txt(b.groupe, 80) || null,
-      ecran: txt(b.ecran, 40) || null, appareil: txt(b.appareil, 160) || null, source: b.source === "sondage" ? "sondage" : "app",
+      ecran: txt(b.ecran, 40) || null, appareil: txt(b.appareil, 160) || null, source: ["sondage", "beta"].includes(b.source) ? b.source : "app",
       contact_ok, contact: contact_ok ? (m.tel || txt(b.tel, 40) || null) : null,
     }).select("id, cree, type, texte, statut, reponse, repondu").single();
     if (error) return json({ erreur: "Envoi impossible." }, 500);
