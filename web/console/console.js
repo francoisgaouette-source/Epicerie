@@ -595,8 +595,11 @@
     const d = await samuelTerrain({ action: "fiche", nom: c.nom, ville: c.ville, site: c.site || "", frais });
     await pontApp("fanion", { action: "repertoire_fiche", id: c.id, fiche: d });
   });
+  const nomOrg = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const orgDuClub = (c) => orgsCrm().find((o) => nomOrg(o.nom) === nomOrg(c.nom));
   function sectionRepertoire() {
     if (!REP.charge && !REP.en) setTimeout(chargerRepertoire, 0);
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; }), 0); }
     const titre = "Répertoire des terrains du Québec";
     const sous = "Samuel dresse la liste des clubs de golf, région par région, puis prépare pour chacun l’accès (public, semi-privé ou privé), l’adresse, le site, une photo et un descriptif. Tout est à vérifier : « Créer le terrain » ouvre la fiche de la banque, préremplie, où Samuel peut aussi chercher la carte de pointage.";
     if (!REP.charge) return section(titre, sous, `<p class="charge">Lecture du répertoire…</p>`);
@@ -617,7 +620,7 @@
       lien(c.site),
       c.descriptif ? `<small>${esc(c.descriptif)}</small>` : `<small>${c.ficheLe ? "Rien de fiable trouvé" : "Fiche pas encore préparée"}</small>`,
       `<div class="gestes">${c.statut === "a_verifier" ? `<button class="lien" type="button" data-terr="rep-creer" data-id="${esc(c.id)}">Créer le terrain</button><button class="lien" type="button" data-terr="rep-une-fiche" data-id="${esc(c.id)}">${c.ficheLe ? "Refaire la fiche" : "Préparer la fiche"}</button><button class="lien" type="button" data-terr="rep-ecarter" data-id="${esc(c.id)}">Écarter</button>`
-        : c.statut === "ecarte" ? `<button class="lien" type="button" data-terr="rep-remettre" data-id="${esc(c.id)}">Remettre à vérifier</button>` : `<small>Dans la banque</small>`}</div>`]);
+        : c.statut === "ecarte" ? `<button class="lien" type="button" data-terr="rep-remettre" data-id="${esc(c.id)}">Remettre à vérifier</button>` : `<small>Dans la banque</small>`}${!etat.crm ? "" : orgDuClub(c) ? `<button class="lien" type="button" data-crm-orgfiche="${esc(orgDuClub(c).id)}">Dans le CRM</button>` : `<button class="lien" type="button" data-terr="rep-crm" data-id="${esc(c.id)}">Ajouter au CRM</button>`}</div>`]);
     const nb = (st) => choisis.filter((c) => c.statut === st).length;
     return `<section class="section" id="repertoire-terrains"><h2>${titre}</h2><p class="sous">${sous}</p>
       ${chiffres([[tous.length, tous.length > 1 ? "clubs trouvés" : "club trouvé"], [`${REGIONS_QC.length - regionsVides.length} / ${REGIONS_QC.length}`, "régions faites"], [tous.filter((c) => c.ficheLe).length, "fiches prêtes"], [tous.filter((c) => c.statut === "a_verifier" && !c.ficheLe).length, "fiches à préparer"], [tous.filter((c) => c.statut === "en_banque").length, "dans la banque"]])}
@@ -807,6 +810,15 @@
     }
     if (!c) return;
     if (g === "rep-une-fiche") return preparerFiches([c], !!c.ficheLe);
+    if (g === "rep-crm") {
+      if (orgDuClub(c)) return toast("Ce club est déjà dans le CRM.");
+      b.disabled = true;
+      // Même enregistrement que le formulaire « Ajouter une organisation » du CRM
+      const organisation = { nom: c.nom, genre: "club", ville: c.ville || "", app: "fanion", etape: "a_contacter", groupe: "" };
+      try { await crm({ action: "organisation.enregistrer", organisation }); toast(`${c.nom} ajouté au CRM, à contacter.`); await crmCharger(); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
     if (g === "rep-ecarter" || g === "rep-remettre") {
       try { await pontApp("fanion", { action: "repertoire_statut", id, statut: g === "rep-ecarter" ? "ecarte" : "a_verifier" }); c.statut = g === "rep-ecarter" ? "ecarte" : "a_verifier"; toast(g === "rep-ecarter" ? "Club écarté du répertoire." : "Club remis à vérifier."); return rendre(); }
       catch (err) { return toast(err.message, true); }
@@ -1195,7 +1207,7 @@
           }), "Aucun foyer n'a encore utilisé l'IA."));
   }
   // ---------- CRM : une fiche par personne (clients des apps et prospects), notes, tâches, courriels, import
-  const TYPES_CRM = { client: "Client", prospect: "Prospect", partenaire: "Partenaire", testeur: "Testeur", media: "Média", autre: "Autre", equipe: "Équipe", essai: "Compte d’essai" };
+  const TYPES_CRM = { client: "Client", prospect: "Prospect", partenaire: "Partenaire", testeur: "Testeur", media: "Média", autre: "Autre" };
   // Statut affiché (8 décembre 2026, demande de Francois) : Équipe et Essai ne comptent pas dans les chiffres ni dans « Tous »
   const STATUTS_CRM = { equipe: ["Équipe", "neutre"], essai: ["Essai", "neutre"], payant: ["Payant", ""], inscrit: ["Inscrit", "attente"], client: ["Client", ""] };
   const horsCompte = (p) => p.statut === "equipe" || p.statut === "essai";
@@ -1297,12 +1309,12 @@
     }
     return gens.sort((a, b) => b.derniere - a.derniere);
   }
-  // Équipe : fiche marquée Équipe, ou courriel d’une personne qui a accès à la console.
-  // Essai : fiche marquée « Compte d’essai », numéro fictif 555-01xx (réservé aux exemples en Amérique du Nord), ou nom « Testeur », « Test » ou « Essai ».
+  // Équipe : courriel d’une personne qui a accès à la console.
+  // Essai : numéro fictif 555-01xx (réservé aux exemples en Amérique du Nord), ou nom « Testeur », « Test » ou « Essai ».
   // Payant : forfait payé (Le Commis, Le Tiroir) ou paiement relié. Inscrit : a un compte ou utilise une app.
   function statutCrm(p, equipe) {
-    if (p.type === "equipe" || (p.courriel && equipe.has(p.courriel))) return "equipe";
-    if (p.type === "essai" || /^\+1\d{3}55501\d{2}$/.test(cellCrm(p.cellulaire) || "") || /^(testeur|test|essai)\b/i.test(String(p.nom || "").trim())) return "essai";
+    if (p.courriel && equipe.has(p.courriel)) return "equipe";
+    if (/^\+1\d{3}55501\d{2}$/.test(cellCrm(p.cellulaire) || "") || /^(testeur|test|essai)\b/i.test(String(p.nom || "").trim())) return "essai";
     if (p.contact && p.type !== "client") return p.type;
     if (p.payant || (p.paiements || []).length) return "payant";
     if (p.uid || p.utilise.size || p.inscrit) return "inscrit";
@@ -2479,7 +2491,7 @@
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-src-retirer],[data-src-portee],#f-source").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
