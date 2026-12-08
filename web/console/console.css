@@ -537,3 +537,15 @@ p.note.alerte { color: var(--refus); font-weight: 600; }
 .sous-titre small { font-weight: 500; font-size: 14px; }
 #repertoire-terrains .sous + .chiffres { margin-top: 14px; }
 @media (max-width: 560px) { .regions { grid-template-columns: 1fr 1fr; } .region { padding: 9px 10px; } .region b { font-size: 13px; } }
+
+/* CRM : la fiche s’ouvre à côté de la liste sur un grand écran */
+.crm-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: 22px; align-items: start; }
+.crm-gauche { display: grid; gap: 34px; min-width: 0; }
+.volet { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--feuille); border: 1px solid var(--ligne); border-radius: 14px; padding: 16px 18px 20px; display: grid; gap: 22px; align-content: start; }
+.volet .crm-colonnes { grid-template-columns: 1fr; gap: 22px; }
+.volet .crm-colonnes > div { gap: 22px; }
+.volet .crm-entete h2 { font-size: 24px; }
+.volet .crm-form { grid-template-columns: 1fr; padding: 12px; }
+.volet .fiche { padding: 12px 14px; }
+.nom-fiche[aria-current="true"] { color: var(--marque); text-decoration-color: var(--orange); text-decoration-thickness: 2px; }
+@media (prefers-color-scheme: dark) { .nom-fiche[aria-current="true"] { color: var(--encre); } }

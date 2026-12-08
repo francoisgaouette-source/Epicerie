@@ -1439,8 +1439,12 @@
     if (etat.crmImport) return vueCrmImport();
     if (etat.crmFiche === "nouveau") return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` + section("Nouveau contact", "", formContact(null));
     const gens = personnesCrm(d);
-    if (etat.crmFiche) { const p = gens.find((g) => g.cle === etat.crmFiche) || gens.find((g) => g.contact && "c:" + g.contact.id === etat.crmFiche); if (p) return vueCrmFiche(d, p); etat.crmFiche = null; }
     const onglet = etat.crmOnglet || "utilisateurs";
+    // Une personne choisie : sur un grand écran, sa fiche s’ouvre à côté de la liste des utilisateurs; au téléphone et à l’iPad, en plein écran (maquette, 7 décembre 2026)
+    let choisie = null;
+    if (etat.crmFiche) { choisie = gens.find((g) => g.cle === etat.crmFiche) || gens.find((g) => g.contact && "c:" + g.contact.id === etat.crmFiche);
+      if (!choisie) etat.crmFiche = null; else if (onglet !== "utilisateurs" || !crmLarge()) return vueCrmFiche(d, choisie); }
+    const volet = !!choisie;
     const erreur = etat.crmErreur ? `<section class="section"><div class="bandeau">Le CRM n'a pas pu être lu : ${esc(etat.crmErreur)}</div></section>` : "";
     if (onglet === "organisations") return erreur + vueCrmOrganisations(gens);
     if (onglet === "ventes") return erreur + vueCrmVentes(gens);
@@ -1456,7 +1460,7 @@
     const vus = gens.filter((p) => (f === "tous" || (f === "autres" ? ["partenaire", "testeur", "media", "autre"].includes(p.type) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui() : p.type === f))
       && (!etat.crmEtape || p.etape === etat.crmEtape) && (!etat.crmEtiquette || p.etiquettes.includes(etat.crmEtiquette))
       && (!q || [p.nom, p.courriel, p.cellulaire, p.organisation, ...p.etiquettes].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
-    return erreur +
+    const listeHtml = erreur +
       (etat.crmApp ? `<section class="section"><div class="bandeau">Utilisateurs de ${puce(etat.crmApp)} seulement. <button class="lien" data-crm-app="">Voir tout le monde</button></div></section>` : "") +
       `<section class="section">${chiffres([[gens.length, gens.length > 1 ? "personnes" : "personne"], [gens.filter((p) => p.type === "client").length, "clients"], [actifs.length, "prospects en cours"],
         [gens.filter((p) => p.etape === "gagne").length, "prospects gagnés"], [tachesDues().length, "tâches à faire aujourd'hui ou en retard"]])}</section>` +
@@ -1468,13 +1472,18 @@
         <select id="crm-etape" aria-label="Étape"><option value="">Toutes les étapes</option>${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${etat.crmEtape === k ? "selected" : ""}>${m} (${gens.filter((p) => p.etape === k).length})</option>`).join("")}</select>
         ${etiquettes.length ? `<select id="crm-etiquette" aria-label="Étiquette"><option value="">Toutes les étiquettes</option>${etiquettes.map((e) => `<option ${etat.crmEtiquette === e ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
       </div>` + (f === "invitations" ? `</section>` + vueCrmInvitations(d, gens) : 
-      table([{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }, { t: "Étiquettes" }, { t: "Prochaine tâche" }, { t: "Dernière activité" }],
-        vus.slice(0, 500).map((p) => [`<button class="nom-fiche" data-fiche="${esc(p.cle)}">${esc(p.nom)}</button><small>${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(", "))}</small>`,
-          tamponCrm(p), pucesCrm(p.apps), esc(p.etiquettes.join(", ")),
+      table(volet ? [{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }] : [{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }, { t: "Étiquettes" }, { t: "Prochaine tâche" }, { t: "Dernière activité" }],
+        vus.slice(0, 500).map((p) => { const nom = `<button class="nom-fiche" data-fiche="${esc(p.cle)}" ${choisie && choisie.cle === p.cle ? 'aria-current="true"' : ""}>${esc(p.nom)}</button><small>${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(", "))}</small>`;
+          return volet ? [nom, tamponCrm(p), appsCompact(p.apps, 1)] : [nom, tamponCrm(p), appsCompact(p.apps, 2), esc(p.etiquettes.join(", ")),
           p.prochaine ? `${esc(p.prochaine.titre)}<small class="${p.prochaine.echeance && p.prochaine.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(p.prochaine))}</small>` : "",
-          esc(p.derniere ? ilYA(p.derniere) : "")]),
+          esc(p.derniere ? ilYA(p.derniere) : "")]; }),
         gens.length ? "Personne ne correspond à cette recherche." : "Le CRM est vide. Ajoutez un contact ou importez une liste; les personnes inscrites dans vos apps s'ajoutent toutes seules.") + `</section>`);
+    return volet ? `<div class="crm-deux"><div class="crm-gauche">${listeHtml}</div><aside class="volet" aria-label="Fiche de ${esc(choisie.nom)}">${vueCrmFiche(d, choisie, true)}</aside></div>` : listeHtml;
   }
+  const crmLarge = () => matchMedia("(min-width: 1100px)").matches;
+  // Apps d’une personne : au-delà de « max », une seule ligne « N apps » (la liste complète au survol)
+  const appsCompact = (apps, max) => { const l = [...apps];
+    return l.length <= max ? pucesCrm(l) : `<span class="puce-app" title="${esc(l.map((a) => nomApp[a] || a).join(", "))}"><i class="pastille ${esc(l[0])}"></i>${l.length} apps</span>`; };
 
   function formContact(c) {
     const v = (k) => esc((c && c[k]) || "");
@@ -1493,8 +1502,8 @@
     </form>`;
   }
 
-  function vueCrmFiche(d, p) {
-    const retour = `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>`;
+  function vueCrmFiche(d, p, volet = false) {
+    const retour = `<p><button class="lien" data-crm="liste">${volet ? "Fermer la fiche" : "Retour à la liste"}</button></p>`;
     if (etat.crmEdition) return retour + section(p.contact ? `Modifier ${esc(p.nom)}` : "Nouveau contact", "", formContact(p.contact || { nom: p.nom, courriel: p.courriel, cellulaire: p.cellulaire, type: p.type, apps: [...p.apps] }));
     const ouvertes = p.taches.filter((k) => !k.faite), faites = p.taches.filter((k) => k.faite);
     const activite = [
@@ -1575,7 +1584,8 @@
 
   async function clicCrm(b) {
     const g = b.dataset.crm;
-    if (b.dataset.fiche) { etat.crmFiche = b.dataset.fiche; etat.crmEdition = false; rendre(); window.scrollTo({ top: 0 }); return true; }
+    if (b.dataset.fiche) { const aCote = etat.vue === "crm" && (etat.crmOnglet || "utilisateurs") === "utilisateurs" && crmLarge(); etat.crmFiche = b.dataset.fiche; etat.crmEdition = false; rendre();
+      if (aCote) { const v = document.querySelector(".volet"); if (v) v.scrollTop = 0; } else window.scrollTo({ top: 0 }); return true; }
     if (b.dataset.crmFiltre) { etat.crmFiltre = b.dataset.crmFiltre; rendre(); return true; }
     if (b.hasAttribute("data-crm-etape-fiche")) { const p = ficheCourante(); if (!p) return true;
       try { const id = await assurerFiche(p); await gesteCrm({ action: "contact.enregistrer", contact: { id, etape: b.dataset.crmEtapeFiche } }, `Étape : ${NOM_ETAPE[b.dataset.crmEtapeFiche]}.`); } catch (e) { toast(e.message, true); }
