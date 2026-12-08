@@ -1914,10 +1914,8 @@
     ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
     ["Entrer les secrets de la messagerie", "Textos : créer une clé d'API Twilio, puis TWILIO_API_KEY et TWILIO_API_SECRET dans le projet Supabase HoldingAI Compte. Courriels : un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet Notre épicerie et le projet HoldingAI Compte, plus COURRIEL_ACTIF = 1 dans HoldingAI Compte. Le 6 décembre, ni les textos ni les courriels ne sont encore actifs : les apps ouvrent encore Messages et Courriel."],
     ["Envoyer un texto et un courriel d'essai", "Dès que les secrets sont entrés : un vrai texto (numéro +1 438 901-7219) et un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console."],
-    ["Décider si on garde le forfait Workers Paid", "Pris le 1er décembre (5 $ US par mois) pour envoyer des courriels. Cloudflare offre maintenant l'envoi de courriels sur le forfait gratuit, avec des limites plus basses."],
-    ["Enregistrer le numéro pour les textos vers les États-Unis", "Twilio demande un enregistrement (A2P 10DLC) pour écrire à des numéros américains. Vers le Canada, ça marche sans."],
     ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
-    ["Décider du sort de holdingai.app", "Il ne sert plus qu'à rediriger et à recevoir en silence les courriels écrits à @holdingai.app (≈ 15 $ par an)."],
+    ["Laisser expirer holdingai.app", "Décidé le 8 décembre 2026 : désactiver le renouvellement automatique dans Cloudflare (Domain Registration). Les vieux liens et les courriels à @holdingai.app cesseront de fonctionner à l’échéance."],
   ];
   // En direct (demande de Francois, 8 décembre 2026) : le Worker de la console visite chaque adresse (/api/etat-sites,
   // résultat gardé 2 minutes) et dit si elle répond, en combien de temps et quelle version est en ligne.
@@ -1969,7 +1967,7 @@
         table([{ t: "App" }, { t: "App en ligne" }, { t: "Hébergement" }, { t: "Projet Supabase" }],
           INFRA.map(([k, , app, h, sb]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}Compte L'Établi</span>` : puce(k), lien(app), esc(h), esc(sb)]), "")) +
       section("Messagerie", "Les textos et les courriels que les apps envoient au nom d'une personne (invitations, partages), signés « L'Établi ».",
-        `<ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada et les États-Unis permis. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
+        `<ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
         <li><b>Courriels</b> : depuis bonjour@letabli.ai, par Cloudflare Email Sending (activé le 1er décembre; DNS cf-bounce et DMARC ajoutés). Le Worker lecommis a la liaison EMAIL (console.letabli.ai/api/envoyer).</li>
         <li><b>Fonction « envoyer »</b> du projet HoldingAI Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent. Tant qu'un canal n'est pas prêt, porte.js laisse l'app ouvrir Messages ou Courriel comme avant.</li>
         <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul>`) +
