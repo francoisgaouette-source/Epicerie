@@ -168,7 +168,7 @@
           ${x.q > 0 ? `<button class="lien petit" data-a="termine" data-v="${x.id}">Il n’y en a plus</button>` : ''}
           ${S.remettre === x.id ? `<div class="question-remettre"><b>« ${p.nom} » est terminé.</b> Le remettre dans « Épicerie du samedi »?<div class="rangee"><button class="btn principal" data-a="remettre-oui" data-v="${x.id}">Oui, l’ajouter à la liste</button><button class="btn" data-a="remettre-non">Non</button></div></div>` : ''}</li>`;
       }).join('') || '<li class="sous-titre">Rien ici.</li>'}</ul></div>`;
-      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Maison</h2><div class="sous-titre">Chalet · ＋ Lieu</div></div><button class="btn" data-a="facture">📷 Lire une facture</button></div>`;
+      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Maison</h2></div><button class="btn" data-a="facture">📷 Lire une facture</button></div>`;
       if (unVolet()) return `<div class="page">${tete}<div class="onglets" role="tablist">${rangs.map(r => `<button role="tab" data-a="rangement" data-v="${r}" aria-selected="${choix === r}">${r}</button>`).join('')}</div>${bloc(choix)}</div>`;
       return `<div class="page">${tete}<div class="grille g3">${rangs.map(bloc).join('')}</div></div>`;
     },
