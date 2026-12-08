@@ -1454,7 +1454,7 @@
         gensOrg.length ? table([{ t: "Personne" }, { t: "Statut" }, { t: "Prochaine action" }], gensOrg.map((p) => [ficheBtn(p), tamponCrm(p), prochaineTexte(p)]), "")
           : `<p class="vide">Aucun contact relié. Choisissez cette organisation dans la fiche d’un contact.</p>`) +
       section("Invitations envoyées", o.groupe ? `Groupe ${esc(o.groupe)} dans l’app. ${b.total ? `${b.taux} % des invitations sont parties.` : ""}` : "Inscrivez le groupe de l’app dans la fiche pour voir ses invitations.",
-        (probs.length ? `<p class="note alerte">${pl(probs.length, "invitation non reçue à régler", "invitations non reçues à régler")} : voir Soutien, Problèmes.</p>` : "") +
+        (probs.length ? `<p class="note alerte">${pl(probs.length, "invitation non reçue à régler", "invitations non reçues à régler")} : voir Messages, Problèmes.</p>` : "") +
         (o.groupe ? tableEnvois(env, "Aucune invitation notée pour ce groupe.") : "")) +
       `<p class="crm-bas" data-crm-ecrit><button class="lien" data-crm="org-modifier">Modifier la fiche</button> <button class="lien" data-crm="org-supprimer">Supprimer l’organisation</button></p>`;
   }
@@ -1949,7 +1949,7 @@
   // ---------- V3 (brief « Nouvelle console », 6 décembre 2026) : menu principal, puis les outils. Pas de sélecteur global :
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
   const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
-  const OUTILS = [["crm", "CRM"], ["soutien", "Soutien"], ["finance", "Finance"], ["infra", "Infra"], ["journal", "Journal"]];
+  const OUTILS = [["crm", "CRM"], ["soutien", "Messages"], ["finance", "Finance"], ["infra", "Infra"], ["journal", "Journal"]];
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
     aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -2182,7 +2182,7 @@
       <button class="btn" type="submit">Ajouter à la banque</button></form>`;
     return `<h2 class="detail-titre">Animations</h2>` +
       `<h3 class="titre-app">${SYMBOLE_FANION}Le Fanion</h3>` +
-      section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire). « Transférer vers Création » quand on décide de la faire. On peut aussi y déplacer une trouvaille : Soutien › Idées › Vos trouvailles, puis « Déplacer vers » Contenu › Animations.",
+      section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire). « Transférer vers Création » quand on décide de la faire. On peut aussi y déplacer une trouvaille : Messages › Idées › Vos trouvailles, puis « Déplacer vers » Contenu › Animations.",
         (!ia ? illisible : ajout + liste(de("idee").map(ficheIdeeAnim), "Aucune idée dans la banque pour l’instant.") + plus("Écartées", de("ecartee"))) +
         `<h3 class="sous-titre">Trouvailles déplacées ici</h3>` + trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")) +
       section("Création", "Les animations demandées et en production, jusqu’à leur livraison. Une fois faite, l’animation est ajoutée cachée dans l’app et paraît dans Approbation.",
@@ -2193,7 +2193,7 @@
   // Contenu, Textes : sous-menu demandé par Francois (7 décembre 2026); son contenu reste à définir avec lui
   function vueTextes() {
     return `<h2 class="detail-titre">Textes</h2>` +
-      section("Idées de textes", "Les trouvailles déplacées ici depuis Soutien › Idées › Vos trouvailles (« Déplacer vers » Contenu › Textes).", trouvaillesVers("texte", "Aucune idée de texte pour l’instant. Déplacez ici une trouvaille depuis Soutien › Idées › Vos trouvailles."));
+      section("Idées de textes", "Les trouvailles déplacées ici depuis Messages › Idées › Vos trouvailles (« Déplacer vers » Contenu › Textes).", trouvaillesVers("texte", "Aucune idée de texte pour l’instant. Déplacez ici une trouvaille depuis Messages › Idées › Vos trouvailles."));
   }
   // ---------- Soutien : Courriels, Idées, Problèmes
   function vueSoutienCourriels(d) {
@@ -2478,8 +2478,8 @@
     $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
-    // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Apps, CRM, Soutien, Menu)
-    $("#barre-bas").innerHTML = [["aujourdhui", "Aujourd’hui"], ["applications", "Apps"], ["crm", "CRM"], ["soutien", "Soutien"]].map(([k, mot]) =>
+    // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Apps, CRM, Messages, Menu)
+    $("#barre-bas").innerHTML = [["aujourdhui", "Aujourd’hui"], ["applications", "Apps"], ["crm", "CRM"], ["soutien", "Messages"]].map(([k, mot]) =>
       `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
