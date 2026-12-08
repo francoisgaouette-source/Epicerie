@@ -1,0 +1,335 @@
+/* Le Commis — maquettes cliquables (compétence etabli-ui-appareils, gabarit tiré du Fanion).
+   Proposition du 8 décembre 2026 ; fiche : docs/etabli/ui-appareils.md. Rien ici ne touche à l'app ni à la base de données.
+   Toutes les données sont des EXEMPLES (prix, spéciaux, membres) : le même foyer sur les trois appareils. */
+(function () {
+  'use strict';
+
+  // ---------------- 1. L'app ----------------
+  const APP = {
+    nom: 'Le Commis',
+    symbole: 'symbole.svg',
+    etabli: 'etabli-symbole.svg',
+    guide: { nom: 'Catherine', role: 'votre commis', portrait: 'https://compte.letabli.ai/personnages/catherine.webp' },
+    cle: 'proto-commis-v1',
+    roles: {
+      proprio: { nom: 'Propriétaire du foyer', moi: 'Francois', gerer: true },
+      membre: { nom: 'Membre du foyer', moi: 'Julie', gerer: false }
+    },
+    moments: { vide: 'Nouveau foyer', avant: 'Avant l’épicerie', magasin: 'À l’épicerie', retour: 'Au retour' },
+    entrees: [['accueil', '🏠', 'Accueil'], ['liste', '🛒', 'Liste'], ['lieu', '🧺', 'Lieu'], ['produits', '🏷️', 'Produits'],
+      ['speciaux', '📣', 'Spéciaux'], ['recettes', '🍲', 'Recettes'], ['reglages', '⚙️', 'Réglages']],
+    test: [['ordi', 'Ordinateur : ouvrir la liste « Épicerie du samedi ».'],
+      ['mobile', 'Téléphone : cocher deux articles (ils sont cochés sur l’ordinateur aussi).'],
+      ['remettre', 'Lieu : déclarer un produit terminé, puis le remettre dans la liste.'],
+      ['ipad', 'iPad : ouvrir une recette et ajouter ce qui manque.'],
+      ['foyer', 'Réglages : ouvrir « Mon foyer ».'],
+      ['idee', '💡 : la fenêtre s’ouvre sans quitter l’app.']]
+  };
+  const TAILLES = { ordi: [1280, 800], 'ipad-l': [1180, 820], 'ipad-p': [820, 1180], split: [1180, 820], mobile: [390, 844] };
+
+  // ---------------- 2. Le foyer de référence (exemples) ----------------
+  const ARTICLES = [
+    ['Bananes', 'Fruits et légumes', 1.79], ['Pommes Cortland', 'Fruits et légumes', 4.99], ['Carottes', 'Fruits et légumes', 2.49],
+    ['Brocoli', 'Fruits et légumes', 2.99], ['Laitue romaine', 'Fruits et légumes', 2.79], ['Lait 2 %', 'Produits laitiers', 6.29],
+    ['Yogourt nature', 'Produits laitiers', 4.49], ['Cheddar fort', 'Produits laitiers', 7.99], ['Pain de blé entier', 'Boulangerie', 3.99],
+    ['Hauts de cuisse de poulet', 'Viandes', 12.49], ['Riz basmati', 'Épicerie', 6.99], ['Huile d’olive', 'Épicerie', 6.92]
+  ];
+  const RAYONS = ['Fruits et légumes', 'Produits laitiers', 'Boulangerie', 'Viandes', 'Épicerie', 'Surgelés'];
+  const PRODUITS = [
+    { id: 'lait', nom: 'Lait 2 %', format: '2 L', prix: [6.29, 5.99, 6.49], min: 1, rayon: 'Produits laitiers' },
+    { id: 'beurre', nom: 'Beurre', format: '454 g', prix: [5.99, 5.49, 6.29], min: 1, rayon: 'Produits laitiers' },
+    { id: 'oeufs', nom: 'Œufs gros', format: '12', prix: [4.79, 4.49, 4.99], min: 1, rayon: 'Produits laitiers' },
+    { id: 'cheddar', nom: 'Cheddar fort', format: '400 g', prix: [7.99, 7.49, 5.99], min: 0, rayon: 'Produits laitiers' },
+    { id: 'poulet', nom: 'Hauts de cuisse de poulet', format: '1 kg', prix: [12.49, 9.99, 12.99], min: 0, rayon: 'Viandes' },
+    { id: 'riz', nom: 'Riz basmati', format: '2 kg', prix: [6.99, 6.49, 7.29], min: 1, rayon: 'Épicerie' },
+    { id: 'pates', nom: 'Pâtes penne', format: '900 g', prix: [2.49, 1.99, 2.29], min: 2, rayon: 'Épicerie' },
+    { id: 'huile', nom: 'Huile d’olive', format: '1 L', prix: [6.92, 7.49, 8.99], min: 1, rayon: 'Épicerie' },
+    { id: 'pois', nom: 'Petits pois', format: '750 g', prix: [2.99, 2.79, 3.19], min: 1, rayon: 'Surgelés' },
+    { id: 'saumon', nom: 'Filets de saumon', format: '4 × 113 g', prix: [11.99, 10.99, 12.49], min: 0, rayon: 'Surgelés' }
+  ];
+  const EPICERIES = ['IGA', 'Maxi', 'Metro'];
+  const RECETTES = [
+    { id: 'poulet-brocoli', titre: 'Poulet et brocoli sur la plaque', min: 35, coll: 'Soupers en 30 minutes',
+      ing: [['Hauts de cuisse de poulet', '500 g', 'liste'], ['Brocoli', '1 tête', 'liste'], ['Huile d’olive', '2 c. à soupe', 'ok'], ['Ail', '2 gousses', 'verifier'], ['Citron', '1', 'manque'], ['Riz basmati', '1 tasse', 'ok']],
+      etapes: ['Préchauffer le four à 220 °C.', 'Couper le brocoli en bouquets ; hacher l’ail.', 'Mélanger poulet, brocoli, huile et ail sur la plaque ; saler.', 'Cuire 25 minutes ; arroser de jus de citron.', 'Servir sur le riz.'] },
+    { id: 'penne-pois', titre: 'Penne aux petits pois et parmesan', min: 20, coll: 'À partir du garde-manger',
+      ing: [['Pâtes penne', '250 g', 'ok'], ['Petits pois', '1 tasse', 'ok'], ['Beurre', '2 c. à soupe', 'ok'], ['Parmesan', '½ tasse', 'manque']],
+      etapes: ['Cuire les pâtes ; ajouter les pois 2 minutes avant la fin.', 'Égoutter, ajouter le beurre et le parmesan.'] },
+    { id: 'saumon-riz', titre: 'Saumon, riz et carottes rôties', min: 30, coll: 'Soupers en 30 minutes',
+      ing: [['Filets de saumon', '2', 'ok'], ['Riz basmati', '1 tasse', 'ok'], ['Carottes', '3', 'liste'], ['Huile d’olive', '1 c. à soupe', 'ok']],
+      etapes: ['Rôtir les carottes 20 minutes à 220 °C.', 'Cuire le saumon 12 minutes avec les carottes.', 'Servir avec le riz.'] }
+  ];
+
+  function etatDepart(moment, garde) {
+    const g = garde || {};
+    const coches = { vide: 0, avant: 2, magasin: 7, retour: 12 }[moment];
+    const s = { appareil: 'ordi', role: 'proprio', horsLigne: false, ...g, moment, ecran: g.ecran || 'accueil', ui: {}, attente: [], test: g.test || {},
+      liste: moment === 'vide' ? [] : ARTICLES.map(([nom, rayon, prix], i) => ({ id: 'a' + i, nom, rayon, prix, fait: i < coches })),
+      lieu: moment === 'vide' ? [] : [
+        { id: 'lait', r: 'Frigo', q: 1 }, { id: 'beurre', r: 'Frigo', q: 2 }, { id: 'oeufs', r: 'Frigo', q: 1, date: 'dans 2 jours' },
+        { id: 'riz', r: 'Garde-manger', q: 1 }, { id: 'pates', r: 'Garde-manger', q: 3 }, { id: 'huile', r: 'Garde-manger', q: 1 },
+        { id: 'pois', r: 'Congélateur', q: 2 }, { id: 'saumon', r: 'Congélateur', q: 1 }],
+      remettre: null, produit: 'lait', recette: null, portions: 4, reglage: null, specAjoutes: [] };
+    return s;
+  }
+
+  // ---------------- État partagé entre appareils ----------------
+  let S; try { S = JSON.parse(localStorage.getItem(APP.cle)); } catch (e) { S = null; }
+  if (!S || !S.moment || !S.liste) S = etatDepart('avant');
+  const sauver = () => localStorage.setItem(APP.cle, JSON.stringify(S));
+  const maj = () => { sauver(); rendre(); };
+  const R = () => APP.roles[S.role];
+  const etroit = () => S.appareil === 'mobile' || S.appareil === 'split';
+  const unVolet = () => etroit() || S.appareil === 'ipad-p';
+  const garde = () => ({ appareil: S.appareil, role: S.role, horsLigne: S.horsLigne, test: S.test });
+
+  // ---------------- Petits morceaux ----------------
+  const guide = texte => `<div class="samuel"><img src="${APP.guide.portrait}" alt=""><p><b class="qui">${APP.guide.nom} · ${APP.guide.role}</b>${texte}</p></div>`;
+  const pastille = (txt, cls = '') => `<span class="pastille ${cls}">${txt}</span>`;
+  const $$ = n => n.toFixed(2).replace('.', ',') + ' $';
+  const chiffre = t => `<span class="chiffre">${t}</span>`;
+  const prod = id => PRODUITS.find(p => p.id === id);
+  function fenetre(html) { document.getElementById('app').insertAdjacentHTML('beforeend', `<div class="voile" data-a="fermer"><div class="fenetre" role="dialog" aria-modal="true">${html}</div></div>`); }
+  function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.getElementById('app').appendChild(d); setTimeout(() => d.remove(), 2600); }
+  const total = () => S.liste.reduce((t, a) => t + a.prix, 0);
+  const dansListe = nom => S.liste.some(a => a.nom === nom && !a.fait);
+  const vide = (titre, txt, bouton) => `<div class="carte vide"><b>${titre}</b><p class="sous-titre">${txt}</p>${bouton || ''}</div>`;
+
+  // ---------------- 3. Les écrans ----------------
+  const ECRANS = {
+    accueil: () => {
+      if (S.moment === 'vide') return `<div class="page"><h2 class="ecran">Bienvenue, ${R().moi}</h2>
+        ${guide('Commencez par écrire ce qui manque à la maison : je range la liste par rayon. Ensuite, on remplira le frigo et le garde-manger ensemble.')}
+        <div style="height:14px"></div><div class="grille ${etroit() ? '' : 'g2'}">${vide('Votre première liste', 'Écrivez ce qui vous manque, séparé par des virgules.', '<button class="btn principal" data-a="demarrer">Créer ma liste</button>')}
+        ${vide('Votre premier lieu', 'Maison, chalet : ce que vous avez, par rangement.', '<button class="btn" data-a="aller" data-v="lieu">Remplir le lieu</button>')}</div></div>`;
+      const coches = S.liste.filter(a => a.fait).length;
+      const action = S.moment === 'retour'
+        ? `<div class="carte action"><h3>Votre panier : ${chiffre($$(total()))}</h3><p>${chiffre('4,16 $')} de moins que la dernière fois. Rangez les achats : je mets le lieu à jour.</p><button class="btn principal ${etroit() ? 'gros plein' : ''}" data-a="aller" data-v="lieu">Ranger les achats</button></div>`
+        : `<div class="carte action"><h3>Épicerie du samedi</h3><p>${chiffre(S.liste.length)} articles, environ ${chiffre($$(total()))} · ${chiffre(coches)} cochés</p><button class="btn principal ${etroit() ? 'gros plein' : ''}" data-a="aller" data-v="liste">${S.moment === 'magasin' ? 'Continuer l’épicerie' : 'Ouvrir la liste'}</button></div>`;
+      const manger = `<div class="carte"><h3>À manger en premier</h3><ul class="liste"><li><b>Œufs gros</b><span class="pousse">${pastille('Passe date dans 2 jours', 'attente')}</span></li></ul></div>`;
+      const soupers = `<div class="carte"><h3>Qu’est-ce qu’on mange ce soir?</h3><ul class="liste">${RECETTES.map(r => `<li><a href="#" class="lien" data-a="recette" data-v="${r.id}">${r.titre}</a><span class="pousse">${chiffre(r.min + ' min')}</span></li>`).join('')}</ul></div>`;
+      const journee = `<div class="carte douce"><h3>Ma journée</h3><p>Notez ce que vous avez mangé : en quelques secondes, le lieu reste juste.</p><button class="btn" data-a="journee">Ouvrir Ma journée</button></div>`;
+      const eco = `<div class="carte"><h3>Économies du mois</h3><p class="gros-chiffre">${chiffre('23,40 $')}</p><p class="sous-titre">Grâce aux spéciaux choisis (exemple).</p></div>`;
+      const phrase = S.moment === 'magasin' ? 'Il reste 5 articles ; le poulet est en spécial au Maxi cette semaine.' : 'Votre liste du samedi est prête ; le poulet est en spécial au Maxi cette semaine.';
+      if (etroit()) return `<div class="page">${guide(phrase)}<div class="pile">${action}${manger}${journee}${soupers}${eco}</div></div>`;
+      return `<div class="page">${guide(phrase)}<div class="grille g2 haut-marge"><div class="pile">${action}${manger}${journee}</div><div class="pile">${soupers}${eco}</div></div></div>`;
+    },
+
+    liste: () => {
+      if (S.appareil === 'ordi') S.test.ordi = true;
+      if (!S.liste.length) return `<div class="page">${vide('« Épicerie du samedi » est vide', 'Ajoutez un article : les autres membres le verront aussitôt.', '<button class="btn principal" data-a="demarrer">Ajouter des articles</button>')}</div>`;
+      const coches = S.liste.filter(a => a.fait).length;
+      const rayons = RAYONS.filter(r => S.liste.some(a => a.rayon === r)).map(r => {
+        const items = S.liste.filter(a => a.rayon === r), ouvert = !(S.ui.ferme || []).includes(r);
+        return `<div class="rayon"><button class="rayon-tete" data-a="rayon" data-v="${r}" aria-expanded="${ouvert}">${ouvert ? '▾' : '▸'} ${r} <span class="chiffre">(${items.length})</span></button>
+          ${ouvert ? `<ul class="cases">${items.map(a => `<li><button class="case ${a.fait ? 'coche' : ''}" data-a="cocher" data-v="${a.id}" aria-pressed="${a.fait}"><span class="boite">${a.fait ? '✓' : ''}</span><span class="nom">${a.nom}</span>
+            ${S.attente.includes(a.id) ? pastille('En attente de synchronisation', 'sync') : ''}<span class="pousse chiffre">${$$(a.prix)}</span></button></li>`).join('')}</ul>` : ''}</div>`;
+      }).join('');
+      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Épicerie du samedi</h2><div class="sous-titre">Samedi 12 déc. · ${chiffre(S.liste.length)} articles · ${chiffre(coches)} cochés</div></div>
+        ${etroit() ? '' : '<button class="btn" data-a="envoyer-liste">Envoyer la liste</button><button class="btn principal" data-a="ajouter">＋ Ajouter un article</button>'}</div>`;
+      const comparer = `<div class="carte douce"><h3>Comparaison du panier</h3><div class="calc"><span>Ce panier</span>${chiffre($$(total()))}</div><div class="calc"><span>Panier précédent</span>${chiffre('68,37 $')}</div>
+        <div class="calc ecart"><span>Écart</span>${chiffre('−' + $$(68.37 - total()))}</div>${guide('Votre panier coûte 4,16 $ de moins que la dernière fois, surtout grâce au cheddar en spécial chez Metro.')}</div>`;
+      const listes = `<div class="carte"><h3>Listes récentes</h3><ul class="liste"><li><b>Épicerie du samedi</b></li><li>Repas de la semaine</li><li>Chalet</li></ul></div>`;
+      if (unVolet()) return `<div class="page">${tete}${rayons}<div style="height:12px"></div><button class="btn principal gros plein" data-a="ajouter">＋ Ajouter un article</button><div style="height:8px"></div><button class="btn plein" data-a="envoyer-liste">Envoyer la liste</button><div style="height:12px"></div>${S.moment === 'retour' ? comparer : ''}</div>`;
+      if (S.appareil === 'ipad-l') return `<div class="page">${tete}<div class="grille g2 large-gauche"><div>${rayons}</div><div>${comparer}</div></div></div>`;
+      return `<div class="page">${tete}<div class="grille trois"><div>${listes}</div><div>${rayons}</div><div>${comparer}</div></div></div>`;
+    },
+
+    lieu: () => {
+      if (!S.lieu.length) return `<div class="page">${vide('Rien en réserve pour l’instant', 'Prenez la facture en photo : je range les produits pour vous.', '<button class="btn principal" data-a="facture">Lire une facture</button>')}</div>`;
+      const rangs = ['Frigo', 'Garde-manger', 'Congélateur'];
+      const choix = S.ui.rangement || 'Frigo';
+      const bloc = r => `<div class="carte"><h3>${r}</h3><ul class="liste">${S.lieu.filter(x => x.r === r && (x.q > 0 || x.id === S.remettre)).map(x => {
+        const p = prod(x.id);
+        return `<li class="lieu-ligne"><div><b>${p.nom}</b><div class="sous-titre">${p.format}${x.date ? ' · ' + pastille('Passe date ' + x.date, 'attente') : ''}</div></div>
+          <span class="pousse pm-groupe"><button class="pm" data-a="moins" data-v="${x.id}" aria-label="Moins de ${p.nom}">−</button><span class="chiffre q">${x.q}</span><button class="pm" data-a="plus" data-v="${x.id}" aria-label="Plus de ${p.nom}">+</button></span>
+          ${x.q > 0 ? `<button class="lien petit" data-a="termine" data-v="${x.id}">Il n’y en a plus</button>` : ''}
+          ${S.remettre === x.id ? `<div class="question-remettre"><b>« ${p.nom} » est terminé.</b> Le remettre dans « Épicerie du samedi »?<div class="rangee"><button class="btn principal" data-a="remettre-oui" data-v="${x.id}">Oui, l’ajouter à la liste</button><button class="btn" data-a="remettre-non">Non</button></div></div>` : ''}</li>`;
+      }).join('') || '<li class="sous-titre">Rien ici.</li>'}</ul></div>`;
+      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Maison</h2><div class="sous-titre">Chalet · ＋ Lieu</div></div><button class="btn" data-a="facture">📷 Lire une facture</button></div>`;
+      if (unVolet()) return `<div class="page">${tete}<div class="onglets" role="tablist">${rangs.map(r => `<button role="tab" data-a="rangement" data-v="${r}" aria-selected="${choix === r}">${r}</button>`).join('')}</div>${bloc(choix)}</div>`;
+      return `<div class="page">${tete}<div class="grille g3">${rangs.map(bloc).join('')}</div></div>`;
+    },
+
+    produits: () => {
+      const p = prod(S.produit) || PRODUITS[0];
+      const meilleur = q => Math.min(...q.prix);
+      const fiche = `<div class="carte"><h3>${p.nom}</h3><p class="sous-titre">${p.format} · rayon ${p.rayon} · minimum ${chiffre(p.min)}</p>
+        <ul class="liste">${EPICERIES.map((e, i) => `<li>${e}<span class="pousse">${chiffre($$(p.prix[i]))} ${p.prix[i] === meilleur(p) ? pastille('Meilleur prix', 'ok') : ''}</span></li>`).join('')}</ul>
+        <div class="rangee"><button class="btn principal" data-a="ajout-liste" data-v="${p.nom}">🛒 Ajouter à la liste</button>${unVolet() ? '<button class="btn" data-a="fiche-fermer">Retour aux produits</button>' : ''}</div></div>`;
+      if (unVolet() && S.ui.fiche) return `<div class="page">${fiche}</div>`;
+      const tableau = unVolet()
+        ? `<div class="carte"><input class="champ" placeholder="Chercher un produit" aria-label="Chercher un produit"><ul class="liste">${PRODUITS.map(q => `<li><a href="#" class="lien" data-a="produit" data-v="${q.id}">${q.nom}</a><span class="pousse chiffre">${$$(meilleur(q))}</span></li>`).join('')}</ul></div>`
+        : `<div class="carte"><table class="tableau"><thead><tr><th>Produit</th><th>Format</th>${EPICERIES.map(e => `<th class="num">${e}</th>`).join('')}<th class="num">Min.</th></tr></thead><tbody>
+          ${PRODUITS.map(q => `<tr class="${q.id === p.id ? 'choisi' : ''}" data-a="produit" data-v="${q.id}"><td><b>${q.nom}</b></td><td>${q.format}</td>${q.prix.map(x => `<td class="num chiffre ${x === meilleur(q) ? 'meilleur' : ''}">${$$(x)}</td>`).join('')}<td class="num chiffre">${q.min}</td></tr>`).join('')}</tbody></table></div>`;
+      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Produits</h2><div class="sous-titre">${chiffre(PRODUITS.length)} produits · prix par épicerie</div></div><button class="btn" data-a="facture">📷 Lire une facture</button></div>`;
+      if (unVolet()) return `<div class="page">${tete}${tableau}</div>`;
+      return `<div class="page">${tete}<div class="grille g2 large-gauche">${tableau}${fiche}</div></div>`;
+    },
+
+    speciaux: () => {
+      const SPEC = [['Hauts de cuisse de poulet', 'Maxi', 9.99, 12.49], ['Cheddar fort', 'Metro', 5.99, 7.99], ['Yogourt nature', 'IGA', 3.49, 4.49]];
+      const cartes = SPEC.map(([nom, ep, prix, reg]) => `<div class="carte spec"><h3>${nom}</h3><p>${ep} · ${chiffre($$(prix))} <s class="chiffre">${$$(reg)}</s></p>
+        ${dansListe(nom) || S.specAjoutes.includes(nom) ? pastille('Déjà dans la liste', 'ok') : `<button class="btn principal" data-a="ajout-liste" data-v="${nom}">Ajouter à la liste</button>`}</div>`).join('');
+      return `<div class="page"><h2 class="ecran">Spéciaux de la semaine</h2><p class="sous-titre">Circulaires du jeudi 10 décembre, pour vos articles surveillés (exemples).</p>
+        <div class="grille ${etroit() ? '' : 'g3'}">${cartes}</div><p class="rappel">Une épicerie n’est pas dans la liste? Demandez-la par l’ampoule 💡.</p></div>`;
+    },
+
+    recettes: () => {
+      const r = RECETTES.find(x => x.id === S.recette);
+      const carteR = x => { const m = x.ing.filter(i => i[2] === 'manque' && !dansListe(i[0])).length; return `<div class="carte recette" data-a="recette" data-v="${x.id}"><h3>${x.titre}</h3><p>${chiffre(x.min + ' min')} · ${x.coll}</p>${m ? pastille(m + ' ingrédient' + (m > 1 ? 's' : '') + ' manque' + (m > 1 ? 'nt' : ''), 'attente') : pastille('Tout est à la maison', 'ok')}</div>`; };
+      const liste = `<div class="filtres"><button class="puce choisie">Toutes</button><button class="puce">Soupers en 30 minutes</button><button class="puce">À partir du garde-manger</button><button class="puce">Mes favoris</button></div>
+        <div class="grille ${etroit() ? '' : 'g3'}">${RECETTES.map(carteR).join('')}</div>`;
+      if (!r) return `<div class="page"><h2 class="ecran">Recettes</h2><p class="sous-titre">25 recettes, classées selon ce que vous avez à la maison.</p>${liste}</div>`;
+      if (S.appareil.startsWith('ipad')) S.test.ipadVu = true;
+      const statut = i => (i[2] === 'manque' || i[2] === 'liste') && dansListe(i[0]) ? 'liste' : i[2];
+      const etat = { ok: pastille('On a', 'ok'), verifier: pastille('À vérifier', 'attente'), manque: pastille('Manque', 'non'), liste: pastille('Dans la liste', 'sync') };
+      const ing = `<div class="carte"><h3>Ingrédients · <span class="portions"><button class="pm" data-a="portions" data-v="-2" aria-label="Moins de portions">−</button> ${chiffre(S.portions)} portions <button class="pm" data-a="portions" data-v="2" aria-label="Plus de portions">+</button></span></h3>
+        <ul class="liste">${r.ing.map(i => `<li>${i[0]} <span class="sous-titre">${i[1]}</span><span class="pousse">${etat[statut(i)]}</span></li>`).join('')}</ul>
+        ${r.ing.some(i => statut(i) === 'manque') ? '<button class="btn principal plein" data-a="ajouter-manque">Ajouter ce qui manque à la liste</button>' : pastille('Tout est prévu', 'ok')}</div>`;
+      const etapes = `<div class="carte"><h3>Étapes</h3><ol class="etapes">${r.etapes.map(e => `<li>${e}</li>`).join('')}</ol></div>`;
+      const tete = `<div class="dossier-tete"><div><button class="lien" data-a="recettes-liste">← Recettes</button><h2 class="ecran">${r.titre}</h2><div class="sous-titre">${chiffre(r.min + ' min')} · ${r.coll} · ☆ Favori</div></div></div>`;
+      if (unVolet()) return `<div class="page">${tete}${ing}<div style="height:12px"></div>${etapes}</div>`;
+      return `<div class="page">${tete}<div class="grille g2">${ing}${etapes}</div>${guide('Le brocoli et le poulet sont déjà dans votre liste du samedi ; il manque seulement le citron.')}</div>`;
+    },
+
+    reglages: () => {
+      const SECTIONS = [['profil', 'Mon profil'], ['foyer', 'Mon foyer'], ['rappel', 'Rappel du soir'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta']];
+      const choix = S.reglage || (unVolet() ? null : 'profil');
+      if (choix === 'foyer') S.test.foyer = true;
+      const corps = {
+        profil: `<h3>Mon profil</h3><div class="profil"><span class="rond-photo">F</span><div><b>${R().moi} ${R().moi === 'Francois' ? 'Gaouette' : 'Tremblay'}</b><div class="sous-titre">Cellulaire ••• ••• 1234</div></div></div><button class="btn principal">Enregistrer</button>
+          <p class="sous-titre">Les membres du foyer voient votre prénom.</p><a class="lien" href="#" data-a="votre-compte">Votre compte : cellulaire, mot de passe, confidentialité ↗</a>`,
+        foyer: `<h3>Mon foyer</h3><ul class="liste"><li><b>Francois</b><span class="pousse">${pastille('Propriétaire du foyer')}</span></li><li>Julie<span class="pousse">${pastille('Membre')}</span></li><li>Léa<span class="pousse">${pastille('Invitée · en attente', 'attente')}</span></li></ul>
+          ${R().gerer ? '<button class="btn principal" data-a="inviter-membre">Inviter un membre</button>' : '<p class="sous-titre">Seul Francois, propriétaire du foyer, peut inviter ou retirer un membre.</p>'}
+          <h3 class="haut-marge">Lieux</h3><ul class="liste"><li>Maison</li><li>Chalet</li></ul>`,
+        rappel: `<h3>Rappel du soir</h3><label class="interrupteur"><input type="checkbox" checked> Me rappeler Ma journée à 21 h</label>`,
+        forfait: `<h3>Mon forfait</h3><p>Essai gratuit : ${chiffre('30 jours')}, puis ${chiffre('19,99 $')} par année pour tout le foyer (avant taxes).</p>${R().gerer ? '<button class="btn principal">Acheter</button>' : '<p class="sous-titre">Francois, propriétaire du foyer, s’occupe de l’achat.</p>'}`,
+        factures: `<h3>Factures et paiements</h3>${vide('Aucune facture pour l’instant', 'Vos reçus apparaîtront ici après l’achat.')}`,
+        beta: `<h3>Testeur bêta</h3><button class="btn">J’ai un code de testeur</button>`
+      };
+      const menu = `<div class="carte"><ul class="liste menu-reglages">${SECTIONS.map(([k, t]) => `<li><a href="#" class="lien ${choix === k ? 'choisi' : ''}" data-a="reglage" data-v="${k}">${t}</a></li>`).join('')}
+        <li><a href="#" class="lien" data-a="votre-compte">Votre compte ↗</a></li><li><a href="#" class="lien" data-a="deconnexion">Se déconnecter</a></li></ul></div>`;
+      if (unVolet()) return `<div class="page"><h2 class="ecran">Réglages</h2>${choix ? `<button class="lien" data-a="reglage" data-v="">← Réglages</button><div class="carte">${corps[choix]}</div>` : menu}</div>`;
+      return `<div class="page"><h2 class="ecran">Réglages</h2><div class="grille menu-section">${menu}<div class="carte">${corps[choix]}</div></div></div>`;
+    }
+  };
+
+  // ---------------- 4. Les actions ----------------
+  const ajouterAListe = nom => {
+    if (dansListe(nom)) { toast(`« ${nom} » est déjà dans la liste.`); return; }
+    const p = PRODUITS.find(x => x.nom === nom);
+    S.liste.push({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 5), nom, rayon: p ? p.rayon : 'Épicerie', prix: p ? Math.min(...p.prix) : 3, fait: false });
+    if (S.horsLigne) S.attente.push(S.liste[S.liste.length - 1].id);
+    toast(`🛒 « ${nom} » ajouté à « Épicerie du samedi ».`);
+  };
+  const A = {
+    aller: v => { S.ecran = v; if (v === 'recettes') S.recette = null; if (v === 'reglages' && unVolet()) S.reglage = null; S.ui.fiche = false; },
+    demarrer: () => { const g = garde(); g.ecran = 'liste'; S = etatDepart('avant', g); toast('Liste créée et rangée par rayon.'); },
+    cocher: v => { const a = S.liste.find(x => x.id === v); a.fait = !a.fait; if (S.horsLigne && !S.attente.includes(v)) S.attente.push(v);
+      if (S.appareil === 'mobile' && a.fait) { S.ui.cochesMobile = (S.ui.cochesMobile || 0) + 1; if (S.ui.cochesMobile >= 2) S.test.mobile = true; } },
+    rayon: v => { const f = S.ui.ferme || []; S.ui.ferme = f.includes(v) ? f.filter(x => x !== v) : [...f, v]; },
+    ajouter: () => { fenetre(`<h3>Ajouter un article</h3><input class="champ" id="nouvel-article" placeholder="Ex. lait 2 %, bananes, café" aria-label="Article"><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="ajout-saisi">Ajouter</button></div>`); setTimeout(() => { const i = document.getElementById('nouvel-article'); if (i) i.focus(); }, 30); return false; },
+    'ajout-saisi': () => { const i = document.getElementById('nouvel-article'); const t = (i && i.value.trim()) || 'Café moulu'; t.split(',').map(x => x.trim()).filter(Boolean).forEach(ajouterAListe); },
+    'ajout-liste': v => { ajouterAListe(v); if (!S.specAjoutes.includes(v)) S.specAjoutes.push(v); },
+    'envoyer-liste': () => { fenetre(`<h3>Envoyer cette liste</h3><p class="sous-titre">Voici ce que la personne recevra :</p><div class="apercu-message">${R().moi} t’envoie « Épicerie du samedi » (${S.liste.filter(a => !a.fait).length} articles) : https://app.lecommis.ai/…</div><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="envoye" data-v="Lien de la liste copié.">Copier le lien</button></div>`); return false; },
+    termine: v => { S.lieu.find(x => x.id === v).q = 0; S.remettre = dansListe(prod(v).nom) ? null : v; toast(`« ${prod(v).nom} » est terminé.`); },
+    'remettre-oui': v => { ajouterAListe(prod(v).nom); S.remettre = null; S.test.remettre = true; },
+    'remettre-non': () => { S.remettre = null; toast('D’accord. Il reste dans l’onglet Produits.'); },
+    plus: v => { S.lieu.find(x => x.id === v).q++; if (S.remettre === v) S.remettre = null; },
+    moins: v => { const x = S.lieu.find(y => y.id === v); x.q = Math.max(0, x.q - 1); },
+    rangement: v => { S.ui.rangement = v; },
+    produit: v => { S.produit = v; S.ui.fiche = true; },
+    'fiche-fermer': () => { S.ui.fiche = false; },
+    recette: v => { S.ecran = 'recettes'; S.recette = v; },
+    'recettes-liste': () => { S.recette = null; },
+    portions: v => { S.portions = Math.min(8, Math.max(2, S.portions + Number(v))); },
+    'ajouter-manque': () => { const r = RECETTES.find(x => x.id === S.recette); r.ing.filter(i => i[2] === 'manque' && !dansListe(i[0])).forEach(i => ajouterAListe(i[0])); if (S.appareil.startsWith('ipad')) S.test.ipad = true; },
+    reglage: v => { S.reglage = v || null; },
+    'inviter-membre': () => { fenetre(`<h3>Inviter un membre du foyer</h3><input class="champ" placeholder="Cellulaire" aria-label="Cellulaire"><p class="sous-titre">Voici ce que la personne recevra :</p><div class="apercu-message">${R().moi} t’invite dans son foyer sur Le Commis : la liste d’épicerie partagée de la maison. https://app.lecommis.ai/…</div><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="envoye" data-v="Invitation envoyée (maquette : rien n’est envoyé).">Envoyer</button></div>`); return false; },
+    'votre-compte': () => { toast('Ouvre compte.letabli.ai/compte?app=le-commis (forfait, factures, confidentialité).'); return false; },
+    deconnexion: () => { toast('Maquette : la déconnexion passe par votre compte.'); return false; },
+    facture: () => { toast('📷 Maquette : la photo de facture range les produits dans le lieu.'); return false; },
+    journee: () => { fenetre(`<h3>Ma journée</h3>${guide('Pour commencer, je me fie à ce qu’un foyer de 3 personnes mange d’habitude ; mes propositions seront justes après environ deux semaines.')}<ul class="liste"><li>Lait 2 %<span class="pousse chiffre">½</span></li><li>Pain de blé entier<span class="pousse chiffre">¼</span></li></ul><div class="rangee"><button class="btn" data-a="fermer">Plus tard</button><button class="btn principal pousse" data-a="envoye" data-v="Journée notée.">Confirmer</button></div>`); return false; },
+    idee: v => { if (v === 'idee') S.test.idee = true; sauver(); rendreTest();
+      fenetre(`<div class="aide-haut"><img src="${APP.guide.portrait}" alt=""><div><b>${v === 'idee' ? 'Une idée pour Le Commis?' : 'Une question? Un problème?'}</b><small>${v === 'idee' ? 'On lit toutes les idées' : 'On répond à tous les messages'}</small></div></div>
+        <label class="etiquette" for="aide-msg">${v === 'idee' ? 'Qu’est-ce qui vous complique la vie?' : 'Que se passe-t-il?'}</label><textarea class="champ" id="aide-msg" rows="4"></textarea>
+        <div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="envoye" data-v="Merci! Vous la retrouvez dans votre compte (maquette : rien n’est envoyé).">Envoyer</button></div>
+        <p class="sous-titre">Notre réponse arrivera dans votre compte, avec un texto pour vous avertir.</p>`); return false; },
+    catherine: () => { fenetre(`${guide(S.ecran === 'liste' ? 'Le poulet est 2,50 $ moins cher au Maxi cette semaine. Je le garde dans la liste?' : 'Je peux vous proposer trois soupers avec ce que vous avez, ou ajouter des articles à la liste.')}<input class="champ" placeholder="Écrivez à Catherine" aria-label="Message à Catherine"><div class="rangee"><button class="btn" data-a="fermer">Fermer</button></div>`); return false; },
+    envoye: v => toast(v),
+    fermer: () => {}
+  };
+
+  // ======================================================================
+  // L'outil (repris du gabarit ; l'en-tête montre le logo de l'app sur ordinateur)
+  // ======================================================================
+  function nav() {
+    const a = (e, ico, txt) => `<a href="#" data-a="aller" data-v="${e}" ${S.ecran === e ? 'aria-current="page"' : ''}><span class="ico">${ico}</span><span>${txt}</span></a>`;
+    if (S.appareil !== 'ordi' && S.appareil !== 'ipad-l') return `<nav class="nav" aria-label="Menu">${APP.entrees.map(([e, i, t]) => a(e, i, t)).join('')}</nav>`;
+    return `<nav class="nav" aria-label="Menu"><div class="marque"><img src="${APP.symbole}" alt=""><span><b>${APP.nom}</b><small>Fait à L’Établi</small></span></div>
+      ${APP.entrees.slice(0, -1).map(([e, i, t]) => a(e, i, t)).join('')}<div class="bas">${a(...APP.entrees[APP.entrees.length - 1])}</div></nav>`;
+  }
+  function haut() {
+    const compte = `<button class="compte-rond" data-a="aller" data-v="reglages" title="Mon profil et Réglages"><img src="${APP.etabli}" alt="Mon profil et Réglages"></button>`;
+    const icones = `<button class="icone-btn" data-a="idee" data-v="idee" title="Une idée?" aria-label="Une idée?">💡</button><button class="icone-btn" data-a="idee" data-v="question" title="Questions et problèmes" aria-label="Questions et problèmes">?</button>`;
+    if (unVolet()) return `<header class="haut"><div class="nom-app"><img src="${APP.symbole}" alt="">${APP.nom}</div>${icones}${compte}</header>`;
+    const titre = { accueil: 'Accueil', liste: 'Liste', lieu: 'Lieu', produits: 'Produits', speciaux: 'Spéciaux', recettes: 'Recettes', reglages: 'Réglages' }[S.ecran];
+    return `<header class="haut"><img class="logo-haut" src="${APP.symbole}" alt=""><div class="phrase"><b>${titre}</b></div>${icones}${compte}</header>`;
+  }
+  function bandeau() {
+    if (S.horsLigne) return `<div class="bandeau horsligne" role="status">📶 Connexion interrompue. Vos saisies restent sur cet appareil.${S.attente.length ? ` <b>${S.attente.length} en attente de synchronisation.</b>` : ''}</div>`;
+    if (S.syncMsg) { const m = S.syncMsg; S.syncMsg = null; return `<div class="bandeau sync" role="status">✓ ${m}</div>`; }
+    return '';
+  }
+  function rendre() {
+    ajusterCadre();
+    const app = document.getElementById('app');
+    app.className = S.appareil;
+    app.innerHTML = nav() + haut() + `<main class="corps">${bandeau()}${(ECRANS[S.ecran] || ECRANS.accueil)()}</main>` +
+      `<button class="bouton-catherine" data-a="catherine" aria-label="Parler à Catherine, votre commis"><img src="${APP.guide.portrait}" alt=""></button>`;
+    rendreTest(); sauver();
+  }
+  function ajusterCadre() {
+    const [w, h] = TAILLES[S.appareil], cadre = document.getElementById('cadre'), ecran = document.getElementById('ecran'), zone = document.getElementById('zone'), app = document.getElementById('app');
+    cadre.className = 'proto-cadre ' + (S.appareil === 'ordi' ? 'ordi' : S.appareil === 'mobile' ? 'mobile' : 'ipad') + (S.appareil === 'split' ? ' split' : '');
+    ecran.style.width = w + 'px'; ecran.style.height = h + 'px';
+    if (S.appareil === 'split') { if (!ecran.querySelector('.autre-app')) ecran.insertAdjacentHTML('beforeend', '<div class="autre-app">Autre app</div>'); app.style.width = '700px'; app.style.flex = 'none'; }
+    else { const x = ecran.querySelector('.autre-app'); if (x) x.remove(); app.style.width = ''; app.style.flex = ''; }
+    app.style.setProperty('--haut-ecran', S.appareil === 'mobile' ? '22px' : '0px');
+    app.style.setProperty('--bas-ecran', S.appareil === 'mobile' ? '14px' : '0px');
+    const pad = S.appareil === 'ordi' ? 34 : S.appareil === 'mobile' ? 28 : 24;
+    cadre.style.transform = `scale(${Math.min(1, (zone.clientWidth - 10) / (w + pad), (zone.clientHeight - 10) / (h + pad))})`;
+    document.querySelectorAll('[data-appareil]').forEach(b => b.setAttribute('aria-pressed', b.dataset.appareil === S.appareil));
+    document.getElementById('choix-role').value = S.role; document.getElementById('choix-moment').value = S.moment; document.getElementById('choix-horsligne').checked = S.horsLigne;
+  }
+  function rendreTest() {
+    document.getElementById('test').innerHTML = `<h2>Test de réception</h2><ol>${APP.test.map(([k, t]) => `<li class="${S.test[k] ? 'fait' : ''}">${t}</li>`).join('')}</ol>
+      <button data-t="debut">Commencer le test</button><p>Les états se changent en haut : vue (propriétaire ou membre), moment, connexion interrompue. Prix, spéciaux et membres : exemples.</p>`;
+    document.querySelector('[data-t="debut"]').onclick = () => { S = etatDepart('avant', { appareil: 'ordi', role: 'proprio' }); maj(); };
+  }
+
+  document.getElementById('app').addEventListener('click', e => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    if (el.classList.contains('voile') && e.target !== el) return;
+    e.preventDefault();
+    const f = A[el.dataset.a]; if (!f) return;
+    const r = f(el.dataset.v, el);
+    if (r !== false) { document.querySelectorAll('.voile, .menu-flottant').forEach(x => x.remove()); maj(); }
+  });
+  document.title = `${APP.nom} — maquettes`; document.getElementById('proto-titre').textContent = `${APP.nom} · maquettes`;
+  document.getElementById('choix-role').innerHTML = Object.entries(APP.roles).map(([k, r]) => `<option value="${k}">${r.nom} (${r.moi})</option>`).join('');
+  document.getElementById('choix-moment').innerHTML = Object.entries(APP.moments).map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+  document.querySelectorAll('[data-appareil]').forEach(b => b.onclick = () => { S.appareil = b.dataset.appareil; maj(); });
+  document.getElementById('choix-role').onchange = e => { S.role = e.target.value; maj(); };
+  document.getElementById('choix-moment').onchange = e => { const g = garde(); g.ecran = S.ecran; S = etatDepart(e.target.value, g); maj(); };
+  document.getElementById('choix-horsligne').onchange = e => { S.horsLigne = e.target.checked; if (!S.horsLigne && S.attente.length) { S.syncMsg = `Connexion revenue : ${S.attente.length} élément(s) synchronisé(s).`; S.attente = []; } maj(); };
+  document.getElementById('reinit').onclick = () => { S = etatDepart('avant', { appareil: S.appareil, role: S.role }); maj(); };
+  window.addEventListener('resize', ajusterCadre);
+
+  window.protoApp = { etat: () => S, regler: o => { Object.assign(S, o); rendre(); }, moment: m => { S = etatDepart(m, garde()); rendre(); },
+    moments: Object.keys(APP.moments), roles: Object.keys(APP.roles), appareils: Object.keys(TAILLES),
+    vues: [...Object.keys(ECRANS).map(e => ({ ecran: e })), { ecran: 'recettes', recette: 'poulet-brocoli' }, { ecran: 'produits', ui: { fiche: true } },
+      ...['profil', 'foyer', 'forfait', 'factures'].map(r => ({ ecran: 'reglages', reglage: r }))] };
+  rendre();
+})();

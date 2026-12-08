@@ -1,0 +1,77 @@
+/* Le Commis — ce qui s'ajoute au gabarit commun (outil.css) pour ses écrans. */
+.lien { border: 0; background: none; padding: 0; color: var(--bouton); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lien.petit { font-size: 13px; font-weight: 500; color: var(--pale); }
+.lien.choisi { color: var(--nuit); text-decoration: none; font-weight: 800; }
+.champ { width: 100%; min-height: 44px; padding: 10px 12px; border: 1.5px solid var(--trait); border-radius: 12px; background: #fff; margin: 6px 0 12px; }
+.etiquette { display: block; font-weight: 650; font-size: 14px; margin-top: 10px; }
+.pile { display: grid; gap: 12px; align-content: start; } .pile .carte + .carte { margin-top: 0; }
+.haut-marge { margin-top: 14px; }
+.carte h3 { margin: 0 0 8px; font: 800 18px var(--titre); color: var(--nuit); }
+.carte.action { border-color: var(--marque); border-width: 2px; }
+.carte.douce { background: var(--douce); }
+.gros-chiffre { font-size: 30px; margin: 0; }
+.trois { grid-template-columns: 220px 1fr 300px; align-items: start; }
+.large-gauche { grid-template-columns: 1.5fr 1fr; align-items: start; }
+.menu-section { grid-template-columns: 260px 1fr; align-items: start; }
+.haut .logo-haut { width: 34px; height: 34px; }
+
+/* Liste par rayon */
+.rayon { margin-bottom: 10px; background: var(--surface); border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; }
+.rayon-tete { width: 100%; text-align: left; border: 0; background: var(--douce); padding: 10px 14px; font-weight: 750; min-height: 44px; color: var(--nuit); }
+.cases { list-style: none; margin: 0; padding: 0 6px; }
+.case { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid var(--trait); background: none; padding: 8px; min-height: 52px; text-align: left; }
+.cases li:last-child .case { border-bottom: 0; }
+.case .boite { width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--marque); display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
+.case.coche .boite { background: var(--marque); }
+.case.coche .nom { text-decoration: line-through; color: var(--pale); }
+.calc { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgb(0 0 0 / .08); }
+.calc.ecart { font-weight: 800; color: var(--ok); border-bottom: 0; margin-bottom: 10px; }
+
+/* Lieu */
+.lieu-ligne { flex-wrap: wrap; }
+.pm-groupe { display: flex; align-items: center; gap: 8px; }
+.pm-groupe .q { min-width: 22px; text-align: center; font-size: 18px; }
+.lieu-ligne .pm { width: 44px; height: 44px; font-size: 20px; }
+#app.mobile .lieu-ligne .pm, #app.split .lieu-ligne .pm { width: 52px; height: 52px; }
+.question-remettre { flex-basis: 100%; background: #F3EFDD; border: 1px solid var(--douce); border-radius: 12px; padding: 10px 12px; margin-top: 6px; display: grid; gap: 8px; }
+
+/* Produits */
+.tableau { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tableau th { text-align: left; font-size: 12.5px; color: var(--pale); padding: 6px; border-bottom: 2px solid var(--trait); }
+.tableau td { padding: 9px 6px; border-bottom: 1px solid var(--trait); }
+.tableau .num { text-align: right; }
+.tableau tr { cursor: pointer; } .tableau tr.choisi { background: #fff3e8; }
+.tableau td.meilleur { color: var(--ok); font-weight: 800; }
+
+/* Spéciaux et recettes */
+.spec s { color: var(--pale); margin-left: 6px; }
+.rappel { margin-top: 16px; color: var(--pale); font-size: 14px; }
+.filtres { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 14px; scrollbar-width: none; }
+.puce { border: 1.5px solid var(--trait); background: var(--surface); border-radius: 999px; padding: 8px 14px; min-height: 40px; white-space: nowrap; font-weight: 600; }
+.puce.choisie { background: var(--marque); color: #fff; border-color: var(--marque); }
+.carte.recette { cursor: pointer; } .carte.recette + .carte.recette { margin-top: 0; }
+.etapes { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.portions { font: 600 14px var(--texte); color: var(--pale); }
+.portions .pm { width: 36px; height: 36px; font-size: 18px; vertical-align: middle; }
+
+/* Réglages */
+.profil { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.rond-photo { width: 56px; height: 56px; border-radius: 50%; background: var(--douce); color: var(--marque); display: grid; place-items: center; font: 800 24px var(--titre); }
+.menu-reglages li { min-height: 44px; }
+.interrupteur { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.pastille.non { background: #f6dcd6; color: var(--erreur); }
+
+/* Catherine et fenêtre 💡 / ? */
+.bouton-catherine { position: absolute; right: 18px; bottom: 18px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--surface); padding: 0; overflow: hidden; box-shadow: 0 6px 18px rgb(0 0 0 / .2); z-index: 20; }
+.bouton-catherine img { width: 100%; height: 100%; object-fit: cover; }
+#app.mobile .bouton-catherine, #app.split .bouton-catherine, #app.ipad-p .bouton-catherine { bottom: 86px; }
+.aide-haut { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.aide-haut img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.aide-haut b { display: block; font: 800 20px var(--titre); } .aide-haut small { color: var(--pale); }
+
+/* Barre du bas : 7 entrées qui tiennent sur 390 px */
+#app.mobile .nav a, #app.split .nav a { min-width: 0; flex: 1; padding: 6px 1px; font-size: 10.5px; }
+#app.mobile .haut .icone-btn, #app.mobile .haut .compte-rond { width: 44px; height: 44px; }
+#app.mobile .page, #app.split .page { padding: 16px 14px 40px; }
+.dossier-tete .sous-titre, .carte p.sous-titre, .profil .sous-titre { display: block; }
+.liste .sous-titre { margin: 0 0 0 6px; display: inline; }
