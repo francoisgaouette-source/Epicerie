@@ -516,3 +516,24 @@ p.note.alerte { color: var(--refus); font-weight: 600; }
 .app-carte .liens { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-top: auto; }
 .app-carte .liens small { color: var(--gris); font-size: 12px; }
 @media (prefers-color-scheme: dark) { .app-carte .vals b { color: var(--encre); } }
+
+/* Page d’une app : onglets (Le Fanion) */
+.onglets-app { display: flex; gap: 2px; border-bottom: 1px solid var(--ligne); margin: 4px 0 0; overflow-x: auto; scrollbar-width: none; }
+.onglets-app::-webkit-scrollbar { display: none; }
+.onglet-app { appearance: none; border: 0; background: none; padding: 10px 14px; font-weight: 650; font-size: 15px; color: var(--gris); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; min-height: 44px; }
+.onglet-app:hover { color: var(--encre); }
+.onglet-app[aria-selected="true"] { color: var(--marque); border-bottom-color: var(--orange); }
+@media (prefers-color-scheme: dark) { .onglet-app[aria-selected="true"] { color: var(--encre); } }
+/* Répertoire : une carte de progression par région */
+.regions { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 8px; }
+.region { appearance: none; text-align: left; background: var(--feuille); border: 1px solid var(--ligne); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: grid; gap: 6px; color: var(--encre); }
+.region:hover { border-color: var(--gris); }
+.region[aria-pressed="true"] { border-color: var(--marque); box-shadow: inset 0 0 0 1px var(--marque); }
+.region b { font-size: 14px; }
+.region small { color: var(--gris); font-size: 12.5px; }
+.barre-prog { display: block; height: 8px; background: var(--ligne); border-radius: 99px; overflow: hidden; }
+.barre-prog i { display: block; height: 100%; background: var(--marque); }
+@media (prefers-color-scheme: dark) { .barre-prog i { background: var(--tampon); } }
+.sous-titre small { font-weight: 500; font-size: 14px; }
+#repertoire-terrains .sous + .chiffres { margin-top: 14px; }
+@media (max-width: 560px) { .regions { grid-template-columns: 1fr 1fr; } .region { padding: 9px 10px; } .region b { font-size: 13px; } }

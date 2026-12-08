@@ -481,7 +481,20 @@
     const q = d.commis.questions.filter((x) => x.app === "fanion");
     // Depuis le 6 décembre 2026 : lu dans la base Supabase du Fanion par son console-pont (plus Firebase)
     const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Les groupes et les avis du Fanion n’ont pas pu être lus.</b>${f.erreur ? ` ${esc(f.erreur)}` : ""} Touchez Actualiser pour réessayer.</div></section>`;
-    return relier + sectionTerrains() + sectionRepertoire() +
+    // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
+    if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
+    const O = [["resume", "Résumé"], ["terrains", "Banque de terrains"], ["repertoire", "Répertoire du Québec"], ["envois", "Envois et problèmes"]];
+    const o = O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
+    const onglets = `<div class="onglets-app" role="tablist" aria-label="Rubriques du Fanion">${O.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-fanion-onglet="${k}" aria-selected="${o === k}">${m}</button>`).join("")}</div>`;
+    if (o === "terrains") return onglets + relier + sectionTerrains();
+    if (o === "repertoire") return onglets + relier + sectionRepertoire();
+    if (o === "envois") {
+      const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
+      return onglets + section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
+        !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
+          tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")) + sectionEnvoisEchec();
+    }
+    return onglets + relier +
       `<section class="section">${chiffres([[gr.length, gr.length > 1 ? "groupes inscrits" : "groupe inscrit"], [gr.filter((x) => x.e.cle === "paye").length, "au forfait Groupe"], [gr.reduce((s, x) => s + (Number(x.g.joueurs) || 0), 0), "joueurs"], [gr.filter((x) => Date.now() - t(x.g.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
       section("Groupes et forfaits", "Après un paiement Stripe, le courriel de Stripe donne le nom du groupe : activez-le ici pour lui ouvrir 32 joueurs pendant 12 mois.",
         table([{ t: "Groupe" }, { t: "Inscrit" }, { t: "Forfait" }, { t: "Joueurs", n: 1 }, { t: "Parties", n: 1 }, { t: "Dernière partie" }, { t: "Gestes" }],
@@ -551,6 +564,7 @@
     if (!REP.charge) return section(titre, sous, `<p class="charge">Lecture du répertoire…</p>`);
     if (REP.erreur) return section(titre, sous, `<div class="bandeau"><b>Le répertoire n’a pas pu être lu.</b> ${esc(REP.erreur)}<br>Il faut la table « terrains_repertoire » (migration du dépôt le-fanion) et le pont « console-pont » à jour dans le projet Supabase « Le Fanion ». <button class="lien" type="button" data-terr="rep-relire">Réessayer</button></div>`);
     const tous = REP.clubs, parRegion = (r) => tous.filter((c) => c.region === r).length;
+    if (!REGIONS_QC.includes(REP.region)) REP.region = REGIONS_QC.find((r) => tous.some((c) => c.region === r && c.statut === "a_verifier")) || REGIONS_QC.find(parRegion) || REGIONS_QC[0];
     const choisis = tous.filter((c) => (!REP.region || c.region === REP.region) && (!REP.acces || (REP.acces === "inconnu" ? !c.acces : c.acces === REP.acces)));
     const vus = choisis.filter((c) => c.statut === REP.statut).sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr"));
     const sansFiche = choisis.filter((c) => c.statut === "a_verifier" && !c.ficheLe);
@@ -558,7 +572,7 @@
     const t = REP.travail;
     const marche = t ? `<div class="bandeau"><b>Samuel travaille : ${t.fait} sur ${t.total} ${t.sorte === "regions" ? "régions" : "fiches"}</b>${t.encours ? ` · ${esc(t.encours)}` : ""}${t.echecs ? ` · ${t.echecs} en échec` : ""}<br><small>Gardez cette page ouverte. Chaque recherche prend jusqu’à une minute.</small> <button class="btn pale" type="button" data-terr="rep-arreter">${t.arret ? "Arrêt après celle-ci…" : "Arrêter"}</button></div>` : "";
     const lien = (u) => u ? `<a href="${esc(/^https?:/i.test(u) ? u : "https://" + u)}" target="_blank" rel="noopener">${esc(String(u).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""))}</a>` : "–";
-    const lignes = vus.slice(0, 300).map((c) => [
+    const lignes = vus.slice(0, REP.voirTout ? 300 : 10).map((c) => [
       c.photo ? `<img class="rep-photo" src="${esc(c.photo.vue || c.photo.url)}" alt="" loading="lazy">` : `<small>${c.ficheLe ? "Sans photo" : "–"}</small>`,
       `<span class="nom">${esc(c.nom)}</span><small>${esc([c.adresse || c.ville, c.region].filter(Boolean).join(" · "))}</small>${(c.parcours || []).length > 1 ? `<small>${esc(c.parcours.map((p) => [p.nom, p.trous ? p.trous + " trous" : ""].filter(Boolean).join(", ")).join(" · "))}</small>` : ""}`,
       c.acces ? `<span class="tampon ${c.acces === "public" ? "" : "neutre"}">${ACCES[c.acces]}</span>` : `<small>À confirmer</small>`,
@@ -568,18 +582,21 @@
         : c.statut === "ecarte" ? `<button class="lien" type="button" data-terr="rep-remettre" data-id="${esc(c.id)}">Remettre à vérifier</button>` : `<small>Dans la banque</small>`}</div>`]);
     const nb = (st) => choisis.filter((c) => c.statut === st).length;
     return `<section class="section" id="repertoire-terrains"><h2>${titre}</h2><p class="sous">${sous}</p>
-      ${chiffres([[tous.length, tous.length > 1 ? "clubs trouvés" : "club trouvé"], [tous.filter((c) => c.acces === "public").length, "publics"], [tous.filter((c) => c.acces === "semi_prive").length, "semi-privés"], [tous.filter((c) => c.acces === "prive").length, "privés"], [REGIONS_QC.length - regionsVides.length, `régions sur ${REGIONS_QC.length}`]])}
+      ${chiffres([[tous.length, tous.length > 1 ? "clubs trouvés" : "club trouvé"], [`${REGIONS_QC.length - regionsVides.length} / ${REGIONS_QC.length}`, "régions faites"], [tous.filter((c) => c.ficheLe).length, "fiches prêtes"], [tous.filter((c) => c.statut === "a_verifier" && !c.ficheLe).length, "fiches à préparer"], [tous.filter((c) => c.statut === "en_banque").length, "dans la banque"]])}
       ${marche}
+      <h3 class="sous-titre">Choisir une région</h3>
+      <div class="regions" role="group" aria-label="Régions">${REGIONS_QC.map((r) => { const l = tous.filter((c) => c.region === r), pr = l.filter((c) => c.ficheLe).length;
+        return `<button class="region" type="button" data-terr="rep-choisir" data-region="${esc(r)}" aria-pressed="${REP.region === r}"><b>${esc(r)}</b><span class="barre-prog"><i style="width:${l.length ? Math.round(pr / l.length * 100) : 0}%"></i></span><small>${l.length ? `${pr} ${pr > 1 ? "fiches prêtes" : "fiche prête"} sur ${l.length}` : "Pas encore répertoriée"}</small></button>`; }).join("")}</div>
+      <h3 class="sous-titre">${esc(REP.region)} <small class="gris">${pl(parRegion(REP.region), "club", "clubs")}</small></h3>
       ${t ? "" : `<div class="gestes rep-gestes">
         ${regionsVides.length ? `<button class="btn claude" type="button" data-terr="rep-regions">Samuel répertorie ${regionsVides.length === REGIONS_QC.length ? "les 17 régions" : `les ${regionsVides.length} régions qui restent`}</button>` : ""}
         ${REP.region ? `<button class="btn pale claude" type="button" data-terr="rep-une-region">Samuel refait la liste : ${esc(REP.region)}</button>` : ""}
         ${sansFiche.length ? `<button class="btn pale claude" type="button" data-terr="rep-fiches">Samuel prépare ${sansFiche.length > 1 ? `les ${sansFiche.length} fiches` : "la fiche"} qui manque${sansFiche.length > 1 ? "nt" : ""}${REP.region ? ` (${esc(REP.region)})` : ""}</button>` : ""}</div>`}
       <div class="filtres terr-outils">
-        <select id="rep-region" aria-label="Région"><option value="">Toutes les régions</option>${REGIONS_QC.map((r) => `<option value="${esc(r)}" ${REP.region === r ? "selected" : ""}>${esc(r)} (${parRegion(r)})</option>`).join("")}</select>
         <select id="rep-acces" aria-label="Accès"><option value="">Tous les accès</option>${[...Object.entries(ACCES), ["inconnu", "À confirmer"]].map(([k, m]) => `<option value="${k}" ${REP.acces === k ? "selected" : ""}>${m}</option>`).join("")}</select>
         ${[["a_verifier", "À vérifier"], ["en_banque", "Dans la banque"], ["ecarte", "Écartés"]].map(([k, m]) => `<button class="filtre" type="button" data-terr="rep-voir" data-statut="${k}" aria-pressed="${REP.statut === k}">${m} (${nb(k)})</button>`).join("")}</div>
       ${table([{ t: "Photo" }, { t: "Club" }, { t: "Accès" }, { t: "Site" }, { t: "Descriptif" }, { t: "Gestes" }], lignes, tous.length ? "Aucun club ne correspond." : "Le répertoire est vide : demandez à Samuel de répertorier les régions.")}
-      ${vus.length > 300 ? `<p class="note">${vus.length - 300} autres : choisissez une région pour les voir.</p>` : ""}</section>`;
+      ${vus.length > 10 ? `<p><button class="btn pale" type="button" data-terr="rep-plus">${REP.voirTout ? "Voir moins" : `Voir les ${vus.length - 10} autres clubs`}</button></p>` : ""}</section>`;
   }
   // Photo d'un terrain réduite (environ 800 px, JPEG), comme le faisait l'app
   async function photoReduite(url) {
@@ -592,6 +609,7 @@
   }
   const vide18 = () => Array.from({ length: 18 }, () => ({ par: 4, si: "" }));
   function ouvrirTerrain(c, demande) {
+    etat.fanionOnglet = "terrains";
     const base = JSON.parse(JSON.stringify(c || {}));
     TERR.edit = { id: base.id || "", name: base.name || "", city: base.city || "", region: base.region || ((base.web || {}).region) || "", site: base.site || "", descriptif: base.descriptif || "", adresse: base.adresse || "", acces: base.acces || "", repertoire: base.repertoire || null,
       sim: !!base.sim, photo: base.photo || "", photoSource: base.photoSource || null, ficheProposee: base.ficheProposee || null,
@@ -733,7 +751,9 @@
   async function gesteRepertoire(b, g, id) {
     const c = REP.clubs.find((x) => x.id === id);
     if (g === "rep-relire") { REP.charge = false; return chargerRepertoire(); }
-    if (g === "rep-voir") { REP.statut = b.dataset.statut; return rendre(); }
+    if (g === "rep-voir") { REP.statut = b.dataset.statut; REP.voirTout = false; return rendre(); }
+    if (g === "rep-choisir") { REP.region = b.dataset.region; REP.voirTout = false; return rendre(); }
+    if (g === "rep-plus") { REP.voirTout = !REP.voirTout; return rendre(); }
     if (g === "rep-arreter") { if (REP.travail) REP.travail.arret = true; return rendre(); }
     if (REP.travail && /^rep-(regions|une-region|fiches|une-fiche)$/.test(g)) return toast("Samuel travaille déjà : attendez la fin ou arrêtez-le.", true);
     if (g === "rep-regions") {
@@ -2539,7 +2559,7 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-apps]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-apps],[data-fanion-onglet]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
@@ -2547,10 +2567,11 @@
     if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
+    if (b.dataset.fanionOnglet) { etat.fanionOnglet = b.dataset.fanionOnglet; rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
-  $("#page").addEventListener("change", (e) => { if (e.target.id === "rep-region") { REP.region = e.target.value; rendre(); } else if (e.target.id === "rep-acces") { REP.acces = e.target.value; rendre(); } });
+  $("#page").addEventListener("change", (e) => { if (e.target.id === "rep-acces") { REP.acces = e.target.value; rendre(); } });
   $("#page").addEventListener("input", (e) => {
     if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (/^par\d+$/.test(e.target.name || "") && TERR.edit) { lireTerrain(); const el = document.getElementById("terr-par"); if (el) el.textContent = parTerrain(TERR.edit) || "–"; }
