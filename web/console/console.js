@@ -430,10 +430,7 @@
     const APPS = [["tous", "Toutes les apps"], ["commis", "Le Commis"], ["fanion", "Le Fanion"], ["plumeau", "Le Plumeau"], ...autresApps.map((k) => [k, nomApp[k] || k])];
     const appF = APPS.some(([k]) => k === etat.appIdee) ? etat.appIdee : "tous";
     const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF;
-    const ids = r.idees.filter(deLapp), so = r.sondages.filter(deLapp), nvs = r.nouveautes.filter(deLapp);
-    const nomSond = appF === "fanion" ? "Le Fanion" : appF === "commis" ? "Le Commis" : appF === "plumeau" ? "Le Plumeau" : "l'app";
-    const recents = so.filter((x) => Date.now() - t(x.cree) < 90 * JOUR);
-    const nps = recents.length ? Math.round(100 * (recents.filter((x) => x.note >= 9).length - recents.filter((x) => x.note <= 6).length) / recents.length) : null;
+    const ids = r.idees.filter(deLapp), nvs = r.nouveautes.filter(deLapp);
     const F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["beta", "🧪 Du bêta"], ["tous", "Toutes"]];
     const filtre = F.some(([k]) => k === etat.filtreIdee) ? etat.filtreIdee : "recue";
     // « Du bêta » : ce que les testeurs envoient depuis la version bêta (beta.lefanion.ai…), tous états confondus
@@ -441,8 +438,7 @@
     const vis = ids.filter((i) => dansFiltre(i, filtre));
     return `<section class="section"><div class="filtres">${APPS.map(([k, mot]) => `<button class="filtre" data-appidee="${k}" ${k === appF ? 'aria-pressed="true"' : ""}>${k === "tous" ? "" : `${mini(k)}`}${mot}</button>`).join("")}</div>${chiffres([
         [ids.filter((i) => i.statut === "recue").length, "à lire"], [ids.length, "idées et commentaires"],
-        [ids.filter((i) => i.statut === "faite").length, "faites"], [nps == null ? "–" : (nps > 0 ? "+" : "") + nps, "recommandation (NPS, 90 jours)"],
-        [recents.length, "réponses au sondage"]])}</section>` +
+        [ids.filter((i) => i.statut === "faite").length, "faites"]])}</section>` +
       section("Idées et commentaires", "Ce que les membres envoient avec « 💡 Une idée? » dans l'app, ou en répondant au sondage. Votre réponse et l'état (Prévue, Faite…) s'affichent pour la personne dans l'app : c'est ce qui ferme la boucle. Les messages des autres apps (💡 et ? de la petite fenêtre commune) arrivent aussi ici : la personne ne voit pas leur état, répondez-lui par courriel." +
         ((d.compte || {}).idees_erreur ? ` <b>Les messages de la petite fenêtre commune n'ont pas pu être lus : ${esc(d.compte.idees_erreur)}.</b>` : ""),
         `<div class="filtres">${F.map(([k, mot]) => `<button class="filtre" data-filtreidee="${k}" ${k === filtre ? 'aria-pressed="true"' : ""}>${mot}${k !== "tous" ? ` (${ids.filter((i) => dansFiltre(i, k)).length})` : ""}</button>`).join("")}</div>` +
@@ -452,9 +448,7 @@
           <label>Détail (facultatif)<input id="in-nv-texte" maxlength="1000" placeholder="Une phrase sur ce qui change et où le trouver"></label>
           <label>Dans quelle app<select id="in-nv-app"><option value="commis" ${appF === "fanion" || appF === "plumeau" ? "" : "selected"}>Le Commis</option><option value="fanion" ${appF === "fanion" ? "selected" : ""}>Le Fanion</option><option value="plumeau" ${appF === "plumeau" ? "selected" : ""}>Le Plumeau</option></select></label>
           <button class="btn" type="submit">Annoncer</button></form>` +
-        table([{ t: "Nouveauté" }, { t: "Annoncée" }, { t: "Geste" }], nvs.map((n) => [`${puce(n.app || "commis")} <span class="nom">${esc(n.titre)}</span><small>${esc(n.texte || "")}${n.idee_id ? " · demandée par un membre" : ""}</small>`, esc(jour(n.cree)), `<div class="gestes"><button class="lien" data-nouveaute="${esc(n.id)}">Retirer</button></div>`]), "Aucune nouveauté annoncée pour l'instant.")) +
-      section(`Sondage : recommanderiez-vous ${nomSond}?`, "Posé dans l'app après 10 jours d'usage, puis tous les 3 mois. 9-10 : promoteurs (l'app leur propose de la faire découvrir). 0-6 : détracteurs (l'app leur demande ce qui accroche).",
-        table([{ t: "Note", n: 1 }, { t: "Pourquoi" }, { t: "Foyer ou groupe" }, { t: "Quand" }], so.slice(0, 100).map((x) => [`<b>${x.note}</b> ${puce(x.app || "commis")}`, esc(x.raison || ""), esc(x.foyer || ""), esc(moment(x.cree))]), "Aucune réponse au sondage pour l'instant."));
+        table([{ t: "Nouveauté" }, { t: "Annoncée" }, { t: "Geste" }], nvs.map((n) => [`${puce(n.app || "commis")} <span class="nom">${esc(n.titre)}</span><small>${esc(n.texte || "")}${n.idee_id ? " · demandée par un membre" : ""}</small>`, esc(jour(n.cree)), `<div class="gestes"><button class="lien" data-nouveaute="${esc(n.id)}">Retirer</button></div>`]), "Aucune nouveauté annoncée pour l'instant."));
   }
 
   // ---------- vues
@@ -1822,6 +1816,15 @@
     return [...score.values()];
   }
   const APPS_VIRALES = [["commis", "foyers"], ["fanion", "groupes"], ["gousset", "comptes"], ["tiroir", "foyers"], ["plumeau", "comptes"], ["seuil", "comptes"], ["voute", "comptes"], ["pourquoi", "comptes"], ["nostalgie", "comptes"], ["echange", "comptes"], ["vestibule", "comptes"], ["donne", "comptes"], ["escale", "comptes"], ["debours", "comptes"], ["coupdemain", "comptes"], ["remise", "comptes"], ["accord", "comptes"]];
+  // Sondage de recommandation (NPS) : déplacé de Messages › Idées vers GTM › Viralité (Francois, 8 décembre 2026)
+  function sectionSondage(d) {
+    const so = ((d.retour || {}).sondages || []).slice().sort((a, b) => t(b.cree) - t(a.cree));
+    const recents = so.filter((x) => Date.now() - t(x.cree) < 90 * JOUR);
+    const nps = recents.length ? Math.round(100 * (recents.filter((x) => x.note >= 9).length - recents.filter((x) => x.note <= 6).length) / recents.length) : null;
+    return section("Sondage : recommanderiez-vous l'app?", "Posé dans l'app après 10 jours d'usage, puis tous les 3 mois. 9-10 : promoteurs (l'app leur propose de la faire découvrir). 0-6 : détracteurs (l'app leur demande ce qui accroche).",
+      chiffres([[nps == null ? "–" : (nps > 0 ? "+" : "") + nps, "recommandation (NPS, 90 jours)"], [recents.length, "réponses au sondage (90 jours)"]]) +
+      table([{ t: "Note", n: 1 }, { t: "Pourquoi" }, { t: "Foyer ou groupe" }, { t: "Quand" }], so.slice(0, 100).map((x) => [`<b>${x.note}</b> ${puce(x.app || "commis")}`, esc(x.raison || ""), esc(x.foyer || ""), esc(moment(x.cree))]), "Aucune réponse au sondage pour l'instant."));
+  }
   function vueViralite(d) {
     const per = etat.viralitePeriode || "30", depuis = per === "30" ? Date.now() - 30 * JOUR : 0;
     const v = etat.viralite;
@@ -2024,11 +2027,11 @@
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     contenu: "Les outils de production et de révision du contenu des applications.", textes: "Les textes des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
-    gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent.",
+    gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
     testeurs: "Les codes de testeur bêta et le mode bêta choisi par chaque personne.",
     crm: "Utilisateurs, entreprises, ventes et partenariats, suivis.",
-    courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres, sondage et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
+    courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
     problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
@@ -2532,7 +2535,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
