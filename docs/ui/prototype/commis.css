@@ -168,3 +168,5 @@
 #app.mobile .endroit > span, #app.split .endroit > span { grid-row: auto; font-size: 22px; }
 #app.mobile .endroit.ajout small, #app.split .endroit.ajout small { display: none; }
 .tete-section { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .tete-section h3 { margin: 0; }
+.rangements-choix { display: grid; gap: 4px; margin: 6px 0 10px; } .case-rangement { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 10px; border: 1px solid var(--trait); border-radius: 10px; background: #fff; }
+.case-rangement input { width: 20px; height: 20px; accent-color: var(--marque); }

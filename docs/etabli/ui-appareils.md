@@ -79,7 +79,7 @@ Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont
 - **Listes** (décidé, 8 déc. 2026) : on crée les listes dans Produits (« Ajouter à : » liste choisie, « ＋ Nouvelle liste ») et on y ajoute les produits de l'inventaire ; l'écran Liste sert à faire l'épicerie.
 - **Facture** (décidé, 8 déc. 2026) : on la lit seulement dans Produits, plus dans Inventaire (Maison).
 - **Envoyer la liste** (décidé, 8 déc. 2026) : retiré ; les membres du foyer ont déjà accès à la liste.
-- **Inventaires** (décidé, 8 déc. 2026) : on ne dit plus « lieu » mais « inventaire » (Maison, Chalet…) ; l'entrée du menu s'appelle Inventaire, et on les crée dans Réglages > Mon foyer.
+- **Inventaires** (décidé, 8 déc. 2026) : on ne dit plus « lieu » mais « inventaire » (Maison, Chalet…) ; l'entrée du menu s'appelle Inventaire, et on les crée dans Réglages > Mon foyer : nom de l'endroit, puis ses rangements (Frigo, Garde-manger, Congélateur cochés ; Cave, Armoire à cocher ; « Autre rangement » à ajouter). Réglages montre les rangements de chaque inventaire.
 - **Spéciaux** (décidé, 8 déc. 2026) : les épiceries se choisissent dans Réglages > Mes épiceries ; on surveille un produit avec ★ dans Produits, et son prix cible (facultatif) dans sa fiche ; l'écran Spéciaux n'est plus qu'une liste, avec la raison sur chaque carte.
 - **Accueil** (décidé, 8 déc. 2026) : l'ancien Accueil mélangeait six boîtes différentes. Il devient trois tuiles (À acheter, À la maison, Ce soir) et trois petites cartes (spéciaux, économies, « Qu'avez-vous mangé? »).
 - **Changer d'endroit** (décidé, 8 déc. 2026) : les endroits sont des boutons en haut de l'écran Inventaire.

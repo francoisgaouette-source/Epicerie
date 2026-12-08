@@ -234,7 +234,7 @@
       if (ici !== 'Maison') {
         const items = ici === 'Chalet' ? CHALET : [];
         const blocA = r => `<div class="carte"><h3>${r}</h3><ul class="liste">${items.filter(x => x[3] === r).map(x => `<li><div><b>${x[0]}</b><div class="sous-titre">${x[1]}</div></div><span class="pousse chiffre">${x[2]}</span></li>`).join('') || '<li class="sous-titre">Rien ici.</li>'}</ul></div>`;
-        if (!items.length) return `<div class="page">${tete}${vide(`Rien dans « ${ici} » pour l’instant`, 'Ajoutez des produits dans Produits, puis rangez-les ici.', '<button class="btn principal" data-a="aller" data-v="produits">Aller dans Produits</button>')}</div>`;
+        if (!items.length) return `<div class="page">${tete}${vide(`Rien dans « ${ici} » pour l’instant`, 'Ajoutez des produits dans Produits, puis rangez-les ici.', '<button class="btn principal" data-a="aller" data-v="produits">Aller dans Produits</button>')}<div class="grille ${unVolet() ? '' : 'g3'} haut-marge">${rangementsDe(ici).map(blocA).join('')}</div></div>`;
         if (unVolet()) return `<div class="page">${tete}<div class="pile">${rangs.map(blocA).join('')}</div></div>`;
         return `<div class="page">${tete}<div class="grille g3">${rangs.map(blocA).join('')}</div></div>`;
       }
@@ -311,7 +311,7 @@
       const corps = {
         foyer: `<div class="tete-section"><h3>Mon foyer</h3>${R().gerer ? '<button class="btn principal" data-a="inviter-membre">Inviter un membre</button>' : ''}</div><ul class="liste"><li><b>Francois</b><span class="pousse">${pastille('Propriétaire du foyer')}</span></li><li>Julie<span class="pousse">${pastille('Membre')}</span></li><li>Léa<span class="pousse">${pastille('Invitée · en attente', 'attente')}</span></li></ul>
           ${R().gerer ? '' : '<p class="sous-titre">Seul Francois, propriétaire du foyer, peut inviter ou retirer un membre.</p>'}
-          <h3 class="haut-marge">Inventaires</h3><ul class="liste">${(S.lieux || ['Maison', 'Chalet']).map(l => `<li>${l}</li>`).join('')}</ul>
+          <h3 class="haut-marge">Inventaires</h3><ul class="liste">${(S.lieux || ['Maison', 'Chalet']).map(l => `<li><div><b>${l}</b><div class="sous-titre">${rangementsDe(l).join(' · ')}</div></div></li>`).join('')}</ul>
           <button class="btn" data-a="creer-lieu">＋ Créer un inventaire</button><p class="sous-titre">Un inventaire, c’est ce que vous gardez dans un endroit : maison, chalet, roulotte. Chacun a ses rangements.</p>`,
         epiceries: `<h3>Mes épiceries</h3><p class="sous-titre">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Produits.</p>
           <ul class="liste">${S.epiceries.map(e => `<li>${e}<span class="pousse"><button class="btn petit-btn" data-a="retirer-epicerie" data-v="${e}">Retirer</button></span></li>`).join('')}</ul>
@@ -330,6 +330,7 @@
   };
 
   // ---------------- 4. Les actions ----------------
+  const rangementsDe = l => (S.rangementsDe || {})[l] || ['Frigo', 'Garde-manger', 'Congélateur'];
   const SAMEDI = 'Épicerie du samedi';
   const dansListeChoisie = nom => S.listeProd === SAMEDI ? dansListe(nom) : (S.autresListes[S.listeProd] || []).includes(nom);
   const ajouterAListeChoisie = nom => {
@@ -366,8 +367,22 @@
     cocher: v => { const a = S.liste.find(x => x.id === v); a.fait = !a.fait; if (S.horsLigne && !S.attente.includes(v)) S.attente.push(v);
       if (S.appareil === 'mobile' && a.fait) { S.ui.cochesMobile = (S.ui.cochesMobile || 0) + 1; if (S.ui.cochesMobile >= 2) S.test.mobile = true; } },
     'choisir-epicerie': v => { const c = CONSEILS.find(x => x.id === v); const a = S.liste.find(x => x.nom === c.nom); if (a) a.prix = c.apres; S.choixEpicerie = [...(S.choixEpicerie || []), v]; toast(`« ${c.nom} » : au ${c.ep} (${$$(c.apres)}). Économie : ${$$(c.avant - c.apres)}.`); },
-    'creer-lieu': () => { fenetre(`<h3>Créer un inventaire</h3><input class="champ" id="nom-lieu" placeholder="Ex. Chalet, roulotte, chez grand-maman" aria-label="Nom de l’inventaire"><p class="sous-titre">Je lui prépare trois rangements : frigo, garde-manger, congélateur. Vous pourrez les changer.</p><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="lieu-cree">Créer l’inventaire</button></div>`); setTimeout(() => { const i = document.getElementById('nom-lieu'); if (i) i.focus(); }, 30); return false; },
-    'lieu-cree': () => { const i = document.getElementById('nom-lieu'); const n = (i && i.value.trim()) || 'Roulotte'; S.lieux = [...(S.lieux || ['Maison', 'Chalet']), n]; toast(`« ${n} » créé.`); },
+    // Créer un inventaire : on lui donne un nom et on choisit ses rangements (on enlève ceux qui ne servent pas, on ajoute les siens)
+    'creer-lieu': () => {
+      const case_ = (r, coche) => `<label class="case-rangement"><input type="checkbox" value="${r}" ${coche ? 'checked' : ''}> ${r}</label>`;
+      fenetre(`<h3>Créer un inventaire</h3><label class="etiquette" for="nom-lieu">Nom de l’endroit</label><input class="champ" id="nom-lieu" placeholder="Ex. Chalet, roulotte, chez grand-maman">
+        <p class="etiquette">Ses rangements</p><p class="sous-titre">Où les choses sont rangées à cet endroit. Décochez ceux qui ne servent pas, ajoutez les vôtres.</p>
+        <div id="rangements-nouveaux" class="rangements-choix">${['Frigo', 'Garde-manger', 'Congélateur'].map(r => case_(r, true)).join('')}${['Cave', 'Armoire de la cuisine'].map(r => case_(r, false)).join('')}</div>
+        <div class="rangee"><input class="champ" id="autre-rangement" placeholder="Autre rangement (ex. Bar)" aria-label="Autre rangement"><button class="btn" data-a="rangement-ajoute">＋ Ajouter</button></div>
+        <div class="rangee haut-marge"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="lieu-cree">Créer l’inventaire</button></div>`);
+      setTimeout(() => { const i = document.getElementById('nom-lieu'); if (i) i.focus(); }, 30); return false;
+    },
+    'rangement-ajoute': () => { const i = document.getElementById('autre-rangement'); const r = i && i.value.trim(); if (!r) return false;
+      document.getElementById('rangements-nouveaux').insertAdjacentHTML('beforeend', `<label class="case-rangement"><input type="checkbox" value="${r}" checked> ${r}</label>`); i.value = ''; i.focus(); return false; },
+    'lieu-cree': () => { const i = document.getElementById('nom-lieu'); const n = (i && i.value.trim()) || 'Roulotte';
+      const rangs = [...document.querySelectorAll('#rangements-nouveaux input:checked')].map(x => x.value);
+      if (!rangs.length) { toast('Choisissez au moins un rangement.'); return false; }
+      S.lieux = [...(S.lieux || ['Maison', 'Chalet']), n]; S.rangementsDe = { ...(S.rangementsDe || {}), [n]: rangs }; toast(`« ${n} » créé, avec ${rangs.length} rangement${rangs.length > 1 ? 's' : ''}.`); },
     rayon: v => { const f = S.ui.ferme || []; S.ui.ferme = f.includes(v) ? f.filter(x => x !== v) : [...f, v]; },
     // Ajouter un article : on cherche d'abord dans Produits, et on dit ce qu'il en reste à la maison
     ajouter: () => {
