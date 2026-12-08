@@ -48,6 +48,9 @@
     { id: 'saumon', nom: 'Filets de saumon', format: '4 × 113 g', prix: [11.99, 10.99, 12.49], min: 0, rayon: 'Surgelés' }
   ];
   const EPICERIES = ['IGA', 'Maxi', 'Metro'];
+  // Conseils de la comparaison du panier : le même article moins cher ailleurs cette semaine (exemples)
+  const CONSEILS = [{ id: 'poulet', nom: 'Hauts de cuisse de poulet', court: 'le poulet', ep: 'Maxi', avant: 12.49, apres: 9.99 },
+    { id: 'lait', nom: 'Lait 2 %', court: 'le lait', ep: 'Maxi', avant: 6.29, apres: 5.99 }];
   const RECETTES = [
     { id: 'poulet-brocoli', titre: 'Poulet et brocoli sur la plaque', min: 35, coll: 'Soupers en 30 minutes',
       ing: [['Hauts de cuisse de poulet', '500 g', 'liste'], ['Brocoli', '1 tête', 'liste'], ['Huile d’olive', '2 c. à soupe', 'ok'], ['Ail', '2 gousses', 'verifier'], ['Citron', '1', 'manque'], ['Riz basmati', '1 tasse', 'ok']],
@@ -127,10 +130,29 @@
       }).join('');
       const tete = `<div class="dossier-tete"><div><h2 class="ecran">Épicerie du samedi</h2><div class="sous-titre">Samedi 12 déc. · ${chiffre(S.liste.length)} articles · ${chiffre(coches)} cochés</div></div>
         ${etroit() ? '' : '<button class="btn" data-a="envoyer-liste">Envoyer la liste</button><button class="btn principal" data-a="ajouter">＋ Ajouter un article</button>'}</div>`;
-      const comparer = `<div class="carte douce"><h3>Comparaison du panier</h3><div class="calc"><span>Ce panier</span>${chiffre($$(total()))}</div><div class="calc"><span>Panier précédent</span>${chiffre('68,37 $')}</div>
-        <div class="calc ecart"><span>Écart</span>${chiffre('−' + $$(68.37 - total()))}</div>${guide('Votre panier coûte 4,16 $ de moins que la dernière fois, surtout grâce au cheddar en spécial chez Metro.')}</div>`;
+      // Comparaison du panier : combien, d'où vient la différence, et comment économiser encore (exemples)
+      const choix = S.choixEpicerie || [];
+      const gainChoix = CONSEILS.filter(c => choix.includes(c.id)).reduce((t, c) => t + (c.avant - c.apres), 0);
+      const autres = total() - 64.21 + gainChoix; // articles ajoutés ou retirés depuis la liste de départ
+      const ecart = total() - 68.37;
+      const signe = x => (x < 0 ? '−' : '+') + $$(Math.abs(x));
+      const ligne = (txt, detail, x) => `<div class="calc"><span>${txt}${detail ? `<small>${detail}</small>` : ''}</span>${chiffre(signe(x))}</div>`;
+      const restants = CONSEILS.filter(c => !choix.includes(c.id) && S.liste.some(a => a.nom === c.nom && !a.fait));
+      const comparer = `<div class="carte douce comparer"><h3>Comparaison du panier</h3>
+        <div class="calc"><span>Ce panier<small>prix de votre liste, aux épiceries choisies</small></span>${chiffre($$(total()))}</div>
+        <div class="calc"><span>Panier précédent<small>facture lue le 5 décembre</small></span>${chiffre('68,37 $')}</div>
+        <div class="calc ecart"><span>${ecart < 0 ? 'Vous économisez' : 'Vous payez de plus'}</span>${chiffre($$(Math.abs(ecart)))}</div>
+        <h4>D’où vient la différence</h4>
+        ${ligne('Spéciaux de la semaine', 'cheddar chez Metro −2,00 $, yogourt chez IGA −1,00 $', -3.00)}
+        ${ligne('Prix qui ont baissé', 'lait −0,96 $, bananes −0,20 $', -1.16)}
+        ${gainChoix ? ligne('Vos choix d’épicerie', CONSEILS.filter(c => choix.includes(c.id)).map(c => `${c.court} au ${c.ep}`).join(', '), -gainChoix) : ''}
+        ${Math.abs(autres) >= 0.005 ? ligne(autres > 0 ? 'Articles ajoutés à la liste' : 'Articles retirés', '', autres) : ''}
+        <h4>Pour économiser encore</h4>
+        ${restants.length ? `<ul class="conseils">${restants.map(c => `<li><span><b>${c.nom}</b> au ${c.ep} : ${chiffre($$(c.apres))} au lieu de ${chiffre($$(c.avant))}</span><button class="btn" data-a="choisir-epicerie" data-v="${c.id}">Prendre au ${c.ep} · −${$$(c.avant - c.apres)}</button></li>`).join('')}</ul>`
+          : '<p class="sous-titre">Votre liste a déjà les meilleurs prix connus. Bravo!</p>'}
+        ${guide(restants.length ? `En prenant ${restants.map(c => c.court).join(' et ')} au ${restants[0].ep}, vous économiseriez encore ${$$(restants.reduce((t, c) => t + c.avant - c.apres, 0))}.` : 'Rien de plus à gagner cette semaine avec les prix que je connais.')}</div>`;
       const listes = `<div class="carte"><h3>Listes récentes</h3><ul class="liste"><li><b>Épicerie du samedi</b></li><li>Repas de la semaine</li><li>Chalet</li></ul></div>`;
-      if (unVolet()) return `<div class="page">${tete}${rayons}<div style="height:12px"></div><button class="btn principal gros plein" data-a="ajouter">＋ Ajouter un article</button><div style="height:8px"></div><button class="btn plein" data-a="envoyer-liste">Envoyer la liste</button><div style="height:12px"></div>${S.moment === 'retour' ? comparer : ''}</div>`;
+      if (unVolet()) return `<div class="page">${tete}${rayons}<div style="height:12px"></div><button class="btn principal gros plein" data-a="ajouter">＋ Ajouter un article</button><div style="height:8px"></div><button class="btn plein" data-a="envoyer-liste">Envoyer la liste</button><div style="height:12px"></div>${comparer}</div>`;
       if (S.appareil === 'ipad-l') return `<div class="page">${tete}<div class="grille g2 large-gauche"><div>${rayons}</div><div>${comparer}</div></div></div>`;
       return `<div class="page">${tete}<div class="grille trois"><div>${listes}</div><div>${rayons}</div><div>${comparer}</div></div></div>`;
     },
@@ -228,6 +250,7 @@
     demarrer: () => { const g = garde(); g.ecran = 'liste'; S = etatDepart('avant', g); toast('Liste créée et rangée par rayon.'); },
     cocher: v => { const a = S.liste.find(x => x.id === v); a.fait = !a.fait; if (S.horsLigne && !S.attente.includes(v)) S.attente.push(v);
       if (S.appareil === 'mobile' && a.fait) { S.ui.cochesMobile = (S.ui.cochesMobile || 0) + 1; if (S.ui.cochesMobile >= 2) S.test.mobile = true; } },
+    'choisir-epicerie': v => { const c = CONSEILS.find(x => x.id === v); const a = S.liste.find(x => x.nom === c.nom); if (a) a.prix = c.apres; S.choixEpicerie = [...(S.choixEpicerie || []), v]; toast(`« ${c.nom} » : au ${c.ep} (${$$(c.apres)}). Économie : ${$$(c.avant - c.apres)}.`); },
     rayon: v => { const f = S.ui.ferme || []; S.ui.ferme = f.includes(v) ? f.filter(x => x !== v) : [...f, v]; },
     ajouter: () => { fenetre(`<h3>Ajouter un article</h3><input class="champ" id="nouvel-article" placeholder="Ex. lait 2 %, bananes, café" aria-label="Article"><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="ajout-saisi">Ajouter</button></div>`); setTimeout(() => { const i = document.getElementById('nouvel-article'); if (i) i.focus(); }, 30); return false; },
     'ajout-saisi': () => { const i = document.getElementById('nouvel-article'); const t = (i && i.value.trim()) || 'Café moulu'; t.split(',').map(x => x.trim()).filter(Boolean).forEach(ajouterAListe); },
