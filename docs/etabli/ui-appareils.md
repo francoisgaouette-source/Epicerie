@@ -92,3 +92,8 @@ Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont
 - **Comparaison du panier** (planche) : il faut le total de chaque épicerie (factures lues) ; l'app a les prix et les factures, mais pas encore cette comparaison.
 - **Mon profil** (décidé, 8 déc. 2026) : retiré des Réglages ; le nom et le cellulaire vivent dans le compte commun (« Votre compte »), comme dans Le Fanion.
 - **Membres et lieux** : regroupés dans Réglages > Mon foyer?
+
+## 8. Plus tard (décision de Francois, 8 déc. 2026)
+
+- **Le meilleur trajet** : « Maxi seulement : −8 $ ; Maxi et Metro : −11 $, un arrêt de plus ».
+- **Ajouter à la voix** : « Catherine, ajoute du lait. »
