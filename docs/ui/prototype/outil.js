@@ -52,7 +52,8 @@
   const EPICERIES = ['IGA', 'Maxi', 'Metro'];
   // Conseils de la comparaison du panier : le même article moins cher ailleurs cette semaine (exemples)
   const CONSEILS = [{ id: 'poulet', nom: 'Hauts de cuisse de poulet', court: 'le poulet', ep: 'Maxi', avant: 12.49, apres: 9.99 },
-    { id: 'lait', nom: 'Lait 2 %', court: 'le lait', ep: 'Maxi', avant: 6.29, apres: 5.99 }];
+    { id: 'lait', nom: 'Lait 2 %', court: 'le lait', ep: 'Maxi', avant: 6.29, apres: 5.99 },
+    { id: 'riz', nom: 'Riz basmati', court: 'le riz', ep: 'Maxi', avant: 6.99, apres: 6.49, hausse: 0.50 }];
   const RECETTES = [
     { id: 'poulet-brocoli', titre: 'Poulet et brocoli sur la plaque', min: 35, coll: 'Soupers en 30 minutes',
       ing: [['Hauts de cuisse de poulet', '500 g', 'liste'], ['Brocoli', '1 tête', 'liste'], ['Huile d’olive', '2 c. à soupe', 'ok'], ['Ail', '2 gousses', 'verifier'], ['Citron', '1', 'manque'], ['Riz basmati', '1 tasse', 'ok']],
@@ -170,11 +171,12 @@
         <div class="calc ecart"><span>${ecart < 0 ? 'Vous économisez' : 'Vous payez de plus'}</span>${chiffre($$(Math.abs(ecart)))}</div>
         <h4>D’où vient la différence</h4>
         ${ligne('Spéciaux de la semaine', 'cheddar chez Metro −2,00 $, yogourt chez IGA −1,00 $', -3.00)}
-        ${ligne('Prix qui ont baissé', 'lait −0,96 $, bananes −0,20 $', -1.16)}
+        ${ligne('Prix qui ont baissé', 'pommes −1,50 $, lait −0,96 $, carottes −0,50 $, bananes −0,20 $', -3.16)}
+        <div class="calc hausse"><span>Prix qui ont monté<small>huile d’olive +1,20 $, riz basmati +0,50 $, pain +0,30 $</small></span>${chiffre('+2,00 $')}</div>
         ${gainChoix ? ligne('Vos choix d’épicerie', CONSEILS.filter(c => choix.includes(c.id)).map(c => `${c.court} au ${c.ep}`).join(', '), -gainChoix) : ''}
         ${Math.abs(autres) >= 0.005 ? ligne(autres > 0 ? 'Articles ajoutés à la liste' : 'Articles retirés', '', autres) : ''}
         <h4>Pour économiser encore</h4>
-        ${restants.length ? `<ul class="conseils">${restants.map(c => `<li><span><b>${c.nom}</b> au ${c.ep} : ${chiffre($$(c.apres))} au lieu de ${chiffre($$(c.avant))}</span><button class="btn" data-a="choisir-epicerie" data-v="${c.id}">Prendre au ${c.ep} · −${$$(c.avant - c.apres)}</button></li>`).join('')}</ul>`
+        ${restants.length ? `<ul class="conseils">${restants.map(c => `<li><span><b>${c.nom}</b> au ${c.ep} : ${chiffre($$(c.apres))} au lieu de ${chiffre($$(c.avant))}${c.hausse ? ` <span class="a-monte">a monté de ${$$(c.hausse)} au IGA</span>` : ''}</span><button class="btn" data-a="choisir-epicerie" data-v="${c.id}">Prendre au ${c.ep} · −${$$(c.avant - c.apres)}</button></li>`).join('')}</ul>`
           : '<p class="sous-titre">Votre liste a déjà les meilleurs prix connus. Bravo!</p>'}
         ${guide(restants.length ? `En prenant ${restants.map(c => c.court).join(' et ')} au ${restants[0].ep}, vous économiseriez encore ${$$(restants.reduce((t, c) => t + c.avant - c.apres, 0))}.` : 'Rien de plus à gagner cette semaine avec les prix que je connais.')}</div>`;
       const listes = `<div class="carte"><h3>Listes récentes</h3><ul class="liste"><li><b>Épicerie du samedi</b></li><li>Repas de la semaine</li><li>Chalet</li></ul></div>`;

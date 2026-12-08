@@ -127,3 +127,5 @@
 .mini.orange { background: #FCE3D2; } .mini.orange .mini-gros { color: var(--marque); }
 .mini.vert { background: #E2EFD9; } .mini.vert .mini-gros { color: var(--ok); }
 .mini.creme { background: #F3EFDD; } .mini.creme .mini-gros { font-size: 19px; }
+.calc.hausse > .chiffre, .calc.hausse > span:first-child { color: var(--erreur); } .calc.hausse small { color: var(--erreur); opacity: .8; }
+.a-monte { display: inline-block; font-size: 12px; font-weight: 700; color: var(--erreur); background: #f6dcd6; border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
