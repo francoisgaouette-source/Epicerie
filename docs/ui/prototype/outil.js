@@ -137,8 +137,8 @@
   const ECRANS = {
     accueil: () => {
       if (S.moment === 'vide') return `<div class="page"><h2 class="ecran">Bienvenue, ${R().moi}</h2>
-        ${guide('Commencez par écrire ce qui manque à la maison : je range la liste par rayon. Ensuite, on remplira le frigo et le garde-manger ensemble.')}
-        <div style="height:14px"></div><div class="grille ${etroit() ? '' : 'g2'}">${vide('Votre première liste', 'Écrivez ce qui vous manque, séparé par des virgules.', '<button class="btn principal" data-a="demarrer">Créer ma liste</button>')}
+        ${guide('Commencez par vos produits : prenez une facture en photo, et je les ajoute tous d’un coup. Ensuite, vous mettez dans la liste ce qui manque.')}
+        <div style="height:14px"></div><div class="grille ${etroit() ? '' : 'g2'}">${vide('Vos produits', 'Facture, photo, manuel ou web : ajoutez ce que vous achetez d’habitude.', '<button class="btn principal" data-a="demarrer">Ajouter mes produits</button>')}
         ${vide('Votre premier lieu', 'Maison, chalet : ce que vous avez, par rangement.', '<button class="btn" data-a="aller" data-v="lieu">Remplir le lieu</button>')}</div></div>`;
       // Accueil en trois tuiles, une par question de tous les jours : À acheter, À la maison, Ce soir.
       // Dessous, trois petites cartes : spéciaux, économies, et noter ce qu'on a mangé (l'ancienne « Ma journée »).
@@ -169,7 +169,7 @@
 
     liste: () => {
       if (S.appareil === 'ordi') S.test.ordi = true;
-      if (!S.liste.length) return `<div class="page">${vide('« Épicerie du samedi » est vide', 'Ajoutez un article : les autres membres le verront aussitôt.', '<button class="btn principal" data-a="demarrer">Ajouter des articles</button>')}</div>`;
+      if (!S.liste.length) return `<div class="page">${vide('« Épicerie du samedi » est vide', 'Dans Produits, touchez 🛒 Ajouter devant ce qui manque : les autres membres le verront aussitôt.', '<button class="btn principal" data-a="aller" data-v="produits">Aller dans Produits</button>')}</div>`;
       const coches = S.liste.filter(a => a.fait).length;
       const rayons = RAYONS.filter(r => S.liste.some(a => a.rayon === r)).map(r => {
         const items = S.liste.filter(a => a.rayon === r), ouvert = !(S.ui.ferme || []).includes(r);
@@ -178,7 +178,7 @@
             ${S.attente.includes(a.id) ? pastille('En attente de synchronisation', 'sync') : ''}<span class="pousse chiffre">${$$(a.prix)}</span></button></li>`).join('')}</ul>` : ''}</div>`;
       }).join('');
       const tete = `<div class="dossier-tete"><div><h2 class="ecran">Épicerie du samedi</h2><div class="sous-titre">Samedi 12 déc. · ${chiffre(S.liste.length)} articles · ${chiffre(coches)} cochés</div></div>
-        ${etroit() ? '' : '<button class="btn principal" data-a="ajouter">＋ Ajouter un article</button>'}</div>`;
+        </div>`;
       // Comparaison du panier : combien, d'où vient la différence, et comment économiser encore (exemples)
       const choix = S.choixEpicerie || [];
       const gainChoix = CONSEILS.filter(c => choix.includes(c.id)).reduce((t, c) => t + (c.avant - c.apres), 0);
@@ -202,7 +202,7 @@
           : '<p class="sous-titre">Votre liste a déjà les meilleurs prix connus. Bravo!</p>'}
         ${guide(restants.length ? `En prenant ${restants.map(c => c.court).join(' et ')} au ${restants[0].ep}, vous économiseriez encore ${$$(restants.reduce((t, c) => t + c.avant - c.apres, 0))}.` : 'Rien de plus à gagner cette semaine avec les prix que je connais.')}</div>`;
       const listes = `<div class="carte"><h3>Listes récentes</h3><ul class="liste"><li><b>Épicerie du samedi</b></li><li>Repas de la semaine</li><li>Chalet</li></ul></div>`;
-      if (unVolet()) return `<div class="page">${tete}${rayons}<div style="height:12px"></div><button class="btn principal gros plein" data-a="ajouter">＋ Ajouter un article</button><div style="height:12px"></div>${comparer}</div>`;
+      if (unVolet()) return `<div class="page">${tete}${rayons}<div style="height:12px"></div>${comparer}</div>`;
       if (S.appareil === 'ipad-l') return `<div class="page">${tete}<div class="grille g2 large-gauche"><div>${rayons}</div><div>${comparer}</div></div></div>`;
       return `<div class="page">${tete}<div class="grille trois"><div>${listes}</div><div>${rayons}</div><div>${comparer}</div></div></div>`;
     },
@@ -334,7 +334,7 @@
   }
   const A = {
     aller: v => { S.ecran = v; if (v === 'recettes') S.recette = null; if (v === 'reglages' && unVolet()) S.reglage = null; S.ui.fiche = false; },
-    demarrer: () => { const g = garde(); g.ecran = 'liste'; S = etatDepart('avant', g); toast('Liste créée et rangée par rayon.'); },
+    demarrer: () => { const g = garde(); g.ecran = 'produits'; S = etatDepart('avant', g); toast('Facture lue : 11 produits ajoutés.'); },
     cocher: v => { const a = S.liste.find(x => x.id === v); a.fait = !a.fait; if (S.horsLigne && !S.attente.includes(v)) S.attente.push(v);
       if (S.appareil === 'mobile' && a.fait) { S.ui.cochesMobile = (S.ui.cochesMobile || 0) + 1; if (S.ui.cochesMobile >= 2) S.test.mobile = true; } },
     'choisir-epicerie': v => { const c = CONSEILS.find(x => x.id === v); const a = S.liste.find(x => x.nom === c.nom); if (a) a.prix = c.apres; S.choixEpicerie = [...(S.choixEpicerie || []), v]; toast(`« ${c.nom} » : au ${c.ep} (${$$(c.apres)}). Économie : ${$$(c.avant - c.apres)}.`); },
