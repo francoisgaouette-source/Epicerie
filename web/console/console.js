@@ -1864,6 +1864,22 @@
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
   const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
   const OUTILS = [["crm", "CRM"], ["soutien", "Soutien"], ["finance", "Finance"], ["infra", "Infra"], ["journal", "Journal"]];
+  // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
+  const ICONES = {
+    aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    applications: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+    contenu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
+    vigie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+    gtm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19l6-6 4 4 6-8"/></svg>',
+    automatisations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>',
+    crm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.7c1.7.8 2.7 2.5 3 5.3"/></svg>',
+    soutien: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg>',
+    finance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.3-4.3 3.2 0 4.6 9.1 2.2 9.1 6.9 0 1.9-1.9 3.4-4.8 3.4-2.2 0-4-.8-4.8-2.4"/></svg>',
+    infra: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>',
+    journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+    acces: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  };
   const SOUS = {
     contenu: [["contenu", "Animations"], ["textes", "Textes"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
@@ -2343,10 +2359,14 @@
     // Menu : un bouton par rubrique; une rubrique à sous-onglets ouvre son premier sous-onglet
     // Contenu et Soutien : leurs rubriques forment un sous-menu dans le menu, sans pastilles en haut de la page
     const sousMenu = (k, mot) => `<div class="sous-menu" role="group" aria-label="${esc(mot)}">${SOUS[k].map(([x, m]) => `<button class="onglet sous" data-vue="${x}" ${v === x ? 'aria-current="page"' : ""}>${esc(m)}</button>`).join("")}</div>`;
-    const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${mot}${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>` + (SOUS_MENU.includes(k) ? sousMenu(k, mot) : "");
+    const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${ICONES[k] || ""}<span class="mot">${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>` + (SOUS_MENU.includes(k) ? sousMenu(k, mot) : "");
     $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
+    // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Apps, CRM, Soutien, Menu)
+    $("#barre-bas").innerHTML = [["aujourdhui", "Aujourd’hui"], ["applications", "Apps"], ["crm", "CRM"], ["soutien", "Soutien"]].map(([k, mot]) =>
+      `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
+      `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
     const titre = estApp ? nomApp[v] : titreVue(v);
     const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="sous-onglets" role="group" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="filtre" data-vue="${k}" aria-pressed="${v === k}">${esc(m)}</button>`).join("")}</div>`
@@ -2493,6 +2513,7 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("menu-ouvert")) { document.body.classList.remove("menu-ouvert"); $("#ouvrir-menu").setAttribute("aria-expanded", "false"); $("#ouvrir-menu").focus(); } });
   $("#onglets").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (b) aller(b.dataset.vue); });
+  $("#barre-bas").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-menu")) { $("#ouvrir-menu").click(); window.scrollTo({ top: 0 }); } else { aller(b.dataset.vue); window.scrollTo({ top: 0 }); } });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-aller],[data-gtm-creer],[data-vigie-statut],[data-ouvrir-brouillon],[data-voir-decouverte],[data-filtre-vigie]"); if (!b) return;
     if (b.dataset.aller) return aller(b.dataset.aller);

@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..800&family=DM+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="console.css?v=35">
+<link rel="stylesheet" href="console.css?v=36">
 </head>
 <body>
 
@@ -45,15 +45,16 @@
     <p class="marque"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M28.5 4.5A8.5 8.5 0 1 0 28.5 17.5" fill="none" stroke="#D9662F" stroke-width="5"/><rect x="6" y="20" width="44" height="7" rx="1.5" fill="currentColor"/><path d="M11 27h6l-3 27H8zM39 27h6l3 27h-6z" fill="currentColor"/><rect x="13" y="40" width="30" height="4" fill="currentColor"/><rect x="44" y="13" width="9" height="9" rx="1.5" fill="#D9662F"/><rect x="52" y="16" width="6" height="3" rx="1.5" fill="#D9662F"/><circle cx="58" cy="17.5" r="2.5" fill="#D9662F"/></svg><b>L’Établi</b><span>Console</span></p>
     <nav class="menu" id="onglets" aria-label="Sections de la console"></nav>
     <div class="cote-actions">
-      <a class="lien" href="https://letabli.ai/" target="_blank" rel="noopener">Ouvrir le site web</a>
-      <button class="lien" type="button" id="actualiser">Actualiser</button>
-      <button class="lien" type="button" id="sortir">Se déconnecter</button>
+      <a class="lien-cote" href="https://letabli.ai/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Site de L’Établi</a>
+      <button class="lien-cote" type="button" id="actualiser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Actualiser</button>
+      <button class="lien-cote" type="button" id="sortir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Se déconnecter</button>
     </div>
   </aside>
   <div class="principal">
     <main class="page" id="page" tabindex="-1" aria-live="polite"></main>
     <p class="pied" id="pied"></p>
   </div>
+  <nav class="barre-bas" id="barre-bas" aria-label="Accès rapides"></nav>
 </div>
 
 <dialog id="dlg">
@@ -97,6 +98,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="console.js?v=49"></script>
+<script src="console.js?v=50"></script>
 </body>
 </html>
