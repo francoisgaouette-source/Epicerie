@@ -33,7 +33,7 @@ Rôles réels : **propriétaire du foyer** (achète l'app, gère les membres) et
 
 | Écran | Ordinateur | iPad | Téléphone |
 |---|---|---|---|
-| **Accueil** | Prochaine action (liste du samedi, produits qui passent date), Ma journée, soupers de ce soir, économies du mois | Même contenu, 2 colonnes | Une colonne ; une seule action principale |
+| **Accueil** | « Bonjour », **une seule** chose à faire maintenant (la liste, ou ranger les achats), puis « Aussi aujourd'hui » : une ligne par sujet (à manger en premier, souper de ce soir, spéciaux pour vous, économies du mois, Ma journée) | Même contenu, une colonne | Même contenu, une colonne |
 | **Liste** | Listes récentes à gauche, liste par rayon au centre, **comparaison du panier** à droite (ce panier, panier précédent, écart) ; Ajouter un article ; Envoyer la liste | Liste + comparaison | Liste par rayon, rayons repliables ; Ajouter un article en bas |
 | **Lieu** | Rangements en colonnes, À classer, péremptions ; « Il n'y en a plus » → « Le remettre dans la liste? » | Rangements + fiche du produit | Un rangement à la fois ; + / − de 52 px |
 | **Produits** | Tableau : nom, format, prix par épicerie, minimum, liste habituelle ; fiche à droite ; Lire une facture | Tableau + fiche | Recherche, liste ; la fiche s'ouvre seule ; photo de facture |
@@ -75,7 +75,8 @@ Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont
 - **Ajouter à la liste** (décidé) : l'app cherche toujours dans Produits ; si on en a encore à la maison, Catherine le dit (« Il vous reste 2 Beurre (frigo). Je l'ajoute quand même? ») avant d'ajouter.
 - **Lieux** (décidé) : on les crée dans Réglages > Mon foyer.
 - **Spéciaux** (décidé, 8 déc. 2026) : les épiceries se choisissent dans Réglages > Mes épiceries ; on surveille un produit avec ★ dans Produits, et son prix cible (facultatif) dans sa fiche ; l'écran Spéciaux n'est plus qu'une liste, avec la raison sur chaque carte.
-- **Ma journée** : dans l'Accueil (comme aujourd'hui) ou une entrée à elle?
+- **Accueil** (décidé, 8 déc. 2026) : l'ancien Accueil mélangeait six boîtes différentes. Il devient une action principale et une liste de lignes simples.
+- **Ma journée** : une ligne de l'Accueil (pour l'instant) ou une entrée à elle?
 - **Comparaison du panier** (planche) : il faut le total de chaque épicerie (factures lues) ; l'app a les prix et les factures, mais pas encore cette comparaison.
 - **Mon profil** : aujourd'hui, le rond ouvre « Mon profil ». Dans la famille, il ouvre le profil dans Réglages ; « Votre compte » mène au compte commun. À confirmer.
 - **Membres et lieux** : regroupés dans Réglages > Mon foyer?

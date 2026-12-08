@@ -104,6 +104,17 @@
   const dansListe = nom => S.liste.some(a => a.nom === nom && !a.fait);
   const vide = (titre, txt, bouton) => `<div class="carte vide"><b>${titre}</b><p class="sous-titre">${txt}</p>${bouton || ''}</div>`;
 
+  // Spéciaux du jeudi pour ce foyer : [id du produit, nom, épicerie, prix du spécial, prix régulier, raison] (exemples)
+  function specPourMoi() {
+    const SPEC = [['poulet', 'Hauts de cuisse de poulet', 'Maxi', 9.99, 12.49], ['cheddar', 'Cheddar fort', 'Metro', 5.99, 7.99],
+      ['yogourt', 'Yogourt nature', 'IGA', 3.49, 4.49], ['cafe', 'Café moulu', 'Metro', 7.99, 11.49]];
+    const raison = (id, prix) => {
+      if (id in S.surveille) { const c = S.surveille[id]; if (c == null) return '★ Vous le surveillez'; return prix <= c ? `★ Sous votre prix cible (${$$(c)})` : null; }
+      return 'Vous l’achetez souvent';
+    };
+    return SPEC.map(s => [...s, raison(s[0], s[3])]).filter(s => s[5] && S.epiceries.includes(s[2]));
+  }
+
   // ---------------- 3. Les écrans ----------------
   const ECRANS = {
     accueil: () => {
@@ -111,17 +122,22 @@
         ${guide('Commencez par écrire ce qui manque à la maison : je range la liste par rayon. Ensuite, on remplira le frigo et le garde-manger ensemble.')}
         <div style="height:14px"></div><div class="grille ${etroit() ? '' : 'g2'}">${vide('Votre première liste', 'Écrivez ce qui vous manque, séparé par des virgules.', '<button class="btn principal" data-a="demarrer">Créer ma liste</button>')}
         ${vide('Votre premier lieu', 'Maison, chalet : ce que vous avez, par rangement.', '<button class="btn" data-a="aller" data-v="lieu">Remplir le lieu</button>')}</div></div>`;
+      // Accueil simple : une seule chose à faire maintenant, puis une courte liste « Aussi aujourd'hui », une ligne par sujet
       const coches = S.liste.filter(a => a.fait).length;
+      const souper = RECETTES[0], nbSpec = specPourMoi().filter(s => !dansListe(s[1]) && !S.specAjoutes.includes(s[1])).length;
+      const ligne = (ic, txt, detail, a, v) => `<li><button class="rang" data-a="${a}" ${v ? `data-v="${v}"` : ''}><span class="rang-ic" aria-hidden="true">${ic}</span><span class="rang-txt"><b>${txt}</b><small>${detail}</small></span><span class="rang-fl" aria-hidden="true">›</span></button></li>`;
+      const lignes = [
+        ligne('⏳', 'Œufs gros : à manger en premier', 'Ils passent date dans 2 jours.', 'aller', 'lieu'),
+        ligne('🍽️', `Ce soir : ${souper.titre}`, `${souper.min} minutes · tout est à la maison ou dans la liste.`, 'recette', souper.id),
+        nbSpec ? ligne('🏷️', `${nbSpec} spécia${nbSpec > 1 ? 'ux' : 'l'} pour vous cette semaine`, 'Dans les circulaires du jeudi.', 'aller', 'speciaux') : '',
+        ligne('💰', '23,40 $ économisés ce mois-ci', '8 achats payés sous le prix régulier (exemple).', 'economies'),
+        ligne('📝', 'Ma journée', 'Notez ce que vous avez mangé : le lieu reste juste.', 'journee')
+      ].join('');
+      const bonjour = `<h2 class="ecran">Bonjour, ${R().moi}</h2><p class="sous-titre">Mardi 8 décembre</p>`;
       const action = S.moment === 'retour'
         ? `<div class="carte action"><h3>Votre panier : ${chiffre($$(total()))}</h3><p>${chiffre('4,16 $')} de moins que la dernière fois. Rangez les achats : je mets le lieu à jour.</p><button class="btn principal ${etroit() ? 'gros plein' : ''}" data-a="aller" data-v="lieu">Ranger les achats</button></div>`
         : `<div class="carte action"><h3>Épicerie du samedi</h3><p>${chiffre(S.liste.length)} articles, environ ${chiffre($$(total()))} · ${chiffre(coches)} cochés</p><button class="btn principal ${etroit() ? 'gros plein' : ''}" data-a="aller" data-v="liste">${S.moment === 'magasin' ? 'Continuer l’épicerie' : 'Ouvrir la liste'}</button></div>`;
-      const manger = `<div class="carte"><h3>À manger en premier</h3><ul class="liste"><li><b>Œufs gros</b><span class="pousse">${pastille('Passe date dans 2 jours', 'attente')}</span></li></ul></div>`;
-      const soupers = `<div class="carte"><h3>Qu’est-ce qu’on mange ce soir?</h3><ul class="liste">${RECETTES.map(r => `<li><a href="#" class="lien" data-a="recette" data-v="${r.id}">${r.titre}</a><span class="pousse">${chiffre(r.min + ' min')}</span></li>`).join('')}</ul></div>`;
-      const journee = `<div class="carte douce"><h3>Ma journée</h3><p>Notez ce que vous avez mangé : en quelques secondes, le lieu reste juste.</p><button class="btn" data-a="journee">Ouvrir Ma journée</button></div>`;
-      const eco = `<div class="carte"><h3>Économies du mois</h3><p class="gros-chiffre">${chiffre('23,40 $')}</p><p class="sous-titre">${chiffre('8')} achats payés sous le prix régulier (exemple).</p><button class="btn" data-a="economies">Voir le détail</button></div>`;
-      const phrase = S.moment === 'magasin' ? 'Il reste 5 articles ; le poulet est en spécial au Maxi cette semaine.' : 'Votre liste du samedi est prête ; le poulet est en spécial au Maxi cette semaine.';
-      if (etroit()) return `<div class="page">${guide(phrase)}<div class="pile">${action}${manger}${journee}${soupers}${eco}</div></div>`;
-      return `<div class="page">${guide(phrase)}<div class="grille g2 haut-marge"><div class="pile">${action}${manger}${journee}</div><div class="pile">${soupers}${eco}</div></div></div>`;
+      return `<div class="page accueil">${bonjour}${action}<h3 class="aussi">Aussi aujourd’hui</h3><ul class="rangs">${lignes}</ul></div>`;
     },
 
     liste: () => {
@@ -213,14 +229,7 @@
 
     // Spéciaux : une seule liste. Chaque carte dit pourquoi elle est là.
     speciaux: () => {
-      // [id du produit, nom, épicerie, prix du spécial, prix régulier] (exemples)
-      const SPEC = [['poulet', 'Hauts de cuisse de poulet', 'Maxi', 9.99, 12.49], ['cheddar', 'Cheddar fort', 'Metro', 5.99, 7.99],
-        ['yogourt', 'Yogourt nature', 'IGA', 3.49, 4.49], ['cafe', 'Café moulu', 'Metro', 7.99, 11.49]];
-      const raison = (id, prix) => {
-        if (id in S.surveille) { const c = S.surveille[id]; if (c == null) return '★ Vous le surveillez'; return prix <= c ? `★ Sous votre prix cible (${$$(c)})` : null; }
-        return 'Vous l’achetez souvent';
-      };
-      const vus = SPEC.map(s => [...s, raison(s[0], s[3])]).filter(s => s[5] && S.epiceries.includes(s[2]));
+      const vus = specPourMoi();
       const cartes = vus.map(([id, nom, ep, prix, reg, pourquoi]) => `<div class="carte spec"><span class="raison">${pourquoi}</span><h3>${nom}</h3><p>${ep} · ${chiffre($$(prix))} <s class="chiffre">${$$(reg)}</s> <span class="eco-moins">−${$$(reg - prix)}</span></p>
         ${dansListe(nom) || S.specAjoutes.includes(nom) ? pastille('Déjà dans la liste', 'ok') : `<button class="btn principal" data-a="ajout-liste" data-v="${nom}">Ajouter à la liste</button>`}</div>`).join('');
       return `<div class="page"><h2 class="ecran">Spéciaux de la semaine</h2><p class="sous-titre">Ce que Catherine a trouvé dans les circulaires du jeudi 10 décembre pour vos produits (exemples).</p>

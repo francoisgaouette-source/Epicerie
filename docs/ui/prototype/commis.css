@@ -92,3 +92,15 @@
 .champ.court { width: 110px; margin: 0; }
 .prod-ligne { align-items: center; }
 .raison { display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--marque); background: var(--douce); border-radius: 999px; padding: 3px 10px; margin-bottom: 8px; }
+
+/* Accueil simple : une action, puis « Aussi aujourd'hui » en lignes */
+.page.accueil { max-width: 720px; }
+.accueil .carte.action { margin-top: 14px; }
+.aussi { margin: 22px 0 8px; font: 800 17px var(--titre); color: var(--nuit); }
+.rangs { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; }
+.rangs li + li { border-top: 1px solid var(--trait); }
+.rang { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 12px 14px; min-height: 60px; text-align: left; cursor: pointer; color: var(--nuit); }
+.rang:hover { background: #fff7ef; }
+.rang-ic { font-size: 22px; width: 30px; text-align: center; flex: none; }
+.rang-txt { flex: 1; display: grid; gap: 2px; } .rang-txt b { font-weight: 700; } .rang-txt small { color: var(--pale); font-size: 13px; }
+.rang-fl { font-size: 24px; color: var(--pale); flex: none; }
