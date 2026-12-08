@@ -45,7 +45,10 @@
   // Les apps de L'Établi, avec leur nom exact (clé courte = slug de HoldingAI Compte sans « le- », « la- » ou « l »)
   const nomApp = { echange: "L'Échange", gousset: "Le Gousset", pourquoi: "Le Pourquoi", commis: "Le Commis", fanion: "Le Fanion", seuil: "Le Seuil", plumeau: "Le Plumeau",
     vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
-  const puce = (app) => `<span class="app"><i class="pastille ${esc(app)}"></i>${esc(nomApp[app] || app)}</span>`;
+  // Petit symbole officiel de l’app (L’Établi pour « holdingai »); sans symbole : la pastille de couleur
+  const mini = (app) => { const k = app === "holdingai" ? "etabli" : app;
+    return SYMBOLES.includes(k) ? `<img class="sym-mini" src="symboles/${k}-symbole.svg" alt="" width="18" height="18">` : `<i class="pastille ${esc(app)}"></i>`; };
+  const puce = (app) => `<span class="app">${mini(app)}${esc(nomApp[app] || app)}</span>`;
 
   // ---------- serveur
   // Idées, sondages et nouveautés : fonctions de la base, réservées aux comptes de la console
@@ -436,7 +439,7 @@
     // « Du bêta » : ce que les testeurs envoient depuis la version bêta (beta.lefanion.ai…), tous états confondus
     const dansFiltre = (i, k) => k === "tous" || (k === "beta" ? i.source === "beta" : i.statut === k);
     const vis = ids.filter((i) => dansFiltre(i, filtre));
-    return `<section class="section"><div class="filtres">${APPS.map(([k, mot]) => `<button class="filtre" data-appidee="${k}" ${k === appF ? 'aria-pressed="true"' : ""}>${k === "tous" ? "" : `<i class="pastille ${k}"></i>`}${mot}</button>`).join("")}</div>${chiffres([
+    return `<section class="section"><div class="filtres">${APPS.map(([k, mot]) => `<button class="filtre" data-appidee="${k}" ${k === appF ? 'aria-pressed="true"' : ""}>${k === "tous" ? "" : `${mini(k)}`}${mot}</button>`).join("")}</div>${chiffres([
         [ids.filter((i) => i.statut === "recue").length, "à lire"], [ids.length, "idées et commentaires"],
         [ids.filter((i) => i.statut === "faite").length, "faites"], [nps == null ? "–" : (nps > 0 ? "+" : "") + nps, "recommandation (NPS, 90 jours)"],
         [recents.length, "réponses au sondage"]])}</section>` +
@@ -869,7 +872,7 @@
   const personne = (d, uid) => ((d.compte || {}).comptes || []).find((c) => c.id === uid);
   const cellPersonne = (d, uid) => { const p = personne(d, uid);
     return p ? `<span class="nom">${esc(p.nom || "Sans nom")}</span><small>${esc(tel(p.cellulaire))}</small>` : `<span class="nom">Compte inconnu</span><small>${esc(String(uid).slice(0, 8))}</small>`; };
-  const pucesApps = (apps) => apps.length ? `<span class="puces">${apps.map((a) => `<span class="puce-app" title="Dernière visite ${esc(ilYA(a.derniere))}"><i class="pastille ${esc(cleApp(a.app))}"></i>${esc(nomApp[cleApp(a.app)] || a.app)}</span>`).join("")}</span>` : "aucune";
+  const pucesApps = (apps) => apps.length ? `<span class="puces">${apps.map((a) => `<span class="puce-app" title="Dernière visite ${esc(ilYA(a.derniere))}">${mini(cleApp(a.app))}${esc(nomApp[cleApp(a.app)] || a.app)}</span>`).join("")}</span>` : "aucune";
   // Animations à approuver (HoldingAI Compte, table animations) : ajoutées cachées dans l'app, elles y paraissent
   // dès qu'elles sont approuvées ici (l'app lit animations_statut, sans republier). L'aperçu joue dans un cadre.
   const STATUTS_ANIM = { a_approuver: ["À approuver", " attente"], approuvee: ["Approuvée", ""], refusee: ["Refusée", " refus"] };
@@ -980,7 +983,7 @@
           return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}">Copier</button>`,
             `<span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>`,
             esc(x.utilise_le ? jour(x.utilise_le) : "–"),
-            modes.length ? `<span class="puces">${modes.map(([a, m]) => `<span class="puce-app"><i class="pastille ${esc(cleApp(a))}"></i>${esc(nomApp[cleApp(a)] || a)} : ${esc(MODES_BETA[m] || m)}</span>`).join("")}</span>` : (x.uid ? "aucun choisi" : "–"),
+            modes.length ? `<span class="puces">${modes.map(([a, m]) => `<span class="puce-app">${mini(cleApp(a))}${esc(nomApp[cleApp(a)] || a)} : ${esc(MODES_BETA[m] || m)}</span>`).join("")}</span>` : (x.uid ? "aucun choisi" : "–"),
             `${x.actif ? `<span class="tampon">Actif</span>` : `<span class="tampon neutre">Retiré</span>`} <button class="lien" data-testeur-actif="${esc(x.code)}" data-actif="${x.actif ? "0" : "1"}">${x.actif ? "Retirer" : "Réactiver"}</button>`];
         }),
         "Aucun code pour l'instant. Créez-en ci-dessus."));
@@ -1258,7 +1261,7 @@
     if (p.type === "prospect" && p.etape) return tamponEtape(p.etape);
     return `<span class="tampon ${p.type === "client" ? "" : "neutre"}">${esc(TYPES_CRM[p.type] || p.type)}</span>`;
   }
-  const pucesCrm = (apps) => (apps.size || apps.length ? `<span class="puces">${[...apps].map((a) => `<span class="puce-app"><i class="pastille ${esc(a)}"></i>${esc(nomApp[a] || a)}</span>`).join("")}</span>` : "");
+  const pucesCrm = (apps) => (apps.size || apps.length ? `<span class="puces">${[...apps].map((a) => `<span class="puce-app">${mini(a)}${esc(nomApp[a] || a)}</span>`).join("")}</span>` : "");
   const echeanceTexte = (k) => { if (!k.echeance) return "sans date"; const auj = aujourdHui();
     return k.echeance < auj ? `en retard, ${jour(k.echeance + "T12:00")}` : k.echeance === auj ? "aujourd'hui" : jour(k.echeance + "T12:00"); };
 
@@ -1483,7 +1486,7 @@
   const crmLarge = () => matchMedia("(min-width: 1100px)").matches;
   // Apps d’une personne : au-delà de « max », une seule ligne « N apps » (la liste complète au survol)
   const appsCompact = (apps, max) => { const l = [...apps];
-    return l.length <= max ? pucesCrm(l) : `<span class="puce-app" title="${esc(l.map((a) => nomApp[a] || a).join(", "))}"><i class="pastille ${esc(l[0])}"></i>${l.length} apps</span>`; };
+    return l.length <= max ? pucesCrm(l) : `<span class="puce-app" title="${esc(l.map((a) => nomApp[a] || a).join(", "))}">${mini(l[0])}${l.length} apps</span>`; };
 
   function formContact(c) {
     const v = (k) => esc((c && c[k]) || "");
@@ -1853,10 +1856,10 @@
         `<ol class="note-liste">${INFRA_A_FAIRE.map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`) +
       section("Les sites", "Vérifiés sur ordinateur (1280 px) et sur téléphone (375 px) : mise en page, images, liens de l'accueil et bouton « Se connecter ».",
         table([{ t: "App" }, { t: "Site" }, { t: "État" }, { t: "Note" }],
-          INFRA.map(([k, site, , , , e, note]) => [k === "holdingai" ? `<span class="app"><i class="pastille holdingai"></i>L'Établi</span>` : puce(k), lien(site), etatSite[e], note ? `<small>${esc(note)}</small>` : ""]), "")) +
+          INFRA.map(([k, site, , , , e, note]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), lien(site), etatSite[e], note ? `<small>${esc(note)}</small>` : ""]), "")) +
       section("Où vit chaque app", "Domaines achetés et gérés dans Cloudflare. Bases Supabase au Canada (ca-central-1). Connexion commune : compte.letabli.ai.",
         table([{ t: "App" }, { t: "App en ligne" }, { t: "Hébergement" }, { t: "Projet Supabase" }],
-          INFRA.map(([k, , app, h, sb]) => [k === "holdingai" ? `<span class="app"><i class="pastille holdingai"></i>Compte L'Établi</span>` : puce(k), lien(app), esc(h), esc(sb)]), "")) +
+          INFRA.map(([k, , app, h, sb]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}Compte L'Établi</span>` : puce(k), lien(app), esc(h), esc(sb)]), "")) +
       section("Messagerie", "Les textos et les courriels que les apps envoient au nom d'une personne (invitations, partages), signés « L'Établi ».",
         `<ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada et les États-Unis permis. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
         <li><b>Courriels</b> : depuis bonjour@letabli.ai, par Cloudflare Email Sending (activé le 1er décembre; DNS cf-bounce et DMARC ajoutés). Le Worker lecommis a la liaison EMAIL (console.letabli.ai/api/envoyer).</li>
@@ -2129,7 +2132,7 @@
   }
   function vueSoutienIdees(d) {
     const src = ["trouvailles", "amelioration"].includes(etat.ideesSource) ? etat.ideesSource : "membres", r = d.retour || { idees: [], sondages: [], nouveautes: [] };
-    const choix = `<section class="section"><div class="filtres" role="group" aria-label="Provenance des idées">${[["membres", "Idées des membres"], ["trouvailles", "Vos trouvailles"], ["amelioration", "Idées d’amélioration"]].map(([k, m]) => `<button class="filtre" data-idees-source="${k}" aria-pressed="${src === k}">${m}</button>`).join("")}</div></section>`;
+    const choix = `<section class="section"><div class="onglets-app" role="tablist" aria-label="Provenance des idées">${[["membres", "Idées des membres"], ["trouvailles", "Vos trouvailles"], ["amelioration", "Idées d’amélioration"]].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-idees-source="${k}" aria-selected="${src === k}">${m}</button>`).join("")}</div></section>`;
     if (src === "amelioration") return choix + section("Idées d’amélioration", "Les trouvailles à retenir pour améliorer les apps, déplacées ici depuis Vos trouvailles.", trouvaillesVers("amelioration", "Aucune idée d’amélioration pour l’instant. Dans Vos trouvailles, choisissez « Déplacer vers » Idées d’amélioration."));
     return choix + (src === "trouvailles" ? vueTrouvailles() : vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question") } }));
   }
@@ -2400,17 +2403,19 @@
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
     const titre = estApp ? nomApp[v] : titreVue(v);
-    const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="sous-onglets" role="group" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="filtre" data-vue="${k}" aria-pressed="${v === k}">${esc(m)}</button>`).join("")}</div>`
-      : v === "crm" ? `<div class="sous-onglets" role="group" aria-label="Rubriques du CRM">${CRM_ONGLETS.map(([k, m]) => `<button class="filtre" data-crm-onglet="${k}" aria-pressed="${(etat.crmOnglet || "utilisateurs") === k && !etat.crmFiche && !etat.crmImport}">${esc(m)}</button>`).join("")}</div>` : "";
+    const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-vue="${k}" aria-selected="${v === k}">${esc(m)}</button>`).join("")}</div>`
+      : v === "crm" ? `<div class="onglets-app" role="tablist" aria-label="Rubriques du CRM">${CRM_ONGLETS.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-crm-onglet="${k}" aria-selected="${(etat.crmOnglet || "utilisateurs") === k && !etat.crmFiche && !etat.crmImport}">${esc(m)}</button>`).join("")}</div>` : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "vigie" || v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations,
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     const contenu = vues[v] ? vues[v](d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
+    // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
+    $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
     if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;

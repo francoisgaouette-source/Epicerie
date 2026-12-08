@@ -549,3 +549,33 @@ p.note.alerte { color: var(--refus); font-weight: 600; }
 .volet .fiche { padding: 12px 14px; }
 .nom-fiche[aria-current="true"] { color: var(--marque); text-decoration-color: var(--orange); text-decoration-thickness: 2px; }
 @media (prefers-color-scheme: dark) { .nom-fiche[aria-current="true"] { color: var(--encre); } }
+
+/* ---------- Habillage de la maquette sur tous les écrans (8 décembre 2026) */
+/* Chiffres : une rangée de cartes, en Fraunces, couleur de L’Établi */
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.chiffre { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 14px; padding: 12px 14px; }
+.chiffre b { font-size: 30px; line-height: 1.1; color: var(--marque); }
+.chiffre span { font-size: 13px; }
+.tuile, .fiche, .table-boite, .taches, .carte-app, .crm-form, .invite, .terr-form { border-radius: 14px; }
+.tuile b { color: var(--marque); }
+@media (prefers-color-scheme: dark) { .chiffre b, .tuile b { color: var(--encre); } }
+@media (max-width: 560px) { .chiffres { grid-template-columns: 1fr 1fr; } .chiffre b { font-size: 24px; } }
+/* Tableaux : en-têtes en petites capitales grises */
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+/* États vides : une ligne calme, avec un crochet, plutôt qu’un cadre pointillé */
+.vide { border: 1px solid var(--ligne); background: var(--feuille); border-radius: 14px; padding: 12px 16px 12px 44px; position: relative; font-size: 14.5px; }
+.vide::before { content: ""; position: absolute; left: 16px; top: 14px; width: 18px; height: 18px; background: var(--tampon);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.taches .vide, .colonne .vide { border: 0; background: none; }
+/* Symbole officiel en petit à côté du nom d’une app */
+.sym-mini { width: 18px; height: 18px; flex: none; border-radius: 4px; }
+.puce-app { background: var(--papier); border-radius: 99px; padding: 2px 9px 2px 3px; font-size: 13.5px; }
+.tete-page h1 { display: flex; align-items: center; gap: 12px; }
+.tete-page h1 .sym { width: 40px; height: 40px; }
+/* Onglets en tête de page (sous-rubriques) */
+.tete-page .onglets-app { margin-top: 14px; }
+.vide.alerte { background: var(--attente-pale); border-color: transparent; color: var(--encre); }
+.vide.alerte::before { background: var(--attente);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.5'/%3E%3C/svg%3E") center / contain no-repeat; }
