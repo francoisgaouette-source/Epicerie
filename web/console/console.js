@@ -2054,7 +2054,7 @@
         <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : ""}</button>
         ${vals}
         <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
-        <div class="liens"><button class="lien" data-crm-app="${k}">Voir les utilisateurs</button>${x.source ? `<small>Source : ${esc(x.source)}</small>` : ""}</div>
+        <div class="liens"><button class="lien" data-crm-app="${k}">Voir les utilisateurs</button></div>
       </article>`;
     };
     const vus = toutes.filter(f[2]);
