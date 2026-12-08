@@ -104,3 +104,15 @@
 .rang-ic { font-size: 22px; width: 30px; text-align: center; flex: none; }
 .rang-txt { flex: 1; display: grid; gap: 2px; } .rang-txt b { font-weight: 700; } .rang-txt small { color: var(--pale); font-size: 13px; }
 .rang-fl { font-size: 24px; color: var(--pale); flex: none; }
+
+/* Accueil en trois tuiles : À acheter, À la maison, Ce soir */
+.page.accueil2 { max-width: 980px; }
+.tuiles { display: grid; gap: 14px; margin-top: 16px; } .tuiles.trois-tuiles { grid-template-columns: repeat(3, 1fr); }
+.tuile { background: var(--surface); border: 1px solid var(--trait); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.tuile.vedette { border: 2px solid var(--marque); }
+.tuile-tete { display: flex; gap: 8px; align-items: center; font-weight: 750; color: var(--pale); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+.tuile-tete span { font-size: 20px; }
+.tuile-gros { margin: 4px 0 0; font: 800 22px var(--titre); color: var(--nuit); line-height: 1.2; }
+.tuile-detail { margin: 0 0 8px; color: var(--pale); font-size: 14px; flex: 1; }
+.bande-semaine { display: flex; flex-wrap: wrap; gap: 10px 22px; background: var(--surface); border: 1px solid var(--trait); border-radius: 14px; padding: 12px 16px; }
+.bande-semaine .lien { min-height: 44px; }

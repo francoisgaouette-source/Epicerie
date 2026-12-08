@@ -122,22 +122,22 @@
         ${guide('Commencez par écrire ce qui manque à la maison : je range la liste par rayon. Ensuite, on remplira le frigo et le garde-manger ensemble.')}
         <div style="height:14px"></div><div class="grille ${etroit() ? '' : 'g2'}">${vide('Votre première liste', 'Écrivez ce qui vous manque, séparé par des virgules.', '<button class="btn principal" data-a="demarrer">Créer ma liste</button>')}
         ${vide('Votre premier lieu', 'Maison, chalet : ce que vous avez, par rangement.', '<button class="btn" data-a="aller" data-v="lieu">Remplir le lieu</button>')}</div></div>`;
-      // Accueil simple : une seule chose à faire maintenant, puis une courte liste « Aussi aujourd'hui », une ligne par sujet
-      const coches = S.liste.filter(a => a.fait).length;
-      const souper = RECETTES[0], nbSpec = specPourMoi().filter(s => !dansListe(s[1]) && !S.specAjoutes.includes(s[1])).length;
-      const ligne = (ic, txt, detail, a, v) => `<li><button class="rang" data-a="${a}" ${v ? `data-v="${v}"` : ''}><span class="rang-ic" aria-hidden="true">${ic}</span><span class="rang-txt"><b>${txt}</b><small>${detail}</small></span><span class="rang-fl" aria-hidden="true">›</span></button></li>`;
-      const lignes = [
-        ligne('⏳', 'Œufs gros : à manger en premier', 'Ils passent date dans 2 jours.', 'aller', 'lieu'),
-        ligne('🍽️', `Ce soir : ${souper.titre}`, `${souper.min} minutes · tout est à la maison ou dans la liste.`, 'recette', souper.id),
-        nbSpec ? ligne('🏷️', `${nbSpec} spécia${nbSpec > 1 ? 'ux' : 'l'} pour vous cette semaine`, 'Dans les circulaires du jeudi.', 'aller', 'speciaux') : '',
-        ligne('💰', '23,40 $ économisés ce mois-ci', '8 achats payés sous le prix régulier (exemple).', 'economies'),
-        ligne('📝', 'Ma journée', 'Notez ce que vous avez mangé : le lieu reste juste.', 'journee')
-      ].join('');
-      const bonjour = `<h2 class="ecran">Bonjour, ${R().moi}</h2><p class="sous-titre">Mardi 8 décembre</p>`;
-      const action = S.moment === 'retour'
-        ? `<div class="carte action"><h3>Votre panier : ${chiffre($$(total()))}</h3><p>${chiffre('4,16 $')} de moins que la dernière fois. Rangez les achats : je mets le lieu à jour.</p><button class="btn principal ${etroit() ? 'gros plein' : ''}" data-a="aller" data-v="lieu">Ranger les achats</button></div>`
-        : `<div class="carte action"><h3>Épicerie du samedi</h3><p>${chiffre(S.liste.length)} articles, environ ${chiffre($$(total()))} · ${chiffre(coches)} cochés</p><button class="btn principal ${etroit() ? 'gros plein' : ''}" data-a="aller" data-v="liste">${S.moment === 'magasin' ? 'Continuer l’épicerie' : 'Ouvrir la liste'}</button></div>`;
-      return `<div class="page accueil">${bonjour}${action}<h3 class="aussi">Aussi aujourd’hui</h3><ul class="rangs">${lignes}</ul></div>`;
+      // Accueil en trois tuiles, une par question de tous les jours : À acheter, À la maison, Ce soir.
+      // Dessous, une seule bande pour la semaine (spéciaux, économies, Ma journée).
+      const restants = S.liste.filter(a => !a.fait).length, souper = RECETTES[0];
+      const epuises = PRODUITS.filter(q => stockDe(q.id) === 0).length;
+      const nbSpec = specPourMoi().filter(s => !dansListe(s[1]) && !S.specAjoutes.includes(s[1])).length;
+      const tuile = (ic, titre, gros, detail, bouton, a, v, vedette) => `<div class="tuile ${vedette ? 'vedette' : ''}"><div class="tuile-tete"><span aria-hidden="true">${ic}</span>${titre}</div>
+        <p class="tuile-gros">${gros}</p><p class="tuile-detail">${detail}</p><button class="btn ${vedette ? 'principal' : ''} plein" data-a="${a}" ${v ? `data-v="${v}"` : ''}>${bouton}</button></div>`;
+      const acheter = S.moment === 'retour'
+        ? tuile('🛒', 'À acheter', 'C’est fait', `Panier : ${chiffre($$(total()))}, ${chiffre('4,16 $')} de moins que la dernière fois.`, 'Ranger les achats', 'aller', 'lieu', true)
+        : tuile('🛒', 'À acheter', `${chiffre(restants)} articles`, `Épicerie du samedi · environ ${chiffre($$(total()))}`, S.moment === 'magasin' ? 'Continuer l’épicerie' : 'Ouvrir la liste', 'aller', 'liste', true);
+      const maison = tuile('🏠', 'À la maison', 'Œufs gros', `À manger en premier : ils passent date dans 2 jours. ${epuises ? chiffre(epuises) + ' produits épuisés.' : ''}`, 'Voir ce qu’on a', 'aller', 'lieu');
+      const soir = tuile('🍽️', 'Ce soir', souper.titre, `${chiffre(souper.min + ' min')} · tout est à la maison ou dans la liste.`, 'Voir la recette', 'recette', souper.id);
+      const bande = `<div class="bande-semaine">${nbSpec ? `<button class="lien" data-a="aller" data-v="speciaux">🏷️ ${nbSpec} spécia${nbSpec > 1 ? 'ux' : 'l'} pour vous</button>` : ''}
+        <button class="lien" data-a="economies">💰 ${chiffre('23,40 $')} économisés ce mois-ci</button><button class="lien" data-a="journee">📝 Ma journée</button></div>`;
+      return `<div class="page accueil2"><h2 class="ecran">Bonjour, ${R().moi}</h2><p class="sous-titre">Mardi 8 décembre</p>
+        <div class="tuiles ${etroit() ? '' : 'trois-tuiles'}">${acheter}${maison}${soir}</div><h3 class="aussi">Cette semaine</h3>${bande}</div>`;
     },
 
     liste: () => {
