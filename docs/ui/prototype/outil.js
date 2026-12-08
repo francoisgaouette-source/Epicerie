@@ -156,7 +156,7 @@
             ${S.attente.includes(a.id) ? pastille('En attente de synchronisation', 'sync') : ''}<span class="pousse chiffre">${$$(a.prix)}</span></button></li>`).join('')}</ul>` : ''}</div>`;
       }).join('');
       const tete = `<div class="dossier-tete"><div><h2 class="ecran">Épicerie du samedi</h2><div class="sous-titre">Samedi 12 déc. · ${chiffre(S.liste.length)} articles · ${chiffre(coches)} cochés</div></div>
-        ${etroit() ? '' : '<button class="btn" data-a="envoyer-liste">Envoyer la liste</button><button class="btn principal" data-a="ajouter">＋ Ajouter un article</button>'}</div>`;
+        ${etroit() ? '' : '<button class="btn principal" data-a="ajouter">＋ Ajouter un article</button>'}</div>`;
       // Comparaison du panier : combien, d'où vient la différence, et comment économiser encore (exemples)
       const choix = S.choixEpicerie || [];
       const gainChoix = CONSEILS.filter(c => choix.includes(c.id)).reduce((t, c) => t + (c.avant - c.apres), 0);
@@ -180,7 +180,7 @@
           : '<p class="sous-titre">Votre liste a déjà les meilleurs prix connus. Bravo!</p>'}
         ${guide(restants.length ? `En prenant ${restants.map(c => c.court).join(' et ')} au ${restants[0].ep}, vous économiseriez encore ${$$(restants.reduce((t, c) => t + c.avant - c.apres, 0))}.` : 'Rien de plus à gagner cette semaine avec les prix que je connais.')}</div>`;
       const listes = `<div class="carte"><h3>Listes récentes</h3><ul class="liste"><li><b>Épicerie du samedi</b></li><li>Repas de la semaine</li><li>Chalet</li></ul></div>`;
-      if (unVolet()) return `<div class="page">${tete}${rayons}<div style="height:12px"></div><button class="btn principal gros plein" data-a="ajouter">＋ Ajouter un article</button><div style="height:8px"></div><button class="btn plein" data-a="envoyer-liste">Envoyer la liste</button><div style="height:12px"></div>${comparer}</div>`;
+      if (unVolet()) return `<div class="page">${tete}${rayons}<div style="height:12px"></div><button class="btn principal gros plein" data-a="ajouter">＋ Ajouter un article</button><div style="height:12px"></div>${comparer}</div>`;
       if (S.appareil === 'ipad-l') return `<div class="page">${tete}<div class="grille g2 large-gauche"><div>${rayons}</div><div>${comparer}</div></div></div>`;
       return `<div class="page">${tete}<div class="grille trois"><div>${listes}</div><div>${rayons}</div><div>${comparer}</div></div></div>`;
     },
@@ -341,7 +341,6 @@
       fenetre(`<h3>Ajouter une épicerie</h3><ul class="liste">${autres.map(e => `<li>${e}<span class="pousse"><button class="btn petit-btn" data-a="epicerie-ajoutee" data-v="${e}">Ajouter</button></span></li>`).join('')}</ul><p class="rappel">Elle n’y est pas? Demandez-la par l’ampoule 💡.</p><div class="rangee"><button class="btn" data-a="fermer">Fermer</button></div>`); return false; },
     'epicerie-ajoutee': v => { S.epiceries.push(v); toast(`« ${v} » ajoutée.`); },
     'ajout-liste': v => { ajouterAListe(v); if (!S.specAjoutes.includes(v)) S.specAjoutes.push(v); },
-    'envoyer-liste': () => { fenetre(`<h3>Envoyer cette liste</h3><p class="sous-titre">Voici ce que la personne recevra :</p><div class="apercu-message">${R().moi} t’envoie « Épicerie du samedi » (${S.liste.filter(a => !a.fait).length} articles) : https://app.lecommis.ai/…</div><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="envoye" data-v="Lien de la liste copié.">Copier le lien</button></div>`); return false; },
     termine: v => { S.lieu.find(x => x.id === v).q = 0; S.remettre = dansListe(prod(v).nom) ? null : v; toast(`« ${prod(v).nom} » est terminé.`); },
     'remettre-oui': v => { ajouterAListe(prod(v).nom); S.remettre = null; S.test.remettre = true; },
     'remettre-non': () => { S.remettre = null; toast('D’accord. Il reste dans l’onglet Produits.'); },
