@@ -25,7 +25,7 @@ Rôles réels : **propriétaire du foyer** (achète l'app, gère les membres) et
 
 | Appareil | Rôle | Disposition |
 |---|---|---|
-| Ordinateur (d'abord) | Préparer : liste, catalogue, prix, spéciaux, recettes de la semaine | Barre latérale : Accueil, Liste, Lieu, Produits, Spéciaux, Recettes ; **Réglages en bas à gauche**. Barre du haut : seulement la couleur du Commis (standard de L'Établi, comme Le Fanion), avec 💡, ? et le rond à droite |
+| Ordinateur (d'abord) | Préparer : liste, catalogue, prix, spéciaux, recettes de la semaine | Barre latérale : Accueil, Produits, Liste, Lieu, Spéciaux, Recettes ; **Réglages en bas à gauche**. Barre du haut : seulement la couleur du Commis (standard de L'Établi, comme Le Fanion), avec 💡, ? et le rond à droite |
 | iPad paysage | Cuisine : recette ouverte, ce qu'on a, ce qui manque | Rail d'icônes avec les 7 entrées ; 2 volets (liste + détail) |
 | iPad portrait, écran partagé, téléphone | À l'épicerie et devant le frigo : cocher, + / −, photo de facture | Barre du haut de couleur seulement, avec 💡 ? et le rond ; barre du bas avec les 7 entrées ; un volet à la fois |
 
@@ -70,7 +70,10 @@ Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont
 
 ## 7. Écarts et questions pour Francois
 
-- **Navigation** : Accueil, Liste, Lieu, Produits, Spéciaux, Recettes, Réglages. D'accord avec cet ordre (la Liste avant le Lieu)?
+- **Navigation** (décidé, 8 déc. 2026) : Accueil, **Produits**, Liste, Lieu, Spéciaux, Recettes, Réglages. Produits vient avant la Liste : on fait la liste à partir de ce qu'on a et de ce qu'on n'a plus.
+- **Produits** (décidé) : colonne « À la maison » (quantité et rangement, ou « Je n'en ai plus »), colonne « Liste » (« Dans la liste » ou 🛒 Ajouter), filtres Tous / Je n'en ai plus / Sous le minimum, et « Tout ajouter à la liste » pour les produits épuisés qui n'y sont pas.
+- **Ajouter à la liste** (décidé) : l'app cherche toujours dans Produits ; si on en a encore à la maison, Catherine le dit (« Il vous reste 2 Beurre (frigo). Je l'ajoute quand même? ») avant d'ajouter.
+- **Lieux** (décidé) : on les crée dans Réglages > Mon foyer.
 - **Ma journée** : dans l'Accueil (comme aujourd'hui) ou une entrée à elle?
 - **Comparaison du panier** (planche) : il faut le total de chaque épicerie (factures lues) ; l'app a les prix et les factures, mais pas encore cette comparaison.
 - **Mon profil** : aujourd'hui, le rond ouvre « Mon profil ». Dans la famille, il ouvre le profil dans Réglages ; « Votre compte » mène au compte commun. À confirmer.
