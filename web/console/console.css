@@ -579,3 +579,11 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 .vide.alerte::before { background: var(--attente);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.5'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* États : étiquettes arrondies, à plat (maquette, choix de Francois, 8 décembre 2026) */
+.tampon { border: 0; border-radius: 99px; padding: 2px 10px; font-weight: 700; font-stretch: normal; font-size: 12.5px; letter-spacing: 0; transform: none; color: var(--tampon); background: var(--tampon-pale); }
+.tampon.attente { border-style: none; }
+.tampon.neutre { color: var(--gris); background: var(--ligne); }
+@media (prefers-reduced-motion: no-preference) {
+  .tampon.frais { animation: apparaitre .25s ease-out; }
+  @keyframes apparaitre { from { transform: scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
+}
