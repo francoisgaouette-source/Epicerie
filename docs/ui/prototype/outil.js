@@ -237,7 +237,7 @@
     speciaux: () => {
       const vus = specPourMoi();
       const cartes = vus.map(([id, nom, ep, prix, reg, pourquoi]) => `<div class="carte spec"><span class="raison">${pourquoi}</span><h3>${nom}</h3><p>${ep} · ${chiffre($$(prix))} <s class="chiffre">${$$(reg)}</s> <span class="eco-moins">−${$$(reg - prix)}</span></p>
-        ${dansListe(nom) || S.specAjoutes.includes(nom) ? pastille('Déjà dans la liste', 'ok') : `<button class="btn principal" data-a="ajout-liste" data-v="${nom}">Ajouter à la liste</button>`}</div>`).join('');
+        <div class="rangee spec-actions">${dansListe(nom) || S.specAjoutes.includes(nom) ? pastille('Déjà dans la liste', 'ok') : `<button class="btn principal" data-a="ajout-liste" data-v="${nom}">Ajouter à la liste</button>`}<button class="btn" data-a="partager-spec" data-v="${id}">↗ Partager</button></div></div>`).join('');
       return `<div class="page"><h2 class="ecran">Spéciaux de la semaine</h2><p class="sous-titre">Ce que Catherine a trouvé dans les circulaires du jeudi 10 décembre pour vos produits (exemples).</p>
         ${vus.length ? `<div class="grille ${etroit() ? '' : 'g3'}">${cartes}</div>` : vide('Rien pour vous cette semaine', 'Catherine regarde de nouveau jeudi prochain.')}
         <p class="rappel">Pour surveiller un autre produit : touchez ★ dans <a href="#" class="lien" data-a="aller" data-v="produits">Produits</a>. Les épiceries se choisissent dans <a href="#" class="lien" data-a="reglage-epiceries">Réglages</a>.</p></div>`;
@@ -340,6 +340,12 @@
     'ajouter-epicerie': () => { const autres = ['Provigo', 'Super C', 'Costco', 'Adonis'].filter(e => !S.epiceries.includes(e));
       fenetre(`<h3>Ajouter une épicerie</h3><ul class="liste">${autres.map(e => `<li>${e}<span class="pousse"><button class="btn petit-btn" data-a="epicerie-ajoutee" data-v="${e}">Ajouter</button></span></li>`).join('')}</ul><p class="rappel">Elle n’y est pas? Demandez-la par l’ampoule 💡.</p><div class="rangee"><button class="btn" data-a="fermer">Fermer</button></div>`); return false; },
     'epicerie-ajoutee': v => { S.epiceries.push(v); toast(`« ${v} » ajoutée.`); },
+    // Partager un spécial avec quelqu'un hors du foyer : le message montre le spécial et invite à essayer Le Commis
+    'partager-spec': v => { const sp = specPourMoi().find(x => x[0] === v); if (!sp) return; const [, nom, ep, prix, reg] = sp;
+      fenetre(`<h3>Partager ce spécial</h3><p class="sous-titre">Voici ce que la personne recevra :</p>
+        <div class="apercu-message">🏷️ ${nom} à ${$$(prix)} au ${ep} cette semaine (au lieu de ${$$(reg)}). Trouvé par Le Commis, qui lit les circulaires du jeudi pour moi. Essaie-le 60 jours gratuitement : https://lecommis.ai/?de=${R().moi.toLowerCase()}</div>
+        <p class="sous-titre">Avec ce lien, la personne essaie Le Commis 60 jours gratuitement, comme « Offrir 60 jours ».</p>
+        <div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn pousse" data-a="envoye" data-v="Lien du spécial copié.">Copier le lien</button><button class="btn principal" data-a="envoye" data-v="Message prêt dans vos textos.">Envoyer par texto</button></div>`); return false; },
     'ajout-liste': v => { ajouterAListe(v); if (!S.specAjoutes.includes(v)) S.specAjoutes.push(v); },
     termine: v => { S.lieu.find(x => x.id === v).q = 0; S.remettre = dansListe(prod(v).nom) ? null : v; toast(`« ${prod(v).nom} » est terminé.`); },
     'remettre-oui': v => { ajouterAListe(prod(v).nom); S.remettre = null; S.test.remettre = true; },

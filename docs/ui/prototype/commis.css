@@ -129,3 +129,4 @@
 .mini.creme { background: #F3EFDD; } .mini.creme .mini-gros { font-size: 19px; }
 .calc.hausse > .chiffre, .calc.hausse > span:first-child { color: var(--erreur); } .calc.hausse small { color: var(--erreur); opacity: .8; }
 .a-monte { display: inline-block; font-size: 12px; font-weight: 700; color: var(--erreur); background: #f6dcd6; border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.spec-actions { flex-wrap: wrap; gap: 8px; }
