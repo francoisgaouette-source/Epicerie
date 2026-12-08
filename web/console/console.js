@@ -2042,19 +2042,19 @@
   function vueActivation(d) {
     const c = d.compte || {}, cp = c.comptes || [];
     // Une carte par app, avec son symbole officiel; filtres Toutes, Avec inscriptions, En bêta (maquette, 7 décembre 2026)
-    const statut = Object.fromEntries((c.apps || []).map((a) => [cleApp(a.slug), a.statut]));
+    // Statut lu dans la liste des apps du compte commun (même source que « Statut des apps ») : bêta, sinon en ligne; inconnu si l’app n’y est pas
+    const statut = Object.fromEntries((c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [cleApp(a.slug), a.statut === "beta" ? "beta" : "enligne"]));
     const toutes = APPS.map(([k]) => [k, chiffresApp(d, k)]);
-    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["beta", "En bêta", ([k]) => statut[k] === "beta"]];
+    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["beta", "En bêta", ([k]) => statut[k] === "beta"]];
     const f = F.find(([k]) => k === etat.filtreApps) || F[0];
     const carte = ([k, x]) => {
       const fa = k === "fanion" ? activationFanion() : null;
       const vals = x.horsConsole || x.erreur ? `<p class="gris">${esc(x.horsConsole || `Données illisibles : ${x.erreur}`)}</p>`
         : `<div class="vals"><div><b>${x.inscrits}</b><span>${esc(x.mot)}</span></div><div><b>${x.nouveaux}</b><span>en 30 jours</span></div></div>`;
       return `<article class="app-carte">
-        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : ""}</button>
+        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : statut[k] === "enligne" ? `<span class="tampon">En ligne</span>` : `<span class="tampon neutre">Statut inconnu</span>`}</button>
         ${vals}
         <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
-        <div class="liens"><button class="lien" data-crm-app="${k}">Voir les utilisateurs</button></div>
       </article>`;
     };
     const vus = toutes.filter(f[2]);
