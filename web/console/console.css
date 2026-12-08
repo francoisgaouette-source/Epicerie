@@ -592,3 +592,7 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 @media (max-width: 720px) { .invite.sources-ajout { grid-template-columns: 1fr; } .invite.sources-ajout .btn { justify-self: start; } }
 [data-src-portee] { border: 1.5px solid var(--ligne); background: var(--papier); border-radius: 8px; padding: 7px 10px; font-size: 15px; min-height: 40px; }
 .filtres-vigie { margin: 0 0 4px; }
+/* CRM : trois chiffres sur une rangée, même avec la fiche ouverte; « Fait » sur une relance d’Aujourd’hui */
+.chiffres.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+label.btn.fait { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); margin: 0; }

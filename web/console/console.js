@@ -1485,6 +1485,9 @@
       const cartes = l.map((p) => `<article class="fiche carte-vente">${ficheBtn(p)}<small>${esc(p.organisation || "Organisation à préciser")}</small><p class="note">${prochaineTexte(p)}</p></article>`);
       const n = lo.length + l.length;
       return `<div class="colonne"><h3>${esc(mot)} <span class="gris">${n}</span></h3>${n ? [...cartesOrg, ...cartes].join("") : `<p class="vide">Aucune</p>`}</div>`; };
+    if (!orgs.length && !suivis.length) return section("Ventes et partenariats", "",
+      `<p class="vide">Aucune occasion pour l’instant. Une occasion, c’est un club ou une organisation (ou un prospect) qui a une étape : À contacter, Échange commencé, Démo, Proposition.</p>
+      <div class="gestes rep-gestes" data-crm-ecrit><button class="btn" type="button" data-crm-onglet="organisations">Ajouter un club ou une organisation</button><button class="btn pale" type="button" data-crm="nouveau">Ajouter un prospect</button></div>`);
     return section("Ventes et partenariats", "Chaque occasion ouverte montre sa prochaine action. Sans action, elle paraît dans Suivis, À planifier. Les organisations suivent leur propre étape; leurs contacts n’y sont pas comptés deux fois.",
       `<div class="pipeline">${ETAPES_CRM.map(colonne).join("")}</div>`);
   }
@@ -1533,8 +1536,7 @@
       && (!q || [p.nom, p.courriel, p.cellulaire, p.organisation, ...p.etiquettes].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
     const listeHtml = erreur +
       (etat.crmApp ? `<section class="section"><div class="bandeau">Utilisateurs de ${puce(etat.crmApp)} seulement. <button class="lien" data-crm-app="">Voir tout le monde</button></div></section>` : "") +
-      `<section class="section">${chiffres([[vrais.length, vrais.length > 1 ? "personnes" : "personne"], [vrais.filter((p) => p.statut === "payant").length, vrais.filter((p) => p.statut === "payant").length > 1 ? "payants" : "payant"], [actifs.length, "prospects en cours"],
-        [gens.filter((p) => p.etape === "gagne").length, "prospects gagnés"], [tachesDues().length, "tâches à faire aujourd'hui ou en retard"]])}</section>` +
+      `<section class="section">${chiffres([[vrais.length, vrais.length > 1 ? "utilisateurs" : "utilisateur"], [vrais.filter((p) => p.statut === "payant").length, vrais.filter((p) => p.statut === "payant").length > 1 ? "payants" : "payant"], [tachesDues().length, "à relancer"]]).replace('class="chiffres"', 'class="chiffres trois"')}</section>` +
       `<section class="section"><div class="crm-barre">
         <input id="crm-q" type="search" placeholder="Chercher un nom, un courriel, une étiquette" value="${esc(etat.crmRecherche || "")}" aria-label="Chercher dans le CRM">
         <div class="crm-boutons" data-crm-ecrit><button class="btn" data-crm="nouveau">Ajouter un contact</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
@@ -2048,7 +2050,9 @@
     for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), sorte: "Courriel", geste: "Lire et répondre", vue: "courriels" });
     for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
     for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), sorte: "Problème", geste: "Ouvrir le problème", vue: "problemes" });
-    if (a.crm.length) r.push({ app: "holdingai", raison: pl(a.crm.length, "relance due aujourd’hui ou en retard", "relances dues aujourd’hui ou en retard"), sorte: "Relance", geste: "Voir les suivis", vue: "crm/suivis" });
+    for (const k of a.crm) { const c = ((etat.crm || {}).contacts || []).find((x) => x.id === k.contact_id) || {};
+      r.push({ app: "holdingai", sorte: "Relance", raison: k.titre, detail: `${c.nom || "Contact"}, ${echeanceTexte(k)}`,
+        gestes: `<label class="btn pale fait"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> Fait</label><button class="btn pale" data-fiche="c:${esc(k.contact_id)}" data-vers-crm>Ouvrir la fiche</button>` }); }
     // Envois en échec (journal des envois) : les essais ne comptent pas
     for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), sorte: "Envoi", geste: "Voir les problèmes", vue: "problemes", detail: "Prévenir l’organisateur, puis marquer réglé." });
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
