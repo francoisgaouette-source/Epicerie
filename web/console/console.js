@@ -1884,8 +1884,8 @@
 
   // ---------- infra : où vit chaque app, état des sites et ce qui reste à faire.
   // Relevé du 28 novembre 2026 (tour des 15 sites sur ordinateur et téléphone), mis à jour le 6 décembre 2026
-  // (messagerie, forfait Cloudflare, fenêtre « écran d'accueil »). À tenir à jour quand une app change d'hébergement ou de base.
-  const INFRA_RELEVE = "6 décembre 2026";
+  // (messagerie, forfait Cloudflare, fenêtre « écran d'accueil »), puis le 8 décembre 2026 (bêta du Fanion, 20 projets Supabase). À tenir à jour quand une app change d'hébergement ou de base.
+  const INFRA_RELEVE = "8 décembre 2026";
   // [app, site, adresse de l'app, hébergement, projet Supabase, état du site, note]
   const INFRA = [
     ["commis", "lecommis.ai", "app.lecommis.ai", "Worker lecommis (sert aussi la console)", "Notre épicerie", "pret", ""],
@@ -1893,7 +1893,7 @@
     ["seuil", "leseuil.ai", "app.leseuil.ai", "Worker leseuil", "Le Seuil et La Voûte", "pret", ""],
     ["nostalgie", "lanostalgie.ai", "app.lanostalgie.ai", "Worker lanostalgie", "Le Seuil et La Voûte", "pret", ""],
     ["debours", "ledebours.ai", "app.ledebours.ai", "Worker le-debours", "Le Débours", "corrige", "Pages Conditions et Confidentialité ajoutées; « Nous écrire » vers bonjour@letabli.ai."],
-    ["fanion", "lefanion.ai", "app.lefanion.ai", "GitHub Pages (app) + Worker pelland (site)", "Le Fanion", "pret", ""],
+    ["fanion", "lefanion.ai", "app.lefanion.ai", "GitHub Pages (app) + Worker pelland (site); bêta : Worker fanion-beta (beta.lefanion.ai)", "Le Fanion; bêta : Le Fanion bêta", "pret", "Bêta en ligne depuis le 7 décembre : beta.lefanion.ai, base de test à part, textos et courriels simulés."],
     ["echange", "lechange.ai", "app.lechange.ai", "Worker lechange (dépôt le-fanion)", "L'Échange", "pret", ""],
     ["gousset", "legousset.ai", "app.legousset.ai", "Cloudflare Pages + Worker le-gousset-site", "Le Gousset", "pret", ""],
     ["plumeau", "leplumeau.ai", "app.leplumeau.ai", "Cloudflare Pages + Worker le-plumeau-site", "Le Plumeau", "pret", ""],
@@ -1909,6 +1909,7 @@
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "HoldingAI Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
   const INFRA_A_FAIRE = [
+    ["Étendre le bêta aux autres apps", "Après l'essai du Fanion par Francois : une base de test pour les apps de groupe, la barrière et les messages simulés pour les apps solo."],
     ["Nommer la personne responsable des renseignements personnels", "La Loi 25 demande de publier son titre et ses coordonnées. Les pages de confidentialité renvoient seulement à bonjour@letabli.ai pour l'instant."],
     ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre."],
     ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
@@ -1919,12 +1920,47 @@
     ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
     ["Décider du sort de holdingai.app", "Il ne sert plus qu'à rediriger et à recevoir en silence les courriels écrits à @holdingai.app (≈ 15 $ par an)."],
   ];
+  // En direct (demande de Francois, 8 décembre 2026) : le Worker de la console visite chaque adresse (/api/etat-sites,
+  // résultat gardé 2 minutes) et dit si elle répond, en combien de temps et quelle version est en ligne.
+  function chargerSites(forcer) {
+    if (etat.sitesEnCours) return;
+    etat.sitesEnCours = true; if (etat.vue === "infra") rendre();
+    fetch("/api/etat-sites" + (forcer ? "?frais=1" : ""), { cache: "no-store" })
+      .then((r) => { if (!r.ok) throw new Error("code " + r.status); return r.json(); })
+      .then((j) => { etat.sites = j; })
+      .catch((e) => { etat.sites = { erreur: String(e && e.message || e) }; })
+      .finally(() => { etat.sitesEnCours = false; if (etat.vue === "infra") rendre(); });
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-infra-verifier]")) chargerSites(true); });
+  function sectionEnDirect() {
+    if (!etat.sites && !etat.sitesEnCours) setTimeout(() => chargerSites(false), 0);
+    const bouton = `<button type="button" class="btn pale" data-infra-verifier ${etat.sitesEnCours ? "disabled" : ""}>${etat.sitesEnCours ? "Vérification…" : "Vérifier de nouveau"}</button>`;
+    const j = etat.sites;
+    if (!j) return section("En direct", "La console visite chaque site et chaque app.", `<p class="note">Vérification en cours…</p>`);
+    if (j.erreur) return section("En direct", "", `<p class="note">La vérification n'a pas pu se faire (${esc(j.erreur)}).</p>${bouton}`);
+    const par = Object.fromEntries(j.sites.map((x) => [x.h, x]));
+    const sec = (ms) => (ms / 1000).toLocaleString("fr-CA", { maximumFractionDigits: 1 }) + " s";
+    const pastille = (h) => {
+      const x = par[h]; if (!h) return `<span class="gris">—</span>`; if (!x) return `<span class="gris">non vérifié</span>`;
+      const t = x.ici ? `<span class="tampon">En ligne</span> <small>sert la console</small>`
+        : !x.ok ? `<span class="tampon refus">En panne</span> <small>${esc(x.code ? "code " + x.code : x.erreur || "")}</small>`
+        : x.ms > 3000 ? `<span class="tampon attente">Lent · ${sec(x.ms)}</span>` : `<span class="tampon">En ligne · ${sec(x.ms)}</span>`;
+      return `${t}${x.version ? `<br><small class="gris">version ${esc(x.version)}</small>` : ""}`;
+    };
+    const lignes = INFRA.filter(([, site, app]) => site || app).map(([k, site, app]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), pastille(site), pastille(app)]);
+    lignes.splice(lignes.findIndex((l, i) => INFRA.filter(([, s1, a1]) => s1 || a1)[i][0] === "fanion") + 1, 0, [`${puce("fanion")} <small>bêta</small>`, `<span class="gris">—</span>`, pastille("beta.lefanion.ai")]);
+    const en = j.sites.filter((x) => !x.ok), quand = new Date(j.quand).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" });
+    return section("En direct", `${j.sites.length - en.length} adresses sur ${j.sites.length} répondent. Vérifié à ${quand} (gardé 2 minutes).`,
+      (en.length ? `<p class="note"><b>En panne :</b> ${en.map((x) => esc(x.h)).join(", ")}</p>` : "") +
+      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
+  }
   function vueInfra() {
     const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>`, horsligne: `<span class="tampon neutre">Pas en ligne</span>` };
     const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
     const prets = INFRA.filter((x) => x[5] === "pret" || x[5] === "corrige").length;
     return section("Infra", `Où vit chaque app, l'état de son site et ce qui reste à faire. Relevé du ${INFRA_RELEVE}.`,
         chiffres([[INFRA.filter((x) => x[1]).length, "sites"], [prets, "prêts"], [INFRA.filter((x) => x[5] === "corrige").length, "corrigés le 27-28 nov."], [INFRA_A_FAIRE.length, "à faire"]])) +
+      sectionEnDirect() +
       section("Reste à faire", "Dans l'ordre où je les ferais.",
         `<ol class="note-liste">${INFRA_A_FAIRE.map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`) +
       section("Les sites", "Vérifiés sur ordinateur (1280 px) et sur téléphone (375 px) : mise en page, images, liens de l'accueil et bouton « Se connecter ».",
@@ -1939,7 +1975,9 @@
         <li><b>Fonction « envoyer »</b> du projet HoldingAI Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent. Tant qu'un canal n'est pas prêt, porte.js laisse l'app ouvrir Messages ou Courriel comme avant.</li>
         <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul>`) +
       section("Bon à savoir", "",
-        `<ul class="note-liste"><li>Les fonctions Supabase en ligne ont été comparées à GitHub le 28 novembre : elles sont à jour.</li>
+        `<ul class="note-liste"><li>Le bêta du Fanion (depuis le 7 décembre) : chaque changement passe d'abord par la branche beta et beta.lefanion.ai, avec sa propre base (« Le Fanion bêta »). Tout ce qui s'y envoie (textos, courriels, notifications) est simulé. « Publie » envoie beta dans main, qui met app.lefanion.ai à jour.</li>
+        <li>20 projets Supabase, tous en santé le 8 décembre, au Canada sauf Scotland Cup (États-Unis, projet à part). LoyaWorld a aussi le sien.</li>
+        <li>Les fonctions Supabase en ligne ont été comparées à GitHub le 28 novembre : elles sont à jour.</li>
         <li>console-pont tourne dans 6 projets (Commis, Compte, Seuil et Voûte, Gousset, Tiroir, Fanion), avec la même version partout.</li>
         <li>Fenêtre « Ajouter à mon écran d'accueil » sur les 15 sites, sur téléphone et iPad seulement (1er décembre). Son bouton ouvre l'app, qui montre tout de suite les étapes d'installation (installer.js, ?ecran-accueil). Pour la changer : ecran-accueil.js, le même fichier dans chaque site.</li>
         <li>holdingai.app ne s'affiche plus nulle part : ses anciennes adresses redirigent vers letabli.ai, console.letabli.ai, compte.letabli.ai et app.lavoute.ai.</li>

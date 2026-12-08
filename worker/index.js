@@ -8,9 +8,58 @@ const SITES = {
 // Pour tester sur l'adresse workers.dev : ?hote=lecommis.ai ou ?hote=console.letabli.ai (mémorisé dans un témoin)
 const TEST = /\.workers\.dev$|^localhost$/;
 
-const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://lefanion.ai https://gandliltstmtfsmsjaew.supabase.co; connect-src https://lefanion.ai https://iuoaiambosdpsvsymupz.supabase.co https://gandliltstmtfsmsjaew.supabase.co https://inhheqccvhwybmcdboip.supabase.co https://jdgflxesnaiumxodrkzd.supabase.co https://wuvpckyktoukttkbdzql.supabase.co https://wwakxuzuhmdmweluafiz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
+const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://lefanion.ai https://gandliltstmtfsmsjaew.supabase.co; connect-src 'self' https://lefanion.ai https://iuoaiambosdpsvsymupz.supabase.co https://gandliltstmtfsmsjaew.supabase.co https://inhheqccvhwybmcdboip.supabase.co https://jdgflxesnaiumxodrkzd.supabase.co https://wuvpckyktoukttkbdzql.supabase.co https://wwakxuzuhmdmweluafiz.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
   // Aperçus des animations à approuver (onglet Comptes) : seulement les apps de L'Établi
   "frame-src https://app.lefanion.ai https://app.lechange.ai https://app.legousset.ai https://app.lepourquoi.ai https://app.lecommis.ai https://app.leseuil.ai https://app.leplumeau.ai https://app.levestibule.ai https://app.letiroir.ai https://app.lavoute.ai https://app.ladonne.ai https://app.lanostalgie.ai https://app.lescale.ai https://app.ledebours.ai;";
+
+// ---------- État des sites (console › Infra, demande de Francois, 8 décembre 2026) ----------
+// La console demande /api/etat-sites : ce Worker visite chaque site et chaque app de L'Établi et dit s'il répond, en combien
+// de temps, et quelle version est en ligne (le ?v= du script principal). La liste est fixe ici : on ne visite jamais une
+// adresse donnée par la page. Le résultat est gardé 2 minutes, pour que les visites restent rares.
+// À tenir à jour avec INFRA dans web/console/console.js.
+const HOTES = [
+  "lecommis.ai", "app.lecommis.ai", "console.letabli.ai", "letabli.ai", "compte.letabli.ai",
+  "lavoute.ai", "app.lavoute.ai/app", "leseuil.ai", "app.leseuil.ai", "lanostalgie.ai", "app.lanostalgie.ai",
+  "ledebours.ai", "app.ledebours.ai", "lefanion.ai", "app.lefanion.ai", "beta.lefanion.ai", "lechange.ai", "app.lechange.ai",
+  "legousset.ai", "app.legousset.ai", "leplumeau.ai", "app.leplumeau.ai", "ladonne.ai", "app.ladonne.ai",
+  "letiroir.ai", "app.letiroir.ai", "lepourquoi.ai", "app.lepourquoi.ai", "lescale.ai", "app.lescale.ai",
+  "levestibule.ai", "app.levestibule.ai", "lecoupdemain.ai", "app.lecoupdemain.ai", "laremise.ai", "app.laremise.ai",
+];
+// Servis par ce Worker-ci : s'il répond, eux aussi (un Worker ne se visite pas lui-même)
+const ICI = ["lecommis.ai", "app.lecommis.ai", "console.letabli.ai"];
+async function visiter(h) {
+  if (ICI.includes(h)) return { h, ok: true, code: 200, ms: 0, ici: true };
+  const debut = Date.now(), ctl = new AbortController(), minuterie = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch("https://" + h + (h.includes("/") ? "" : "/"), { redirect: "manual", signal: ctl.signal, headers: { "User-Agent": "Console-L-Etabli-etat-des-sites" }, cf: { cacheTtl: 0 } });
+    const ms = Date.now() - debut;
+    let version = "";
+    if ((r.headers.get("content-type") || "").includes("text/html")) {
+      const html = (await r.text()).slice(0, 300000);
+      // Le script principal (app.js, main.js…) d'abord; sinon la plus récente des versions en forme de date (20261209a)
+      const m = html.match(/(?:^|["'\/])(?:app|main|index|bundle|console)[\w.-]*\.js\?v=([\w.-]{1,30})/);
+      const dates = [...html.matchAll(/\.js\?v=(20\d{6}[a-z]?)/g)].map((x) => x[1]).sort();
+      version = m ? m[1] : dates.pop() || "";
+    } else { try { await r.body?.cancel(); } catch {} }
+    if (!version && r.headers.get("last-modified")) version = new Date(r.headers.get("last-modified")).toISOString().slice(0, 10);
+    // Une redirection est normale (ex. vers la page de connexion) : le site répond
+    return { h, ok: r.status < 400, code: r.status, ms, version };
+  } catch (e) {
+    return { h, ok: false, code: 0, ms: Date.now() - debut, erreur: ctl.signal.aborted ? "Aucune réponse en 8 secondes" : String(e && e.message || e).slice(0, 120) };
+  } finally { clearTimeout(minuterie); }
+}
+async function etatSites(request, ctx) {
+  const json = (b) => new Response(JSON.stringify(b), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=120" } });
+  const cle = new Request("https://console.letabli.ai/api/etat-sites"), cache = caches.default;
+  const forcer = new URL(request.url).searchParams.has("frais");
+  // « Vérifier de nouveau » refait la tournée, mais pas plus d'une fois par 30 secondes
+  const c = await cache.match(cle);
+  if (c) { if (!forcer) return c; try { if (Date.now() - Date.parse((await c.clone().json()).quand) < 30000) return c; } catch {} }
+  const sites = await Promise.all(HOTES.map(visiter));
+  const rep = json({ quand: new Date().toISOString(), sites });
+  ctx.waitUntil(cache.put(cle, rep.clone()));
+  return rep;
+}
 
 // ---------- Courriels ----------
 // Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai (et à l’ancienne @holdingai.app, gardée en silence) passe ici (Email Routing, règle « catch-all » de chaque domaine) :
@@ -120,7 +169,7 @@ export default {
     if (pourAiguillage(message)) return aiguiller(message, env);
     await recevoir(message, env);
   },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     let host = url.hostname;
     // Adresse tapée avec un point final (« console.letabli.ai. ») : on renvoie vers la même adresse sans le point,
@@ -130,6 +179,7 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
     if (host === "console.letabli.ai" && url.pathname === "/api/envoyer") return envoyer(request, env);
+    if (host === "console.letabli.ai" && url.pathname === "/api/etat-sites" && request.method === "GET") return etatSites(request, ctx);
     // Ancienne adresse de la console : on renvoie vers console.letabli.ai (même chemin, mêmes paramètres)
     if (host === "console.holdingai.app") {
       url.hostname = "console.letabli.ai";
