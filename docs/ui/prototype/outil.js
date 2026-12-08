@@ -142,6 +142,12 @@
   const PREVISIONS = [['Lait 2 %', 'jeudi', 'vous en buvez environ 2 L par 4 jours'], ['Café moulu', 'dans 6 jours', 'un sac dure environ 3 semaines chez vous'], ['Beurre', 'la semaine prochaine', 'il en reste 2, vous en prenez un par semaine']];
   // La liste qui se fait toute seule : samedi à 7 h, Catherine ajoute ce qu'elle prévoit ; on garde ou on retire
   const CATH_AJOUTS = ['Lait 2 %', 'Bananes', 'Pain de blé entier', 'Yogourt nature'];
+  // La liste qui suit les allées : l'ordre du trajet dans le magasin choisi, de l'entrée à la caisse (exemples)
+  const ALLEES = {
+    Maxi: [['Fruits et légumes', 'Entrée'], ['Boulangerie', 'Allée 2'], ['Épicerie', 'Allées 5 à 8'], ['Surgelés', 'Allée 11'], ['Viandes', 'Fond du magasin'], ['Produits laitiers', 'Fond, à gauche']],
+    IGA: [['Fruits et légumes', 'Entrée'], ['Viandes', 'Mur de droite'], ['Produits laitiers', 'Fond du magasin'], ['Épicerie', 'Allées 3 à 9'], ['Boulangerie', 'Allée 10'], ['Surgelés', 'Allée 12']],
+    Metro: [['Boulangerie', 'Entrée'], ['Fruits et légumes', 'Allée 1'], ['Épicerie', 'Allées 4 à 10'], ['Produits laitiers', 'Allée 12'], ['Viandes', 'Fond du magasin'], ['Surgelés', 'Allée 14']]
+  };
   const APPRIS = { semaines: 3, sur: 4 }; // plus le foyer se sert du Commis, plus les prévisions sont justes
   function cartePrevisions(complete) {
     const vues = PREVISIONS.filter(p => !dansListe(p[0]));
@@ -191,9 +197,14 @@
       if (S.appareil === 'ordi') S.test.ordi = true;
       if (!S.liste.length) return `<div class="page">${vide('« Épicerie du samedi » est vide', 'Dans Produits, touchez 🛒 Ajouter devant ce qui manque : les autres membres le verront aussitôt.', '<button class="btn principal" data-a="aller" data-v="produits">Aller dans Produits</button>')}</div>`;
       const coches = S.liste.filter(a => a.fait).length;
-      const rayons = RAYONS.filter(r => S.liste.some(a => a.rayon === r)).map(r => {
+      // Ordre : par rayon, ou par allées du magasin choisi (à l'épicerie, c'est l'ordre des allées par défaut)
+      const ordre = S.ui.ordre || (S.moment === 'magasin' ? 'Maxi' : 'rayon');
+      const suite = ordre === 'rayon' ? RAYONS.map(r => [r, '']) : ALLEES[ordre];
+      const choixOrdre = `<div class="filtres ordre-liste"><span class="choix-liste-tete">Trier :</span><button class="puce ${ordre === 'rayon' ? 'choisie' : ''}" data-a="ordre" data-v="rayon">Par rayon</button>${Object.keys(ALLEES).map(e => `<button class="puce ${ordre === e ? 'choisie' : ''}" data-a="ordre" data-v="${e}">📍 Allées du ${e}</button>`).join('')}</div>
+        ${ordre !== 'rayon' ? `<p class="trajet">📍 La liste suit votre trajet au ${ordre}, de l’entrée à la caisse. L’écran reste allumé pendant l’épicerie.</p>` : ''}`;
+      const rayons = suite.filter(([r]) => S.liste.some(a => a.rayon === r)).map(([r, allee]) => {
         const items = S.liste.filter(a => a.rayon === r), ouvert = !(S.ui.ferme || []).includes(r);
-        return `<div class="rayon"><button class="rayon-tete" data-a="rayon" data-v="${r}" aria-expanded="${ouvert}">${ouvert ? '▾' : '▸'} ${r} <span class="chiffre">(${items.length})</span></button>
+        return `<div class="rayon"><button class="rayon-tete" data-a="rayon" data-v="${r}" aria-expanded="${ouvert}">${ouvert ? '▾' : '▸'} ${allee ? `<span class="allee">${allee}</span> ` : ''}${r} <span class="chiffre">(${items.length})</span></button>
           ${ouvert ? `<ul class="cases">${items.map(a => `<li><button class="case ${a.fait ? 'coche' : ''}" data-a="cocher" data-v="${a.id}" aria-pressed="${a.fait}"><span class="boite">${a.fait ? '✓' : ''}</span><span class="nom">${a.nom}</span>${CATH_AJOUTS.includes(a.nom) && !S.ui.cathOk ? '<span class="par-cath" title="Ajouté par Catherine">✨</span>' : ''}
             ${S.attente.includes(a.id) ? pastille('En attente de synchronisation', 'sync') : ''}<span class="pousse chiffre">${$$(a.prix)}</span></button></li>`).join('')}</ul>` : ''}</div>`;
       }).join('');
@@ -203,7 +214,7 @@
         <div class="puces-cath">${ajoutsCath.map(a => `<span class="puce-cath">${a.nom}<button data-a="retirer-cath" data-v="${a.id}" aria-label="Retirer ${a.nom}">×</button></span>`).join('')}</div>
         <button class="btn principal" data-a="cath-ok">C’est bon</button></div></div>` : '';
       const tete = `<div class="dossier-tete"><div><h2 class="ecran">Épicerie du samedi</h2><div class="sous-titre">Samedi 12 déc. · ${chiffre(S.liste.length)} articles · ${chiffre(coches)} cochés</div></div>
-        </div>${prepare}`;
+        </div>${prepare}${choixOrdre}`;
       // Comparaison du panier : combien, d'où vient la différence, et comment économiser encore (exemples)
       const choix = S.choixEpicerie || [];
       const gainChoix = CONSEILS.filter(c => choix.includes(c.id)).reduce((t, c) => t + (c.avant - c.apres), 0);
@@ -451,6 +462,7 @@
       fenetre(`<h3>Votre bilan de novembre</h3>${guide('Beau mois! Vous avez payé moins cher et jeté moins. Mes prévisions ont été justes 9 fois sur 10.')}
         <ul class="liste bilan">${l('Économisé', '42,10 $', '▲ 18,70 $ de plus qu’en octobre', true)}${l('Produits jetés', '1', '▼ 2 de moins', true)}${l('Spéciaux pris', '7', '▲ 3 de plus', true)}${l('Prévisions justes', '9 sur 10', '▲ elle apprend', true)}${l('Panier moyen', '61,80 $', '▼ 4,30 $', true)}</ul>
         <div class="rangee haut-marge"><button class="btn" data-a="fermer">Fermer</button><button class="btn principal pousse" data-a="envoye" data-v="Image du bilan prête à partager.">↗ Partager mon bilan</button></div>`); return false; },
+    ordre: v => { S.ui.ordre = v; },
     'siecle-fermer': () => { S.ui.siecleFerme = true; },
     'ajout-liste': v => { ajouterAListe(v); if (!S.specAjoutes.includes(v)) S.specAjoutes.push(v); },
     termine: v => { S.lieu.find(x => x.id === v).q = 0; S.remettre = dansListe(prod(v).nom) ? null : v; toast(`« ${prod(v).nom} » est terminé.`); },
