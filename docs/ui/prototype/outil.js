@@ -120,6 +120,19 @@
   const PLUS_BAS_UN_AN = { cafe: true };
   const specDuSiecle = () => specPourMoi().find(s => (s[4] - s[3]) / s[4] >= 0.30 && PLUS_BAS_UN_AN[s[0]]);
 
+  // Produits : ajouter des articles de quatre façons (Facture, Photo, Manuel, Web), sans titre, comme dans l'app
+  function ajoutFacons() {
+    const F = [['facture', 'Facture'], ['photo', 'Photo'], ['manuel', 'Manuel'], ['web', 'Web']], f = S.ui.facon;
+    const corps = {
+      facture: `<p class="sous-titre">Photographiez le reçu : tous vos achats d’un coup, avec leur prix.</p><button class="btn principal" data-a="facture">📷 Prendre la facture en photo</button>`,
+      photo: `<p class="sous-titre">Le Commis reconnaît le produit, sa marque et son format.</p><button class="btn principal" data-a="envoye" data-v="📷 Maquette : la photo reconnaît le produit.">📷 Prendre une photo</button>`,
+      manuel: `<div class="rangee"><input class="champ" id="nom-produit" placeholder="Ex. lait 2 % 2 L" aria-label="Nom du produit"><button class="btn principal" data-a="produit-ecrit">Ajouter</button></div><p class="sous-titre">La catégorie se remplit toute seule.</p>`,
+      web: `<p class="sous-titre">Sur le site de votre épicerie, copiez le lien de la page du produit et collez-le ici. Au téléphone : « Partager », puis « Le Commis ».</p><div class="rangee"><input class="champ" placeholder="Collez le lien du produit" aria-label="Lien du produit"><button class="btn principal" data-a="envoye" data-v="Produit ajouté depuis le web.">Ajouter</button></div>`
+    };
+    return `<div class="facons" role="tablist" aria-label="Ajouter des articles">${F.map(([k, t]) => `<button class="facon ${f === k ? 'choisie' : ''}" role="tab" aria-selected="${f === k}" data-a="facon" data-v="${k}">${t}</button>`).join('')}</div>
+      ${f ? `<div class="carte facon-corps">${corps[f]}</div>` : ''}`;
+  }
+
   // ---------------- 3. Les écrans ----------------
   const ECRANS = {
     accueil: () => {
@@ -236,7 +249,7 @@
         ? `<div class="carte"><input class="champ" placeholder="Chercher un produit" aria-label="Chercher un produit"><ul class="liste">${vus.map(q => `<li class="prod-ligne">${etoile(q)}<div><a href="#" class="lien" data-a="produit" data-v="${q.id}">${q.nom}</a><div class="sous-titre">À la maison : ${etatMaison(q)}</div></div><span class="pousse">${etatListe(q)}</span></li>`).join('')}</ul></div>`
         : `<div class="carte"><table class="tableau"><thead><tr><th title="Surveiller les spéciaux">★</th><th>Produit</th><th>À la maison</th>${EPICERIES.map(e => `<th class="num">${e}</th>`).join('')}<th class="num">Min.</th><th>Liste</th></tr></thead><tbody>
           ${vus.map(q => `<tr class="${q.id === p.id ? 'choisi' : ''}" data-a="produit" data-v="${q.id}"><td>${etoile(q)}</td><td><b>${q.nom}</b><div class="sous-titre">${q.format}</div></td><td>${etatMaison(q)}</td>${q.prix.map(x => `<td class="num chiffre ${x === meilleur(q) ? 'meilleur' : ''}">${$$(x)}</td>`).join('')}<td class="num chiffre">${q.min}</td><td>${etatListe(q)}</td></tr>`).join('')}</tbody></table></div>`;
-      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Produits</h2><div class="sous-titre">Tout ce que vous achetez d’habitude, avec ce qu’il en reste à la maison.</div></div><button class="btn" data-a="facture">📷 Lire une facture</button></div>`;
+      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Produits</h2><div class="sous-titre">Tout ce que vous achetez d’habitude, avec ce qu’il en reste à la maison.</div></div></div>${ajoutFacons()}`;
       if (unVolet()) return `<div class="page">${tete}${toutAjouter}${puces}${tableau}</div>`;
       // Ordinateur : le tableau en pleine largeur ; la fiche du produit choisi s'ouvre au-dessus
       return `<div class="page">${tete}${toutAjouter}${S.ui.fiche ? `<div class="fiche-haut">${fiche.replace('<div class="rangee">', '<div class="rangee"><button class="btn" data-a="fiche-fermer">Fermer la fiche</button>')}</div>` : ''}${puces}${tableau}</div>`;
@@ -355,6 +368,8 @@
         <div class="apercu-message">🏷️ ${nom} à ${$$(prix)} au ${ep} cette semaine (au lieu de ${$$(reg)}). Trouvé par Le Commis, qui lit les circulaires du jeudi pour moi. Essaie-le 60 jours gratuitement : https://lecommis.ai/?de=${R().moi.toLowerCase()}</div>
         <p class="sous-titre">Avec ce lien, la personne essaie Le Commis 60 jours gratuitement, comme « Offrir 60 jours ».</p>
         <div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn pousse" data-a="envoye" data-v="Lien du spécial copié.">Copier le lien</button><button class="btn principal" data-a="envoye" data-v="Message prêt dans vos textos.">Envoyer par texto</button></div>`); return false; },
+    facon: v => { S.ui.facon = S.ui.facon === v ? null : v; },
+    'produit-ecrit': () => { const i = document.getElementById('nom-produit'); const n = (i && i.value.trim()) || 'Lait 2 % 2 L'; S.ui.facon = null; toast(`« ${n} » ajouté à vos produits.`); },
     'siecle-fermer': () => { S.ui.siecleFerme = true; },
     'ajout-liste': v => { ajouterAListe(v); if (!S.specAjoutes.includes(v)) S.specAjoutes.push(v); },
     termine: v => { S.lieu.find(x => x.id === v).q = 0; S.remettre = dansListe(prod(v).nom) ? null : v; toast(`« ${prod(v).nom} » est terminé.`); },

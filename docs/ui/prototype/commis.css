@@ -143,3 +143,10 @@
 .siecle .pastille { background: #fff; }
 .carte.spec.du-siecle { border: 2px solid #E07A2E; }
 .raison.feu { background: #FCE3D2; color: #C8501E; }
+
+/* Produits : les quatre façons d'ajouter des articles */
+.facons { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; }
+.facon { min-height: 48px; padding: 10px 20px; border: 1.5px solid var(--trait); background: var(--surface); border-radius: 12px; font-size: 16px; color: var(--nuit); cursor: pointer; }
+.facon.choisie { border-color: var(--marque); color: var(--marque); font-weight: 700; }
+.facon-corps { margin-bottom: 14px; } .facon-corps .rangee { gap: 8px; align-items: center; } .facon-corps .champ { margin: 0; flex: 1; }
+#app.mobile .facons .facon, #app.split .facons .facon { flex: 1; padding: 10px 6px; font-size: 15px; }
