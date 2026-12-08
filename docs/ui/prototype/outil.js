@@ -17,11 +17,11 @@
     },
     moments: { vide: 'Nouveau foyer', avant: 'Avant l’épicerie', magasin: 'À l’épicerie', retour: 'Au retour' },
     // Produits avant Liste (décision de Francois, 8 déc. 2026) : on fait la liste à partir de ce qu'on a et de ce qu'on n'a plus
-    entrees: [['accueil', '🏠', 'Accueil'], ['produits', '🏷️', 'Produits'], ['liste', '🛒', 'Liste'], ['lieu', '🧺', 'Lieu'],
+    entrees: [['accueil', '🏠', 'Accueil'], ['produits', '🏷️', 'Produits'], ['liste', '🛒', 'Liste'], ['lieu', '🧺', 'Inventaire'],
       ['speciaux', '📣', 'Spéciaux'], ['recettes', '🍲', 'Recettes'], ['reglages', '⚙️', 'Réglages']],
     test: [['ordi', 'Ordinateur : ouvrir la liste « Épicerie du samedi ».'],
       ['mobile', 'Téléphone : cocher deux articles (ils sont cochés sur l’ordinateur aussi).'],
-      ['remettre', 'Lieu : déclarer un produit terminé, puis le remettre dans la liste.'],
+      ['remettre', 'Inventaire : déclarer un produit terminé, puis le remettre dans la liste.'],
       ['ipad', 'iPad : ouvrir une recette et ajouter ce qui manque.'],
       ['foyer', 'Réglages : ouvrir « Mon foyer ».'],
       ['idee', '💡 : la fenêtre s’ouvre sans quitter l’app.']]
@@ -144,7 +144,7 @@
       if (S.moment === 'vide') return `<div class="page"><h2 class="ecran">Bienvenue, ${R().moi}</h2>
         ${guide('Commencez par vos produits : prenez une facture en photo, et je les ajoute tous d’un coup. Ensuite, vous mettez dans la liste ce qui manque.')}
         <div style="height:14px"></div><div class="grille ${etroit() ? '' : 'g2'}">${vide('Vos produits', 'Facture, photo, manuel ou web : ajoutez ce que vous achetez d’habitude.', '<button class="btn principal" data-a="demarrer">Ajouter mes produits</button>')}
-        ${vide('Votre premier lieu', 'Maison, chalet : ce que vous avez, par rangement.', '<button class="btn" data-a="aller" data-v="lieu">Remplir le lieu</button>')}</div></div>`;
+        ${vide('Votre premier inventaire', 'Maison, chalet : ce que vous avez, par rangement.', '<button class="btn" data-a="aller" data-v="lieu">Remplir l’inventaire</button>')}</div></div>`;
       // Accueil en trois tuiles, une par question de tous les jours : À acheter, À la maison, Ce soir.
       // Dessous, trois petites cartes : spéciaux, économies, et noter ce qu'on a mangé (l'ancienne « Ma journée »).
       const restants = S.liste.filter(a => !a.fait).length, souper = RECETTES[0];
@@ -298,8 +298,8 @@
           <p class="sous-titre">Les membres du foyer voient votre prénom.</p><a class="lien" href="#" data-a="votre-compte">Votre compte : cellulaire, mot de passe, confidentialité ↗</a>`,
         foyer: `<h3>Mon foyer</h3><ul class="liste"><li><b>Francois</b><span class="pousse">${pastille('Propriétaire du foyer')}</span></li><li>Julie<span class="pousse">${pastille('Membre')}</span></li><li>Léa<span class="pousse">${pastille('Invitée · en attente', 'attente')}</span></li></ul>
           ${R().gerer ? '<button class="btn principal" data-a="inviter-membre">Inviter un membre</button>' : '<p class="sous-titre">Seul Francois, propriétaire du foyer, peut inviter ou retirer un membre.</p>'}
-          <h3 class="haut-marge">Lieux</h3><ul class="liste">${(S.lieux || ['Maison', 'Chalet']).map(l => `<li>${l}</li>`).join('')}</ul>
-          <button class="btn" data-a="creer-lieu">＋ Créer un lieu</button><p class="sous-titre">Un lieu, c’est un endroit où vous gardez de la nourriture : maison, chalet, roulotte. Chacun a ses rangements.</p>`,
+          <h3 class="haut-marge">Inventaires</h3><ul class="liste">${(S.lieux || ['Maison', 'Chalet']).map(l => `<li>${l}</li>`).join('')}</ul>
+          <button class="btn" data-a="creer-lieu">＋ Créer un inventaire</button><p class="sous-titre">Un inventaire, c’est ce que vous gardez dans un endroit : maison, chalet, roulotte. Chacun a ses rangements.</p>`,
         epiceries: `<h3>Mes épiceries</h3><p class="sous-titre">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Produits.</p>
           <ul class="liste">${S.epiceries.map(e => `<li>${e}<span class="pousse"><button class="btn petit-btn" data-a="retirer-epicerie" data-v="${e}">Retirer</button></span></li>`).join('')}</ul>
           <button class="btn" data-a="ajouter-epicerie">＋ Ajouter une épicerie</button><p class="rappel">Une épicerie n’est pas dans la liste? Demandez-la par l’ampoule 💡.</p>`,
@@ -352,7 +352,7 @@
     cocher: v => { const a = S.liste.find(x => x.id === v); a.fait = !a.fait; if (S.horsLigne && !S.attente.includes(v)) S.attente.push(v);
       if (S.appareil === 'mobile' && a.fait) { S.ui.cochesMobile = (S.ui.cochesMobile || 0) + 1; if (S.ui.cochesMobile >= 2) S.test.mobile = true; } },
     'choisir-epicerie': v => { const c = CONSEILS.find(x => x.id === v); const a = S.liste.find(x => x.nom === c.nom); if (a) a.prix = c.apres; S.choixEpicerie = [...(S.choixEpicerie || []), v]; toast(`« ${c.nom} » : au ${c.ep} (${$$(c.apres)}). Économie : ${$$(c.avant - c.apres)}.`); },
-    'creer-lieu': () => { fenetre(`<h3>Créer un lieu</h3><input class="champ" id="nom-lieu" placeholder="Ex. Chalet, roulotte, chez grand-maman" aria-label="Nom du lieu"><p class="sous-titre">Je lui prépare trois rangements : frigo, garde-manger, congélateur. Vous pourrez les changer.</p><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="lieu-cree">Créer le lieu</button></div>`); setTimeout(() => { const i = document.getElementById('nom-lieu'); if (i) i.focus(); }, 30); return false; },
+    'creer-lieu': () => { fenetre(`<h3>Créer un inventaire</h3><input class="champ" id="nom-lieu" placeholder="Ex. Chalet, roulotte, chez grand-maman" aria-label="Nom de l’inventaire"><p class="sous-titre">Je lui prépare trois rangements : frigo, garde-manger, congélateur. Vous pourrez les changer.</p><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="lieu-cree">Créer l’inventaire</button></div>`); setTimeout(() => { const i = document.getElementById('nom-lieu'); if (i) i.focus(); }, 30); return false; },
     'lieu-cree': () => { const i = document.getElementById('nom-lieu'); const n = (i && i.value.trim()) || 'Roulotte'; S.lieux = [...(S.lieux || ['Maison', 'Chalet']), n]; toast(`« ${n} » créé.`); },
     rayon: v => { const f = S.ui.ferme || []; S.ui.ferme = f.includes(v) ? f.filter(x => x !== v) : [...f, v]; },
     // Ajouter un article : on cherche d'abord dans Produits, et on dit ce qu'il en reste à la maison
@@ -444,7 +444,7 @@
     const compte = `<button class="compte-rond" data-a="aller" data-v="reglages" title="Mon profil et Réglages"><img src="${APP.etabli}" alt="Mon profil et Réglages"></button>`;
     const icones = `<button class="icone-btn" data-a="idee" data-v="idee" title="Une idée?" aria-label="Une idée?">💡</button><button class="icone-btn" data-a="idee" data-v="question" title="Questions et problèmes" aria-label="Questions et problèmes">?</button>`;
     if (unVolet()) return `<header class="haut barre-couleur" aria-label="${APP.nom}"><span class="pousse"></span>${icones}${compte}</header>`; // la couleur seulement, comme sur ordinateur
-    const titre = { accueil: 'Accueil', liste: 'Liste', lieu: 'Lieu', produits: 'Produits', speciaux: 'Spéciaux', recettes: 'Recettes', reglages: 'Réglages' }[S.ecran];
+    const titre = { accueil: 'Accueil', liste: 'Liste', lieu: 'Inventaire', produits: 'Produits', speciaux: 'Spéciaux', recettes: 'Recettes', reglages: 'Réglages' }[S.ecran];
     // Standard de L'Établi (comme Le Fanion) : la barre du haut ne porte que la couleur de l'app ; 💡, ? et le rond à droite
     return `<header class="haut barre-couleur" aria-label="${titre}"><span class="pousse"></span>${icones}${compte}</header>`;
   }

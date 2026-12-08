@@ -25,7 +25,7 @@ Rôles réels : **propriétaire du foyer** (achète l'app, gère les membres) et
 
 | Appareil | Rôle | Disposition |
 |---|---|---|
-| Ordinateur (d'abord) | Préparer : liste, catalogue, prix, spéciaux, recettes de la semaine | Barre latérale : Accueil, Produits, Liste, Lieu, Spéciaux, Recettes ; **Réglages en bas à gauche**. Barre du haut : seulement la couleur du Commis (standard de L'Établi, comme Le Fanion), avec 💡, ? et le rond à droite |
+| Ordinateur (d'abord) | Préparer : liste, catalogue, prix, spéciaux, recettes de la semaine | Barre latérale : Accueil, Produits, Liste, Inventaire, Spéciaux, Recettes ; **Réglages en bas à gauche**. Barre du haut : seulement la couleur du Commis (standard de L'Établi, comme Le Fanion), avec 💡, ? et le rond à droite |
 | iPad paysage | Cuisine : recette ouverte, ce qu'on a, ce qui manque | Rail d'icônes avec les 7 entrées ; 2 volets (liste + détail) |
 | iPad portrait, écran partagé, téléphone | À l'épicerie et devant le frigo : cocher, + / −, photo de facture | Barre du haut de couleur seulement, avec 💡 ? et le rond ; barre du bas avec les 7 entrées ; un volet à la fois |
 
@@ -35,7 +35,7 @@ Rôles réels : **propriétaire du foyer** (achète l'app, gère les membres) et
 |---|---|---|---|
 | **Accueil** | « Bonjour », puis trois tuiles, une par question de tous les jours : **À acheter** (la liste, ou ranger les achats au retour), **À la maison** (à manger en premier, produits épuisés), **Ce soir** (une recette). Dessous, trois petites cartes colorées avec un gros chiffre : spéciaux pour vous, économies du mois, et « Qu'avez-vous mangé? » (l'ancienne Ma journée) | Trois tuiles côte à côte | Les tuiles l'une sous l'autre |
 | **Liste** | Listes récentes à gauche, liste par rayon au centre, **comparaison du panier** à droite (ce panier, panier précédent, écart ; d'où vient la différence : spéciaux, prix qui ont baissé, **prix qui ont monté** en rouge ; pour économiser encore, avec les hausses signalées) ; pas de bouton « Ajouter un article » ni « Envoyer la liste » | Liste + comparaison | Liste par rayon, rayons repliables |
-| **Lieu** | Rangements en colonnes, À classer, péremptions ; « Il n'y en a plus » → « Le remettre dans la liste? » | Rangements + fiche du produit | Un rangement à la fois ; + / − de 52 px |
+| **Inventaire** (ancien « Lieu ») | Rangements en colonnes, À classer, péremptions ; « Il n'y en a plus » → « Le remettre dans la liste? » | Rangements + fiche du produit | Un rangement à la fois ; + / − de 52 px |
 | **Produits** | En haut, sans titre, quatre boutons pour ajouter des articles : **Facture**, **Photo**, **Manuel**, **Web** (le choisi s'ouvre juste dessous) ; tableau : nom, format, prix par épicerie, minimum, liste habituelle ; fiche au-dessus | Tableau + fiche | Recherche, liste ; la fiche s'ouvre seule ; photo de facture |
 | **Spéciaux** | Une seule liste des spéciaux du jeudi ; chaque carte dit pourquoi elle est là (« Vous l'achetez souvent », « ★ Sous votre prix cible »), Ajouter à la liste | Deux colonnes | Une carte sous l'autre |
 | **Recettes** | Filtres, collections, fiche (portions, ce qu'on a / ce qui manque), favoris | Fiche en plein volet pour cuisiner | Fiche une étape à la fois |
@@ -66,20 +66,20 @@ Partout : **Catherine** (bouton rond en bas à droite) explique une proposition 
 
 ## 6. Test de réception (à l'étape 2)
 
-Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont cochés sur l'ordinateur) → déclarer un produit terminé dans Lieu et le remettre dans la liste → ouvrir une recette sur l'iPad et ajouter ce qui manque → ouvrir Réglages > Mon foyer → 💡 ouvre la fenêtre sans quitter l'app.
+Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont cochés sur l'ordinateur) → déclarer un produit terminé dans Inventaire et le remettre dans la liste → ouvrir une recette sur l'iPad et ajouter ce qui manque → ouvrir Réglages > Mon foyer → 💡 ouvre la fenêtre sans quitter l'app.
 
 ## 7. Écarts et questions pour Francois
 
-- **Navigation** (décidé, 8 déc. 2026) : Accueil, **Produits**, Liste, Lieu, Spéciaux, Recettes, Réglages. Produits vient avant la Liste : on fait la liste à partir de ce qu'on a et de ce qu'on n'a plus.
+- **Navigation** (décidé, 8 déc. 2026) : Accueil, **Produits**, Liste, Inventaire, Spéciaux, Recettes, Réglages. Produits vient avant la Liste : on fait la liste à partir de ce qu'on a et de ce qu'on n'a plus.
 - **Produits** (décidé) : colonne « À la maison » (quantité et rangement, ou « Je n'en ai plus »), colonne « Liste » (« Dans la liste » ou 🛒 Ajouter), filtres Tous / Je n'en ai plus / Sous le minimum, et « Tout ajouter à la liste » pour les produits épuisés qui n'y sont pas.
 - **Ajouter à la liste** (décidé) : l'app cherche toujours dans Produits ; si on en a encore à la maison, Catherine le dit (« Il vous reste 2 Beurre (frigo). Je l'ajoute quand même? ») avant d'ajouter.
 - **Le spécial du siècle** (décidé, 8 déc. 2026) : quand Catherine trouve un spécial d'au moins 30 % sous le prix régulier et au plus bas prix vu depuis un an, il s'affiche en grand en haut de l'Accueil (Ajouter à la liste, Partager, Masquer) et porte « 🔥 Le spécial du siècle » dans Spéciaux.
 - **Partager un spécial** (décidé, 8 déc. 2026) : « ↗ Partager » sur chaque carte des Spéciaux ; aperçu du message (le spécial, puis « Trouvé par Le Commis… Essaie-le 60 jours gratuitement » avec un lien personnel), Copier le lien ou Envoyer par texto. But : faire connaître l'app. Pas de récompense pour celui qui partage (décision de Francois, 8 déc. 2026).
 - **Ajouter des articles** (décidé, 8 déc. 2026) : seulement dans Produits (Facture, Photo, Manuel, Web). La liste se remplit depuis Produits (🛒 Ajouter, Tout ajouter), les Spéciaux et les Recettes ; l'écran Liste n'a plus de bouton « Ajouter un article ».
 - **Listes** (décidé, 8 déc. 2026) : on crée les listes dans Produits (« Ajouter à : » liste choisie, « ＋ Nouvelle liste ») et on y ajoute les produits de l'inventaire ; l'écran Liste sert à faire l'épicerie.
-- **Facture** (décidé, 8 déc. 2026) : on la lit seulement dans Produits, plus dans Lieu (Maison).
+- **Facture** (décidé, 8 déc. 2026) : on la lit seulement dans Produits, plus dans Inventaire (Maison).
 - **Envoyer la liste** (décidé, 8 déc. 2026) : retiré ; les membres du foyer ont déjà accès à la liste.
-- **Lieux** (décidé) : on les crée dans Réglages > Mon foyer.
+- **Inventaires** (décidé, 8 déc. 2026) : on ne dit plus « lieu » mais « inventaire » (Maison, Chalet…) ; l'entrée du menu s'appelle Inventaire, et on les crée dans Réglages > Mon foyer.
 - **Spéciaux** (décidé, 8 déc. 2026) : les épiceries se choisissent dans Réglages > Mes épiceries ; on surveille un produit avec ★ dans Produits, et son prix cible (facultatif) dans sa fiche ; l'écran Spéciaux n'est plus qu'une liste, avec la raison sur chaque carte.
 - **Accueil** (décidé, 8 déc. 2026) : l'ancien Accueil mélangeait six boîtes différentes. Il devient trois tuiles (À acheter, À la maison, Ce soir) et trois petites cartes (spéciaux, économies, « Qu'avez-vous mangé? »).
 - **Ma journée** (décidé) : le nom ne disait rien ; elle devient « Qu'avez-vous mangé? » (noter ce qu'on a mangé pour que le frigo reste à jour), une petite carte de l'Accueil.
