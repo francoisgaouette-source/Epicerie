@@ -232,8 +232,8 @@
     etat.trouvEnCours = false;
     if (["idees", "contenu", "textes"].includes(etat.vue)) rendre();
   }
-  // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées), Contenu › Textes ou Idées d’amélioration (demande de Francois, 7 décembre 2026)
-  const DEST_TROUV = [["", "Vos trouvailles"], ["animation", "Contenu › Animations"], ["texte", "Contenu › Textes"], ["amelioration", "Idées d’amélioration"]];
+  // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
+  const DEST_TROUV = [["", "Trouvailles"], ["animation", "Contenu › Animations"], ["texte", "Contenu › Textes"]];
   function trouvaillesVers(dest, vide) {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
     const vus = etat.trouv.filter((x) => x.destination === dest).sort((a, b) => (a.statut === "nouvelle" ? 0 : 1) - (b.statut === "nouvelle" ? 0 : 1));
@@ -281,7 +281,7 @@
         `<div class="filtres" role="group" aria-label="Filtrer par app">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre-trouv="${c}" aria-pressed="${k === c}">${esc(mot)}</button>`).join("")}</div>` +
         `<div class="filtres" role="group" aria-label="Filtrer par état">${STATUTS.map(([c, mot]) => `<button class="filtre" data-statut-trouv="${c}" aria-pressed="${s === c}">${mot}</button>`).join("")}</div>` +
         liste(vus.slice(0, 100).map(ficheTrouvaille), vide) +
-        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations, Contenu › Textes ou Idées d’amélioration) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : ""));
+        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : ""));
   }
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-filtre-trouv],[data-statut-trouv],[data-trouv]"); if (!b) return;
@@ -2008,7 +2008,7 @@
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
-    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"]],
+    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["problemes", "Problèmes"]],
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
@@ -2017,7 +2017,7 @@
   const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"]];
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
-  const ANCIENNES = { activation: "applications", comptes: "crm", trouvailles: "idees", traiter: "aujourdhui", soutien: "courriels" };
+  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     aujourdhui: "Seulement ce qui demande un geste ou une décision : l’application, la raison et le geste à faire.",
@@ -2028,7 +2028,7 @@
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
     testeurs: "Les codes de testeur bêta et le mode bêta choisi par chaque personne.",
     crm: "Utilisateurs, entreprises, ventes et partenariats, suivis.",
-    courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres, sondage, nouveautés et vos trouvailles.",
+    courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres, sondage et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
     problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
@@ -2223,7 +2223,7 @@
       <button class="btn" type="submit">Ajouter à la banque</button></form>`;
     return `<h2 class="detail-titre">Animations</h2>` +
       `<h3 class="titre-app">${SYMBOLE_FANION}Le Fanion</h3>` +
-      section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire). « Transférer vers Création » quand on décide de la faire. On peut aussi y déplacer une trouvaille : Messages › Idées › Vos trouvailles, puis « Déplacer vers » Contenu › Animations.",
+      section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire). « Transférer vers Création » quand on décide de la faire. On peut aussi y déplacer une trouvaille : Messages › Trouvailles, puis « Déplacer vers » Contenu › Animations.",
         (!ia ? illisible : ajout + liste(de("idee").map(ficheIdeeAnim), "Aucune idée dans la banque pour l’instant.") + plus("Écartées", de("ecartee"))) +
         `<h3 class="sous-titre">Trouvailles déplacées ici</h3>` + trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")) +
       section("Création", "Les animations demandées et en production, jusqu’à leur livraison. Une fois faite, l’animation est ajoutée cachée dans l’app et paraît dans Approbation.",
@@ -2234,7 +2234,7 @@
   // Contenu, Textes : sous-menu demandé par Francois (7 décembre 2026); son contenu reste à définir avec lui
   function vueTextes() {
     return `<h2 class="detail-titre">Textes</h2>` +
-      section("Idées de textes", "Les trouvailles déplacées ici depuis Messages › Idées › Vos trouvailles (« Déplacer vers » Contenu › Textes).", trouvaillesVers("texte", "Aucune idée de texte pour l’instant. Déplacez ici une trouvaille depuis Messages › Idées › Vos trouvailles."));
+      section("Idées de textes", "Les trouvailles déplacées ici depuis Messages › Trouvailles (« Déplacer vers » Contenu › Textes).", trouvaillesVers("texte", "Aucune idée de texte pour l’instant. Déplacez ici une trouvaille depuis Messages › Trouvailles."));
   }
   // ---------- Soutien : Courriels, Idées, Problèmes
   function vueSoutienCourriels(d) {
@@ -2246,11 +2246,10 @@
           (b.essais ? `<p class="note">Plus ${pl(b.essais, "envoi d’essai", "envois d’essai")} (rien n’est parti), marqué${b.essais > 1 ? "s" : ""} « Essai ».</p>` : "") +
           tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")));
   }
+  // Idées : seulement les idées des membres. Trouvailles a sa propre page dans Messages; « Idées d’amélioration » est retiré (Francois, 8 décembre 2026)
   function vueSoutienIdees(d) {
-    const src = ["trouvailles", "amelioration"].includes(etat.ideesSource) ? etat.ideesSource : "membres", r = d.retour || { idees: [], sondages: [], nouveautes: [] };
-    const choix = `<section class="section"><div class="onglets-app" role="tablist" aria-label="Provenance des idées">${[["membres", "Idées des membres"], ["trouvailles", "Vos trouvailles"], ["amelioration", "Idées d’amélioration"]].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-idees-source="${k}" aria-selected="${src === k}">${m}</button>`).join("")}</div></section>`;
-    if (src === "amelioration") return choix + section("Idées d’amélioration", "Les trouvailles à retenir pour améliorer les apps, déplacées ici depuis Vos trouvailles.", trouvaillesVers("amelioration", "Aucune idée d’amélioration pour l’instant. Dans Vos trouvailles, choisissez « Déplacer vers » Idées d’amélioration."));
-    return choix + (src === "trouvailles" ? vueTrouvailles() : vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question") } }));
+    const r = d.retour || { idees: [], sondages: [], nouveautes: [] };
+    return vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question") } });
   }
   function vueProblemes(d) {
     const qs = ((d.retour || {}).idees || []).filter((x) => x.type === "question");
@@ -2533,7 +2532,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations, taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
