@@ -116,6 +116,10 @@
     return SPEC.map(s => [...s, raison(s[0], s[3])]).filter(s => s[5] && S.epiceries.includes(s[2]));
   }
 
+  // Le « spécial du siècle » : au moins 30 % de rabais et le plus bas prix vu depuis un an (exemple : le café au Metro)
+  const PLUS_BAS_UN_AN = { cafe: true };
+  const specDuSiecle = () => specPourMoi().find(s => (s[4] - s[3]) / s[4] >= 0.30 && PLUS_BAS_UN_AN[s[0]]);
+
   // ---------------- 3. Les écrans ----------------
   const ECRANS = {
     accueil: () => {
@@ -141,7 +145,12 @@
         ${nbSpec ? mini('🏷️', chiffre(nbSpec), `spécia${nbSpec > 1 ? 'ux' : 'l'} pour vous cette semaine`, 'aller', 'speciaux', 'orange') : mini('🏷️', '0', 'spécial cette semaine', 'aller', 'speciaux', 'orange')}
         ${mini('💰', chiffre('23,40 $'), 'économisés ce mois-ci', 'economies', '', 'vert')}
         ${mini('🍳', 'Qu’avez-vous mangé?', 'Notez-le en 10 secondes : le frigo reste à jour.', 'journee', '', 'creme')}</div>`;
-      return `<div class="page accueil2"><h2 class="ecran">Bonjour, ${R().moi}</h2><p class="sous-titre">Mardi 8 décembre</p>
+      const ds = specDuSiecle(), dsFait = ds && (dansListe(ds[1]) || S.specAjoutes.includes(ds[1]));
+      const siecle = ds && !(S.ui.siecleFerme) ? `<div class="siecle"><div class="siecle-tete">🔥 Le spécial du siècle</div>
+        <p class="siecle-gros">${ds[1]} à ${chiffre($$(ds[3]))} au ${ds[2]}</p>
+        <p class="siecle-detail">Au lieu de ${chiffre($$(ds[4]))} : ${chiffre('−' + Math.round((ds[4] - ds[3]) / ds[4] * 100) + ' %')}. Le plus bas prix vu depuis un an. Jusqu’au mercredi 16 décembre.</p>
+        <div class="rangee">${dsFait ? pastille('Dans la liste', 'ok') : `<button class="btn principal" data-a="ajout-liste" data-v="${ds[1]}">Ajouter à la liste</button>`}<button class="btn" data-a="partager-spec" data-v="${ds[0]}">↗ Partager</button><button class="lien petit pousse" data-a="siecle-fermer">Masquer</button></div></div>` : '';
+      return `<div class="page accueil2"><h2 class="ecran">Bonjour, ${R().moi}</h2><p class="sous-titre">Mardi 8 décembre</p>${siecle}
         <div class="tuiles ${etroit() ? '' : 'trois-tuiles'}">${acheter}${maison}${soir}</div>${bande}</div>`;
     },
 
@@ -236,7 +245,7 @@
     // Spéciaux : une seule liste. Chaque carte dit pourquoi elle est là.
     speciaux: () => {
       const vus = specPourMoi();
-      const cartes = vus.map(([id, nom, ep, prix, reg, pourquoi]) => `<div class="carte spec"><span class="raison">${pourquoi}</span><h3>${nom}</h3><p>${ep} · ${chiffre($$(prix))} <s class="chiffre">${$$(reg)}</s> <span class="eco-moins">−${$$(reg - prix)}</span></p>
+      const cartes = vus.map(([id, nom, ep, prix, reg, pourquoi]) => `<div class="carte spec ${specDuSiecle() && specDuSiecle()[0] === id ? 'du-siecle' : ''}">${specDuSiecle() && specDuSiecle()[0] === id ? '<span class="raison feu">🔥 Le spécial du siècle</span> ' : ''}<span class="raison">${pourquoi}</span><h3>${nom}</h3><p>${ep} · ${chiffre($$(prix))} <s class="chiffre">${$$(reg)}</s> <span class="eco-moins">−${$$(reg - prix)}</span></p>
         <div class="rangee spec-actions">${dansListe(nom) || S.specAjoutes.includes(nom) ? pastille('Déjà dans la liste', 'ok') : `<button class="btn principal" data-a="ajout-liste" data-v="${nom}">Ajouter à la liste</button>`}<button class="btn" data-a="partager-spec" data-v="${id}">↗ Partager</button></div></div>`).join('');
       return `<div class="page"><h2 class="ecran">Spéciaux de la semaine</h2><p class="sous-titre">Ce que Catherine a trouvé dans les circulaires du jeudi 10 décembre pour vos produits (exemples).</p>
         ${vus.length ? `<div class="grille ${etroit() ? '' : 'g3'}">${cartes}</div>` : vide('Rien pour vous cette semaine', 'Catherine regarde de nouveau jeudi prochain.')}
@@ -346,6 +355,7 @@
         <div class="apercu-message">🏷️ ${nom} à ${$$(prix)} au ${ep} cette semaine (au lieu de ${$$(reg)}). Trouvé par Le Commis, qui lit les circulaires du jeudi pour moi. Essaie-le 60 jours gratuitement : https://lecommis.ai/?de=${R().moi.toLowerCase()}</div>
         <p class="sous-titre">Avec ce lien, la personne essaie Le Commis 60 jours gratuitement, comme « Offrir 60 jours ».</p>
         <div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn pousse" data-a="envoye" data-v="Lien du spécial copié.">Copier le lien</button><button class="btn principal" data-a="envoye" data-v="Message prêt dans vos textos.">Envoyer par texto</button></div>`); return false; },
+    'siecle-fermer': () => { S.ui.siecleFerme = true; },
     'ajout-liste': v => { ajouterAListe(v); if (!S.specAjoutes.includes(v)) S.specAjoutes.push(v); },
     termine: v => { S.lieu.find(x => x.id === v).q = 0; S.remettre = dansListe(prod(v).nom) ? null : v; toast(`« ${prod(v).nom} » est terminé.`); },
     'remettre-oui': v => { ajouterAListe(prod(v).nom); S.remettre = null; S.test.remettre = true; },

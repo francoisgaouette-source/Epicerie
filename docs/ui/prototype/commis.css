@@ -130,3 +130,16 @@
 .calc.hausse > .chiffre, .calc.hausse > span:first-child { color: var(--erreur); } .calc.hausse small { color: var(--erreur); opacity: .8; }
 .a-monte { display: inline-block; font-size: 12px; font-weight: 700; color: var(--erreur); background: #f6dcd6; border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
 .spec-actions { flex-wrap: wrap; gap: 8px; }
+
+/* Le spécial du siècle : bannière en haut de l'Accueil */
+.siecle { margin-top: 14px; background: linear-gradient(135deg, #C8501E, #E07A2E); color: #fff; border-radius: 18px; padding: 16px 18px; box-shadow: 0 8px 22px rgb(200 80 30 / .25); }
+.siecle-tete { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; opacity: .95; }
+.siecle-gros { margin: 6px 0 2px; font: 800 26px var(--titre); line-height: 1.15; }
+.siecle-detail { margin: 0 0 12px; font-size: 14.5px; opacity: .95; }
+.siecle .rangee { flex-wrap: wrap; gap: 8px; align-items: center; }
+.siecle .btn.principal { background: #fff; color: var(--marque); border-color: #fff; }
+.siecle .btn:not(.principal) { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.5); }
+.siecle .lien.petit { color: #fff; opacity: .85; }
+.siecle .pastille { background: #fff; }
+.carte.spec.du-siecle { border: 2px solid #E07A2E; }
+.raison.feu { background: #FCE3D2; color: #C8501E; }
