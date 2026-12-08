@@ -155,3 +155,15 @@
 .choix-liste { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
 .choix-liste-tete { font-weight: 700; margin-right: 4px; }
 .puce.nouvelle { border-style: dashed; color: var(--marque); }
+
+/* Inventaire : les endroits (Maison, Chalet…) en haut de l'écran */
+.endroits { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 16px; }
+.endroit { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; text-align: left; min-width: 150px; min-height: 60px; padding: 10px 16px; border: 1.5px solid var(--trait); background: var(--surface); border-radius: 14px; cursor: pointer; color: var(--nuit); }
+.endroit > span { grid-row: span 2; font-size: 24px; }
+.endroit b { font: 800 16px var(--titre); } .endroit small { color: var(--pale); font-size: 12.5px; }
+.endroit.choisi { border: 2px solid var(--marque); background: #fff3e8; }
+.endroit.ajout { border-style: dashed; } .endroit.ajout > span { color: var(--marque); }
+#app.mobile .endroit, #app.split .endroit { min-width: 0; flex: 1; padding: 8px 10px; }
+#app.mobile .endroit, #app.split .endroit { grid-template-columns: 1fr; justify-items: center; text-align: center; row-gap: 2px; }
+#app.mobile .endroit > span, #app.split .endroit > span { grid-row: auto; font-size: 22px; }
+#app.mobile .endroit.ajout small, #app.split .endroit.ajout small { display: none; }

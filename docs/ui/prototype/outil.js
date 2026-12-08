@@ -223,7 +223,21 @@
           ${x.q > 0 ? `<button class="lien petit" data-a="termine" data-v="${x.id}">Il n’y en a plus</button>` : ''}
           ${S.remettre === x.id ? `<div class="question-remettre"><b>« ${p.nom} » est terminé.</b> Le remettre dans « Épicerie du samedi »?<div class="rangee"><button class="btn principal" data-a="remettre-oui" data-v="${x.id}">Oui, l’ajouter à la liste</button><button class="btn" data-a="remettre-non">Non</button></div></div>` : ''}</li>`;
       }).join('') || '<li class="sous-titre">Rien ici.</li>'}</ul></div>`;
-      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Maison</h2></div></div>`;
+      // Les endroits où se trouvent les inventaires : on les voit tous en haut, et on choisit celui qu'on regarde
+      const endroits = S.lieux || ['Maison', 'Chalet'], ici = endroits.includes(S.endroit) ? S.endroit : 'Maison';
+      const CHALET = [['Café moulu', '340 g', 1, 'Garde-manger'], ['Pâtes penne', '900 g', 2, 'Garde-manger'], ['Beurre', '454 g', 1, 'Frigo'], ['Pois verts', '750 g', 1, 'Congélateur']];
+      const nb = e => e === 'Maison' ? S.lieu.filter(x => x.q > 0).length : e === 'Chalet' ? CHALET.length : 0;
+      const icone = e => e === 'Maison' ? '🏠' : e === 'Chalet' ? '🌲' : '📦';
+      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Inventaire</h2><div class="sous-titre">Ce que vous avez, endroit par endroit.</div></div></div>
+        <div class="endroits">${endroits.map(e => `<button class="endroit ${e === ici ? 'choisi' : ''}" data-a="endroit" data-v="${e}" aria-pressed="${e === ici}"><span aria-hidden="true">${icone(e)}</span><b>${e}</b><small>${nb(e)} produit${nb(e) > 1 ? 's' : ''}</small></button>`).join('')}
+        <button class="endroit ajout" data-a="reglage-foyer"><span aria-hidden="true">＋</span><b>${unVolet() ? 'Autre' : 'Un autre endroit'}</b><small>dans Réglages</small></button></div>`;
+      if (ici !== 'Maison') {
+        const items = ici === 'Chalet' ? CHALET : [];
+        const blocA = r => `<div class="carte"><h3>${r}</h3><ul class="liste">${items.filter(x => x[3] === r).map(x => `<li><div><b>${x[0]}</b><div class="sous-titre">${x[1]}</div></div><span class="pousse chiffre">${x[2]}</span></li>`).join('') || '<li class="sous-titre">Rien ici.</li>'}</ul></div>`;
+        if (!items.length) return `<div class="page">${tete}${vide(`Rien dans « ${ici} » pour l’instant`, 'Ajoutez des produits dans Produits, puis rangez-les ici.', '<button class="btn principal" data-a="aller" data-v="produits">Aller dans Produits</button>')}</div>`;
+        if (unVolet()) return `<div class="page">${tete}<div class="pile">${rangs.map(blocA).join('')}</div></div>`;
+        return `<div class="page">${tete}<div class="grille g3">${rangs.map(blocA).join('')}</div></div>`;
+      }
       if (unVolet()) return `<div class="page">${tete}<div class="onglets" role="tablist">${rangs.map(r => `<button role="tab" data-a="rangement" data-v="${r}" aria-selected="${choix === r}">${r}</button>`).join('')}</div>${bloc(choix)}</div>`;
       return `<div class="page">${tete}<div class="grille g3">${rangs.map(bloc).join('')}</div></div>`;
     },
@@ -386,6 +400,8 @@
         <div class="apercu-message">🏷️ ${nom} à ${$$(prix)} au ${ep} cette semaine (au lieu de ${$$(reg)}). Trouvé par Le Commis, qui lit les circulaires du jeudi pour moi. Essaie-le 60 jours gratuitement : https://lecommis.ai/?de=${R().moi.toLowerCase()}</div>
         <p class="sous-titre">Avec ce lien, la personne essaie Le Commis 60 jours gratuitement, comme « Offrir 60 jours ».</p>
         <div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn pousse" data-a="envoye" data-v="Lien du spécial copié.">Copier le lien</button><button class="btn principal" data-a="envoye" data-v="Message prêt dans vos textos.">Envoyer par texto</button></div>`); return false; },
+    endroit: v => { S.endroit = v; },
+    'reglage-foyer': () => { S.ecran = 'reglages'; S.reglage = 'foyer'; },
     facon: v => { S.ui.facon = S.ui.facon === v ? null : v; },
     'produit-ecrit': () => { const i = document.getElementById('nom-produit'); const n = (i && i.value.trim()) || 'Lait 2 % 2 L'; S.ui.facon = null; toast(`« ${n} » ajouté à vos produits.`); },
     'siecle-fermer': () => { S.ui.siecleFerme = true; },
