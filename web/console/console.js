@@ -246,7 +246,8 @@
         ${apercuImg ? `<img src="${esc(apercuImg.url)}" alt="" loading="lazy">` : ""}
         <span><small>${esc(l.site || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ""); } catch { return ""; } })())}</small><b>${esc(l.titre || l.url)}</b>${l.description ? `<span>${esc(l.description.slice(0, 220))}</span>` : ""}</span></a>` : "";
     const gestes = [
-      x.statut !== "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
+      x.destination === "animation" && x.statut !== "utilisee" ? `<button class="btn" data-trouv-creation="${esc(x.id)}">Transférer vers Création</button>` : "",
+      x.statut !== "utilisee" ? `<button class="btn${x.destination === "animation" ? " pale" : ""}" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
       x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
       x.statut !== "nouvelle" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
       `<button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>`,
@@ -1869,6 +1870,8 @@
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"]],
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
+  // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
+  const SOUS_MENU = ["contenu", "soutien"];
   const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Organisations"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"]];
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
@@ -2026,16 +2029,39 @@
       sectionTesteurs(c);
   }
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
-  // L’atelier ChatGPT n’est plus lié d’ici. La Banque d’idées montre les trouvailles déplacées vers « animation ». Création attend un endroit sur le serveur (ses états ne
-  // vivent aujourd’hui que dans le navigateur de l’atelier) : à brancher avec l’accord de Francois (tables du compte commun).
+  // Banque d’idées et Création : table idees_animation du compte commun (choix de Francois, 7 décembre 2026), lue et changée
+  // par le pont console-pont. « Transférer vers Création » fait passer l’idée à l’étape Création, jusqu’à sa livraison.
+  // La Banque d’idées montre aussi les trouvailles déplacées vers « animation » : leur « Transférer vers Création » crée l’idée
+  // directement à l’étape Création et marque la trouvaille utilisée.
   const SYMBOLE_FANION = `<svg class="symbole-app" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>`;
+  const SECTIONS_ANIM = ["Règles", "Académie", "Étiquette", "Laboratoire"];
+  function ficheIdeeAnim(x) {
+    const gestes = x.etape === "idee" ? `<button class="btn" data-idanim="${esc(x.id)}" data-etape="creation">Transférer vers Création</button><button class="btn pale" data-idanim="${esc(x.id)}" data-etape="ecartee">Écarter</button>`
+      : x.etape === "creation" ? `<button class="btn" data-idanim="${esc(x.id)}" data-etape="livree">Marquer livrée</button><button class="btn pale" data-idanim="${esc(x.id)}" data-etape="idee">Remettre dans la banque</button>`
+      : x.etape === "livree" ? `<button class="btn pale" data-idanim="${esc(x.id)}" data-etape="creation">Remettre en création</button>`
+      : `<button class="btn pale" data-idanim="${esc(x.id)}" data-etape="idee">Remettre dans la banque</button>`;
+    const quand = { idee: "ajoutée", creation: "en création depuis le", livree: "livrée le", ecartee: "écartée le" }[x.etape] || "";
+    return `<article class="fiche">
+      <div class="tete">${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(quand)} ${esc(x.etape === "idee" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
+      ${x.description ? `<p>${esc(x.description)}</p>` : ""}
+      <div class="gestes">${gestes}</div></article>`;
+  }
   function vueContenu(d) {
-    const c = d.compte || {};
-    const aBrancher = (quoi) => `<p class="vide">${quoi} À brancher : ces informations doivent être gardées sur le serveur pour suivre aussi sur l’iPad et le téléphone.</p>`;
+    const c = d.compte || {}, ia = c.idees_animation;
+    const illisible = `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
+    const de = (e) => (ia || []).filter((x) => x.app === "fanion" && x.etape === e);
+    const plus = (mot, l) => (l.length ? `<details class="plus"><summary>${mot} (${l.length})</summary>${liste(l.map(ficheIdeeAnim), "")}</details>` : "");
+    const ajout = `<form class="invite idanim" id="f-idanim"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
+      <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
+      <label class="large">Ce qu’elle doit montrer (facultatif)<input id="in-ia-desc" maxlength="4000" placeholder="Une phrase : le geste, la règle ou la situation"></label>
+      <button class="btn" type="submit">Ajouter à la banque</button></form>`;
     return `<h2 class="detail-titre">Animations</h2>` +
       `<h3 class="titre-app">${SYMBOLE_FANION}Le Fanion</h3>` +
-      section("Banque d’idées", "Les idées d’animation à produire. Pour en ajouter une : Soutien › Idées › Vos trouvailles, puis « Déplacer vers » Contenu › Animations.", trouvaillesVers("animation", "Aucune idée pour l’instant. Déplacez ici une trouvaille depuis Soutien › Idées › Vos trouvailles.")) +
-      section("Création", "Les animations demandées et en production, jusqu’à leur livraison.", aBrancher("Aucune création suivie ici pour l’instant.")) +
+      section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire). « Transférer vers Création » quand on décide de la faire. On peut aussi y déplacer une trouvaille : Soutien › Idées › Vos trouvailles, puis « Déplacer vers » Contenu › Animations.",
+        (!ia ? illisible : ajout + liste(de("idee").map(ficheIdeeAnim), "Aucune idée dans la banque pour l’instant.") + plus("Écartées", de("ecartee"))) +
+        `<h3 class="sous-titre">Trouvailles déplacées ici</h3>` + trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")) +
+      section("Création", "Les animations demandées et en production, jusqu’à leur livraison. Une fois faite, l’animation est ajoutée cachée dans l’app et paraît dans Approbation.",
+        !ia ? `<p class="vide">Les créations n’ont pas pu être lues.</p>` : liste(de("creation").map(ficheIdeeAnim), "Aucune animation en création. Transférez une idée de la banque.") + plus("Livrées", de("livree"))) +
       sectionAnimations(c) +
       sectionPublication(c);
   }
@@ -2315,13 +2341,15 @@
     const v = etat.vue, estApp = APPS.some(([k]) => k === v);
     const actif = estApp ? "applications" : PARENT[v] || v;
     // Menu : un bouton par rubrique; une rubrique à sous-onglets ouvre son premier sous-onglet
-    const bouton = ([k, mot]) => `<button class="onglet" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${mot}${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`;
+    // Contenu et Soutien : leurs rubriques forment un sous-menu dans le menu, sans pastilles en haut de la page
+    const sousMenu = (k, mot) => `<div class="sous-menu" role="group" aria-label="${esc(mot)}">${SOUS[k].map(([x, m]) => `<button class="onglet sous" data-vue="${x}" ${v === x ? 'aria-current="page"' : ""}>${esc(m)}</button>`).join("")}</div>`;
+    const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${mot}${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>` + (SOUS_MENU.includes(k) ? sousMenu(k, mot) : "");
     $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Titre, sous-onglets et filtres propres à l’écran
     const titre = estApp ? nomApp[v] : titreVue(v);
-    const sous = SOUS[actif] ? `<div class="sous-onglets" role="group" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="filtre" data-vue="${k}" aria-pressed="${v === k}">${esc(m)}</button>`).join("")}</div>`
+    const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="sous-onglets" role="group" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="filtre" data-vue="${k}" aria-pressed="${v === k}">${esc(m)}</button>`).join("")}</div>`
       : v === "crm" ? `<div class="sous-onglets" role="group" aria-label="Rubriques du CRM">${CRM_ONGLETS.map(([k, m]) => `<button class="filtre" data-crm-onglet="${k}" aria-pressed="${(etat.crmOnglet || "utilisateurs") === k && !etat.crmFiche && !etat.crmImport}">${esc(m)}</button>`).join("")}</div>` : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "vigie" || v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
@@ -2333,7 +2361,7 @@
     const contenu = vues[v] ? vues[v](d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
@@ -2427,6 +2455,16 @@
     try { const r = await pontApp("compte", { action: "testeurs_creer", nombre, prefixe }); etat.d.compte.testeurs = r.testeurs; rendre(); toast(`${(r.crees || []).length} codes créés.`); }
     catch (err) { b.disabled = false; toast(err.message, true); }
   });
+  // Banque d’idées d’animation : ajouter une idée
+  $("#page").addEventListener("submit", async (e) => {
+    if (e.target.id !== "f-idanim") return;
+    e.preventDefault();
+    const b = e.target.querySelector("button[type=submit]"), titre = $("#in-ia-titre").value.trim(); if (!titre) return;
+    b.disabled = true;
+    try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre, section: $("#in-ia-section").value, description: $("#in-ia-desc").value.trim() });
+      etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])]; rendre(); toast(`« ${r.idee.titre} » ajoutée à la banque d’idées.`); }
+    catch (err) { b.disabled = false; toast(err.message, true); }
+  });
   $("#page").addEventListener("submit", (e) => {
     if (e.target.id !== "f-nouveaute") return;
     e.preventDefault();
@@ -2509,6 +2547,27 @@
     if (b.dataset.nouveaute) {
       const ok = await confirmer({ titre: "Retirer cette nouveauté ?", texte: "Les membres qui ne l'ont pas encore vue ne la verront pas.", bouton: "Retirer" });
       if (ok) agir({ action: "commis.nouveaute", geste: "retirer", id: b.dataset.nouveaute }, "Nouveauté retirée.");
+      return;
+    }
+    if (b.dataset.trouvCreation) {
+      const x = (etat.trouv || []).find((y) => y.id === b.dataset.trouvCreation); if (!x) return;
+      const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
+      b.disabled = true;
+      try {
+        const r = await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000) });
+        const r2 = await pontApp("compte", { action: "idee_animation_etape", id: r.idee.id, etape: "creation" });
+        etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
+        try { await appel({ action: "trouvaille.statut", id: x.id, statut: "utilisee" }); x.statut = "utilisee"; } catch (e2) { /* l’idée est créée; la trouvaille reste à marquer */ }
+        rendre(); toast(`« ${r2.idee.titre} » transférée vers Création.`);
+      } catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.idanim) {
+      const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === b.dataset.idanim); if (!x) return;
+      b.disabled = true;
+      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: b.dataset.etape }); Object.assign(x, r.idee); rendre();
+        toast({ creation: `« ${x.titre} » transférée vers Création.`, idee: `« ${x.titre} » remise dans la banque d’idées.`, livree: `« ${x.titre} » livrée.`, ecartee: `« ${x.titre} » écartée.` }[x.etape] || "C’est fait."); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
     if (b.dataset.animation) {

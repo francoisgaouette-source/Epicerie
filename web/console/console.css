@@ -307,6 +307,10 @@ details.plus > summary { cursor: pointer; font-weight: 600; color: var(--gris); 
 .menu .onglet[aria-current="page"] { background: rgb(255 255 255 / .14); color: #fff; border-left-color: var(--orange); }
 .menu .compte { background: var(--orange); color: #fff; }
 .menu .outils .onglet { font-size: 14.5px; padding-block: 7px; }
+/* Sous-menu (Contenu : Animations, Textes) : en retrait sous sa rubrique */
+.menu .onglet.parent[aria-current="true"] { color: #fff; }
+.sous-menu { display: grid; gap: 2px; margin: 0 0 4px 14px; padding-left: 8px; border-left: 1px solid rgb(247 241 227 / .22); }
+.menu .onglet.sous { font-size: 14.5px; padding-block: 7px; }
 .cote :focus-visible { outline-color: #F4B48F; }
 .cote-actions { margin-top: auto; display: grid; justify-items: start; padding-inline: 8px; }
 .cote-actions .lien { color: rgb(247 241 227 / .78); }
@@ -384,6 +388,7 @@ td .gris + small, td small { display: block; }
   body.menu-ouvert .cote { display: flex; }
   .cote > .marque { display: none; }
   .menu .onglet { padding-block: 11px; }
+  .menu .onglet.sous { padding-block: 10px; }
   .pastille-mode { margin-left: 0; }
   .ligne-tache { grid-template-columns: 1fr; justify-items: start; }
 }
@@ -451,3 +456,9 @@ p.note.alerte { color: var(--refus); font-weight: 600; }
 /* Contenu : titre d'app avec son symbole */
 .titre-app { display: flex; align-items: center; gap: 10px; font-family: var(--titre); font-weight: 800; font-size: 1.35rem; margin: 6px 0 4px; }
 .titre-app .symbole-app { width: 34px; height: 34px; flex: none; }
+/* Banque d’idées d’animation : le formulaire d’ajout (idée, section, puis ce qu’elle doit montrer sur toute la largeur) */
+.invite.idanim { grid-template-columns: 1.4fr 1fr; }
+.invite.idanim .large { grid-column: 1 / -1; }
+.invite.idanim .btn { justify-self: start; }
+@media (max-width: 620px) { .invite.idanim { grid-template-columns: 1fr; } }
+.section .sous-titre { font-size: 16px; font-weight: 700; margin: 22px 0 4px; }

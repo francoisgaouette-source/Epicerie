@@ -13,6 +13,9 @@
 //     { action: "avis_statut", id, statut: "nouveau" | "fait" | "ecarte" } (gestion)
 //   HoldingAI Compte, animations à approuver : « tout » ajoute animations (console_animations);
 //     { action: "animation_decider", id, statut: "approuvee" | "refusee" | "a_approuver", note? } (gestion)
+//   HoldingAI Compte, Banque d'idées et Création des animations (7 décembre 2026) : « tout » ajoute idees_animation;
+//     { action: "idee_animation_ecrire", id?, app?, titre, section?, description? } et
+//     { action: "idee_animation_etape", id, etape: "idee" | "creation" | "livree" | "ecartee" } (gestion)
 //   HoldingAI Compte, idées et questions de la petite fenêtre commune (💡 et ?) : « tout » ajoute idees (table public.idees, lue ici
 //     avec la clé de service : la table reste en dépôt seulement pour le public);
 //     { action: "idee_statut", id, statut: "recue" | "etudiee" | "prevue" | "faite" | "non" } (gestion) → statut traduit pour la table
@@ -76,11 +79,12 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ erreur: error.message }, 500);
       if (APP === "compte") {
         // Testeurs bêta : lus à part, pour que le reste s'affiche même si la table n'existe pas encore
-        const [t, av, an, id] = await Promise.all([db.rpc("console_testeurs"), db.rpc("console_avis_testeurs"), db.rpc("console_animations"),
+        const [t, av, an, ia, id] = await Promise.all([db.rpc("console_testeurs"), db.rpc("console_avis_testeurs"), db.rpc("console_animations"), db.rpc("console_idees_animation"),
           db.from("idees").select("id, cree_le, probleme, contexte, frequence, solution_actuelle, prenom, courriel, visibilite, statut, source").order("cree_le", { ascending: false }).limit(500)]);
         return json({ ...data, role, testeurs: t.error ? null : t.data, testeurs_erreur: t.error ? t.error.message : null,
           avis_testeurs: av.error ? null : av.data, avis_testeurs_erreur: av.error ? av.error.message : null,
           animations: an.error ? null : an.data, animations_erreur: an.error ? an.error.message : null,
+          idees_animation: ia.error ? null : ia.data, idees_animation_erreur: ia.error ? ia.error.message : null,
           idees: id.error ? null : id.data, idees_erreur: id.error ? id.error.message : null });
       }
       return json({ ...data, role });
@@ -196,6 +200,24 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ erreur: /introuvable/.test(error.message) ? "Animation introuvable." : error.message }, 400);
       await noter("animation", `${data.app} · ${data.titre}`, { statut, note });
       return json({ ok: true, animation: data });
+    }
+    if (APP === "compte" && action === "idee_animation_ecrire") {
+      const id = b.id == null || b.id === "" ? null : String(b.id); if (id && !UUID.test(id)) return json({ erreur: "Idée invalide." }, 400);
+      const titre = String(b.titre || "").trim().slice(0, 200); if (!titre) return json({ erreur: "Le titre manque." }, 400);
+      const section = String(b.section || "").trim(); if (section && !["Règles", "Académie", "Étiquette", "Laboratoire"].includes(section)) return json({ erreur: "Section invalide." }, 400);
+      const app = String(b.app || "fanion").trim().slice(0, 40);
+      const { data, error } = await db.rpc("console_idee_animation_ecrire", { p_id: id, p_app: app, p_titre: titre, p_section: section || null, p_description: String(b.description || "").slice(0, 4000) || null });
+      if (error) return json({ erreur: /introuvable/.test(error.message) ? "Idée introuvable." : error.message }, 400);
+      await noter("idee_animation", `${data.app} · ${data.titre}`, { geste: id ? "corrigee" : "ajoutee" });
+      return json({ ok: true, idee: data });
+    }
+    if (APP === "compte" && action === "idee_animation_etape") {
+      const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Idée invalide." }, 400);
+      const etape = String(b.etape || ""); if (!["idee", "creation", "livree", "ecartee"].includes(etape)) return json({ erreur: "Étape invalide." }, 400);
+      const { data, error } = await db.rpc("console_idee_animation_etape", { p_id: id, p_etape: etape });
+      if (error) return json({ erreur: /introuvable/.test(error.message) ? "Idée introuvable." : error.message }, 400);
+      await noter("idee_animation", `${data.app} · ${data.titre}`, { etape });
+      return json({ ok: true, idee: data });
     }
     if (APP === "compte" && action === "idee_statut") {
       const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Idée invalide." }, 400);
