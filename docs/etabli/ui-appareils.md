@@ -37,9 +37,9 @@ Rôles réels : **propriétaire du foyer** (achète l'app, gère les membres) et
 | **Liste** | Listes récentes à gauche, liste par rayon au centre, **comparaison du panier** à droite (ce panier, panier précédent, écart) ; Ajouter un article ; Envoyer la liste | Liste + comparaison | Liste par rayon, rayons repliables ; Ajouter un article en bas |
 | **Lieu** | Rangements en colonnes, À classer, péremptions ; « Il n'y en a plus » → « Le remettre dans la liste? » | Rangements + fiche du produit | Un rangement à la fois ; + / − de 52 px |
 | **Produits** | Tableau : nom, format, prix par épicerie, minimum, liste habituelle ; fiche à droite ; Lire une facture | Tableau + fiche | Recherche, liste ; la fiche s'ouvre seule ; photo de facture |
-| **Spéciaux** | Cette semaine (circulaires du jeudi), articles surveillés, ajouter à la liste | Deux colonnes | Une carte sous l'autre |
+| **Spéciaux** | Une seule liste des spéciaux du jeudi ; chaque carte dit pourquoi elle est là (« Vous l'achetez souvent », « ★ Sous votre prix cible »), Ajouter à la liste | Deux colonnes | Une carte sous l'autre |
 | **Recettes** | Filtres, collections, fiche (portions, ce qu'on a / ce qui manque), favoris | Fiche en plein volet pour cuisiner | Fiche une étape à la fois |
-| **Réglages** | Profil, **Mon foyer** (membres, lieux), Rappel du soir, Mon forfait, Factures et paiements, Testeur bêta, lien « Votre compte » | Menu + section | Une section à la fois |
+| **Réglages** | Profil, **Mon foyer** (membres, lieux), **Mes épiceries**, Rappel du soir, Mon forfait, Factures et paiements, Testeur bêta, lien « Votre compte » | Menu + section | Une section à la fois |
 
 Partout : **Catherine** (bouton rond en bas à droite) explique une proposition en une ou deux phrases tirées des vraies données ; 💡 et ? ouvrent la fenêtre commune (`aide.js`) sans quitter l'app.
 
@@ -74,6 +74,7 @@ Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont
 - **Produits** (décidé) : colonne « À la maison » (quantité et rangement, ou « Je n'en ai plus »), colonne « Liste » (« Dans la liste » ou 🛒 Ajouter), filtres Tous / Je n'en ai plus / Sous le minimum, et « Tout ajouter à la liste » pour les produits épuisés qui n'y sont pas.
 - **Ajouter à la liste** (décidé) : l'app cherche toujours dans Produits ; si on en a encore à la maison, Catherine le dit (« Il vous reste 2 Beurre (frigo). Je l'ajoute quand même? ») avant d'ajouter.
 - **Lieux** (décidé) : on les crée dans Réglages > Mon foyer.
+- **Spéciaux** (décidé, 8 déc. 2026) : les épiceries se choisissent dans Réglages > Mes épiceries ; on surveille un produit avec ★ dans Produits, et son prix cible (facultatif) dans sa fiche ; l'écran Spéciaux n'est plus qu'une liste, avec la raison sur chaque carte.
 - **Ma journée** : dans l'Accueil (comme aujourd'hui) ou une entrée à elle?
 - **Comparaison du panier** (planche) : il faut le total de chaque épicerie (factures lues) ; l'app a les prix et les factures, mais pas encore cette comparaison.
 - **Mon profil** : aujourd'hui, le rond ouvre « Mon profil ». Dans la famille, il ouvre le profil dans Réglages ; « Votre compte » mène au compte commun. À confirmer.

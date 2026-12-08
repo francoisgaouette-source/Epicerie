@@ -82,3 +82,13 @@
 .carte h3.haut-marge { margin-top: 20px; }
 .suggestions { display: grid; gap: 6px; margin-bottom: 12px; } .suggestion { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; border: 1px solid var(--trait); background: #fff; border-radius: 10px; padding: 6px 10px; text-align: left; } .bandeau-ajout { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #F3EFDD; border: 1px solid var(--douce); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; } .btn.petit-btn { min-height: 36px; padding: 5px 10px; font-size: 13px; } .tableau td .sous-titre { display: block; margin: 0; font-size: 12px; } .tableau td { vertical-align: middle; } .prod-ligne .sous-titre { display: block; margin: 2px 0 0; }
 .tableau td.num { white-space: nowrap; } .fiche-haut { margin-bottom: 12px; } .fiche-haut .carte { border: 2px solid var(--marque); }
+
+/* ★ Surveiller les spéciaux (Produits) et raison d'un spécial */
+.etoile { border: 0; background: none; font-size: 20px; line-height: 1; min-width: 44px; min-height: 44px; padding: 0 4px; color: var(--pale); cursor: pointer; font-weight: 650; }
+.etoile.on { color: #D9A21B; }
+.surveiller-bloc .etoile { font-size: 15px; min-height: 44px; border: 1.5px solid var(--trait); border-radius: 12px; padding: 0 12px; color: var(--nuit); background: #fff; }
+.surveiller-bloc .etoile.on { border-color: #D9A21B; background: #FFF6DC; }
+.surveiller-bloc .cible { display: inline-flex; align-items: center; gap: 8px; margin: 8px 8px 0 0; font-weight: 600; font-size: 14px; }
+.champ.court { width: 110px; margin: 0; }
+.prod-ligne { align-items: center; }
+.raison { display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--marque); background: var(--douce); border-radius: 999px; padding: 3px 10px; margin-bottom: 8px; }
