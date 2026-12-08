@@ -167,3 +167,4 @@
 #app.mobile .endroit, #app.split .endroit { grid-template-columns: 1fr; justify-items: center; text-align: center; row-gap: 2px; }
 #app.mobile .endroit > span, #app.split .endroit > span { grid-row: auto; font-size: 22px; }
 #app.mobile .endroit.ajout small, #app.split .endroit.ajout small { display: none; }
+.tete-section { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .tete-section h3 { margin: 0; }

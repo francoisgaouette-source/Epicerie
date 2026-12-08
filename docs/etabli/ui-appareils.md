@@ -39,7 +39,7 @@ Rôles réels : **propriétaire du foyer** (achète l'app, gère les membres) et
 | **Produits** | En haut, sans titre, quatre boutons pour ajouter des articles : **Facture**, **Photo**, **Manuel**, **Web** (le choisi s'ouvre juste dessous) ; tableau : nom, format, prix par épicerie, minimum, liste habituelle ; fiche au-dessus | Tableau + fiche | Recherche, liste ; la fiche s'ouvre seule ; photo de facture |
 | **Spéciaux** | Une seule liste des spéciaux du jeudi ; chaque carte dit pourquoi elle est là (« Vous l'achetez souvent », « ★ Sous votre prix cible »), Ajouter à la liste | Deux colonnes | Une carte sous l'autre |
 | **Recettes** | Filtres, collections, fiche (portions, ce qu'on a / ce qui manque), favoris | Fiche en plein volet pour cuisiner | Fiche une étape à la fois |
-| **Réglages** | Profil, **Mon foyer** (membres, lieux), **Mes épiceries**, Rappel du soir, Mon forfait, Factures et paiements, Testeur bêta, lien « Votre compte » | Menu + section | Une section à la fois |
+| **Réglages** | En haut : « Un seul compte pour toutes les apps de L'Établi », nom et forfait (pas de « Mon profil », comme Le Fanion). **Mon foyer** (membres, « Inviter un membre » en haut à droite, inventaires), **Mes épiceries**, Rappel du soir, Mon forfait, Factures et paiements, Testeur bêta, lien « Votre compte » | Menu + section | Une section à la fois |
 
 Partout : **Catherine** (bouton rond en bas à droite) explique une proposition en une ou deux phrases tirées des vraies données ; 💡 et ? ouvrent la fenêtre commune (`aide.js`) sans quitter l'app.
 
@@ -85,5 +85,5 @@ Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont
 - **Changer d'endroit** (décidé, 8 déc. 2026) : les endroits sont des boutons en haut de l'écran Inventaire.
 - **Ma journée** (décidé) : le nom ne disait rien ; elle devient « Qu'avez-vous mangé? » (noter ce qu'on a mangé pour que le frigo reste à jour), une petite carte de l'Accueil.
 - **Comparaison du panier** (planche) : il faut le total de chaque épicerie (factures lues) ; l'app a les prix et les factures, mais pas encore cette comparaison.
-- **Mon profil** : aujourd'hui, le rond ouvre « Mon profil ». Dans la famille, il ouvre le profil dans Réglages ; « Votre compte » mène au compte commun. À confirmer.
+- **Mon profil** (décidé, 8 déc. 2026) : retiré des Réglages ; le nom et le cellulaire vivent dans le compte commun (« Votre compte »), comme dans Le Fanion.
 - **Membres et lieux** : regroupés dans Réglages > Mon foyer?

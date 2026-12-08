@@ -304,14 +304,13 @@
     },
 
     reglages: () => {
-      const SECTIONS = [['profil', 'Mon profil'], ['foyer', 'Mon foyer'], ['epiceries', 'Mes épiceries'],['rappel', 'Rappel du soir'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta']];
-      const choix = S.reglage || (unVolet() ? null : 'profil');
+      // Pas de « Mon profil » : le nom et le cellulaire sont dans le compte commun de L'Établi (comme Le Fanion)
+      const SECTIONS = [['foyer', 'Mon foyer'], ['epiceries', 'Mes épiceries'],['rappel', 'Rappel du soir'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta']];
+      const choix = (S.reglage === 'profil' ? 'foyer' : S.reglage) || (unVolet() ? null : 'foyer');
       if (choix === 'foyer') S.test.foyer = true;
       const corps = {
-        profil: `<h3>Mon profil</h3><div class="profil"><span class="rond-photo">F</span><div><b>${R().moi} ${R().moi === 'Francois' ? 'Gaouette' : 'Tremblay'}</b><div class="sous-titre">Cellulaire ••• ••• 1234</div></div></div><button class="btn principal">Enregistrer</button>
-          <p class="sous-titre">Les membres du foyer voient votre prénom.</p><a class="lien" href="#" data-a="votre-compte">Votre compte : cellulaire, mot de passe, confidentialité ↗</a>`,
-        foyer: `<h3>Mon foyer</h3><ul class="liste"><li><b>Francois</b><span class="pousse">${pastille('Propriétaire du foyer')}</span></li><li>Julie<span class="pousse">${pastille('Membre')}</span></li><li>Léa<span class="pousse">${pastille('Invitée · en attente', 'attente')}</span></li></ul>
-          ${R().gerer ? '<button class="btn principal" data-a="inviter-membre">Inviter un membre</button>' : '<p class="sous-titre">Seul Francois, propriétaire du foyer, peut inviter ou retirer un membre.</p>'}
+        foyer: `<div class="tete-section"><h3>Mon foyer</h3>${R().gerer ? '<button class="btn principal" data-a="inviter-membre">Inviter un membre</button>' : ''}</div><ul class="liste"><li><b>Francois</b><span class="pousse">${pastille('Propriétaire du foyer')}</span></li><li>Julie<span class="pousse">${pastille('Membre')}</span></li><li>Léa<span class="pousse">${pastille('Invitée · en attente', 'attente')}</span></li></ul>
+          ${R().gerer ? '' : '<p class="sous-titre">Seul Francois, propriétaire du foyer, peut inviter ou retirer un membre.</p>'}
           <h3 class="haut-marge">Inventaires</h3><ul class="liste">${(S.lieux || ['Maison', 'Chalet']).map(l => `<li>${l}</li>`).join('')}</ul>
           <button class="btn" data-a="creer-lieu">＋ Créer un inventaire</button><p class="sous-titre">Un inventaire, c’est ce que vous gardez dans un endroit : maison, chalet, roulotte. Chacun a ses rangements.</p>`,
         epiceries: `<h3>Mes épiceries</h3><p class="sous-titre">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Produits.</p>
@@ -324,8 +323,9 @@
       };
       const menu = `<div class="carte"><ul class="liste menu-reglages">${SECTIONS.map(([k, t]) => `<li><a href="#" class="lien ${choix === k ? 'choisi' : ''}" data-a="reglage" data-v="${k}">${t}</a></li>`).join('')}
         <li><a href="#" class="lien" data-a="votre-compte">Votre compte ↗</a></li><li><a href="#" class="lien" data-a="deconnexion">Se déconnecter</a></li></ul></div>`;
-      if (unVolet()) return `<div class="page"><h2 class="ecran">Réglages</h2>${choix ? `<button class="lien" data-a="reglage" data-v="">← Réglages</button><div class="carte">${corps[choix]}</div>` : menu}</div>`;
-      return `<div class="page"><h2 class="ecran">Réglages</h2><div class="grille menu-section">${menu}<div class="carte">${corps[choix]}</div></div></div>`;
+      const tete = `<h2 class="ecran">Réglages</h2><p class="sous-titre">Un seul compte pour toutes les apps de L’Établi. ${R().moi} ${R().moi === 'Francois' ? 'Gaouette' : 'Tremblay'} · Essai gratuit</p>`;
+      if (unVolet()) return `<div class="page">${tete}${choix ? `<button class="lien" data-a="reglage" data-v="">← Réglages</button><div class="carte">${corps[choix]}</div>` : menu}</div>`;
+      return `<div class="page">${tete}<div class="grille menu-section">${menu}<div class="carte">${corps[choix]}</div></div></div>`;
     }
   };
 
@@ -457,7 +457,7 @@
       ${APP.entrees.slice(0, -1).map(([e, i, t]) => a(e, i, t)).join('')}<div class="bas">${a(...APP.entrees[APP.entrees.length - 1])}</div></nav>`;
   }
   function haut() {
-    const compte = `<button class="compte-rond" data-a="aller" data-v="reglages" title="Mon profil et Réglages"><img src="${APP.etabli}" alt="Mon profil et Réglages"></button>`;
+    const compte = `<button class="compte-rond" data-a="aller" data-v="reglages" title="Réglages"><img src="${APP.etabli}" alt="Réglages"></button>`;
     const icones = `<button class="icone-btn" data-a="idee" data-v="idee" title="Une idée?" aria-label="Une idée?">💡</button><button class="icone-btn" data-a="idee" data-v="question" title="Questions et problèmes" aria-label="Questions et problèmes">?</button>`;
     if (unVolet()) return `<header class="haut barre-couleur" aria-label="${APP.nom}"><span class="pousse"></span>${icones}${compte}</header>`; // la couleur seulement, comme sur ordinateur
     const titre = { accueil: 'Accueil', liste: 'Liste', lieu: 'Inventaire', produits: 'Produits', speciaux: 'Spéciaux', recettes: 'Recettes', reglages: 'Réglages' }[S.ecran];
@@ -517,6 +517,6 @@
   window.protoApp = { etat: () => S, regler: o => { Object.assign(S, o); rendre(); }, moment: m => { S = etatDepart(m, garde()); rendre(); },
     moments: Object.keys(APP.moments), roles: Object.keys(APP.roles), appareils: Object.keys(TAILLES),
     vues: [...Object.keys(ECRANS).map(e => ({ ecran: e })), { ecran: 'recettes', recette: 'poulet-brocoli' }, { ecran: 'produits', ui: { fiche: true } },
-      ...['profil', 'foyer', 'forfait', 'factures'].map(r => ({ ecran: 'reglages', reglage: r }))] };
+      ...['foyer', 'epiceries', 'forfait', 'factures'].map(r => ({ ecran: 'reglages', reglage: r }))] };
   rendre();
 })();
