@@ -8,7 +8,7 @@
 //   { action: "tache.ajouter", contact_id, titre, echeance? } · { action: "tache.faite", id, faite } · { action: "tache.supprimer", id }
 //   { action: "courriel.envoyer", contact_id, de, sujet, texte }
 //   { action: "importer", lignes: [...] }                       → ajoute ou complète (même courriel ou même cellulaire)
-//   { action: "organisation.enregistrer", organisation } · { action: "organisation.supprimer", id }   (clubs, partenaires)
+//   { action: "organisation.enregistrer", organisation (nom, genre, app, ville, etape, groupe, site) } · { action: "organisation.supprimer", id }   (clubs, partenaires)
 //   { action: "probleme.regler", id, regle, commentaire? }      → problème d'envoi réglé (ou rouvert)
 // « tout » renvoie aussi organisations, envois (90 jours) et problèmes (journal-envois les remplit).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -85,6 +85,13 @@ export function propreOrg(c: Record<string, unknown>, partiel = false) {
   if (a("ville")) p.ville = texte(c.ville, 120);
   if (a("etape")) p.etape = etapeValide(c.etape);
   if (a("groupe")) p.groupe = texte(c.groupe, 80);
+  // Site web : « https:// » ajouté au besoin
+  if (a("site")) {
+    let s = texte(c.site, 300);
+    if (s && !/^https?:\/\//i.test(s)) s = ("https://" + s).slice(0, 300);
+    if (s && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(s)) throw new Refus("Site web invalide.");
+    p.site = s;
+  }
   return p;
 }
 

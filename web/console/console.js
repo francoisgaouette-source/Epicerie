@@ -814,7 +814,7 @@
       if (orgDuClub(c)) return toast("Ce club est déjà dans le CRM.");
       b.disabled = true;
       // Même enregistrement que le formulaire « Ajouter une organisation » du CRM
-      const organisation = { nom: c.nom, genre: "club", ville: c.ville || "", app: "fanion", etape: "a_contacter", groupe: "" };
+      const organisation = { nom: c.nom, genre: "club", ville: c.ville || "", site: /\.\S/.test(c.site || "") ? String(c.site).trim() : "", app: "fanion", etape: "a_contacter", groupe: "" };
       try { await crm({ action: "organisation.enregistrer", organisation }); toast(`${c.nom} ajouté au CRM, à contacter.`); await crmCharger(); }
       catch (err) { b.disabled = false; toast(err.message, true); }
       return;
@@ -1426,12 +1426,15 @@
   const prochaineDe = (l) => l.filter((p) => p.prochaine).sort((a, b) => String(a.prochaine.echeance || "9999").localeCompare(String(b.prochaine.echeance || "9999")))[0];
   const orgBtn = (o) => `<button class="nom-fiche" data-crm-orgfiche="${esc(o.id)}">${esc(o.nom)}</button>`;
   const texteInvitations = (b) => (b.total ? `${pl(b.total, "invitation", "invitations")} · ${b.livres} livrée${b.livres > 1 ? "s" : ""}${b.echoues ? ` · <span class="retard">${b.echoues} en échec</span>` : ""}` : `<span class="gris">Aucune</span>`);
+  // Site web d’une organisation : lien qui s’ouvre dans un nouvel onglet, sans « https:// » ni « www. » à l’écran
+  const siteOrg = (o) => o && /^https?:\/\/[^\s/]+\.\S+$/i.test(o.site || "") ? `<a href="${esc(o.site)}" target="_blank" rel="noopener noreferrer">${esc(o.site.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""))}</a>` : "";
   function formOrg(o) {
     const v = (k) => esc((o && o[k]) || "");
     return `<form id="f-crm-org" class="crm-form" data-id="${esc((o && o.id) || "")}">
       <label>Nom<input name="nom" required maxlength="120" value="${v("nom")}" placeholder="ex. Club de golf de Magog"></label>
       <label>Genre<select name="genre">${Object.entries(GENRES_ORG).map(([k, m]) => `<option value="${k}" ${((o && o.genre) || "club") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
       <label>Ville<input name="ville" maxlength="120" value="${v("ville")}"></label>
+      <label>Site web<input name="site" maxlength="300" value="${v("site")}" placeholder="ex. golfmagog.com" inputmode="url" autocomplete="off"></label>
       <label>App<select name="app"><option value="">Aucune en particulier</option>${APPS_CRM.map((a) => `<option value="${a}" ${((o && o.app) || (o ? "" : "fanion")) === a ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
       <label>Étape<select name="etape">${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${((o && o.etape) || "a_contacter") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
       <label>Groupe dans l’app<input name="groupe" maxlength="80" value="${v("groupe")}" placeholder="pour relier ses invitations"></label>
@@ -1444,7 +1447,7 @@
     const gensOrg = contactsOrg(o, gens), env = envoisOrg(o), b = bilanEnvois(env);
     const probs = problemesCrm().filter((p) => p.statut === "ouvert" && env.some((e) => e.id === p.envoi));
     return retour +
-      `<section class="section crm-entete"><div><h2>${esc(o.nom)}</h2><p class="sous">${esc([GENRES_ORG[o.genre] || o.genre, o.ville, o.app ? nomApp[o.app] || o.app : "", o.groupe ? `groupe ${o.groupe}` : ""].filter(Boolean).join(" · "))}</p></div>
+      `<section class="section crm-entete"><div><h2>${esc(o.nom)}</h2><p class="sous">${esc([GENRES_ORG[o.genre] || o.genre, o.ville, o.app ? nomApp[o.app] || o.app : "", o.groupe ? `groupe ${o.groupe}` : ""].filter(Boolean).join(" · "))}</p>${siteOrg(o) ? `<p class="sous">Site web : ${siteOrg(o)}</p>` : ""}</div>
         <div class="crm-statut">${o.etape ? tamponEtape(o.etape) : ""}</div></section>` +
       `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-org-etape="${k}" aria-pressed="${o.etape === k}">${m}</button>`).join("")}</div></section>` +
       section("Contacts", "Les personnes de cette organisation. Les tâches et les notes se font dans leur fiche.",
@@ -1466,7 +1469,7 @@
       section("Organisations", "Clubs de golf, entreprises et partenaires. L’étape de vente se suit sur la fiche; les invitations envoyées s’y ajoutent quand le groupe de l’app est inscrit.",
         table([{ t: "Organisation" }, { t: "Étape" }, { t: "Contacts" }, { t: "Invitations" }, { t: "Prochaine action" }],
           orgs.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => { const l = contactsOrg(o, gens), s = prochaineDe(l);
-            return [`${orgBtn(o)}<small>${esc([GENRES_ORG[o.genre] || o.genre, o.ville].filter(Boolean).join(" · "))}</small>`, o.etape ? tamponEtape(o.etape) : `<span class="gris">—</span>`,
+            return [`${orgBtn(o)}<small>${esc([GENRES_ORG[o.genre] || o.genre, o.ville].filter(Boolean).join(" · "))}</small>${siteOrg(o) ? `<small>${siteOrg(o)}</small>` : ""}`, o.etape ? tamponEtape(o.etape) : `<span class="gris">—</span>`,
               l.length ? l.map(ficheBtn).join(", ") : `<span class="gris">Aucun</span>`, texteInvitations(bilanEnvois(envoisOrg(o))), s ? prochaineTexte(s) : `<span class="gris">À planifier</span>`]; }),
           "Aucune fiche d’organisation pour l’instant. Ajoutez-en une ci-dessous.")) +
       (libres.size ? section("Organisations nommées dans les fiches", "Ces noms viennent du champ « Organisation » des contacts. Créez la fiche pour suivre l’étape de vente.",
@@ -1712,7 +1715,7 @@
       return;
     }
     if (form.id === "f-crm-org") {
-      const organisation = { nom: v("nom"), genre: v("genre"), ville: v("ville"), app: v("app") || null, etape: v("etape"), groupe: v("groupe") };
+      const organisation = { nom: v("nom"), genre: v("genre"), ville: v("ville"), site: v("site"), app: v("app") || null, etape: v("etape"), groupe: v("groupe") };
       if (form.dataset.id) organisation.id = form.dataset.id;
       try { const r = await crm({ action: "organisation.enregistrer", organisation }); toast(organisation.id ? "Organisation enregistrée." : "Organisation ajoutée."); etat.crmOrgFiche = r.organisation.id; etat.crmOrgEdition = false; await crmCharger(); }
       catch (e) { toast(e.message, true); }
