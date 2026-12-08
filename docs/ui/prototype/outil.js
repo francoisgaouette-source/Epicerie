@@ -311,7 +311,8 @@
     const icones = `<button class="icone-btn" data-a="idee" data-v="idee" title="Une idée?" aria-label="Une idée?">💡</button><button class="icone-btn" data-a="idee" data-v="question" title="Questions et problèmes" aria-label="Questions et problèmes">?</button>`;
     if (unVolet()) return `<header class="haut"><div class="nom-app"><img src="${APP.symbole}" alt="">${APP.nom}</div>${icones}${compte}</header>`;
     const titre = { accueil: 'Accueil', liste: 'Liste', lieu: 'Lieu', produits: 'Produits', speciaux: 'Spéciaux', recettes: 'Recettes', reglages: 'Réglages' }[S.ecran];
-    return `<header class="haut"><img class="logo-haut" src="${APP.symbole}" alt=""><div class="phrase"><b>${titre}</b></div>${icones}${compte}</header>`;
+    // Standard de L'Établi (comme Le Fanion) : la barre du haut ne porte que la couleur de l'app ; 💡, ? et le rond à droite
+    return `<header class="haut barre-couleur" aria-label="${titre}"><span class="pousse"></span>${icones}${compte}</header>`;
   }
   function bandeau() {
     if (S.horsLigne) return `<div class="bandeau horsligne" role="status">📶 Connexion interrompue. Vos saisies restent sur cet appareil.${S.attente.length ? ` <b>${S.attente.length} en attente de synchronisation.</b>` : ''}</div>`;
