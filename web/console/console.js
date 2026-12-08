@@ -1910,7 +1910,6 @@
   ];
   const INFRA_A_FAIRE = [
     ["Étendre le bêta aux autres apps", "Après l'essai du Fanion par Francois : une base de test pour les apps de groupe, la barrière et les messages simulés pour les apps solo."],
-    ["Nommer la personne responsable des renseignements personnels", "La Loi 25 demande de publier son titre et ses coordonnées. Les pages de confidentialité renvoient seulement à bonjour@letabli.ai pour l'instant."],
     ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre."],
     ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
     ["Entrer les secrets de la messagerie", "Textos : créer une clé d'API Twilio, puis TWILIO_API_KEY et TWILIO_API_SECRET dans le projet Supabase HoldingAI Compte. Courriels : un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet Notre épicerie et le projet HoldingAI Compte, plus COURRIEL_ACTIF = 1 dans HoldingAI Compte. Le 6 décembre, ni les textos ni les courriels ne sont encore actifs : les apps ouvrent encore Messages et Courriel."],
