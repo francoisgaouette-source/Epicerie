@@ -106,6 +106,9 @@
     return {
       tu, de,
       ton: tu ? "ton" : "votre", tes: tu ? "tes" : "vos", tvous: tu ? "te" : "vous",
+      // Phrases d'explication sous les titres (Francois, 7 décembre 2026)
+      expliqueFactures: `${tu ? "Tes" : "Vos"} reçus et ${tu ? "ton" : "votre"} prochain paiement pour ${o.nom}. Le paiement passe par Stripe : ${o.nom} ne voit jamais ${tu ? "ta" : "votre"} carte.`,
+      expliqueFacturesGratuit: `Ici, ${tu ? "tu verras tes" : "vous verrez vos"} reçus et ${tu ? "ton" : "votre"} prochain paiement si ${tu ? "tu prends" : "vous prenez"} un forfait payant.`,
       gratuit: `${o.nom} est ${o.feminin ? "gratuite" : "gratuit"}.`,
     };
   }
@@ -125,6 +128,7 @@
       <section class="rg-bloc" data-rg="factures"><h2>Factures et paiements</h2><p class="rg-doux">Un instant…</p></section>
       <section class="rg-bloc" data-rg="annuler" hidden><h2>Annuler mon abonnement</h2></section>
       <section class="rg-bloc" data-rg="donnees"><h2>Mes données</h2>
+        <p class="rg-doux">Ce que ${m.tu ? "tu crées" : "vous créez"} dans ${esc(o.nom)} ${m.tu ? "t’appartient" : "vous appartient"}.</p>
         <p>${m.tu ? "Télécharge" : "Téléchargez"} tout ce que ${esc(o.nom)} garde à ${m.tu ? "ton" : "votre"} nom, dans un fichier lisible.</p>
         <div class="rg-actions">
           <button type="button" class="rg-btn" data-rg-action="telecharger">Télécharger mes données</button>
@@ -236,7 +240,7 @@
       ${paye ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Changer de forfait</button></div>` : ""}`;
 
     if (!paye) {
-      bloc("factures").innerHTML = `<h2>Factures et paiements</h2><p>Aucun paiement : ${esc(m.gratuit)}</p><p class="rg-avis" role="status" data-rg-avis="factures"></p>`;
+      bloc("factures").innerHTML = `<h2>Factures et paiements</h2><p class="rg-doux">${esc(m.expliqueFacturesGratuit)}</p><p>Aucun paiement : ${esc(m.gratuit)}</p><p class="rg-avis" role="status" data-rg-avis="factures"></p>`;
       return;
     }
     // Annuler (abonnement payant seulement)
@@ -253,7 +257,7 @@
     if (!el.isConnected) return;
     const deLApp = (l) => (l || []).filter((x) => String(x.app || "").toLowerCase() === String(o.app).toLowerCase());
     const factures = F ? deLApp(F.factures) : [], prochain = F ? deLApp(F.prochains)[0] : null;
-    bloc("factures").innerHTML = `<h2>Factures et paiements</h2>
+    bloc("factures").innerHTML = `<h2>Factures et paiements</h2><p class="rg-doux">${esc(m.expliqueFactures)}</p>
       ${prochain ? `<p>Prochain paiement : <span class="rg-chiffre">${esc(dateFr(prochain.date))}</span>, <b class="rg-chiffre">${esc(argent(prochain.total, prochain.devise))}</b>.</p>`
         : F ? `<p class="rg-doux">Aucun paiement à venir.</p>` : `<p class="rg-doux">${fin && !f.annule_fin_periode ? `Prochain paiement : <span class="rg-chiffre">${esc(fin)}</span>.` : "Les reçus ne se chargent pas pour l’instant."}</p>`}
       ${factures.length ? `<ul class="rg-factures">${factures.map((x) => `<li><span><span class="rg-chiffre">${esc(dateFr(x.date))}</span> · <span class="rg-chiffre">${esc(argent(x.total, x.devise))}</span></span>
