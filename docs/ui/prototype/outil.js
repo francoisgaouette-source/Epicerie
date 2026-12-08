@@ -123,7 +123,7 @@
         <div style="height:14px"></div><div class="grille ${etroit() ? '' : 'g2'}">${vide('Votre première liste', 'Écrivez ce qui vous manque, séparé par des virgules.', '<button class="btn principal" data-a="demarrer">Créer ma liste</button>')}
         ${vide('Votre premier lieu', 'Maison, chalet : ce que vous avez, par rangement.', '<button class="btn" data-a="aller" data-v="lieu">Remplir le lieu</button>')}</div></div>`;
       // Accueil en trois tuiles, une par question de tous les jours : À acheter, À la maison, Ce soir.
-      // Dessous, une seule bande pour la semaine (spéciaux, économies, Ma journée).
+      // Dessous, trois petites cartes : spéciaux, économies, et noter ce qu'on a mangé (l'ancienne « Ma journée »).
       const restants = S.liste.filter(a => !a.fait).length, souper = RECETTES[0];
       const epuises = PRODUITS.filter(q => stockDe(q.id) === 0).length;
       const nbSpec = specPourMoi().filter(s => !dansListe(s[1]) && !S.specAjoutes.includes(s[1])).length;
@@ -134,10 +134,14 @@
         : tuile('🛒', 'À acheter', `${chiffre(restants)} articles`, `Épicerie du samedi · environ ${chiffre($$(total()))}`, S.moment === 'magasin' ? 'Continuer l’épicerie' : 'Ouvrir la liste', 'aller', 'liste', true);
       const maison = tuile('🏠', 'À la maison', 'Œufs gros', `À manger en premier : ils passent date dans 2 jours. ${epuises ? chiffre(epuises) + ' produits épuisés.' : ''}`, 'Voir ce qu’on a', 'aller', 'lieu');
       const soir = tuile('🍽️', 'Ce soir', souper.titre, `${chiffre(souper.min + ' min')} · tout est à la maison ou dans la liste.`, 'Voir la recette', 'recette', souper.id);
-      const bande = `<div class="bande-semaine">${nbSpec ? `<button class="lien" data-a="aller" data-v="speciaux">🏷️ ${nbSpec} spécia${nbSpec > 1 ? 'ux' : 'l'} pour vous</button>` : ''}
-        <button class="lien" data-a="economies">💰 ${chiffre('23,40 $')} économisés ce mois-ci</button><button class="lien" data-a="journee">📝 Ma journée</button></div>`;
+      // Trois petites cartes, chacune avec un gros chiffre ou une question, et toute la carte se touche
+      const mini = (ic, gros, txt, a, v, ton) => `<button class="mini ${ton}" data-a="${a}" ${v ? `data-v="${v}"` : ''}><span class="mini-ic" aria-hidden="true">${ic}</span><span class="mini-gros">${gros}</span><span class="mini-txt">${txt}</span></button>`;
+      const bande = `<div class="minis ${etroit() ? '' : 'trois-tuiles'}">
+        ${nbSpec ? mini('🏷️', chiffre(nbSpec), `spécia${nbSpec > 1 ? 'ux' : 'l'} pour vous cette semaine`, 'aller', 'speciaux', 'orange') : mini('🏷️', '0', 'spécial cette semaine', 'aller', 'speciaux', 'orange')}
+        ${mini('💰', chiffre('23,40 $'), 'économisés ce mois-ci', 'economies', '', 'vert')}
+        ${mini('🍳', 'Qu’avez-vous mangé?', 'Notez-le en 10 secondes : le frigo reste à jour.', 'journee', '', 'creme')}</div>`;
       return `<div class="page accueil2"><h2 class="ecran">Bonjour, ${R().moi}</h2><p class="sous-titre">Mardi 8 décembre</p>
-        <div class="tuiles ${etroit() ? '' : 'trois-tuiles'}">${acheter}${maison}${soir}</div><h3 class="aussi">Cette semaine</h3>${bande}</div>`;
+        <div class="tuiles ${etroit() ? '' : 'trois-tuiles'}">${acheter}${maison}${soir}</div>${bande}</div>`;
     },
 
     liste: () => {
@@ -269,7 +273,7 @@
         epiceries: `<h3>Mes épiceries</h3><p class="sous-titre">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Produits.</p>
           <ul class="liste">${S.epiceries.map(e => `<li>${e}<span class="pousse"><button class="btn petit-btn" data-a="retirer-epicerie" data-v="${e}">Retirer</button></span></li>`).join('')}</ul>
           <button class="btn" data-a="ajouter-epicerie">＋ Ajouter une épicerie</button><p class="rappel">Une épicerie n’est pas dans la liste? Demandez-la par l’ampoule 💡.</p>`,
-        rappel: `<h3>Rappel du soir</h3><label class="interrupteur"><input type="checkbox" checked> Me rappeler Ma journée à 21 h</label>`,
+        rappel: `<h3>Rappel du soir</h3><label class="interrupteur"><input type="checkbox" checked> Me demander à 21 h ce qu’on a mangé</label>`,
         forfait: `<h3>Mon forfait</h3><p>Essai gratuit : ${chiffre('30 jours')}, puis ${chiffre('19,99 $')} par année pour tout le foyer (avant taxes).</p>${R().gerer ? '<button class="btn principal">Acheter</button>' : '<p class="sous-titre">Francois, propriétaire du foyer, s’occupe de l’achat.</p>'}`,
         factures: `<h3>Factures et paiements</h3>${vide('Aucune facture pour l’instant', 'Vos reçus apparaîtront ici après l’achat.')}`,
         beta: `<h3>Testeur bêta</h3><button class="btn">J’ai un code de testeur</button>`
@@ -353,7 +357,7 @@
     'votre-compte': () => { toast('Ouvre compte.letabli.ai/compte?app=le-commis (forfait, factures, confidentialité).'); return false; },
     deconnexion: () => { toast('Maquette : la déconnexion passe par votre compte.'); return false; },
     facture: () => { toast('📷 Maquette : la photo de facture range les produits dans le lieu.'); return false; },
-    journee: () => { fenetre(`<h3>Ma journée</h3>${guide('Pour commencer, je me fie à ce qu’un foyer de 3 personnes mange d’habitude ; mes propositions seront justes après environ deux semaines.')}<ul class="liste"><li>Lait 2 %<span class="pousse chiffre">½</span></li><li>Pain de blé entier<span class="pousse chiffre">¼</span></li></ul><div class="rangee"><button class="btn" data-a="fermer">Plus tard</button><button class="btn principal pousse" data-a="envoye" data-v="Journée notée.">Confirmer</button></div>`); return false; },
+    journee: () => { fenetre(`<h3>Qu’avez-vous mangé aujourd’hui?</h3>${guide('Pour commencer, je me fie à ce qu’un foyer de 3 personnes mange d’habitude ; mes propositions seront justes après environ deux semaines.')}<ul class="liste"><li>Lait 2 %<span class="pousse chiffre">½</span></li><li>Pain de blé entier<span class="pousse chiffre">¼</span></li></ul><div class="rangee"><button class="btn" data-a="fermer">Plus tard</button><button class="btn principal pousse" data-a="envoye" data-v="Journée notée.">Confirmer</button></div>`); return false; },
     idee: v => { if (v === 'idee') S.test.idee = true; sauver(); rendreTest();
       fenetre(`<div class="aide-haut"><img src="${APP.guide.portrait}" alt=""><div><b>${v === 'idee' ? 'Une idée pour Le Commis?' : 'Une question? Un problème?'}</b><small>${v === 'idee' ? 'On lit toutes les idées' : 'On répond à tous les messages'}</small></div></div>
         <label class="etiquette" for="aide-msg">${v === 'idee' ? 'Qu’est-ce qui vous complique la vie?' : 'Que se passe-t-il?'}</label><textarea class="champ" id="aide-msg" rows="4"></textarea>

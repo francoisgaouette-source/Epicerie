@@ -116,3 +116,14 @@
 .tuile-detail { margin: 0 0 8px; color: var(--pale); font-size: 14px; flex: 1; }
 .bande-semaine { display: flex; flex-wrap: wrap; gap: 10px 22px; background: var(--surface); border: 1px solid var(--trait); border-radius: 14px; padding: 12px 16px; }
 .bande-semaine .lien { min-height: 44px; }
+
+/* Accueil : trois petites cartes sous les tuiles */
+.minis { display: grid; gap: 12px; margin-top: 14px; } .minis.trois-tuiles { grid-template-columns: repeat(3, 1fr); }
+.mini { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; border: 0; border-radius: 16px; padding: 14px 16px; min-height: 88px; cursor: pointer; color: var(--nuit); transition: transform .12s; }
+.mini:hover { transform: translateY(-2px); }
+.mini-ic { grid-row: span 2; font-size: 30px; }
+.mini-gros { font: 800 24px var(--titre); line-height: 1.15; }
+.mini-txt { font-size: 13.5px; color: var(--pale); }
+.mini.orange { background: #FCE3D2; } .mini.orange .mini-gros { color: var(--marque); }
+.mini.vert { background: #E2EFD9; } .mini.vert .mini-gros { color: var(--ok); }
+.mini.creme { background: #F3EFDD; } .mini.creme .mini-gros { font-size: 19px; }
