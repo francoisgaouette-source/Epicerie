@@ -1438,11 +1438,11 @@
       <label>App<select name="app"><option value="">Aucune en particulier</option>${APPS_CRM.map((a) => `<option value="${a}" ${((o && o.app) || (o ? "" : "fanion")) === a ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
       <label>Étape<select name="etape">${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${((o && o.etape) || "a_contacter") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
       <label>Groupe dans l’app<input name="groupe" maxlength="80" value="${v("groupe")}" placeholder="pour relier ses invitations"></label>
-      <div class="dlg-actions"><button class="btn" type="submit">${o && o.id ? "Enregistrer" : "Ajouter l’organisation"}</button>${o && o.id ? `<button class="btn pale" type="button" data-crm="org-annuler">Annuler</button>` : ""}</div>
+      <div class="dlg-actions"><button class="btn" type="submit">${o && o.id ? "Enregistrer" : "Ajouter l’entreprise"}</button>${o && o.id ? `<button class="btn pale" type="button" data-crm="org-annuler">Annuler</button>` : ""}</div>
     </form>`;
   }
   function vueCrmOrganisation(gens, o) {
-    const retour = `<p><button class="lien" data-crm="org-liste">Retour aux organisations</button></p>`;
+    const retour = `<p><button class="lien" data-crm="org-liste">Retour aux entreprises</button></p>`;
     if (etat.crmOrgEdition) return retour + section(`Modifier ${esc(o.nom)}`, "", formOrg(o));
     const gensOrg = contactsOrg(o, gens), env = envoisOrg(o), b = bilanEnvois(env);
     const probs = problemesCrm().filter((p) => p.statut === "ouvert" && env.some((e) => e.id === p.envoi));
@@ -1450,13 +1450,13 @@
       `<section class="section crm-entete"><div><h2>${esc(o.nom)}</h2><p class="sous">${esc([GENRES_ORG[o.genre] || o.genre, o.ville, o.app ? nomApp[o.app] || o.app : "", o.groupe ? `groupe ${o.groupe}` : ""].filter(Boolean).join(" · "))}</p>${siteOrg(o) ? `<p class="sous">Site web : ${siteOrg(o)}</p>` : ""}</div>
         <div class="crm-statut">${o.etape ? tamponEtape(o.etape) : ""}</div></section>` +
       `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-org-etape="${k}" aria-pressed="${o.etape === k}">${m}</button>`).join("")}</div></section>` +
-      section("Contacts", "Les personnes de cette organisation. Les tâches et les notes se font dans leur fiche.",
+      section("Contacts", "Les personnes de cette entreprise. Les tâches et les notes se font dans leur fiche.",
         gensOrg.length ? table([{ t: "Personne" }, { t: "Statut" }, { t: "Prochaine action" }], gensOrg.map((p) => [ficheBtn(p), tamponCrm(p), prochaineTexte(p)]), "")
-          : `<p class="vide">Aucun contact relié. Choisissez cette organisation dans la fiche d’un contact.</p>`) +
+          : `<p class="vide">Aucun contact relié. Choisissez cette entreprise dans la fiche d’un contact.</p>`) +
       section("Invitations envoyées", o.groupe ? `Groupe ${esc(o.groupe)} dans l’app. ${b.total ? `${b.taux} % des invitations sont parties.` : ""}` : "Inscrivez le groupe de l’app dans la fiche pour voir ses invitations.",
         (probs.length ? `<p class="note alerte">${pl(probs.length, "invitation non reçue à régler", "invitations non reçues à régler")} : voir Messages, Problèmes.</p>` : "") +
         (o.groupe ? tableEnvois(env, "Aucune invitation notée pour ce groupe.") : "")) +
-      `<p class="crm-bas" data-crm-ecrit><button class="lien" data-crm="org-modifier">Modifier la fiche</button> <button class="lien" data-crm="org-supprimer">Supprimer l’organisation</button></p>`;
+      `<p class="crm-bas" data-crm-ecrit><button class="lien" data-crm="org-modifier">Modifier la fiche</button> <button class="lien" data-crm="org-supprimer">Supprimer l’entreprise</button></p>`;
   }
   function vueCrmOrganisations(gens) {
     const orgs = orgsCrm();
@@ -1465,17 +1465,17 @@
     const connus = new Set(orgs.map((o) => o.nom.toLowerCase())), libres = new Map();
     for (const p of gens) { const n = String(p.organisation || "").trim(); if (!n || connus.has(n.toLowerCase()) || (p.contact && p.contact.organisation_id)) continue; const k = n.toLowerCase(); if (!libres.has(k)) libres.set(k, { nom: n, gens: [] }); libres.get(k).gens.push(p); }
     const ouvertes = orgs.filter((o) => ETAPES_OUVERTES.includes(o.etape)).length;
-    return `<section class="section">${chiffres([[orgs.length, orgs.length > 1 ? "organisations" : "organisation"], [orgs.filter((o) => o.genre === "club").length, "clubs de golf"], [ouvertes, "occasions ouvertes"], [orgs.filter((o) => o.etape === "gagne").length, "gagnées"]])}</section>` +
-      section("Organisations", "Clubs de golf, entreprises et partenaires. L’étape de vente se suit sur la fiche; les invitations envoyées s’y ajoutent quand le groupe de l’app est inscrit.",
-        table([{ t: "Organisation" }, { t: "Étape" }, { t: "Contacts" }, { t: "Invitations" }, { t: "Prochaine action" }],
+    return `<section class="section">${chiffres([[orgs.length, orgs.length > 1 ? "entreprises" : "entreprise"], [orgs.filter((o) => o.genre === "club").length, "clubs de golf"], [ouvertes, "occasions ouvertes"], [orgs.filter((o) => o.etape === "gagne").length, "gagnées"]])}</section>` +
+      section("Entreprises", "Entreprises, clubs de golf et partenaires. L’étape de vente se suit sur la fiche; les invitations envoyées s’y ajoutent quand le groupe de l’app est inscrit.",
+        table([{ t: "Entreprise" }, { t: "Étape" }, { t: "Contacts" }, { t: "Invitations" }, { t: "Prochaine action" }],
           orgs.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => { const l = contactsOrg(o, gens), s = prochaineDe(l);
             return [`${orgBtn(o)}<small>${esc([GENRES_ORG[o.genre] || o.genre, o.ville].filter(Boolean).join(" · "))}</small>${siteOrg(o) ? `<small>${siteOrg(o)}</small>` : ""}`, o.etape ? tamponEtape(o.etape) : `<span class="gris">—</span>`,
               l.length ? l.map(ficheBtn).join(", ") : `<span class="gris">Aucun</span>`, texteInvitations(bilanEnvois(envoisOrg(o))), s ? prochaineTexte(s) : `<span class="gris">À planifier</span>`]; }),
-          "Aucune fiche d’organisation pour l’instant. Ajoutez-en une ci-dessous.")) +
-      (libres.size ? section("Organisations nommées dans les fiches", "Ces noms viennent du champ « Organisation » des contacts. Créez la fiche pour suivre l’étape de vente.",
+          "Aucune fiche d’entreprise pour l’instant. Ajoutez-en une ci-dessous.")) +
+      (libres.size ? section("Entreprises nommées dans les fiches", "Ces noms viennent du champ « Entreprise » des contacts. Créez la fiche pour suivre l’étape de vente.",
         table([{ t: "Nom" }, { t: "Contacts" }, { t: "" }], [...libres.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => [esc(o.nom), o.gens.map(ficheBtn).join(", "),
           `<button class="btn pale" data-crm-org-creer="${esc(o.nom)}" data-crm-ecrit>Créer la fiche</button>`]), "")) : "") +
-      `<div data-crm-ecrit>` + section("Ajouter une organisation", "", formOrg(null)) + `</div>`;
+      `<div data-crm-ecrit>` + section("Ajouter une entreprise", "", formOrg(null)) + `</div>`;
   }
   // CRM, Ventes et partenariats : organisations et prospects par étape, avec leur prochaine action
   function vueCrmVentes(gens) {
@@ -1490,8 +1490,8 @@
       return `<div class="colonne"><h3>${esc(mot)} <span class="gris">${n}</span></h3>${n ? [...cartesOrg, ...cartes].join("") : `<p class="vide">Aucune</p>`}</div>`; };
     if (!orgs.length && !suivis.length) return section("Ventes et partenariats", "",
       `<p class="vide">Aucune occasion pour l’instant. Une occasion, c’est un club ou une organisation (ou un prospect) qui a une étape : À contacter, Échange commencé, Démo, Proposition.</p>
-      <div class="gestes rep-gestes" data-crm-ecrit><button class="btn" type="button" data-crm-onglet="organisations">Ajouter un club ou une organisation</button><button class="btn pale" type="button" data-crm="nouveau">Ajouter un prospect</button></div>`);
-    return section("Ventes et partenariats", "Chaque occasion ouverte montre sa prochaine action. Sans action, elle paraît dans Suivis, À planifier. Les organisations suivent leur propre étape; leurs contacts n’y sont pas comptés deux fois.",
+      <div class="gestes rep-gestes" data-crm-ecrit><button class="btn" type="button" data-crm-onglet="organisations">Ajouter une entreprise ou un club</button><button class="btn pale" type="button" data-crm="nouveau">Ajouter un prospect</button></div>`);
+    return section("Ventes et partenariats", "Chaque occasion ouverte montre sa prochaine action. Sans action, elle paraît dans Suivis, À planifier. Les entreprises suivent leur propre étape; leurs contacts n’y sont pas comptés deux fois.",
       `<div class="pipeline">${ETAPES_CRM.map(colonne).join("")}</div>`);
   }
   // CRM, Suivis : à faire aujourd’hui (ou en retard), à venir, à planifier
@@ -1565,8 +1565,8 @@
     const v = (k) => esc((c && c[k]) || "");
     return `<form id="f-crm-contact" class="crm-form" data-id="${esc((c && c.id) || "")}">
       <label>Nom<input name="nom" required maxlength="120" value="${v("nom")}"></label>
-      <label>Organisation<select name="organisation_id"><option value="">${orgsCrm().length ? "Aucune fiche d’organisation" : "Aucune fiche (à créer dans Organisations)"}</option>${orgsCrm().slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => `<option value="${esc(o.id)}" ${c && c.organisation_id === o.id ? "selected" : ""}>${esc(o.nom)}</option>`).join("")}</select></label>
-      <label>Organisation (texte libre)<input name="organisation" maxlength="120" value="${v("organisation")}" placeholder="si elle n’a pas encore de fiche"></label>
+      <label>Entreprise<select name="organisation_id"><option value="">${orgsCrm().length ? "Aucune fiche d’entreprise" : "Aucune fiche (à créer dans Entreprises)"}</option>${orgsCrm().slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => `<option value="${esc(o.id)}" ${c && c.organisation_id === o.id ? "selected" : ""}>${esc(o.nom)}</option>`).join("")}</select></label>
+      <label>Entreprise (texte libre)<input name="organisation" maxlength="120" value="${v("organisation")}" placeholder="si elle n’a pas encore de fiche"></label>
       <label>Courriel<input name="courriel" type="email" maxlength="200" value="${v("courriel")}"></label>
       <label>Cellulaire<input name="cellulaire" inputmode="tel" maxlength="30" value="${esc(c && c.cellulaire ? tel(c.cellulaire) : "")}"></label>
       <label>Type<select name="type">${Object.entries(TYPES_CRM).map(([k, m]) => `<option value="${k}" ${(c ? c.type : "prospect") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
@@ -1669,7 +1669,7 @@
     // Organisations (fiches), étape de vente, problèmes d'envoi
     if (b.dataset.crmOrgfiche) { etat.vue = "crm"; etat.crmOnglet = "organisations"; etat.crmOrgFiche = b.dataset.crmOrgfiche; etat.crmOrgEdition = false; etat.crmFiche = null; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return true; }
     if (b.dataset.crmOrgEtape) { const o = orgsCrm().find((x) => x.id === etat.crmOrgFiche); if (o) await gesteCrm({ action: "organisation.enregistrer", organisation: { id: o.id, etape: b.dataset.crmOrgEtape } }, `Étape : ${NOM_ETAPE[b.dataset.crmOrgEtape]}.`); return true; }
-    if (b.dataset.crmOrgCreer) { const r = await gesteCrm({ action: "organisation.enregistrer", organisation: { nom: b.dataset.crmOrgCreer } }, "Fiche d’organisation créée."); if (r) rendre(); return true; }
+    if (b.dataset.crmOrgCreer) { const r = await gesteCrm({ action: "organisation.enregistrer", organisation: { nom: b.dataset.crmOrgCreer } }, "Fiche d’entreprise créée."); if (r) rendre(); return true; }
     if (b.dataset.problemeRegler) { await gesteCrm({ action: "probleme.regler", id: b.dataset.problemeRegler, regle: b.dataset.regle !== "non" }, b.dataset.regle === "non" ? "Problème rouvert." : "Problème marqué réglé."); return true; }
     if (b.dataset.crmNoteSuppr) { if (await confirmer({ titre: "Supprimer cette note ?", texte: "Elle sera effacée pour de bon.", bouton: "Supprimer la note" })) gesteCrm({ action: "note.supprimer", id: b.dataset.crmNoteSuppr }, "Note supprimée."); return true; }
     if (!g) return false;
@@ -1688,8 +1688,8 @@
     if (g === "org-modifier") { etat.crmOrgEdition = true; rendre(); return true; }
     if (g === "org-annuler") { etat.crmOrgEdition = false; rendre(); return true; }
     if (g === "org-supprimer") { const o = orgsCrm().find((x) => x.id === etat.crmOrgFiche); if (!o) return true;
-      if (await confirmer({ titre: `Supprimer ${o.nom} ?`, texte: "La fiche d’organisation est effacée pour de bon. Les contacts restent, sans organisation reliée.", bouton: "Supprimer l’organisation" })) {
-        if (await gesteCrm({ action: "organisation.supprimer", id: o.id }, "Organisation supprimée.")) { etat.crmOrgFiche = null; rendre(); } }
+      if (await confirmer({ titre: `Supprimer ${o.nom} ?`, texte: "La fiche d’entreprise est effacée pour de bon. Les contacts restent, sans entreprise reliée.", bouton: "Supprimer l’entreprise" })) {
+        if (await gesteCrm({ action: "organisation.supprimer", id: o.id }, "Entreprise supprimée.")) { etat.crmOrgFiche = null; rendre(); } }
       return true; }
     if (g === "importer") { etat.crmImport = { type: "prospect" }; rendre(); return true; }
     if (g === "apercu") { const x = etat.crmImport; x.texte = $("#crm-import-texte").value; x.type = $("#crm-import-type").value; x.etiquette = $("#crm-import-etiquette").value.trim(); x.apercu = lireCsv(x.texte); x.resultat = null; rendre(); return true; }
@@ -1717,7 +1717,7 @@
     if (form.id === "f-crm-org") {
       const organisation = { nom: v("nom"), genre: v("genre"), ville: v("ville"), site: v("site"), app: v("app") || null, etape: v("etape"), groupe: v("groupe") };
       if (form.dataset.id) organisation.id = form.dataset.id;
-      try { const r = await crm({ action: "organisation.enregistrer", organisation }); toast(organisation.id ? "Organisation enregistrée." : "Organisation ajoutée."); etat.crmOrgFiche = r.organisation.id; etat.crmOrgEdition = false; await crmCharger(); }
+      try { const r = await crm({ action: "organisation.enregistrer", organisation }); toast(organisation.id ? "Entreprise enregistrée." : "Entreprise ajoutée."); etat.crmOrgFiche = r.organisation.id; etat.crmOrgEdition = false; await crmCharger(); }
       catch (e) { toast(e.message, true); }
       return;
     }
@@ -1985,8 +1985,10 @@
 
   // ---------- V3 (brief « Nouvelle console », 6 décembre 2026) : menu principal, puis les outils. Pas de sélecteur global :
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
-  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["automatisations", "Automatisations"]];
-  const OUTILS = [["crm", "CRM"], ["soutien", "Messages"], ["finance", "Finance"], ["infra", "Infra"], ["journal", "Journal"]];
+  // Arborescence de Francois (document « Arborescence », 8 décembre 2026) : Messages juste sous Aujourd’hui; CRM et Finance au menu principal;
+  // Outils = Automatisations, Infra, Journal, Accès
+  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
+  const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]];
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
     aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -2004,14 +2006,17 @@
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   };
   const SOUS = {
+    applications: [["applications", "Liste"], ["testeurs", "Testeurs bêta"]],
+    automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"]],
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
-  const SOUS_MENU = ["contenu", "soutien"];
-  const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Organisations"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"]];
+  // Depuis l’arborescence (8 décembre 2026) : toutes les rubriques à sous-pages, sauf Finance qui garde ses onglets en haut de la page
+  const SOUS_MENU = ["soutien", "applications", "contenu", "gtm", "crm", "automatisations"];
+  const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"]];
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
   const ANCIENNES = { activation: "applications", comptes: "crm", trouvailles: "idees", traiter: "aujourdhui", soutien: "courriels" };
@@ -2022,8 +2027,9 @@
     contenu: "Les outils de production et de révision du contenu des applications.", textes: "Les textes des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent.",
-    automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.",
-    crm: "Utilisateurs, organisations, ventes et partenariats, suivis.",
+    automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
+    testeurs: "Les codes de testeur bêta et le mode bêta choisi par chaque personne.",
+    crm: "Utilisateurs, entreprises, ventes et partenariats, suivis.",
     courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres, sondage, nouveautés et vos trouvailles.",
     problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
@@ -2100,7 +2106,7 @@
     if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
     const garde = (x) => !etat.app || x.app === etat.app;
     const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison">${x.sorte ? `<span class="sorte">${esc(x.sorte)}</span>` : ""}<b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.gestes ? x.gestes : `${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}`}</div></div>`;
-    for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", sorte: "Erreur", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les automatisations", vue: "automatisations" });
+    for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", sorte: "Erreur", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les tâches", vue: "taches" });
     if (d.autoErreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Actualiser", vue: "actualiser" });
     if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
     if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
@@ -2148,7 +2154,7 @@
       !etat.crm ? `<p class="charge">Lecture…</p>` : table([{ t: "Club" }, { t: "Étape" }, { t: "Invitations" }, { t: "" }],
         clubs.sort((a, b) => ETAPES_CRM.findIndex(([k]) => k === b.etape) - ETAPES_CRM.findIndex(([k]) => k === a.etape)).map((o) => [`${orgBtn(o)}<small>${esc(o.ville || "")}</small>`, o.etape ? tamponEtape(o.etape) : "",
           texteInvitations(bilanEnvois(envoisOrg(o))), `<button class="lien" data-crm-orgfiche="${esc(o.id)}">Ouvrir la fiche</button>`]),
-        `Aucun club suivi pour l’instant. Ajoutez-en un dans CRM, Organisations.`));
+        `Aucun club suivi pour l’instant. Ajoutez-en un dans CRM, Entreprises.`));
   }
   // Applications : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
   function vueActivation(d) {
@@ -2183,9 +2189,9 @@
           (c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [`${puce(cleApp(a.slug))}`,
             a.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`,
             `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button>`]),
-          "La liste des apps n'a pas pu être lue.")) +
-      sectionTesteurs(c);
+          "La liste des apps n'a pas pu être lue."));
   }
+  const vueTesteurs = (d) => sectionTesteurs(d.compte || {});
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
   // Banque d’idées et Création : table idees_animation du compte commun (choix de Francois, 7 décembre 2026), lue et changée
   // par le pont console-pont. « Transférer vers Création » fait passer l’idée à l’étape Création, jusqu’à sa livraison.
@@ -2474,7 +2480,7 @@
     return null;
   }
   const tuilesListe = (l) => `<div class="tuiles">${l.map(([mot, v, detail, raison]) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b><small>${detail}</small>`}</div>`).join("")}</div>`;
-  function vueAutomatisations(d) {
+  function vueAutomatisations(d, quoi) {
     const f = etat.factures, recus = (d.courriels || []).filter((c) => c.sens === "recu").sort((a, b) => t(b.cree) - t(a.cree));
     const gris = (s) => `<span class="gris">${esc(s)}</span>`;
     const taches = (d.auto || []).map((x) => {
@@ -2485,17 +2491,18 @@
         x.echecs_7j ? `<b>${x.echecs_7j} en 7 jours</b>${x.erreur ? `<small>${esc(x.erreur)}</small>` : ""}` : gris("aucune en 7 jours"),
         gris("—"), x.active ? `<span class="tampon ${cls}">${esc(mot)}</span>` : `<span class="tampon neutre">Arrêtée</span>`];
     });
-    return section("Services", "La console lit ces passages; elle ne peut pas encore mettre un service en pause ni l’arrêter. Les commandes paraîtront ici quand un service les prendra en charge.",
+    const services = () => section("Services", "La console lit ces passages; elle ne peut pas encore mettre un service en pause ni l’arrêter. Les commandes paraîtront ici quand un service les prendra en charge.",
       table([{ t: "Service" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Erreurs" }, { t: "Dépenses" }, { t: "État" }], [
         [`<span class="nom">La Vigie</span><small>${esc(pl(vigieDe(d).missions.length, "mission", "missions"))}, collecte des sites pas encore raccordée</small>`,
           ((x) => x ? esc(moment(x)) : gris("jamais"))(vigieDe(d).missions.map((m) => m.dernier_passage).filter(Boolean).sort().pop()), gris("aucun prévu"), vigieDe(d).erreur ? esc(vigieDe(d).erreur) : gris("—"), "0 $", tamponRaccord],
         [`<span class="nom">GTM</span><small>mode simulation · aucun canal raccordé</small>`, gris("—"), gris("—"), gris("—"), "0 $", `<span class="tampon attente">Simulation</span>`],
         [`<span class="nom">Courriels reçus</span><small>notés dans Courriels</small>`, recus.length ? esc(moment(recus[0].cree)) : gris("aucun"), "À chaque courriel", gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`],
-        [`<span class="nom">Lecture des factures</span><small>Anthropic, Twilio, Stripe</small>`, f && f.lu ? esc(moment(f.lu)) : gris("pas encore dans cette séance"), "À l’ouverture de Coûts", f && f.erreur ? esc(f.erreur) : gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`]], "")) +
-      section("Tâches planifiées", "Lues dans la base du Commis. « Réussi » veut dire que la base a bien lancé l’appel; le résultat de l’envoi est dans les journaux de la fonction.",
+        [`<span class="nom">Lecture des factures</span><small>Anthropic, Twilio, Stripe</small>`, f && f.lu ? esc(moment(f.lu)) : gris("pas encore dans cette séance"), "À l’ouverture de Coûts", f && f.erreur ? esc(f.erreur) : gris("—"), gris("—"), `<span class="tampon">Raccordé</span>`]], ""));
+    const planifiees = () => section("Tâches planifiées", "Lues dans la base du Commis. « Réussi » veut dire que la base a bien lancé l’appel; le résultat de l’envoi est dans les journaux de la fonction.",
         d.autoErreur ? `<div class="bandeau">Les tâches planifiées n’ont pas pu être lues : ${esc(d.autoErreur)}.</div>` :
         table([{ t: "Tâche" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Erreurs" }, { t: "Dépenses" }, { t: "État" }], taches, "Aucune tâche planifiée dans la base du Commis.") +
         `<p class="note">Tâches des autres bases (Tiroir, Gousset, Seuil et Voûte, Compte L’Établi, Fanion) : <b>indisponibles</b>, pas encore lues par la console.</p>`);
+    return quoi === "taches" ? planifiees() : services();
   }
 
   function rendre() {
@@ -2510,23 +2517,25 @@
     const actif = estApp ? "applications" : PARENT[v] || v;
     // Menu : un bouton par rubrique; une rubrique à sous-onglets ouvre son premier sous-onglet
     // Contenu et Soutien : leurs rubriques forment un sous-menu dans le menu, sans pastilles en haut de la page
-    const sousMenu = (k, mot) => `<div class="sous-menu" role="group" aria-label="${esc(mot)}">${SOUS[k].map(([x, m]) => `<button class="onglet sous" data-vue="${x}" ${v === x ? 'aria-current="page"' : ""}>${esc(m)}</button>`).join("")}</div>`;
+    // Le CRM garde ses onglets internes (#crm/organisations…) : son sous-menu y mène directement
+    const sousDe = (k) => k === "crm" ? CRM_ONGLETS.map(([x, m]) => ["crm/" + x, m, v === "crm" && (etat.crmOnglet || "utilisateurs") === x]) : SOUS[k].map(([x, m]) => [x, m, v === x]);
+    const sousMenu = (k, mot) => `<div class="sous-menu" role="group" aria-label="${esc(mot)}">${sousDe(k).map(([x, m, ici]) => `<button class="onglet sous" data-vue="${x}" ${ici ? 'aria-current="page"' : ""}>${esc(m)}</button>`).join("")}</div>`;
     const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${ICONES[k] || ""}<span class="mot">${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>` + (SOUS_MENU.includes(k) ? sousMenu(k, mot) : "");
     $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
-    // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Apps, CRM, Messages, Menu)
-    $("#barre-bas").innerHTML = [["aujourdhui", "Aujourd’hui"], ["applications", "Apps"], ["crm", "CRM"], ["soutien", "Messages"]].map(([k, mot]) =>
+    // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
+    $("#barre-bas").innerHTML = [["aujourdhui", "Aujourd’hui"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
       `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
     const titre = estApp ? nomApp[v] : titreVue(v);
     const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-vue="${k}" aria-selected="${v === k}">${esc(m)}</button>`).join("")}</div>`
-      : v === "crm" ? `<div class="onglets-app" role="tablist" aria-label="Rubriques du CRM">${CRM_ONGLETS.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-crm-onglet="${k}" aria-selected="${(etat.crmOnglet || "utilisateurs") === k && !etat.crmFiche && !etat.crmImport}">${esc(m)}</button>`).join("")}</div>` : "";
+      : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations,
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations, taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
