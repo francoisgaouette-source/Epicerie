@@ -42,7 +42,7 @@
     const e = etatAvis(a), frais = etat.frais === cle ? " frais" : "";
     return e === "publie" ? `<span class="tampon${frais}">Publié</span>` : e === "ecarte" ? `<span class="tampon refus${frais}">Écarté</span>` : `<span class="tampon attente${frais}">En attente</span>`;
   };
-  // Les apps de L'Établi, avec leur nom exact (clé courte = slug de HoldingAI Compte sans « le- », « la- » ou « l »)
+  // Les apps de L'Établi, avec leur nom exact (clé courte = slug de L’Établi – Compte sans « le- », « la- » ou « l »)
   const nomApp = { echange: "L'Échange", gousset: "Le Gousset", pourquoi: "Le Pourquoi", commis: "Le Commis", fanion: "Le Fanion", seuil: "Le Seuil", plumeau: "Le Plumeau",
     vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
   // Petit symbole officiel de l’app (L’Établi pour « holdingai »); sans symbole : la pastille de couleur
@@ -85,7 +85,7 @@
   }
   const PROJETS = { commis: URL_SB, tiroir: "https://inhheqccvhwybmcdboip.supabase.co", gousset: "https://jdgflxesnaiumxodrkzd.supabase.co",
     seuil: "https://wuvpckyktoukttkbdzql.supabase.co", // Le Seuil et La Voûte (projet commun)
-    compte: "https://wwakxuzuhmdmweluafiz.supabase.co", // HoldingAI Compte
+    compte: "https://wwakxuzuhmdmweluafiz.supabase.co", // L’Établi – Compte
     fanion: "https://iuoaiambosdpsvsymupz.supabase.co" }; // Le Fanion : la banque de terrains
   async function pontApp(app, corps) {
     const { data: s } = await sb.auth.getSession();
@@ -907,14 +907,14 @@
       section("Demandes d'accès", "Les personnes qui demandent à essayer Le Gousset, souvent par le lien d'invitation d'un membre.", ficheDemandesGousset(x.demandes || []));
   }
   // ---------- comptes HoldingAI, Le Seuil et La Voûte
-  // Une app dans HoldingAI Compte (« le-commis ») → son nom court dans la console (« commis »)
+  // Une app dans L’Établi – Compte (« le-commis ») → son nom court dans la console (« commis »)
   const CLES_APPS = { lechange: "echange", lescale: "escale", "le-tapis": "donne", "le-coup-de-main": "coupdemain", laccord: "accord", "reception-ia": "reception" };
   const cleApp = (slug) => CLES_APPS[slug] || String(slug || "").replace(/^(le|la)-/, "");
   const personne = (d, uid) => ((d.compte || {}).comptes || []).find((c) => c.id === uid);
   const cellPersonne = (d, uid) => { const p = personne(d, uid);
     return p ? `<span class="nom">${esc(p.nom || "Sans nom")}</span><small>${esc(tel(p.cellulaire))}</small>` : `<span class="nom">Compte inconnu</span><small>${esc(String(uid).slice(0, 8))}</small>`; };
   const pucesApps = (apps) => apps.length ? `<span class="puces">${apps.map((a) => `<span class="puce-app" title="Dernière visite ${esc(ilYA(a.derniere))}">${mini(cleApp(a.app))}${esc(nomApp[cleApp(a.app)] || a.app)}</span>`).join("")}</span>` : "aucune";
-  // Animations à approuver (HoldingAI Compte, table animations) : ajoutées cachées dans l'app, elles y paraissent
+  // Animations à approuver (L’Établi – Compte, table animations) : ajoutées cachées dans l'app, elles y paraissent
   // dès qu'elles sont approuvées ici (l'app lit animations_statut, sans republier). L'aperçu joue dans un cadre.
   const STATUTS_ANIM = { a_approuver: ["À approuver", " attente"], approuvee: ["Approuvée", ""], refusee: ["Refusée", " refus"] };
   function ficheAnimation(a, apercu) {
@@ -948,7 +948,7 @@
     return section("Publication", "Les animations approuvées : elles paraissent dans l'app. « Remettre à approuver » les cache de nouveau.",
       liste(pub.map((a) => ficheAnimation(a, false)), "Aucune animation publiée pour l’instant."));
   }
-  // Avis de vive voix des testeurs (HoldingAI Compte, avis_testeurs; menu de Philippe dans les apps).
+  // Avis de vive voix des testeurs (L’Établi – Compte, avis_testeurs; menu de Philippe dans les apps).
   // Claude analyse chaque nouvel avis à l'ouverture (console-idee-avis, action « testeur »; gardé avec app = "testeur").
   const GENRES = { bogue: ["🐞", "Bogue"], irritant: ["😣", "Irritant"], idee: ["💡", "Idée"], question: ["❓", "Question"], compliment: ["❤️", "Compliment"] };
   const URGENCES = { haute: ["Urgent", " refus"], moyenne: ["À faire bientôt", " attente"], basse: ["Peut attendre", " neutre"] };
@@ -1004,7 +1004,7 @@
       liste(nouveaux.map(ficheAvisTesteur), "Aucun avis à traiter. Les avis de vive voix des testeurs arriveront ici.") +
       (traites.length ? `<details class="plus"><summary>Avis traités (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
   }
-  // Testeurs bêta (HoldingAI Compte, table testeurs) : un code par personne, entré une fois dans une app,
+  // Testeurs bêta (L’Établi – Compte, table testeurs) : un code par personne, entré une fois dans une app,
   // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
   const MODES_BETA = { gratuit: "Gratuit", payant: "Payant", organisateur: "Organisateur", pro: "Pro" };
   function sectionTesteurs(c) {
@@ -1143,7 +1143,7 @@
     return { a, tw, st, lignes, somme };
   }
   function finFrais(f, a, tw, st, manque, rangs) {
-    const aide = manque.length ? `<div class="bandeau"><b>À brancher : ${esc(manque.join(", "))}.</b> Chaque source se branche avec une clé de lecture, ajoutée dans Supabase, projet « Notre épicerie », Edge Functions, Secrets. La clé reste sur le serveur : la console ne reçoit que les montants.<ol>
+    const aide = manque.length ? `<div class="bandeau"><b>À brancher : ${esc(manque.join(", "))}.</b> Chaque source se branche avec une clé de lecture, ajoutée dans Supabase, projet « L’Établi – Console et Commis », Edge Functions, Secrets. La clé reste sur le serveur : la console ne reçoit que les montants.<ol>
       ${!a.pret ? `<li><b>Anthropic</b> : dans la console Anthropic, Settings, Admin keys, créez une clé d'administration. Secret <b>ANTHROPIC_ADMIN_KEY</b>. Le nom de chaque clé API doit contenir le nom de son app (ex. « Le Gousset ») pour que le coût soit classé.</li>` : ""}
       ${!tw.pret ? `<li><b>Twilio</b> : dans Twilio, Account, API keys &amp; tokens, créez une clé API (restreinte en lecture si offert). Secrets <b>TWILIO_ACCOUNT_SID</b>, <b>TWILIO_API_KEY</b> et <b>TWILIO_API_SECRET</b>. Les services Verify et les numéros doivent porter le nom de leur app.</li>` : ""}
       ${!st.pret ? `<li><b>Stripe</b> : dans Stripe, Développeurs, Clés API, créez une clé restreinte avec la lecture de « Balance » et de « Charges ». Secret <b>STRIPE_CLE_LECTURE</b>.</li>` : ""}
@@ -1327,7 +1327,7 @@
 
   // ---------- CRM : invitations à la bêta (qui a invité qui)
   const aApp = (n) => (/^Le /.test(n) ? "au " + n.slice(3) : /^Les /.test(n) ? "aux " + n.slice(4) : "à " + n);
-  // Deux sources : le lien « Inviter quelqu'un » des apps (HoldingAI Compte, invitations_arrivees, automatique)
+  // Deux sources : le lien « Inviter quelqu'un » des apps (L’Établi – Compte, invitations_arrivees, automatique)
   // et l'invitation inscrite à la main dans une fiche (crm_contacts.invite_par, invite_app, invite_le).
   async function invitationsCharger() {
     try { etat.crmInv = await pontApp("compte", { action: "viralite" }); }
@@ -1772,7 +1772,7 @@
 
   // ---------- Viralité : combien de nouveaux chaque utilisateur amène, par app
   // Commis, Gousset, Tiroir : console_viralite() de chaque projet (parrainages, membres invités, partages propres à l'app).
-  // HoldingAI Compte : console_viralite() des invitations communes à toutes les apps (bouton « Inviter quelqu'un »,
+  // L’Établi – Compte : console_viralite() des invitations communes à toutes les apps (bouton « Inviter quelqu'un »,
   //   lien compte.letabli.ai/i/CODE/app) : partages, ouvertures du lien, arrivées (nouveau compte ou première visite).
   // Fanion (groupes, parrain « ref ») et Plumeau : calculés avec les données déjà chargées.
   // Tout est lu seulement à l'ouverture de l'onglet.
@@ -1891,7 +1891,7 @@
   const INFRA_RELEVE = "8 décembre 2026";
   // [app, site, adresse de l'app, hébergement, projet Supabase, état du site, note]
   const INFRA = [
-    ["commis", "lecommis.ai", "app.lecommis.ai", "Worker lecommis (sert aussi la console)", "Notre épicerie", "pret", ""],
+    ["commis", "lecommis.ai", "app.lecommis.ai", "Worker lecommis (sert aussi la console)", "L’Établi – Console et Commis", "pret", ""],
     ["voute", "lavoute.ai", "app.lavoute.ai/app", "Worker la-voute; relais du guide : la-voute-agent", "Le Seuil et La Voûte", "pret", "Partage sa base avec Le Seuil et La Nostalgie."],
     ["seuil", "leseuil.ai", "app.leseuil.ai", "Worker leseuil", "Le Seuil et La Voûte", "pret", ""],
     ["nostalgie", "lanostalgie.ai", "app.lanostalgie.ai", "Worker lanostalgie", "Le Seuil et La Voûte", "pret", ""],
@@ -1909,13 +1909,13 @@
     ["remise", "laremise.ai", "app.laremise.ai", "Workers laremise-app et laremise-site", "La Remise", "pret", ""],
     ["accord", "", "", "Worker laccord-app (app.laccord.ai), pas encore publié", "L’Accord", "horsligne", "Créée le 1er décembre 2026 : reliée au compte commun, base vide, site et app pas encore en ligne. Couleur provisoire."],
     ["reception", "", "", "Cloudflare Workers (OpenNext), pas encore publié", "Réception IA", "horsligne", "Pas encore en ligne : carte « bientôt en ligne » sur letabli.ai. Comptes propres à l'app, sans compte L’Établi."],
-    ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "HoldingAI Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
+    ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
   const INFRA_A_FAIRE = [
     ["Étendre le bêta aux autres apps", "Après l'essai du Fanion par Francois : une base de test pour les apps de groupe, la barrière et les messages simulés pour les apps solo."],
     ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre."],
     ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
-    ["Entrer les secrets de la messagerie", "Textos : créer une clé d'API Twilio, puis TWILIO_API_KEY et TWILIO_API_SECRET dans le projet Supabase HoldingAI Compte. Courriels : un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet Notre épicerie et le projet HoldingAI Compte, plus COURRIEL_ACTIF = 1 dans HoldingAI Compte. Le 6 décembre, ni les textos ni les courriels ne sont encore actifs : les apps ouvrent encore Messages et Courriel."],
+    ["Entrer les secrets de la messagerie", "Textos : créer une clé d'API Twilio, puis TWILIO_API_KEY et TWILIO_API_SECRET dans le projet Supabase L’Établi – Compte. Courriels : un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet L’Établi – Console et Commis et le projet L’Établi – Compte, plus COURRIEL_ACTIF = 1 dans L’Établi – Compte. Le 6 décembre, ni les textos ni les courriels ne sont encore actifs : les apps ouvrent encore Messages et Courriel."],
     ["Envoyer un texto et un courriel d'essai", "Dès que les secrets sont entrés : un vrai texto (numéro +1 438 901-7219) et un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console."],
     ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
     ["Laisser expirer holdingai.app", "Décidé le 8 décembre 2026 : désactiver le renouvellement automatique dans Cloudflare (Domain Registration). Les vieux liens et les courriels à @holdingai.app cesseront de fonctionner à l’échéance."],
@@ -1972,7 +1972,7 @@
       section("Messagerie", "Les textos et les courriels que les apps envoient au nom d'une personne (invitations, partages), signés « L'Établi ».",
         `<ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
         <li><b>Courriels</b> : depuis bonjour@letabli.ai, par Cloudflare Email Sending (activé le 1er décembre; DNS cf-bounce et DMARC ajoutés). Le Worker lecommis a la liaison EMAIL (console.letabli.ai/api/envoyer).</li>
-        <li><b>Fonction « envoyer »</b> du projet HoldingAI Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent. Tant qu'un canal n'est pas prêt, porte.js laisse l'app ouvrir Messages ou Courriel comme avant.</li>
+        <li><b>Fonction « envoyer »</b> du projet L’Établi – Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent. Tant qu'un canal n'est pas prêt, porte.js laisse l'app ouvrir Messages ou Courriel comme avant.</li>
         <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul>`) +
       section("Bon à savoir", "",
         `<ul class="note-liste"><li>Le bêta du Fanion (depuis le 7 décembre) : chaque changement passe d'abord par la branche beta et beta.lefanion.ai, avec sa propre base (« Le Fanion bêta »). Tout ce qui s'y envoie (textos, courriels, notifications) est simulé. « Publie » envoie beta dans main, qui met app.lefanion.ai à jour.</li>
@@ -2978,7 +2978,7 @@
     courriel = $("#in-courriel").value.trim().toLowerCase();
     const b = e.target.querySelector("button"); b.disabled = true; msg("Envoi du code…");
     // Le lien du courriel ramène à la console (sinon Supabase envoie vers l'adresse par défaut du projet : app.lecommis.ai).
-    // console.letabli.ai/** est dans les Redirect URLs du projet « Notre épicerie ».
+    // console.letabli.ai/** est dans les Redirect URLs du projet « L’Établi – Console et Commis ».
     const { error } = await sb.auth.signInWithOtp({ email: courriel, options: { shouldCreateUser: false, emailRedirectTo: location.origin + "/" } });
     b.disabled = false;
     // Même message que le courriel existe ou non : la page ne dit pas qui a un compte
