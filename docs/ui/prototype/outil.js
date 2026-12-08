@@ -77,7 +77,8 @@
         { id: 'pois', r: 'Congélateur', q: 2 }, { id: 'saumon', r: 'Congélateur', q: 1 }],
       remettre: null, produit: 'lait', recette: null, portions: 4, reglage: null, specAjoutes: [],
       // ★ dans Produits : les produits dont Catherine guette les spéciaux, avec un prix cible facultatif (exemples)
-      surveille: { poulet: null, cheddar: 6.50, cafe: null }, epiceries: ['IGA', 'Maxi', 'Metro'] };
+      surveille: { poulet: null, cheddar: 6.50, cafe: null }, epiceries: ['IGA', 'Maxi', 'Metro'],
+      listes: ['Épicerie du samedi', 'Repas de la semaine', 'Chalet'], listeProd: 'Épicerie du samedi', autresListes: { 'Repas de la semaine': ['Riz basmati'], 'Chalet': ['Café moulu', 'Œufs gros'] } };
     return s;
   }
 
@@ -86,6 +87,10 @@
   if (!S || !S.moment || !S.liste) S = etatDepart('avant');
   if (!S.surveille) S.surveille = { poulet: null, cheddar: 6.50, cafe: null };
   if (!S.epiceries) S.epiceries = ['IGA', 'Maxi', 'Metro'];
+  // Les listes se créent dans Produits ; « Épicerie du samedi » est la liste détaillée de la maquette, les autres gardent seulement des noms
+  if (!S.listes) S.listes = ['Épicerie du samedi', 'Repas de la semaine', 'Chalet'];
+  if (!S.listeProd) S.listeProd = 'Épicerie du samedi';
+  if (!S.autresListes) S.autresListes = { 'Repas de la semaine': ['Riz basmati'], 'Chalet': ['Café moulu', 'Œufs gros'] };
   const sauver = () => localStorage.setItem(APP.cle, JSON.stringify(S));
   const maj = () => { sauver(); rendre(); };
   const R = () => APP.roles[S.role];
@@ -201,14 +206,14 @@
         ${restants.length ? `<ul class="conseils">${restants.map(c => `<li><span><b>${c.nom}</b> au ${c.ep} : ${chiffre($$(c.apres))} au lieu de ${chiffre($$(c.avant))}${c.hausse ? ` <span class="a-monte">a monté de ${$$(c.hausse)} au IGA</span>` : ''}</span><button class="btn" data-a="choisir-epicerie" data-v="${c.id}">Prendre au ${c.ep} · −${$$(c.avant - c.apres)}</button></li>`).join('')}</ul>`
           : '<p class="sous-titre">Votre liste a déjà les meilleurs prix connus. Bravo!</p>'}
         ${guide(restants.length ? `En prenant ${restants.map(c => c.court).join(' et ')} au ${restants[0].ep}, vous économiseriez encore ${$$(restants.reduce((t, c) => t + c.avant - c.apres, 0))}.` : 'Rien de plus à gagner cette semaine avec les prix que je connais.')}</div>`;
-      const listes = `<div class="carte"><h3>Listes récentes</h3><ul class="liste"><li><b>Épicerie du samedi</b></li><li>Repas de la semaine</li><li>Chalet</li></ul></div>`;
+      const listes = `<div class="carte"><h3>Listes récentes</h3><ul class="liste">${S.listes.map(l => `<li>${l === SAMEDI ? `<b>${l}</b>` : l}</li>`).join('')}</ul><p class="sous-titre">Pour créer une liste : Produits, « ＋ Nouvelle liste ».</p></div>`;
       if (unVolet()) return `<div class="page">${tete}${rayons}<div style="height:12px"></div>${comparer}</div>`;
       if (S.appareil === 'ipad-l') return `<div class="page">${tete}<div class="grille g2 large-gauche"><div>${rayons}</div><div>${comparer}</div></div></div>`;
       return `<div class="page">${tete}<div class="grille trois"><div>${listes}</div><div>${rayons}</div><div>${comparer}</div></div></div>`;
     },
 
     lieu: () => {
-      if (!S.lieu.length) return `<div class="page">${vide('Rien en réserve pour l’instant', 'Prenez la facture en photo : je range les produits pour vous.', '<button class="btn principal" data-a="facture">Lire une facture</button>')}</div>`;
+      if (!S.lieu.length) return `<div class="page">${vide('Rien en réserve pour l’instant', 'Ajoutez vos produits dans Produits (facture, photo, manuel ou web) : je les range ici pour vous.', '<button class="btn principal" data-a="aller" data-v="produits">Aller dans Produits</button>')}</div>`;
       const rangs = ['Frigo', 'Garde-manger', 'Congélateur'];
       const choix = S.ui.rangement || 'Frigo';
       const bloc = r => `<div class="carte"><h3>${r}</h3><ul class="liste">${S.lieu.filter(x => x.r === r && (x.q > 0 || x.id === S.remettre)).map(x => {
@@ -218,7 +223,7 @@
           ${x.q > 0 ? `<button class="lien petit" data-a="termine" data-v="${x.id}">Il n’y en a plus</button>` : ''}
           ${S.remettre === x.id ? `<div class="question-remettre"><b>« ${p.nom} » est terminé.</b> Le remettre dans « Épicerie du samedi »?<div class="rangee"><button class="btn principal" data-a="remettre-oui" data-v="${x.id}">Oui, l’ajouter à la liste</button><button class="btn" data-a="remettre-non">Non</button></div></div>` : ''}</li>`;
       }).join('') || '<li class="sous-titre">Rien ici.</li>'}</ul></div>`;
-      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Maison</h2></div><button class="btn" data-a="facture">📷 Lire une facture</button></div>`;
+      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Maison</h2></div></div>`;
       if (unVolet()) return `<div class="page">${tete}<div class="onglets" role="tablist">${rangs.map(r => `<button role="tab" data-a="rangement" data-v="${r}" aria-selected="${choix === r}">${r}</button>`).join('')}</div>${bloc(choix)}</div>`;
       return `<div class="page">${tete}<div class="grille g3">${rangs.map(bloc).join('')}</div></div>`;
     },
@@ -231,13 +236,14 @@
       const ou = q => { const x = S.lieu.find(l => l.id === q.id && l.q > 0); return x ? x.r : ''; };
       const etatMaison = q => maison(q) > 0 ? `${chiffre(maison(q))} <span class="sous-titre">${ou(q)}</span>` : pastille('Je n’en ai plus', 'non');
       const etoile = (q, long) => `<button class="etoile ${q.id in S.surveille ? 'on' : ''}" data-a="surveiller" data-v="${q.id}" aria-pressed="${q.id in S.surveille}" title="Surveiller ses spéciaux">${q.id in S.surveille ? '★' : '☆'}${long ? (q.id in S.surveille ? ' Spéciaux surveillés' : ' Surveiller ses spéciaux') : ''}</button>`;
-      const etatListe = q => dansListe(q.nom) ? pastille('Dans la liste', 'ok') : `<button class="btn petit-btn" data-a="ajout-liste" data-v="${q.nom}">🛒 Ajouter</button>`;
+      const etatListe = q => dansListeChoisie(q.nom) ? pastille('Dans la liste', 'ok') : `<button class="btn petit-btn" data-a="ajout-prod-liste" data-v="${q.nom}">🛒 Ajouter</button>`;
       const filtre = S.ui.filtreProd || 'tous';
       const FILTRES = { tous: ['Tous', () => true], plus: ['Je n’en ai plus', q => maison(q) === 0], bas: ['Sous le minimum', q => maison(q) < q.min] };
       const vus = PRODUITS.filter(FILTRES[filtre][1]);
-      const aAjouter = PRODUITS.filter(q => maison(q) === 0 && !dansListe(q.nom));
+      const aAjouter = PRODUITS.filter(q => maison(q) === 0 && !dansListeChoisie(q.nom));
       const puces = `<div class="filtres">${Object.entries(FILTRES).map(([k, [t, f]]) => `<button class="puce ${filtre === k ? 'choisie' : ''}" data-a="filtre-prod" data-v="${k}">${t} <span class="chiffre">${PRODUITS.filter(f).length}</span></button>`).join('')}</div>`;
-      const toutAjouter = aAjouter.length ? `<div class="bandeau-ajout"><span>${chiffre(aAjouter.length)} produit${aAjouter.length > 1 ? 's' : ''} que vous n’avez plus ne ${aAjouter.length > 1 ? 'sont' : 'est'} pas dans la liste.</span><button class="btn principal" data-a="ajouter-epuises">🛒 Tout ajouter à la liste</button></div>` : '';
+      const toutAjouter = aAjouter.length ? `<div class="bandeau-ajout"><span>${chiffre(aAjouter.length)} produit${aAjouter.length > 1 ? 's' : ''} que vous n’avez plus ne ${aAjouter.length > 1 ? 'sont' : 'est'} pas dans « ${S.listeProd} ».</span><button class="btn principal" data-a="ajouter-epuises">🛒 Tout ajouter</button></div>` : '';
+      const choixListe = `<div class="choix-liste"><span class="choix-liste-tete">Ajouter à :</span>${S.listes.map(l => `<button class="puce ${S.listeProd === l ? 'choisie' : ''}" data-a="liste-prod" data-v="${l}">${l}</button>`).join('')}<button class="puce nouvelle" data-a="creer-liste">＋ Nouvelle liste</button></div>`;
       const fiche = `<div class="carte"><h3>${p.nom}</h3><p class="sous-titre">${p.format} · rayon ${p.rayon} · minimum ${chiffre(p.min)}</p>
         <p>À la maison : ${etatMaison(p)}</p>
         <div class="surveiller-bloc">${etoile(p, true)}${p.id in S.surveille ? `<label class="cible">Prix cible (facultatif) <input class="champ court" id="cible-${p.id}" inputmode="decimal" value="${S.surveille[p.id] != null ? String(S.surveille[p.id].toFixed(2)).replace('.', ',') : ''}" placeholder="ex. 6,50"></label><button class="btn" data-a="cible" data-v="${p.id}">Enregistrer</button>
@@ -250,9 +256,9 @@
         : `<div class="carte"><table class="tableau"><thead><tr><th title="Surveiller les spéciaux">★</th><th>Produit</th><th>À la maison</th>${EPICERIES.map(e => `<th class="num">${e}</th>`).join('')}<th class="num">Min.</th><th>Liste</th></tr></thead><tbody>
           ${vus.map(q => `<tr class="${q.id === p.id ? 'choisi' : ''}" data-a="produit" data-v="${q.id}"><td>${etoile(q)}</td><td><b>${q.nom}</b><div class="sous-titre">${q.format}</div></td><td>${etatMaison(q)}</td>${q.prix.map(x => `<td class="num chiffre ${x === meilleur(q) ? 'meilleur' : ''}">${$$(x)}</td>`).join('')}<td class="num chiffre">${q.min}</td><td>${etatListe(q)}</td></tr>`).join('')}</tbody></table></div>`;
       const tete = `<div class="dossier-tete"><div><h2 class="ecran">Produits</h2><div class="sous-titre">Tout ce que vous achetez d’habitude, avec ce qu’il en reste à la maison.</div></div></div>${ajoutFacons()}`;
-      if (unVolet()) return `<div class="page">${tete}${toutAjouter}${puces}${tableau}</div>`;
+      if (unVolet()) return `<div class="page">${tete}${choixListe}${toutAjouter}${puces}${tableau}</div>`;
       // Ordinateur : le tableau en pleine largeur ; la fiche du produit choisi s'ouvre au-dessus
-      return `<div class="page">${tete}${toutAjouter}${S.ui.fiche ? `<div class="fiche-haut">${fiche.replace('<div class="rangee">', '<div class="rangee"><button class="btn" data-a="fiche-fermer">Fermer la fiche</button>')}</div>` : ''}${puces}${tableau}</div>`;
+      return `<div class="page">${tete}${choixListe}${toutAjouter}${S.ui.fiche ? `<div class="fiche-haut">${fiche.replace('<div class="rangee">', '<div class="rangee"><button class="btn" data-a="fiche-fermer">Fermer la fiche</button>')}</div>` : ''}${puces}${tableau}</div>`;
     },
 
     // Spéciaux : une seule liste. Chaque carte dit pourquoi elle est là.
@@ -310,6 +316,14 @@
   };
 
   // ---------------- 4. Les actions ----------------
+  const SAMEDI = 'Épicerie du samedi';
+  const dansListeChoisie = nom => S.listeProd === SAMEDI ? dansListe(nom) : (S.autresListes[S.listeProd] || []).includes(nom);
+  const ajouterAListeChoisie = nom => {
+    if (S.listeProd === SAMEDI) return ajouterAListe(nom);
+    const l = S.autresListes[S.listeProd] = S.autresListes[S.listeProd] || [];
+    if (l.includes(nom)) { toast(`« ${nom} » est déjà dans « ${S.listeProd} ».`); return; }
+    l.push(nom); toast(`🛒 « ${nom} » ajouté à « ${S.listeProd} ».`);
+  };
   const ajouterAListe = nom => {
     if (dansListe(nom)) { toast(`« ${nom} » est déjà dans la liste.`); return; }
     const p = PRODUITS.find(x => x.nom === nom);
@@ -353,7 +367,11 @@
     'ajout-produit': v => verifierPuisAjouter([v]),
     'ajout-saisi': () => { const i = document.getElementById('nouvel-article'); const t = (i && i.value.trim()) || 'Café moulu'; return verifierPuisAjouter(t.split(',').map(x => x.trim()).filter(Boolean)); },
     'ajout-quand-meme': v => { v.split('|').forEach(ajouterAListe); },
-    'ajouter-epuises': () => { PRODUITS.filter(q => stockDe(q.id) === 0 && !dansListe(q.nom)).forEach(q => ajouterAListe(q.nom)); },
+    'ajouter-epuises': () => { PRODUITS.filter(q => stockDe(q.id) === 0 && !dansListeChoisie(q.nom)).forEach(q => ajouterAListeChoisie(q.nom)); },
+    'ajout-prod-liste': v => ajouterAListeChoisie(v),
+    'liste-prod': v => { S.listeProd = v; },
+    'creer-liste': () => { fenetre(`<h3>Nouvelle liste</h3><input class="champ" id="nom-liste" placeholder="Ex. Costco du mois, Party de Noël" aria-label="Nom de la liste"><p class="sous-titre">Tout le foyer la voit. Ensuite, touchez 🛒 Ajouter devant les produits.</p><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="liste-creee">Créer la liste</button></div>`); setTimeout(() => { const i = document.getElementById('nom-liste'); if (i) i.focus(); }, 30); return false; },
+    'liste-creee': () => { const i = document.getElementById('nom-liste'); const n = (i && i.value.trim()) || 'Party de Noël'; if (!S.listes.includes(n)) S.listes.push(n); S.autresListes[n] = S.autresListes[n] || []; S.listeProd = n; toast(`Liste « ${n} » créée.`); },
     'filtre-prod': v => { S.ui.filtreProd = v; },
     surveiller: v => { if (v in S.surveille) { delete S.surveille[v]; toast(`« ${prod(v).nom} » n’est plus surveillé.`); } else { S.surveille[v] = null; toast(`★ Catherine guettera les spéciaux de « ${prod(v).nom} ».`); } },
     cible: v => { const i = document.getElementById('cible-' + v); const n = parseFloat(((i && i.value) || '').replace(',', '.')); S.surveille[v] = isNaN(n) ? null : n; toast(isNaN(n) ? 'Prix cible retiré.' : `Prix cible : ${$$(n)}.`); },
@@ -388,7 +406,7 @@
     'inviter-membre': () => { fenetre(`<h3>Inviter un membre du foyer</h3><input class="champ" placeholder="Cellulaire" aria-label="Cellulaire"><p class="sous-titre">Voici ce que la personne recevra :</p><div class="apercu-message">${R().moi} t’invite dans son foyer sur Le Commis : la liste d’épicerie partagée de la maison. https://app.lecommis.ai/…</div><div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="envoye" data-v="Invitation envoyée (maquette : rien n’est envoyé).">Envoyer</button></div>`); return false; },
     'votre-compte': () => { toast('Ouvre compte.letabli.ai/compte?app=le-commis (forfait, factures, confidentialité).'); return false; },
     deconnexion: () => { toast('Maquette : la déconnexion passe par votre compte.'); return false; },
-    facture: () => { toast('📷 Maquette : la photo de facture range les produits dans le lieu.'); return false; },
+    facture: () => { toast('📷 Maquette : la facture ajoute vos achats dans Produits et les range à la maison.'); return false; },
     journee: () => { fenetre(`<h3>Qu’avez-vous mangé aujourd’hui?</h3>${guide('Pour commencer, je me fie à ce qu’un foyer de 3 personnes mange d’habitude ; mes propositions seront justes après environ deux semaines.')}<ul class="liste"><li>Lait 2 %<span class="pousse chiffre">½</span></li><li>Pain de blé entier<span class="pousse chiffre">¼</span></li></ul><div class="rangee"><button class="btn" data-a="fermer">Plus tard</button><button class="btn principal pousse" data-a="envoye" data-v="Journée notée.">Confirmer</button></div>`); return false; },
     idee: v => { if (v === 'idee') S.test.idee = true; sauver(); rendreTest();
       fenetre(`<div class="aide-haut"><img src="${APP.guide.portrait}" alt=""><div><b>${v === 'idee' ? 'Une idée pour Le Commis?' : 'Une question? Un problème?'}</b><small>${v === 'idee' ? 'On lit toutes les idées' : 'On répond à tous les messages'}</small></div></div>

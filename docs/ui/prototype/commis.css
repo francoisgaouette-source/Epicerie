@@ -150,3 +150,8 @@
 .facon.choisie { border-color: var(--marque); color: var(--marque); font-weight: 700; }
 .facon-corps { margin-bottom: 14px; } .facon-corps .rangee { gap: 8px; align-items: center; } .facon-corps .champ { margin: 0; flex: 1; }
 #app.mobile .facons .facon, #app.split .facons .facon { flex: 1; padding: 10px 6px; font-size: 15px; }
+
+/* Produits : choisir la liste où l'on ajoute, ou en créer une */
+.choix-liste { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
+.choix-liste-tete { font-weight: 700; margin-right: 4px; }
+.puce.nouvelle { border-style: dashed; color: var(--marque); }

@@ -76,6 +76,8 @@ Ouvrir la liste sur ordinateur → cocher deux articles au téléphone (ils sont
 - **Le spécial du siècle** (décidé, 8 déc. 2026) : quand Catherine trouve un spécial d'au moins 30 % sous le prix régulier et au plus bas prix vu depuis un an, il s'affiche en grand en haut de l'Accueil (Ajouter à la liste, Partager, Masquer) et porte « 🔥 Le spécial du siècle » dans Spéciaux.
 - **Partager un spécial** (décidé, 8 déc. 2026) : « ↗ Partager » sur chaque carte des Spéciaux ; aperçu du message (le spécial, puis « Trouvé par Le Commis… Essaie-le 60 jours gratuitement » avec un lien personnel), Copier le lien ou Envoyer par texto. But : faire connaître l'app. Pas de récompense pour celui qui partage (décision de Francois, 8 déc. 2026).
 - **Ajouter des articles** (décidé, 8 déc. 2026) : seulement dans Produits (Facture, Photo, Manuel, Web). La liste se remplit depuis Produits (🛒 Ajouter, Tout ajouter), les Spéciaux et les Recettes ; l'écran Liste n'a plus de bouton « Ajouter un article ».
+- **Listes** (décidé, 8 déc. 2026) : on crée les listes dans Produits (« Ajouter à : » liste choisie, « ＋ Nouvelle liste ») et on y ajoute les produits de l'inventaire ; l'écran Liste sert à faire l'épicerie.
+- **Facture** (décidé, 8 déc. 2026) : on la lit seulement dans Produits, plus dans Lieu (Maison).
 - **Envoyer la liste** (décidé, 8 déc. 2026) : retiré ; les membres du foyer ont déjà accès à la liste.
 - **Lieux** (décidé) : on les crée dans Réglages > Mon foyer.
 - **Spéciaux** (décidé, 8 déc. 2026) : les épiceries se choisissent dans Réglages > Mes épiceries ; on surveille un produit avec ★ dans Produits, et son prix cible (facultatif) dans sa fiche ; l'écran Spéciaux n'est plus qu'une liste, avec la raison sur chaque carte.
