@@ -33,6 +33,7 @@ const ENTREPRISE = {
   adresse: '[adresse]',
   neq: '[numéro]',
   responsable: 'François Gaouette, président et fondateur',
+  courriel: 'bonjour@letabli.ai',
   enVigueur: '[date]',
 };
 
@@ -103,7 +104,7 @@ const confidentialite = page('Politique de confidentialité',
   `<p class="vigueur">En vigueur le ${ENTREPRISE.enVigueur}. Cette politique explique quels renseignements ${a.nom} recueille, pourquoi, qui y a accès et comment exercer vos droits.</p>
 
 <h2>1. Responsable de la protection des renseignements personnels</h2>
-<p>${ENTREPRISE.responsable}, ${ENTREPRISE.nom} (${ENTREPRISE.marque}). Courriel : ${courriel}.</p>
+<p>${ENTREPRISE.responsable}, ${ENTREPRISE.nom} (${ENTREPRISE.marque}). Courriel : <a href="mailto:${ENTREPRISE.courriel}">${ENTREPRISE.courriel}</a>.</p>
 
 <h2>2. Ce que nous recueillons</h2>
 ${liste([...a.recueil,
