@@ -487,3 +487,12 @@ p.note.alerte { color: var(--refus); font-weight: 600; }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 820px) and (prefers-color-scheme: dark) { .barre-bas button[aria-current="page"] { color: var(--encre); } }
+
+/* Aujourd’hui : une seule liste « À faire », puis « À jour » en lignes calmes */
+.ligne-raison .sorte { display: inline-block; font-size: 12px; font-weight: 650; color: var(--gris); border: 1px solid var(--ligne); border-radius: 6px; padding: 0 7px; margin: 0 0 4px; }
+.ligne-raison b { display: block; }
+.compte-titre { display: inline-block; vertical-align: middle; background: var(--orange); color: #fff; font: 500 14px var(--mono); border-radius: 99px; padding: 1px 9px; margin-left: 4px; }
+.calme { display: flex; align-items: center; gap: 10px; padding: 12px 0; color: var(--gris); font-size: 15px; border-top: 1px solid var(--ligne); }
+.calme:first-child { border-top: 0; }
+.calme svg { width: 18px; height: 18px; flex: none; color: var(--tampon); }
+.calme b { color: var(--encre); }

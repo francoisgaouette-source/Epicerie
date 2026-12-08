@@ -455,26 +455,6 @@
   }
 
   // ---------- vues
-  function vueTraiter(d) {
-    const a = aTraiterFiltre(d);
-    const blocs = [];
-    if (a.crm.length) blocs.push(section("Tâches du CRM", "Les relances prévues pour aujourd'hui ou en retard.",
-      `<div class="liste">${a.crm.map((k) => { const c = ((etat.crm || {}).contacts || []).find((x) => x.id === k.contact_id) || {};
-        return `<div class="fiche tache"><label class="case"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> ${esc(k.titre)}</label><small class="${k.echeance < aujourdHui() ? "retard" : ""}"><button class="lien" data-fiche="c:${esc(k.contact_id)}" data-vers-crm>${esc(c.nom || "Contact")}</button>, ${esc(echeanceTexte(k))}</small></div>`; }).join("")}</div>`));
-    if (a.fils.length) blocs.push(section("Courriels à traiter", "Des personnes vous ont écrit. Répondez ici, ou marquez le courriel comme traité.", liste(a.fils.slice(0, 30).map(ficheCourriel), "")));
-    if (a.idees.length) blocs.push(section("Idées et commentaires à lire", "Ce que les membres de vos apps vous ont envoyé. Répondez ou changez l'état : dans Le Commis, Le Fanion et Le Plumeau, la personne le voit dans l'app; pour les autres apps, répondez par courriel.", liste(a.idees.slice(0, 20).map(ficheIdee), "")));
-    blocs.push(section("Avis à approuver", "Un avis paraît sur le site seulement après votre approbation, et seulement si la personne a accepté l'affichage.",
-      liste(a.avis.map((x) => ficheAvis(x, x.app)), "Aucun avis en attente. Les nouveaux avis du Commis et de Fanion arrivent ici.")));
-    if (a.paiements.length) blocs.push(section("Paiements à relier", "Stripe a reçu ces paiements sans pouvoir activer un foyer. Activez le bon foyer dans l'onglet Le Commis.",
-      table([{ t: "Client" }, { t: "Reçu" }, { t: "Montant", n: 1 }], a.paiements.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(moment(p.cree)), esc(argent(p.montant, p.devise))]), "")));
-    if (a.acces.length) blocs.push(section("Demandes d'accès au Gousset", "Le Gousset est en accès restreint : ces personnes attendent votre réponse.", ficheDemandesGousset(a.acces)));
-    if (a.paiementsTiroir.length) blocs.push(section("Paiements du Tiroir à relier", "Stripe a reçu ces paiements sans pouvoir activer un foyer. Activez le bon foyer dans l'onglet Le Tiroir.",
-      table([{ t: "Client" }, { t: "Reçu" }, { t: "Montant", n: 1 }], a.paiementsTiroir.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(moment(p.cree)), esc(argent(p.montant, p.devise))]), "")));
-    if (d.fanion.pret && (!etat.app || etat.app === "fanion")) blocs.push(section("Demandes de jeux", "Des groupes Fanion demandent l'ajout d'un jeu.", liste(a.demandes.map(ficheDemande), "Aucune demande de jeu en attente.")));
-    if (a.essais.length) blocs.push(section("Essais qui se terminent cette semaine", "Rien à faire, sauf si vous voulez donner plus de temps à un foyer.",
-      table([{ t: "Foyer" }, { t: "Essai" }, { t: "Geste" }], a.essais.map(({ f, e }) => [celluleFoyer(f), `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, `<div class="gestes"><button class="lien" data-foyer="${esc(f.id)}" data-geste="essai">Prolonger l'essai de 30 jours</button></div>`]), "")));
-    return blocs.join("");
-  }
   const celluleFoyer = (f) => {
     const p = f.membres.find((m) => m.role === "proprio") || f.membres[0] || {};
     return `<span class="nom">${esc(f.nom)}</span><small>${esc([p.nom, tel(p.telephone), p.email].filter(Boolean).join(", "))}</small>`;
@@ -1953,53 +1933,60 @@
   function fileTaches(d) {
     const a = aTraiter(d), r = [];
     const parApp = (items, cle) => { const m = new Map(); for (const x of items) { const k = cle(x) || "holdingai"; m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()]; };
-    for (const [k, n] of parApp(a.avis, (x) => x.app)) r.push({ app: k, raison: pl(n, "avis à approuver", "avis à approuver"), geste: "Approuver ou écarter", vue: k });
-    if (a.paiements.length) r.push({ app: "commis", raison: pl(a.paiements.length, "paiement à relier", "paiements à relier"), geste: "Relier au foyer", vue: "commis" });
-    if (a.paiementsTiroir.length) r.push({ app: "tiroir", raison: pl(a.paiementsTiroir.length, "paiement à relier", "paiements à relier"), geste: "Relier au foyer", vue: "tiroir" });
-    if (a.acces.length) r.push({ app: "gousset", raison: pl(a.acces.length, "demande d’accès", "demandes d’accès"), geste: "Répondre", vue: "gousset" });
-    if (a.demandes.length) r.push({ app: "fanion", raison: pl(a.demandes.length, "demande de jeu", "demandes de jeux"), geste: "Répondre", vue: "fanion" });
-    if (a.essais.length) r.push({ app: "commis", raison: pl(a.essais.length, "essai finit cette semaine", "essais finissent cette semaine"), geste: "Voir les foyers", vue: "commis", detail: "Rien à faire, sauf pour donner plus de temps." });
-    for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), geste: "Lire et répondre", vue: "courriels" });
-    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), geste: "Lire", vue: "idees" });
-    for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), geste: "Ouvrir le problème", vue: "problemes" });
-    if (a.crm.length) r.push({ app: "holdingai", raison: pl(a.crm.length, "relance due aujourd’hui ou en retard", "relances dues aujourd’hui ou en retard"), geste: "Voir les suivis", vue: "crm/suivis" });
+    for (const x of a.avis) {
+      const cle = `${x.app}:${x.id}`, qui = (x.app === "commis" ? [x.prenom, x.ville] : [x.prenom, x.groupe]).filter(Boolean).join(", ") || "Sans nom";
+      const txt = String(x.texte || ""), court = txt.length > 160 ? txt.slice(0, 157).trimEnd() + "…" : txt;
+      r.push({ app: x.app, sorte: "Avis", raison: `Avis de ${qui}${x.etoiles ? ` ${"★".repeat(x.etoiles)}` : ""}`, detail: `« ${court} »` + (x.accord ? "" : " La personne n’a pas accepté l’affichage : l’avis reste privé."),
+        gestes: `<button class="btn" data-avis="${esc(cle)}" data-etat="publie" ${x.accord ? "" : "disabled"}>Publier</button><button class="btn pale" data-avis="${esc(cle)}" data-etat="ecarte">Écarter</button>` });
+    }
+    if (a.paiements.length) r.push({ app: "commis", raison: pl(a.paiements.length, "paiement à relier", "paiements à relier"), sorte: "Paiement", geste: "Relier au foyer", vue: "commis" });
+    if (a.paiementsTiroir.length) r.push({ app: "tiroir", raison: pl(a.paiementsTiroir.length, "paiement à relier", "paiements à relier"), sorte: "Paiement", geste: "Relier au foyer", vue: "tiroir" });
+    if (a.acces.length) r.push({ app: "gousset", raison: pl(a.acces.length, "demande d’accès", "demandes d’accès"), sorte: "Accès", geste: "Répondre", vue: "gousset" });
+    if (a.demandes.length) r.push({ app: "fanion", raison: pl(a.demandes.length, "demande de jeu", "demandes de jeux"), sorte: "Demande", geste: "Répondre", vue: "fanion" });
+    if (a.essais.length) r.push({ app: "commis", raison: pl(a.essais.length, "essai finit cette semaine", "essais finissent cette semaine"), sorte: "Essai", geste: "Voir les foyers", vue: "commis", detail: "Rien à faire, sauf pour donner plus de temps." });
+    for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), sorte: "Courriel", geste: "Lire et répondre", vue: "courriels" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), sorte: "Problème", geste: "Ouvrir le problème", vue: "problemes" });
+    if (a.crm.length) r.push({ app: "holdingai", raison: pl(a.crm.length, "relance due aujourd’hui ou en retard", "relances dues aujourd’hui ou en retard"), sorte: "Relance", geste: "Voir les suivis", vue: "crm/suivis" });
     // Envois en échec (journal des envois) : les essais ne comptent pas
-    for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), geste: "Voir les problèmes", vue: "problemes", detail: "Prévenir l’organisateur, puis marquer réglé." });
+    for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), sorte: "Envoi", geste: "Voir les problèmes", vue: "problemes", detail: "Prévenir l’organisateur, puis marquer réglé." });
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
-      .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, raison: "Données illisibles", detail: x.erreur, geste: "Actualiser", vue: "actualiser" }));
-    if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
+      .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, sorte: "Erreur", raison: "Données illisibles", detail: x.erreur, geste: "Actualiser", vue: "actualiser" }));
+    if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
     const garde = (x) => !etat.app || x.app === etat.app;
-    const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison"><b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}</div></div>`;
-    const groupe = (titre, items, vide) => `<h3 class="groupe-titre">${titre}</h3>` + (items.length ? `<div class="taches">${items.map(ligne).join("")}</div>` : `<p class="vide">${vide}</p>`);
-    for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les automatisations", vue: "automatisations" });
-    if (d.autoErreur) erreurs.push({ app: "holdingai", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Actualiser", vue: "actualiser" });
-    if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
-    if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
+    const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison">${x.sorte ? `<span class="sorte">${esc(x.sorte)}</span>` : ""}<b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.gestes ? x.gestes : `${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}`}</div></div>`;
+    for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", sorte: "Erreur", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les automatisations", vue: "automatisations" });
+    if (d.autoErreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Actualiser", vue: "actualiser" });
+    if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
+    if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
     // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
     const decouvertes = vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner" && garde(x)).map((x) => {
       const b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
-      return { app: x.app, raison: x.titre, detail: [x.demo ? "Démonstration" : "", (VERDICTS_CATALOGUE[(x.catalogue || {}).verdict] || "")].filter(Boolean).join(" · "), geste: "Examiner", vue: "vigie",
+      return { app: x.app, sorte: "La Vigie", raison: x.titre, detail: [x.demo ? "Démonstration" : "", (VERDICTS_CATALOGUE[(x.catalogue || {}).verdict] || "")].filter(Boolean).join(" · "), geste: "Examiner", vue: "vigie",
         plus: b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>` : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création…" : "Créer un brouillon GTM"}</button>` }; });
     const brouillons = gtmDe(d).brouillons.filter((b) => b.statut === "a_valider" && garde(b)).map((b) => {
       const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id);
-      return { app: b.app, raison: dec ? `Brouillon tiré de « ${dec.titre} »` : "Brouillon à valider", detail: `Simulation${b.demo ? " · démonstration" : ""}`, geste: "Ouvrir le brouillon", brouillon: b.id }; });
-    return section("À traiter", "Chaque ligne dit l’application, la raison et le geste à faire.",
-      groupe("Demandes et messages", demandes, etat.app ? `Rien à traiter pour ${esc(nomApp[etat.app])}.` : "Rien à traiter. Bonne journée.") +
-      groupe("Découvertes à examiner", decouvertes, "Aucune découverte à examiner.") +
-      groupe("Brouillons à valider", brouillons, "Aucun brouillon à valider.") +
-      groupe("Erreurs à corriger", errs, "Aucune erreur. Toutes les sources ont été lues."));
-  }
-  function aTraiterFiltre(d) {
-    const a = aTraiter(d), k = etat.app;
-    if (!k) return a;
-    const si = (app, l) => (k === app ? l : []);
-    return { ...a, avis: a.avis.filter((x) => x.app === k), paiements: si("commis", a.paiements), essais: si("commis", a.essais), fils: a.fils.filter((x) => x.app === k),
-      idees: a.idees.filter((x) => x.app === k), acces: si("gousset", a.acces), paiementsTiroir: si("tiroir", a.paiementsTiroir), crm: [], demandes: si("fanion", a.demandes) };
+      return { app: b.app, sorte: "GTM", raison: dec ? `Brouillon tiré de « ${dec.titre} »` : "Brouillon à valider", detail: `Simulation${b.demo ? " · démonstration" : ""}`, geste: "Ouvrir le brouillon", brouillon: b.id }; });
+    // Une seule liste « À faire » (le geste est sur la ligne), puis « À jour » : ce qui n’attend rien, en lignes calmes (maquette, 7 décembre 2026)
+    const tout = [...errs, ...demandes, ...decouvertes, ...brouillons];
+    const ok = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const pour = etat.app ? ` pour ${esc(nomApp[etat.app])}` : "";
+    const aJour = [
+      [!errs.length, "Aucune erreur : toutes les sources ont été lues."],
+      [!demandes.some((x) => x.sorte === "Avis"), "Aucun avis à approuver."],
+      [!demandes.some((x) => x.sorte === "Courriel" || x.sorte === "Idée" || x.sorte === "Problème"), "Aucun courriel, idée ou problème en attente."],
+      [!demandes.some((x) => x.sorte === "Envoi"), "Aucun envoi en échec."],
+      [!decouvertes.length, "Aucune découverte de La Vigie à examiner."],
+      [!brouillons.length, "Aucun brouillon GTM à valider."],
+    ].filter(([v]) => v);
+    return section(`À faire${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Le geste est sur la ligne.",
+        tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
+      (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "");
   }
   // Aujourd’hui : seulement ce qui demande un geste ou une décision. Les chiffres sont dans Applications et Finance.
   function vueAujourdhui(d) {
-    return fileTaches(d) + `<h2 class="detail-titre">Le détail, pour agir tout de suite</h2>` + vueTraiter(d);
+    return fileTaches(d);
   }
   // Le Fanion : l'événement utile est « première invitation envoyée » (journal des envois, 30 derniers jours, sans les essais)
   function activationFanion() {
