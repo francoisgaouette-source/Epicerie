@@ -109,7 +109,7 @@
       const manger = `<div class="carte"><h3>À manger en premier</h3><ul class="liste"><li><b>Œufs gros</b><span class="pousse">${pastille('Passe date dans 2 jours', 'attente')}</span></li></ul></div>`;
       const soupers = `<div class="carte"><h3>Qu’est-ce qu’on mange ce soir?</h3><ul class="liste">${RECETTES.map(r => `<li><a href="#" class="lien" data-a="recette" data-v="${r.id}">${r.titre}</a><span class="pousse">${chiffre(r.min + ' min')}</span></li>`).join('')}</ul></div>`;
       const journee = `<div class="carte douce"><h3>Ma journée</h3><p>Notez ce que vous avez mangé : en quelques secondes, le lieu reste juste.</p><button class="btn" data-a="journee">Ouvrir Ma journée</button></div>`;
-      const eco = `<div class="carte"><h3>Économies du mois</h3><p class="gros-chiffre">${chiffre('23,40 $')}</p><p class="sous-titre">Grâce aux spéciaux choisis (exemple).</p></div>`;
+      const eco = `<div class="carte"><h3>Économies du mois</h3><p class="gros-chiffre">${chiffre('23,40 $')}</p><p class="sous-titre">${chiffre('8')} achats payés sous le prix régulier (exemple).</p><button class="btn" data-a="economies">Voir le détail</button></div>`;
       const phrase = S.moment === 'magasin' ? 'Il reste 5 articles ; le poulet est en spécial au Maxi cette semaine.' : 'Votre liste du samedi est prête ; le poulet est en spécial au Maxi cette semaine.';
       if (etroit()) return `<div class="page">${guide(phrase)}<div class="pile">${action}${manger}${journee}${soupers}${eco}</div></div>`;
       return `<div class="page">${guide(phrase)}<div class="grille g2 haut-marge"><div class="pile">${action}${manger}${journee}</div><div class="pile">${soupers}${eco}</div></div></div>`;
@@ -257,6 +257,19 @@
         <div class="rangee"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="envoye" data-v="Merci! Vous la retrouvez dans votre compte (maquette : rien n’est envoyé).">Envoyer</button></div>
         <p class="sous-titre">Notre réponse arrivera dans votre compte, avec un texto pour vous avertir.</p>`); return false; },
     catherine: () => { fenetre(`${guide(S.ecran === 'liste' ? 'Le poulet est 2,50 $ moins cher au Maxi cette semaine. Je le garde dans la liste?' : 'Je peux vous proposer trois soupers avec ce que vous avez, ou ajouter des articles à la liste.')}<input class="champ" placeholder="Écrivez à Catherine" aria-label="Message à Catherine"><div class="rangee"><button class="btn" data-a="fermer">Fermer</button></div>`); return false; },
+    economies: () => {
+      // Même calcul que l'app (economieDe) : prix régulier du spécial, ou prix habituel connu dans ce magasin, moins le prix payé sur la facture
+      const E = [['Hauts de cuisse de poulet', 'Maxi', 'en spécial', 9.99, 12.49, 1, '5 déc.'], ['Filets de saumon', 'Maxi', 'sous le prix habituel', 10.49, 12.99, 1, '5 déc.'],
+        ['Cheddar fort', 'Metro', 'en spécial', 5.99, 7.99, 2, '5 déc.'], ['Café moulu', 'IGA', 'en spécial', 7.99, 11.49, 2, '28 nov.'],
+        ['Yogourt nature', 'IGA', 'en spécial', 3.49, 4.49, 3, '28 nov.'], ['Petits pois', 'Metro', 'en spécial', 1.99, 3.19, 2, '21 nov.'],
+        ['Beurre', 'Maxi', 'sous le prix habituel', 4.99, 5.99, 2, '14 nov.']];
+      const tot = E.reduce((t, e) => t + (e[4] - e[3]) * e[5], 0);
+      fenetre(`<h3>Économies du mois : ${chiffre($$(tot))}</h3>
+        <div class="grille g3 eco-chiffres"><div><b class="chiffre">${$$(tot)}</b><small>ce mois-ci</small></div><div><b class="chiffre">187,65 $</b><small>en 2026</small></div><div><b class="chiffre">42</b><small>articles sous le prix</small></div></div>
+        <ul class="liste">${E.map(([nom, ep, src, paye, ref, q, date]) => `<li><div><b>${nom}</b> <span class="sous-titre">· ${ep} · ${date}</span><div class="sous-titre">${src} · payé ${chiffre($$(paye))} au lieu de ${chiffre($$(ref))}${q > 1 ? ' × ' + q : ''}</div></div><span class="pousse chiffre eco-moins">−${$$((ref - paye) * q)}</span></li>`).join('')}</ul>
+        <p class="sous-titre">Calcul : prix régulier du spécial, ou prix habituel connu dans ce magasin, moins le prix payé sur la facture lue en photo. Chiffres d’exemple.</p>
+        <div class="rangee"><button class="btn principal pousse" data-a="fermer">Fermer</button></div>`); return false;
+    },
     envoye: v => toast(v),
     fermer: () => {}
   };

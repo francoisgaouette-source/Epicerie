@@ -75,3 +75,4 @@
 #app.mobile .page, #app.split .page { padding: 16px 14px 40px; }
 .dossier-tete .sous-titre, .carte p.sous-titre, .profil .sous-titre { display: block; }
 .liste .sous-titre { margin: 0 0 0 6px; display: inline; }
+.eco-chiffres { margin: 6px 0 10px; text-align: center; } .eco-chiffres b { display: block; font-size: 20px; color: var(--ok); } .eco-chiffres small { color: var(--pale); } .eco-moins { color: var(--ok); font-weight: 800; } .fenetre .liste .sous-titre { display: inline; margin: 0; } .fenetre .liste li > div > .sous-titre:last-child { display: block; }
