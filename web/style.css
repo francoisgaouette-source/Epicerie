@@ -914,3 +914,4 @@ body[data-vue="produits"] #lieu-global{display:none}
 button.rond{cursor:pointer;font:inherit}
 .compte-sous{font-size:.8rem;text-transform:none;color:var(--muted);margin:14px 0 4px;font-weight:700}
 #compte{scroll-margin-top:80px}
+.remettre-row{margin-top:4px;padding:10px 12px;border-radius:12px;background:#F3EFDD;border:1px solid #E5E0CC}

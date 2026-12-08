@@ -153,7 +153,9 @@
 
   // ---------- tabs
   let view = "accueil"; // l'app s'ouvre toujours sur l'Accueil
+  let remettreId = null; // voir questionRemettre (onglet Lieu)
   function showView(v) {
+    remettreId = null;
     // « Gérer les lieux » et « Gérer les rangements » restent cachés, sauf quand on vient d'« Ajouter un rangement »
     document.querySelectorAll("#gerer-lieux, #gerer-espaces").forEach((d) => d.classList.remove("montrer"));
     view = v;
@@ -802,6 +804,10 @@
     </div>`;
   }
   let moveOpen = null, delOpen = null, dateOpen = null;
+  // Article qu'on vient de déclarer terminé (« Il n'y en a plus ») : il reste visible à sa place le temps de demander s'il faut le remettre dans la liste
+  const questionRemettre = (p) => `<div class="move-row remettre-row" data-keep><span class="hint"><b>« ${esc(p.nom)} » est terminé.</b> Le remettre dans « ${esc(nomListe(listeDe(p)))} » ?</span>
+    <div class="move-choices"><button class="chip-btn" type="button" data-remettre-oui="${p.id}">Oui, l'ajouter à la liste</button>
+      <button class="chip-btn muted" type="button" data-remettre-non="${p.id}">Non</button></div></div>`;
   const joursAvant = (d) => d ? Math.round((new Date(d + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5) : null;
   function expTag(p) {
     if (!p.peremption || !(Number(p.stock || 0) > 0)) return "";
@@ -1297,7 +1303,7 @@
       $("#list-maison").innerHTML = emptyBox("Aucun rangement", "Ajoutez vos rangements : garde-manger, frigo, congélateur…") + `<button class="btn" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button>`;
     } else {
       $("#list-maison").innerHTML = esp.map((e) => {
-        const items = state.prod.filter((p) => p.espace_id === e.id && Number(p.stock || 0) > 0 && match(p)).sort((a, b) => norm(a.nom).localeCompare(norm(b.nom)));
+        const items = state.prod.filter((p) => p.espace_id === e.id && (Number(p.stock || 0) > 0 || p.id === remettreId) && match(p)).sort((a, b) => norm(a.nom).localeCompare(norm(b.nom)));
         if (q && !items.length) return "";
         return `<div class="espace">
           <div class="espace-head"><h2>${esc(e.nom)}</h2><span class="hint">${items.length} produit${items.length > 1 ? "s" : ""}</span></div>
@@ -1312,6 +1318,7 @@
             ${dateOpen === p.id ? `<div class="move-row" data-keep><label class="mf">Date de péremption
                 <input type="date" id="pd-${p.id}" value="${esc(p.peremption || "")}" data-dfield="peremption" data-id="${p.id}"></label>
               <div class="move-choices"><button class="chip-btn muted" type="button" data-dateclear="${p.id}">Aucune date</button><button class="chip-btn muted" type="button" data-dateopen="${p.id}">Fermer</button></div></div>` : ""}
+            ${remettreId === p.id ? questionRemettre(p) : ""}
             ${delOpen === p.id ? `<div class="move-row del-row" data-keep><span class="hint">Effacer « ${esc(p.nom)} » ?</span>
               <div class="move-choices">
                 <button class="chip-btn" type="button" data-retirer-maison="${p.id}">Il n'y en a plus (mettre à 0)</button>
@@ -1323,13 +1330,14 @@
         </div>`;
       }).join("") || emptyBox("Aucun produit trouvé", `Rien ne correspond à « ${esc($("#in-msearch").value)} ».`);
     }
-    const sans = state.prod.filter((p) => !p.espace_id && Number(p.stock || 0) > 0 && match(p)).sort((a, b) => norm(a.nom).localeCompare(norm(b.nom)));
+    const sans = state.prod.filter((p) => !p.espace_id && (Number(p.stock || 0) > 0 || p.id === remettreId) && match(p)).sort((a, b) => norm(a.nom).localeCompare(norm(b.nom)));
     $("#sans-espace-count").textContent = sans.length;
     $("#list-sans-espace").innerHTML = sans.length
       ? `<ul class="list" data-keep>${sans.map((p) => `<li class="sans-row">${thumb(p.photo, p.nom)}<div class="main"><div class="name">${esc(p.nom)}</div>
           <div class="meta">${esc([p.format, Number(p.stock || 0) > 0 ? fmtQ(p.stock) + " en réserve" : ""].filter(Boolean).join(" · "))}</div></div>
           <label class="mf sans-move">Déplacer vers ${espaceSelect(p, "se-" + p.id)}</label>
           <button class="icon del-icon" type="button" data-effacer="${p.id}" aria-label="Effacer ${esc(p.nom)}">🗑</button>
+          ${remettreId === p.id ? questionRemettre(p) : ""}
           ${delOpen === p.id ? `<div class="move-row del-row"><span class="hint">Effacer « ${esc(p.nom)} » ?</span>
             <div class="move-choices">
               <button class="chip-btn" type="button" data-retirer-maison="${p.id}">Il n'y en a plus (mettre à 0)</button>
@@ -1346,7 +1354,7 @@
   }
   async function ajusterStock(id, delta) {
     const p = state.prod.find((x) => x.id === id); if (!p) return;
-    const avant = Number(p.stock || 0), apres = Math.max(0, avant + delta);
+    const avant = Number(p.stock || 0), apres = Math.max(0, avant + delta); if (id === remettreId) remettreId = null;
     if (apres === avant) return;
     p.stock = apres; if (apres === 0) p.peremption = null; render();
     await majInv(id, apres === 0 ? { stock: 0, peremption: null } : { stock: apres });
@@ -2553,10 +2561,20 @@
     const rm = e.target.closest("[data-retirer-maison]");
     if (rm) {
       const p = state.prod.find((x) => x.id === rm.dataset.retirerMaison); delOpen = null; if (!p) return;
-      p.stock = 0; p.peremption = null; render();
-      if (await majInv(p.id, { stock: 0, peremption: null })) status(`« ${p.nom} » est épuisé; il reste dans l'onglet Produits.`);
+      const deja = dansListeLieu(p);
+      p.stock = 0; p.peremption = null; remettreId = deja ? null : p.id; render();
+      if (await majInv(p.id, { stock: 0, peremption: null })) status(deja ? `« ${p.nom} » est terminé; il est déjà dans « ${nomListe(deja.liste_id)} ».` : `« ${p.nom} » est terminé.`);
       return;
     }
+    const ro = e.target.closest("[data-remettre-oui]");
+    if (ro) {
+      const p = state.prod.find((x) => x.id === ro.dataset.remettreOui); remettreId = null; render(); if (!p) return;
+      if (dansListeLieu(p)) { status(`« ${p.nom} » est déjà dans la liste.`); return; }
+      const l = listeDe(p);
+      if (await run(sb.from("epicerie").insert({ nom: p.nom, liste_id: l, ...(p.photo ? { photo: p.photo } : {}) }), `🛒 « ${p.nom} » remis dans « ${nomListe(l)} ».`)) scheduleReload("epicerie");
+      return;
+    }
+    if (e.target.closest("[data-remettre-non]")) { remettreId = null; render(); status("D'accord. Il reste dans l'onglet Produits."); return; }
     const eo = e.target.closest("[data-effacer-ok]");
     if (eo) {
       const p = state.prod.find((x) => x.id === eo.dataset.effacerOk); delOpen = null; if (!p) return;
