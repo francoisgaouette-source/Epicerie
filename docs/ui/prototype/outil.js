@@ -228,9 +228,9 @@
       const CHALET = [['Café moulu', '340 g', 1, 'Garde-manger'], ['Pâtes penne', '900 g', 2, 'Garde-manger'], ['Beurre', '454 g', 1, 'Frigo'], ['Pois verts', '750 g', 1, 'Congélateur']];
       const nb = e => e === 'Maison' ? S.lieu.filter(x => x.q > 0).length : e === 'Chalet' ? CHALET.length : 0;
       const icone = e => e === 'Maison' ? '🏠' : e === 'Chalet' ? '🌲' : '📦';
-      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Inventaire</h2><div class="sous-titre">Ce que vous avez, endroit par endroit.</div></div></div>
+      const tete = `<div class="dossier-tete"><div><h2 class="ecran">Inventaire</h2><div class="sous-titre">Ce que vous avez, lieu par lieu.</div></div></div>
         <div class="endroits">${endroits.map(e => `<button class="endroit ${e === ici ? 'choisi' : ''}" data-a="endroit" data-v="${e}" aria-pressed="${e === ici}"><span aria-hidden="true">${icone(e)}</span><b>${e}</b><small>${nb(e)} produit${nb(e) > 1 ? 's' : ''}</small></button>`).join('')}
-        <button class="endroit ajout" data-a="reglage-foyer"><span aria-hidden="true">＋</span><b>${unVolet() ? 'Autre' : 'Un autre endroit'}</b><small>dans Réglages</small></button></div>`;
+        <button class="endroit ajout" data-a="reglage-foyer"><span aria-hidden="true">＋</span><b>${unVolet() ? 'Autre' : 'Un autre lieu'}</b><small>dans Réglages</small></button></div>`;
       if (ici !== 'Maison') {
         const items = ici === 'Chalet' ? CHALET : [];
         const blocA = r => `<div class="carte"><h3>${r}</h3><ul class="liste">${items.filter(x => x[3] === r).map(x => `<li><div><b>${x[0]}</b><div class="sous-titre">${x[1]}</div></div><span class="pousse chiffre">${x[2]}</span></li>`).join('') || '<li class="sous-titre">Rien ici.</li>'}</ul></div>`;
@@ -311,8 +311,8 @@
       const corps = {
         foyer: `<div class="tete-section"><h3>Mon foyer</h3>${R().gerer ? '<button class="btn principal" data-a="inviter-membre">Inviter un membre</button>' : ''}</div><ul class="liste"><li><b>Francois</b><span class="pousse">${pastille('Propriétaire du foyer')}</span></li><li>Julie<span class="pousse">${pastille('Membre')}</span></li><li>Léa<span class="pousse">${pastille('Invitée · en attente', 'attente')}</span></li></ul>
           ${R().gerer ? '' : '<p class="sous-titre">Seul Francois, propriétaire du foyer, peut inviter ou retirer un membre.</p>'}
-          <h3 class="haut-marge">Inventaires</h3><ul class="liste">${(S.lieux || ['Maison', 'Chalet']).map(l => `<li><div><b>${l}</b><div class="sous-titre">${rangementsDe(l).join(' · ')}</div></div></li>`).join('')}</ul>
-          <button class="btn" data-a="creer-lieu">＋ Créer un inventaire</button><p class="sous-titre">Un inventaire, c’est ce que vous gardez dans un endroit : maison, chalet, roulotte. Chacun a ses rangements.</p>`,
+          <h3 class="haut-marge">Lieux</h3><ul class="liste">${(S.lieux || ['Maison', 'Chalet']).map(l => `<li><div><b>${l}</b><div class="sous-titre">${rangementsDe(l).join(' · ')}</div></div></li>`).join('')}</ul>
+          <button class="btn" data-a="creer-lieu">＋ Créer un lieu</button><p class="sous-titre">Un lieu, c’est un endroit où vous gardez de la nourriture : maison, chalet, roulotte. Chacun a ses rangements et son inventaire.</p>`,
         epiceries: `<h3>Mes épiceries</h3><p class="sous-titre">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Produits.</p>
           <ul class="liste">${S.epiceries.map(e => `<li>${e}<span class="pousse"><button class="btn petit-btn" data-a="retirer-epicerie" data-v="${e}">Retirer</button></span></li>`).join('')}</ul>
           <button class="btn" data-a="ajouter-epicerie">＋ Ajouter une épicerie</button><p class="rappel">Une épicerie n’est pas dans la liste? Demandez-la par l’ampoule 💡.</p>`,
@@ -367,14 +367,14 @@
     cocher: v => { const a = S.liste.find(x => x.id === v); a.fait = !a.fait; if (S.horsLigne && !S.attente.includes(v)) S.attente.push(v);
       if (S.appareil === 'mobile' && a.fait) { S.ui.cochesMobile = (S.ui.cochesMobile || 0) + 1; if (S.ui.cochesMobile >= 2) S.test.mobile = true; } },
     'choisir-epicerie': v => { const c = CONSEILS.find(x => x.id === v); const a = S.liste.find(x => x.nom === c.nom); if (a) a.prix = c.apres; S.choixEpicerie = [...(S.choixEpicerie || []), v]; toast(`« ${c.nom} » : au ${c.ep} (${$$(c.apres)}). Économie : ${$$(c.avant - c.apres)}.`); },
-    // Créer un inventaire : on lui donne un nom et on choisit ses rangements (on enlève ceux qui ne servent pas, on ajoute les siens)
+    // Créer un lieu : on lui donne un nom et on choisit ses rangements (on enlève ceux qui ne servent pas, on ajoute les siens)
     'creer-lieu': () => {
       const case_ = (r, coche) => `<label class="case-rangement"><input type="checkbox" value="${r}" ${coche ? 'checked' : ''}> ${r}</label>`;
-      fenetre(`<h3>Créer un inventaire</h3><label class="etiquette" for="nom-lieu">Nom de l’endroit</label><input class="champ" id="nom-lieu" placeholder="Ex. Chalet, roulotte, chez grand-maman">
-        <p class="etiquette">Ses rangements</p><p class="sous-titre">Où les choses sont rangées à cet endroit. Décochez ceux qui ne servent pas, ajoutez les vôtres.</p>
+      fenetre(`<h3>Créer un lieu</h3><label class="etiquette" for="nom-lieu">Nom du lieu</label><input class="champ" id="nom-lieu" placeholder="Ex. Chalet, roulotte, chez grand-maman">
+        <p class="etiquette">Ses rangements</p><p class="sous-titre">Où les choses sont rangées dans ce lieu. Décochez ceux qui ne servent pas, ajoutez les vôtres.</p>
         <div id="rangements-nouveaux" class="rangements-choix">${['Frigo', 'Garde-manger', 'Congélateur'].map(r => case_(r, true)).join('')}${['Cave', 'Armoire de la cuisine'].map(r => case_(r, false)).join('')}</div>
         <div class="rangee"><input class="champ" id="autre-rangement" placeholder="Autre rangement (ex. Bar)" aria-label="Autre rangement"><button class="btn" data-a="rangement-ajoute">＋ Ajouter</button></div>
-        <div class="rangee haut-marge"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="lieu-cree">Créer l’inventaire</button></div>`);
+        <div class="rangee haut-marge"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="lieu-cree">Créer le lieu</button></div>`);
       setTimeout(() => { const i = document.getElementById('nom-lieu'); if (i) i.focus(); }, 30); return false;
     },
     'rangement-ajoute': () => { const i = document.getElementById('autre-rangement'); const r = i && i.value.trim(); if (!r) return false;
