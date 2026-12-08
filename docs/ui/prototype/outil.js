@@ -140,6 +140,8 @@
 
   // Catherine prévoit : à partir de ce que le foyer achète et mange, elle annonce ce qui va manquer, avant que ça manque (exemples)
   const PREVISIONS = [['Lait 2 %', 'jeudi', 'vous en buvez environ 2 L par 4 jours'], ['Café moulu', 'dans 6 jours', 'un sac dure environ 3 semaines chez vous'], ['Beurre', 'la semaine prochaine', 'il en reste 2, vous en prenez un par semaine']];
+  // La liste qui se fait toute seule : samedi à 7 h, Catherine ajoute ce qu'elle prévoit ; on garde ou on retire
+  const CATH_AJOUTS = ['Lait 2 %', 'Bananes', 'Pain de blé entier', 'Yogourt nature'];
   const APPRIS = { semaines: 3, sur: 4 }; // plus le foyer se sert du Commis, plus les prévisions sont justes
   function cartePrevisions(complete) {
     const vues = PREVISIONS.filter(p => !dansListe(p[0]));
@@ -174,7 +176,8 @@
       const bande = `<div class="minis ${etroit() ? '' : 'trois-tuiles'}">
         ${nbSpec ? mini('🏷️', chiffre(nbSpec), `spécia${nbSpec > 1 ? 'ux' : 'l'} pour vous cette semaine`, 'aller', 'speciaux', 'orange') : mini('🏷️', '0', 'spécial cette semaine', 'aller', 'speciaux', 'orange')}
         ${mini('💰', chiffre('23,40 $'), 'économisés ce mois-ci', 'economies', '', 'vert')}
-        ${mini('🍳', 'Qu’avez-vous mangé?', 'Notez-le en 10 secondes : le frigo reste à jour.', 'journee', '', 'creme')}</div>`;
+        ${mini('🍳', 'Qu’avez-vous mangé?', 'Notez-le en 10 secondes : le frigo reste à jour.', 'journee', '', 'creme')}</div>
+        <button class="bilan-bande" data-a="bilan"><span aria-hidden="true">📊</span><span><b>Votre bilan de novembre est prêt</b><small>42,10 $ économisés · 2 produits jetés de moins qu’en octobre</small></span><span class="rang-fl" aria-hidden="true">›</span></button>`;
       const ds = specDuSiecle(), dsFait = ds && (dansListe(ds[1]) || S.specAjoutes.includes(ds[1]));
       const siecle = ds && !(S.ui.siecleFerme) ? `<div class="siecle"><div class="siecle-tete">🔥 Le spécial du siècle</div>
         <p class="siecle-gros">${ds[1]} à ${chiffre($$(ds[3]))} au ${ds[2]}</p>
@@ -191,11 +194,16 @@
       const rayons = RAYONS.filter(r => S.liste.some(a => a.rayon === r)).map(r => {
         const items = S.liste.filter(a => a.rayon === r), ouvert = !(S.ui.ferme || []).includes(r);
         return `<div class="rayon"><button class="rayon-tete" data-a="rayon" data-v="${r}" aria-expanded="${ouvert}">${ouvert ? '▾' : '▸'} ${r} <span class="chiffre">(${items.length})</span></button>
-          ${ouvert ? `<ul class="cases">${items.map(a => `<li><button class="case ${a.fait ? 'coche' : ''}" data-a="cocher" data-v="${a.id}" aria-pressed="${a.fait}"><span class="boite">${a.fait ? '✓' : ''}</span><span class="nom">${a.nom}</span>
+          ${ouvert ? `<ul class="cases">${items.map(a => `<li><button class="case ${a.fait ? 'coche' : ''}" data-a="cocher" data-v="${a.id}" aria-pressed="${a.fait}"><span class="boite">${a.fait ? '✓' : ''}</span><span class="nom">${a.nom}</span>${CATH_AJOUTS.includes(a.nom) && !S.ui.cathOk ? '<span class="par-cath" title="Ajouté par Catherine">✨</span>' : ''}
             ${S.attente.includes(a.id) ? pastille('En attente de synchronisation', 'sync') : ''}<span class="pousse chiffre">${$$(a.prix)}</span></button></li>`).join('')}</ul>` : ''}</div>`;
       }).join('');
+      const ajoutsCath = S.liste.filter(a => CATH_AJOUTS.includes(a.nom) && !a.fait);
+      const prepare = !S.ui.cathOk && ajoutsCath.length ? `<div class="prepare"><img src="${APP.guide.portrait}" alt=""><div><b>✨ J’ai préparé cette liste samedi à 7 h, d’après vos habitudes.</b>
+        <p>J’ai ajouté ${chiffre(ajoutsCath.length)} article${ajoutsCath.length > 1 ? 's' : ''}. Retirez ce que vous ne voulez pas :</p>
+        <div class="puces-cath">${ajoutsCath.map(a => `<span class="puce-cath">${a.nom}<button data-a="retirer-cath" data-v="${a.id}" aria-label="Retirer ${a.nom}">×</button></span>`).join('')}</div>
+        <button class="btn principal" data-a="cath-ok">C’est bon</button></div></div>` : '';
       const tete = `<div class="dossier-tete"><div><h2 class="ecran">Épicerie du samedi</h2><div class="sous-titre">Samedi 12 déc. · ${chiffre(S.liste.length)} articles · ${chiffre(coches)} cochés</div></div>
-        </div>`;
+        </div>${prepare}`;
       // Comparaison du panier : combien, d'où vient la différence, et comment économiser encore (exemples)
       const choix = S.choixEpicerie || [];
       const gainChoix = CONSEILS.filter(c => choix.includes(c.id)).reduce((t, c) => t + (c.avant - c.apres), 0);
@@ -317,7 +325,7 @@
 
     reglages: () => {
       // Pas de « Mon profil » : le nom et le cellulaire sont dans le compte commun de L'Établi (comme Le Fanion)
-      const SECTIONS = [['foyer', 'Mon foyer'], ['epiceries', 'Mes épiceries'],['rappel', 'Rappel du soir'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta']];
+      const SECTIONS = [['foyer', 'Mon foyer'], ['epiceries', 'Mes épiceries'],['rappel', 'Notifications'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta']];
       const choix = (S.reglage === 'profil' ? 'foyer' : S.reglage) || (unVolet() ? null : 'foyer');
       if (choix === 'foyer') S.test.foyer = true;
       const corps = {
@@ -328,7 +336,12 @@
         epiceries: `<h3>Mes épiceries</h3><p class="sous-titre">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Produits.</p>
           <ul class="liste">${S.epiceries.map(e => `<li>${e}<span class="pousse"><button class="btn petit-btn" data-a="retirer-epicerie" data-v="${e}">Retirer</button></span></li>`).join('')}</ul>
           <button class="btn" data-a="ajouter-epicerie">＋ Ajouter une épicerie</button><p class="rappel">Une épicerie n’est pas dans la liste? Demandez-la par l’ampoule 💡.</p>`,
-        rappel: `<h3>Rappel du soir</h3><label class="interrupteur"><input type="checkbox" checked> Me demander à 21 h ce qu’on a mangé</label>`,
+        rappel: `<h3>Notifications</h3>
+          <label class="interrupteur"><input type="checkbox" checked> <span><b>Le jeudi de Catherine</b>, à 8 h : vos spéciaux et la liste du samedi prête</span></label>
+          <div class="notif-apercu"><div class="notif-app"><img src="${APP.guide.portrait}" alt=""> Le Commis · jeudi 8 h</div><b>Catherine a lu les circulaires 🗞️</b><p>3 spéciaux pour vous, dont le café à −30 %. Votre liste du samedi est prête.</p></div>
+          <label class="interrupteur"><input type="checkbox" checked> <span><b>Le soir</b>, à 21 h : « Qu’avez-vous mangé? »</span></label>
+          <label class="interrupteur"><input type="checkbox" checked> <span><b>Le 1er du mois</b> : votre bilan du mois</span></label>
+          <p class="sous-titre">Une seule notification par sujet, jamais plus. Tout se règle ici.</p>`,
         forfait: `<h3>Mon forfait</h3><p>Essai gratuit : ${chiffre('30 jours')}, puis ${chiffre('19,99 $')} par année pour tout le foyer (avant taxes).</p>${R().gerer ? '<button class="btn principal">Acheter</button>' : '<p class="sous-titre">Francois, propriétaire du foyer, s’occupe de l’achat.</p>'}`,
         factures: `<h3>Factures et paiements</h3>${vide('Aucune facture pour l’instant', 'Vos reçus apparaîtront ici après l’achat.')}`,
         beta: `<h3>Testeur bêta</h3><button class="btn">J’ai un code de testeur</button>`
@@ -432,6 +445,12 @@
     facon: v => { S.ui.facon = S.ui.facon === v ? null : v; },
     'produit-ecrit': () => { const i = document.getElementById('nom-produit'); const n = (i && i.value.trim()) || 'Lait 2 % 2 L'; S.ui.facon = null; toast(`« ${n} » ajouté à vos produits.`); },
     'prevoit-tout': () => { PREVISIONS.filter(p => !dansListe(p[0])).forEach(p => ajouterAListe(p[0])); },
+    'retirer-cath': v => { const a = S.liste.find(x => x.id === v); S.liste = S.liste.filter(x => x.id !== v); toast(`« ${a.nom} » retiré. Catherine s’en souviendra.`); },
+    'cath-ok': () => { S.ui.cathOk = true; toast('Parfait. Catherine refera la liste samedi prochain.'); },
+    bilan: () => { const l = (t, n, o, bien) => `<li><span>${t}</span><span class="pousse chiffre">${n}</span><span class="bilan-fl ${bien ? 'bien' : ''}">${o}</span></li>`;
+      fenetre(`<h3>Votre bilan de novembre</h3>${guide('Beau mois! Vous avez payé moins cher et jeté moins. Mes prévisions ont été justes 9 fois sur 10.')}
+        <ul class="liste bilan">${l('Économisé', '42,10 $', '▲ 18,70 $ de plus qu’en octobre', true)}${l('Produits jetés', '1', '▼ 2 de moins', true)}${l('Spéciaux pris', '7', '▲ 3 de plus', true)}${l('Prévisions justes', '9 sur 10', '▲ elle apprend', true)}${l('Panier moyen', '61,80 $', '▼ 4,30 $', true)}</ul>
+        <div class="rangee haut-marge"><button class="btn" data-a="fermer">Fermer</button><button class="btn principal pousse" data-a="envoye" data-v="Image du bilan prête à partager.">↗ Partager mon bilan</button></div>`); return false; },
     'siecle-fermer': () => { S.ui.siecleFerme = true; },
     'ajout-liste': v => { ajouterAListe(v); if (!S.specAjoutes.includes(v)) S.specAjoutes.push(v); },
     termine: v => { S.lieu.find(x => x.id === v).q = 0; S.remettre = dansListe(prod(v).nom) ? null : v; toast(`« ${prod(v).nom} » est terminé.`); },
