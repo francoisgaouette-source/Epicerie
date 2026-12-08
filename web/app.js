@@ -777,7 +777,7 @@
   });
   function renderLieux() {
     const act = idLieu(), ls = lieuxTries();
-    $("#tab-lieu-nom").textContent = "Lieu";
+    $("#tab-lieu-nom").textContent = "Inventaire";
     $("#lieux-bar").innerHTML = ""; $("#lieux-bar").hidden = true; // le choix du lieu et « ＋ Lieu » sont dans la barre 📍 en haut
     $("#f-nouveau-lieu").hidden = !lieuEnEdition;
     const a2 = document.activeElement;
@@ -1177,7 +1177,7 @@
   $("#bilan").addEventListener("click", async (e) => {
     if (e.target.closest("#bilan-go")) return ouvrirBilan();
     if (e.target.closest("#bilan-rien")) { await marquerBilanFait(); render(); status("Noté : rien consommé aujourd'hui."); return; }
-    if (e.target.closest("#bilan-fermer")) { bilanOuvert = false; render(); status("D'accord. Vos choix sont gardés : le bilan reste en haut de l'onglet Lieu pour continuer quand vous voulez."); return; }
+    if (e.target.closest("#bilan-fermer")) { bilanOuvert = false; render(); status("D'accord. Vos choix sont gardés : le bilan reste en haut de l'onglet Inventaire pour continuer quand vous voulez."); return; }
     if (e.target.closest("#bilan-ok")) return enregistrerBilan();
     const mj = e.target.closest("[data-mj]");
     if (mj) {
@@ -1680,7 +1680,7 @@
       <p class="bv-lead">${parQui ? esc(parQui) + " vous a invité" + " à partager l'épicerie de la maison." : "Vous partagez maintenant l'épicerie de la maison."} Tout ce que vous ajoutez apparaît aussitôt chez les autres.</p>
       <ol class="bv-tabs">
         <li><b>Produits</b><span>Tous vos produits. Photographiez-en un pour l'ajouter. L'étoile ★ surveille ses spéciaux.</span></li>
-        <li><b>Lieu</b><span>Ce que vous avez, classé par rangement, avec les dates de péremption.</span></li>
+        <li><b>Inventaire</b><span>Ce que vous avez, classé par rangement, avec les dates de péremption.</span></li>
         <li><b>Liste épicerie</b><span>Ce qu'il faut acheter. Cochez en magasin.</span></li>
         <li><b>Spéciaux</b><span>Chaque jeudi, les rabais sur vos produits ★.</span></li>
       </ol>
@@ -2710,7 +2710,7 @@
   let clRangements = [];
   function renderClRangements() {
     $("#cl-rangements").innerHTML = clRangements.length ? clRangements.map((n, i) => `<li><span>${esc(n)}</span><button class="icon" type="button" data-cl-enlever="${i}" aria-label="Enlever ${esc(n)}">✕</button></li>`).join("")
-      : `<li class="cl-vide">Aucun rangement : vous pourrez en ajouter plus tard dans l'onglet Lieu.</li>`;
+      : `<li class="cl-vide">Aucun rangement : vous pourrez en ajouter plus tard dans l'onglet Inventaire.</li>`;
   }
   function ouvrirCreerLieu() {
     clRangements = [...RANGEMENTS_DEFAUT];

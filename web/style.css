@@ -915,3 +915,9 @@ button.rond{cursor:pointer;font:inherit}
 .compte-sous{font-size:.8rem;text-transform:none;color:var(--muted);margin:14px 0 4px;font-weight:700}
 #compte{scroll-margin-top:80px}
 .remettre-row{margin-top:4px;padding:10px 12px;border-radius:12px;background:#F3EFDD;border:1px solid #E5E0CC}
+
+/* Barre du haut : la couleur de l'app seulement (standard de L'Établi, 8 déc. 2026).
+   Ni logo ni titre : le nom reste pour les lecteurs d'écran. La cloche du rappel de 21 h se règle dans Réglages. */
+#app>header .symb,#app>header .bell{display:none}
+#app>header .id{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#app>header .title-row>[data-ic="idee"]{margin-left:auto}
