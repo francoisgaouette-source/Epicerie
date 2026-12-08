@@ -1195,7 +1195,10 @@
           }), "Aucun foyer n'a encore utilisé l'IA."));
   }
   // ---------- CRM : une fiche par personne (clients des apps et prospects), notes, tâches, courriels, import
-  const TYPES_CRM = { client: "Client", prospect: "Prospect", partenaire: "Partenaire", testeur: "Testeur", media: "Média", autre: "Autre" };
+  const TYPES_CRM = { client: "Client", prospect: "Prospect", partenaire: "Partenaire", testeur: "Testeur", media: "Média", autre: "Autre", equipe: "Équipe", essai: "Compte d’essai" };
+  // Statut affiché (8 décembre 2026, demande de Francois) : Équipe et Essai ne comptent pas dans les chiffres ni dans « Tous »
+  const STATUTS_CRM = { equipe: ["Équipe", "neutre"], essai: ["Essai", "neutre"], payant: ["Payant", ""], inscrit: ["Inscrit", "attente"], client: ["Client", ""] };
+  const horsCompte = (p) => p.statut === "equipe" || p.statut === "essai";
   // Étapes de vente (brief du 7 décembre 2026) : À contacter → Échange commencé → Démo → Proposition → Gagné / Perdu
   const ETAPES_CRM = [["a_contacter", "À contacter"], ["echange", "Échange commencé"], ["demo", "Démo"], ["proposition", "Proposition"], ["gagne", "Gagné"], ["perdu", "Perdu"]];
   const ETAPES_OUVERTES = ["a_contacter", "echange", "demo", "proposition"];
@@ -1245,6 +1248,8 @@
   function personnesCrm(d) {
     const x = etat.crm || { contacts: [] };
     const gens = [], parUid = new Map(), parCell = new Map(), parMail = new Map();
+    // L’équipe : les personnes qui ont accès à la console (courriel de connexion)
+    const equipe = new Set([etat.courriel, ...(d.acces || []).map((a) => a.courriel)].map(mailCrm).filter(Boolean));
     const indexer = (p) => { if (p.uid) parUid.set(p.uid, p); if (p.cellulaire) parCell.set(p.cellulaire, p); if (p.courriel) parMail.set(p.courriel, p); };
     for (const c of x.contacts || []) {
       const p = { cle: "c:" + c.id, contact: c, nom: c.nom, courriel: mailCrm(c.courriel), cellulaire: c.cellulaire, uid: c.holdingai_uid, organisation: c.organisation,
@@ -1263,6 +1268,7 @@
       if (!p.cellulaire && cell) p.cellulaire = cell;
       if (!p.uid && src.uid) p.uid = src.uid;
       if ((!p.nom || p.nom === "Sans nom") && src.nom) p.nom = src.nom;
+      if (src.payant) p.payant = true;
       if (src.app) { p.apps.add(src.app); p.utilise.set(src.app, Math.max(p.utilise.get(src.app) || 0, t(src.derniere) || 0)); }
       if (src.cree && (!p.inscrit || t(src.cree) < t(p.inscrit))) p.inscrit = src.cree;
       if (src.vu && (!p.vu || t(src.vu) > t(p.vu))) p.vu = src.vu;
@@ -1273,9 +1279,9 @@
       if (!(c.apps || []).length) ajouter({ uid: c.id, nom: c.nom, cellulaire: c.cellulaire, cree: c.cree, vu: c.vu, source: "Compte L’Établi" });
       for (const a of c.apps || []) ajouter({ uid: c.id, nom: c.nom, cellulaire: c.cellulaire, cree: a.premiere || c.cree, vu: c.vu, app: cleApp(a.app), derniere: a.derniere, source: "Compte L’Établi" });
     }
-    for (const f of (d.commis || {}).foyers || []) for (const m of f.membres || []) ajouter({ nom: m.nom, courriel: m.email, cellulaire: m.telephone, cree: f.cree, app: "commis", derniere: f.activite, source: `Le Commis, foyer ${f.nom}` });
+    for (const f of (d.commis || {}).foyers || []) for (const m of f.membres || []) ajouter({ nom: m.nom, courriel: m.email, cellulaire: m.telephone, cree: f.cree, app: "commis", derniere: f.activite, payant: forfaitCommis(f).cle === "paye", source: `Le Commis, foyer ${f.nom}` });
     for (const c of (d.gousset || {}).comptes || []) ajouter({ nom: c.prenom, courriel: c.courriel, cree: c.cree, app: "gousset", derniere: c.sync, source: "Le Gousset" });
-    for (const f of (d.tiroir || {}).foyers || []) ajouter({ nom: f.prenom, courriel: f.courriel, cellulaire: f.telephone, cree: f.cree, app: "tiroir", derniere: f.derniere, source: `Le Tiroir, ${f.nom || "tiroir"}` });
+    for (const f of (d.tiroir || {}).foyers || []) ajouter({ nom: f.prenom, courriel: f.courriel, cellulaire: f.telephone, cree: f.cree, app: "tiroir", derniere: f.derniere, payant: forfaitTiroir(f).cle === "paye", source: `Le Tiroir, ${f.nom || "tiroir"}` });
     // Activité de chaque fiche : notes, tâches et courriels
     const notes = new Map(), taches = new Map();
     for (const n of x.notes || []) { if (!notes.has(n.contact_id)) notes.set(n.contact_id, []); notes.get(n.contact_id).push(n); }
@@ -1287,14 +1293,27 @@
       p.paiements = p.courriel ? ((d.commis || {}).paiements || []).filter((x2) => mailCrm(x2.courriel) === p.courriel) : [];
       p.prochaine = p.taches.filter((k) => !k.faite).sort((a, b) => String(a.echeance || "9999").localeCompare(String(b.echeance || "9999")))[0] || null;
       p.derniere = Math.max(t(p.maj), t(p.vu), ...p.notes.map((n) => t(n.cree)), ...p.courriels.map((c) => t(c.cree)), ...[...p.utilise.values()]);
+      p.statut = statutCrm(p, equipe);
     }
     return gens.sort((a, b) => b.derniere - a.derniere);
+  }
+  // Équipe : fiche marquée Équipe, ou courriel d’une personne qui a accès à la console.
+  // Essai : fiche marquée « Compte d’essai », numéro fictif 555-01xx (réservé aux exemples en Amérique du Nord), ou nom « Testeur », « Test » ou « Essai ».
+  // Payant : forfait payé (Le Commis, Le Tiroir) ou paiement relié. Inscrit : a un compte ou utilise une app.
+  function statutCrm(p, equipe) {
+    if (p.type === "equipe" || (p.courriel && equipe.has(p.courriel))) return "equipe";
+    if (p.type === "essai" || /^\+1\d{3}55501\d{2}$/.test(cellCrm(p.cellulaire) || "") || /^(testeur|test|essai)\b/i.test(String(p.nom || "").trim())) return "essai";
+    if (p.contact && p.type !== "client") return p.type;
+    if (p.payant || (p.paiements || []).length) return "payant";
+    if (p.uid || p.utilise.size || p.inscrit) return "inscrit";
+    return "client";
   }
   const tachesDues = () => ((etat.crm || {}).taches || []).filter((k) => !k.faite && k.echeance && k.echeance <= aujourdHui());
 
   function tamponCrm(p) {
-    if (p.type === "prospect" && p.etape) return tamponEtape(p.etape);
-    return `<span class="tampon ${p.type === "client" ? "" : "neutre"}">${esc(TYPES_CRM[p.type] || p.type)}</span>`;
+    if (p.statut === "prospect" && p.etape) return tamponEtape(p.etape);
+    const [mot, cls] = STATUTS_CRM[p.statut] || [TYPES_CRM[p.statut] || p.statut, "neutre"];
+    return `<span class="tampon ${cls}">${esc(mot)}</span>`;
   }
   const pucesCrm = (apps) => (apps.size || apps.length ? `<span class="puces">${[...apps].map((a) => `<span class="puce-app">${mini(a)}${esc(nomApp[a] || a)}</span>`).join("")}</span>` : "");
   const echeanceTexte = (k) => { if (!k.echeance) return "sans date"; const auj = aujourdHui();
@@ -1490,17 +1509,19 @@
     // Filtre par app (depuis Applications : « Voir les utilisateurs »)
     if (etat.crmApp) { const k = etat.crmApp; for (let i = gens.length - 1; i >= 0; i--) if (!gens[i].apps.has(k)) gens.splice(i, 1); }
     const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-    const actifs = gens.filter((p) => p.type === "prospect" && ETAPES_OUVERTES.includes(p.etape));
-    const FILTRES = [["tous", `Tous (${gens.length})`], ["client", `Clients (${gens.filter((p) => p.type === "client").length})`], ["prospect", `Prospects (${gens.filter((p) => p.type === "prospect").length})`],
-      ["autres", `Partenaires, testeurs et médias (${gens.filter((p) => ["partenaire", "testeur", "media", "autre"].includes(p.type)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
-      ["invitations", etat.crmInv ? `Invitations bêta (${liensInvitation(gens).parent.size})` : "Invitations bêta"]];
+    const actifs = gens.filter((p) => p.statut === "prospect" && ETAPES_OUVERTES.includes(p.etape));
+    const vrais = gens.filter((p) => !horsCompte(p));
+    const FILTRES = [["tous", `Tous (${vrais.length})`], ["inscrit", `Inscrits (${gens.filter((p) => p.statut === "inscrit" || p.statut === "client").length})`], ["payant", `Payants (${gens.filter((p) => p.statut === "payant").length})`], ["prospect", `Prospects (${gens.filter((p) => p.statut === "prospect").length})`],
+      ["autres", `Partenaires, testeurs et médias (${gens.filter((p) => ["partenaire", "testeur", "media", "autre"].includes(p.statut)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
+      ["equipe", `Équipe et essais (${gens.filter(horsCompte).length})`], ["invitations", etat.crmInv ? `Invitations bêta (${liensInvitation(gens).parent.size})` : "Invitations bêta"]];
     const etiquettes = [...new Set(gens.flatMap((p) => p.etiquettes))].sort();
-    const vus = gens.filter((p) => (f === "tous" || (f === "autres" ? ["partenaire", "testeur", "media", "autre"].includes(p.type) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui() : p.type === f))
+    const vus = gens.filter((p) => (f === "tous" ? !horsCompte(p) : f === "autres" ? ["partenaire", "testeur", "media", "autre"].includes(p.statut) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()
+        : f === "equipe" ? horsCompte(p) : f === "inscrit" ? p.statut === "inscrit" || p.statut === "client" : p.statut === f)
       && (!etat.crmEtape || p.etape === etat.crmEtape) && (!etat.crmEtiquette || p.etiquettes.includes(etat.crmEtiquette))
       && (!q || [p.nom, p.courriel, p.cellulaire, p.organisation, ...p.etiquettes].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
     const listeHtml = erreur +
       (etat.crmApp ? `<section class="section"><div class="bandeau">Utilisateurs de ${puce(etat.crmApp)} seulement. <button class="lien" data-crm-app="">Voir tout le monde</button></div></section>` : "") +
-      `<section class="section">${chiffres([[gens.length, gens.length > 1 ? "personnes" : "personne"], [gens.filter((p) => p.type === "client").length, "clients"], [actifs.length, "prospects en cours"],
+      `<section class="section">${chiffres([[vrais.length, vrais.length > 1 ? "personnes" : "personne"], [vrais.filter((p) => p.statut === "payant").length, vrais.filter((p) => p.statut === "payant").length > 1 ? "payants" : "payant"], [actifs.length, "prospects en cours"],
         [gens.filter((p) => p.etape === "gagne").length, "prospects gagnés"], [tachesDues().length, "tâches à faire aujourd'hui ou en retard"]])}</section>` +
       `<section class="section"><div class="crm-barre">
         <input id="crm-q" type="search" placeholder="Chercher un nom, un courriel, une étiquette" value="${esc(etat.crmRecherche || "")}" aria-label="Chercher dans le CRM">
