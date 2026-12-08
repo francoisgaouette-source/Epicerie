@@ -52,7 +52,7 @@
 
   // ---------- serveur
   // Idées, sondages et nouveautés : fonctions de la base, réservées aux comptes de la console
-  const MSG_RPC = { acces_refuse: "Votre accès permet seulement de consulter.", titre_requis: "Donnez un titre à la nouveauté.", introuvable: "Idée introuvable.", statut_invalide: "État invalide." };
+  const MSG_RPC = { acces_refuse: "Votre accès permet seulement de consulter.", site_invalide: "Adresse du site invalide (ex. : golfpass.com).", nom_invalide: "Le nom doit avoir de 2 à 60 caractères.", site_deja_la: "Ce site est déjà dans la liste.", trop_de_sources: "Maximum de 30 sources : retirez-en une d’abord.", source_introuvable: "Source introuvable.", titre_requis: "Donnez un titre à la nouveauté.", introuvable: "Idée introuvable.", statut_invalide: "État invalide." };
   async function rpc(nom, args) {
     const { data, error } = await sb.rpc(nom, args);
     if (error) throw Object.assign(new Error(MSG_RPC[error.message] || error.message), { code: 400 });
@@ -486,11 +486,12 @@
     const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Les groupes et les avis du Fanion n’ont pas pu être lus.</b>${f.erreur ? ` ${esc(f.erreur)}` : ""} Touchez Actualiser pour réessayer.</div></section>`;
     // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
-    const O = [["resume", "Résumé"], ["terrains", "Banque de terrains"], ["repertoire", "Répertoire du Québec"], ["envois", "Envois et problèmes"]];
+    const O = [["resume", "Résumé"], ["terrains", "Banque de terrains"], ["repertoire", "Répertoire du Québec"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"]];
     const o = O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
     const onglets = `<div class="onglets-app" role="tablist" aria-label="Rubriques du Fanion">${O.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-fanion-onglet="${k}" aria-selected="${o === k}">${m}</button>`).join("")}</div>`;
     if (o === "terrains") return onglets + relier + sectionTerrains();
     if (o === "repertoire") return onglets + relier + sectionRepertoire();
+    if (o === "sources") return onglets + sectionSources();
     if (o === "envois") {
       const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
       return onglets + section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
@@ -515,6 +516,40 @@
   // Samuel (recherche de la carte et de la fiche sur le web) passe par lefanion.ai/api/terrains, qui accepte l'équipe de la console.
   const TERR = { charge: false, en: false, terrains: [], demandes: [], erreur: "", filtre: "", retires: false, edit: null, samuel: "" };
   const parTerrain = (c) => (c.holes || []).reduce((s, h) => s + (Number(h.par) || 0), 0);
+  // ---------- Sources de Samuel (8 décembre 2026) : les sites où Samuel cherche d’abord les terrains, les cartes et les fiches.
+  // Table console_sources_golf (base de la console); le Worker du Fanion relit la liste toutes les 10 minutes.
+  const SRC = { liste: null, en: false, erreur: "" };
+  const PORTEES_SRC = [["quebec", "Terrains du Québec"], ["monde", "Hors Québec"], ["partout", "Partout"]];
+  async function chargerSources() {
+    if (SRC.en) return; SRC.en = true;
+    try { SRC.liste = (await rpc("console_sources_golf", {})) || []; SRC.erreur = ""; }
+    catch (e) { SRC.liste = SRC.liste || []; SRC.erreur = e.message; }
+    SRC.en = false; if (etat.vue === "fanion") rendre();
+  }
+  function sectionSources() {
+    const titre = "Sources de Samuel";
+    const sous = "Les sites que Samuel consulte en premier, après le site du club, pour dresser la liste des clubs d’une région, trouver la carte de pointage et préparer la fiche d’un club. Un changement compte pour ses prochaines recherches (dans 10 minutes au plus).";
+    if (SRC.liste === null) { chargerSources(); return section(titre, sous, `<p class="charge">Lecture des sources…</p>`); }
+    const ecrire = etat.role !== "lecture";
+    const choix = (x) => `<select data-src-portee="${esc(x.id)}" aria-label="Où Samuel l’utilise : ${esc(x.nom)}">${PORTEES_SRC.map(([k, m]) => `<option value="${k}" ${x.portee === k ? "selected" : ""}>${m}</option>`).join("")}</select>`;
+    const lignes = SRC.liste.map((x) => [`<span class="nom">${esc(x.nom)}</span>`,
+      `<a href="https://${esc(x.site)}" target="_blank" rel="noopener noreferrer">${esc(x.site)}</a>`,
+      ecrire ? choix(x) : esc((PORTEES_SRC.find(([k]) => k === x.portee) || [, x.portee])[1]),
+      ecrire ? `<button class="lien" type="button" data-src-retirer="${esc(x.id)}">Retirer</button>` : ""]);
+    const ajout = ecrire ? `<form class="invite sources-ajout" id="f-source">
+        <label>Nom<input name="nom" required minlength="2" maxlength="60" placeholder="ex. : Golf Canada"></label>
+        <label>Adresse du site<input name="site" required maxlength="120" placeholder="ex. : golfcanada.ca" inputmode="url" autocapitalize="off" spellcheck="false"></label>
+        <label>Où Samuel l’utilise<select name="portee">${PORTEES_SRC.map(([k, m]) => `<option value="${k}" ${k === "partout" ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+        <button class="btn" type="submit">Ajouter</button></form>` : "";
+    return section(titre, sous,
+      (SRC.erreur ? `<div class="bandeau"><b>Les sources n’ont pas pu être lues.</b> ${esc(SRC.erreur)}</div>` : "") +
+      table([{ t: "Source" }, { t: "Site" }, { t: "Où Samuel l’utilise" }, { t: "" }], lignes, "Aucune source : Samuel cherche seulement sur les sites des clubs et avec la recherche web générale.") + ajout +
+      `<p class="note">« Terrains du Québec » : pour les 17 régions du Québec. « Hors Québec » : pour les terrains ailleurs (Samuel ajoute toujours la fédération de golf du pays). « Partout » : les deux.</p>`);
+  }
+  async function gesteSource(args, ok) {
+    try { await rpc("console_source_golf", args); toast(ok); SRC.liste = null; rendre(); }
+    catch (e) { toast(e.message, true); }
+  }
   async function chargerTerrains() {
     if (TERR.en) return; TERR.en = true;
     try { const d = await pontApp("fanion", { action: "terrains" }); TERR.terrains = d.terrains || []; TERR.demandes = (d.demandes || []).sort((a, b) => (a.cree || 0) - (b.cree || 0)); TERR.erreur = ""; }
@@ -2248,28 +2283,34 @@
   function vueVigie(d) {
     const v = vigieDe(d);
     if (v.erreur) return section("La Vigie", "", `<div class="bandeau">La Vigie n’a pas pu être lue : ${esc(v.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
-    const missions = v.missions.filter(pourApp), toutes = v.decouvertes.filter(pourApp);
+    // Filtres Missions, Sources, Découvertes : une partie à la fois, sans menu d’application (demande de Francois, 8 décembre 2026)
+    const missions = v.missions, toutes = v.decouvertes;
+    const partie = ["missions", "sources", "decouvertes"].includes(etat.vigiePartie) ? etat.vigiePartie : "decouvertes";
+    const nSources = 0;   // aucune source réelle raccordée pour l’instant
+    const parties = `<div class="filtres filtres-vigie" role="group" aria-label="Partie de La Vigie">${[["missions", "Missions", missions.length], ["sources", "Sources", nSources], ["decouvertes", "Découvertes", toutes.filter((x) => x.statut === "a_examiner").length]]
+      .map(([k, mot, n]) => `<button class="filtre" type="button" data-vigie-partie="${k}" aria-pressed="${partie === k}">${mot} <span class="gris">${n}</span></button>`).join("")}</div>`;
     const f = etat.filtreVigie || "a_examiner";
     const vues = f === "toutes" ? toutes : toutes.filter((x) => x.statut === f);
     const F = [["a_examiner", "À examiner"], ["pertinent", "Pertinentes"], ["non_pertinent", "Non pertinentes"], ["archive", "Archivées"], ["toutes", "Toutes"]];
     const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
-    return (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
+    return `<section class="section">${parties}</section>` + (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
       `<section class="section">${tuilesListe((() => {
         const juges = toutes.filter((x) => x.statut === "pertinent" || x.statut === "non_pertinent"), bons = toutes.filter((x) => x.statut === "pertinent");
         return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
           ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
           ["Sources en erreur", 0, "aucune source réelle raccordée", ""],
           ["Coût par découverte utile", "", "", "Aucune collecte payante : la collecte réelle n’est pas raccordée."]]; })())}</section>` +
+      (partie === "missions" ? (
       section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
         table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
           missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
             return [`${puce(m.app)} <span class="nom">${esc(m.titre)}</span>${m.demo ? tamponDemo : ""}<small>Obligatoire : ${esc((cr.obligatoires || []).join(", ") || "—")} · Exclus : ${esc((cr.exclusions || []).join(", ") || "—")}</small>`,
               `<span class="tampon ${cls}">${esc(mot)}</span>`, (m.sources || []).length, esc(FREQUENCES[m.frequence] || m.frequence), libre(m.dernier_passage), libre(m.prochain_passage), esc(cad(Number(m.plafond_cout_usd || 0) * TAUX))]; }),
-          `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`)) +
+          `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`))) : partie === "sources" ? (
+      section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""))) : (
       section("Découvertes", "Chaque découverte montre sa preuve, sa date, la raison de pertinence, l’incertitude et la comparaison avec le catalogue.",
         `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot}${k !== "toutes" ? ` (${toutes.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
-        liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste.")) +
-      section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""));
+        liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste."))));
   }
   function ficheBrouillon(d, b) {
     const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id), ouvert = etat.brouillonOuvert === b.id;
@@ -2406,7 +2447,7 @@
     const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-vue="${k}" aria-selected="${v === k}">${esc(m)}</button>`).join("")}</div>`
       : v === "crm" ? `<div class="onglets-app" role="tablist" aria-label="Rubriques du CRM">${CRM_ONGLETS.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-crm-onglet="${k}" aria-selected="${(etat.crmOnglet || "utilisateurs") === k && !etat.crmFiche && !etat.crmImport}">${esc(m)}</button>`).join("")}</div>` : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
-    const filtres = v === "vigie" || v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
+    const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: vueViralite, automatisations: vueAutomatisations,
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
@@ -2417,7 +2458,7 @@
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-src-retirer],[data-src-portee],#f-source").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
@@ -2551,14 +2592,15 @@
   $("#onglets").addEventListener("click", (e) => { const b = e.target.closest("[data-vue]"); if (b) aller(b.dataset.vue); });
   $("#barre-bas").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-menu")) { $("#ouvrir-menu").click(); window.scrollTo({ top: 0 }); } else { aller(b.dataset.vue); window.scrollTo({ top: 0 }); } });
   $("#page").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-aller],[data-gtm-creer],[data-vigie-statut],[data-ouvrir-brouillon],[data-voir-decouverte],[data-filtre-vigie]"); if (!b) return;
+    const b = e.target.closest("[data-aller],[data-gtm-creer],[data-vigie-statut],[data-ouvrir-brouillon],[data-voir-decouverte],[data-filtre-vigie],[data-vigie-partie]"); if (!b) return;
     if (b.dataset.aller) return aller(b.dataset.aller);
     if (b.dataset.gtmCreer) return creerBrouillon(b.dataset.gtmCreer);
     if (b.dataset.ouvrirBrouillon) return ouvrirBrouillon(b.dataset.ouvrirBrouillon);
     if (b.dataset.filtreVigie) { etat.filtreVigie = b.dataset.filtreVigie; return rendre(); }
+    if (b.dataset.vigiePartie) { etat.vigiePartie = b.dataset.vigiePartie; return rendre(); }
     if (b.dataset.voirDecouverte) {
       const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.voirDecouverte);
-      etat.filtreVigie = x ? x.statut : "toutes"; etat.vue = "vigie"; rendre();
+      etat.filtreVigie = x ? x.statut : "toutes"; etat.vigiePartie = "decouvertes"; etat.vue = "vigie"; rendre();
       const el = document.getElementById(`decouverte-${b.dataset.voirDecouverte}`); if (el) el.scrollIntoView({ block: "center" });
       return;
     }
@@ -2586,6 +2628,15 @@
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
+  // Sources de Samuel : ajouter, changer où elle sert, retirer
+  $("#page").addEventListener("submit", (e) => { if (e.target.id !== "f-source") return; e.preventDefault();
+    const f = new FormData(e.target), b = e.target.querySelector("button"); b.disabled = true;
+    gesteSource({ p_action: "ajouter", p_nom: f.get("nom"), p_site: f.get("site"), p_portee: f.get("portee") }, "Source ajoutée.").finally(() => { b.disabled = false; }); });
+  $("#page").addEventListener("change", (e) => { const id = e.target.dataset && e.target.dataset.srcPortee; if (id) gesteSource({ p_action: "portee", p_id: id, p_portee: e.target.value }, "C’est noté."); });
+  $("#page").addEventListener("click", async (e) => { const b = e.target.closest("[data-src-retirer]"); if (!b) return;
+    const x = (SRC.liste || []).find((y) => y.id === b.dataset.srcRetirer); if (!x) return;
+    if (!(await confirmer({ titre: `Retirer ${x.nom}?`, texte: `Samuel ne consultera plus ${x.site} en priorité. Vous pourrez le rajouter plus tard.`, bouton: "Retirer" }))) return;
+    gesteSource({ p_action: "retirer", p_id: x.id }, "Source retirée."); });
   $("#page").addEventListener("change", (e) => { if (e.target.id === "rep-acces") { REP.acces = e.target.value; rendre(); } });
   $("#page").addEventListener("input", (e) => {
     if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }

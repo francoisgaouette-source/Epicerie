@@ -587,3 +587,8 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
   .tampon.frais { animation: apparaitre .25s ease-out; }
   @keyframes apparaitre { from { transform: scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
 }
+/* Sources de Samuel (Le Fanion) et parties de La Vigie */
+.invite.sources-ajout { grid-template-columns: 1fr 1.2fr 1fr auto; }
+@media (max-width: 720px) { .invite.sources-ajout { grid-template-columns: 1fr; } .invite.sources-ajout .btn { justify-self: start; } }
+[data-src-portee] { border: 1.5px solid var(--ligne); background: var(--papier); border-radius: 8px; padding: 7px 10px; font-size: 15px; min-height: 40px; }
+.filtres-vigie { margin: 0 0 4px; }
