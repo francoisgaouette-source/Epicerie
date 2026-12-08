@@ -138,6 +138,18 @@
       ${f ? `<div class="carte facon-corps">${corps[f]}</div>` : ''}`;
   }
 
+  // Catherine prévoit : à partir de ce que le foyer achète et mange, elle annonce ce qui va manquer, avant que ça manque (exemples)
+  const PREVISIONS = [['Lait 2 %', 'jeudi', 'vous en buvez environ 2 L par 4 jours'], ['Café moulu', 'dans 6 jours', 'un sac dure environ 3 semaines chez vous'], ['Beurre', 'la semaine prochaine', 'il en reste 2, vous en prenez un par semaine']];
+  const APPRIS = { semaines: 3, sur: 4 }; // plus le foyer se sert du Commis, plus les prévisions sont justes
+  function cartePrevisions(complete) {
+    const vues = PREVISIONS.filter(p => !dansListe(p[0]));
+    const pc = Math.round(APPRIS.semaines / APPRIS.sur * 100);
+    return `<div class="carte prevoit"><div class="prevoit-tete"><img src="${APP.guide.portrait}" alt=""><div><b>Catherine prévoit pour vous</b><small>Ce qui va manquer, avant que ça manque.</small></div></div>
+      ${vues.length ? `<ul class="prevoit-liste">${vues.map(([nom, quand, pourquoi]) => `<li><div><b>${nom}</b> : vous en manquerez <b>${quand}</b>${complete ? `<small>${pourquoi}</small>` : ''}</div><button class="btn petit-btn" data-a="ajout-liste" data-v="${nom}">🛒 Ajouter</button></li>`).join('')}</ul>
+        <button class="btn principal" data-a="prevoit-tout">Tout ajouter à la liste</button>` : '<p class="sous-titre">Tout ce qui va manquer bientôt est déjà dans la liste.</p>'}
+      <div class="apprend"><div class="apprend-barre"><span style="width:${pc}%"></span></div><small>Catherine apprend vos habitudes : ${APPRIS.semaines} semaines sur ${APPRIS.sur}. Plus vous vous servez du Commis (factures, listes, « Qu’avez-vous mangé? »), plus ses prévisions sont justes.</small></div></div>`;
+  }
+
   // ---------------- 3. Les écrans ----------------
   const ECRANS = {
     accueil: () => {
@@ -168,7 +180,7 @@
         <p class="siecle-gros">${ds[1]} à ${chiffre($$(ds[3]))} au ${ds[2]}</p>
         <p class="siecle-detail">Au lieu de ${chiffre($$(ds[4]))} : ${chiffre('−' + Math.round((ds[4] - ds[3]) / ds[4] * 100) + ' %')}. Le plus bas prix vu depuis un an. Jusqu’au mercredi 16 décembre.</p>
         <div class="rangee">${dsFait ? pastille('Dans la liste', 'ok') : `<button class="btn principal" data-a="ajout-liste" data-v="${ds[1]}">Ajouter à la liste</button>`}<button class="btn" data-a="partager-spec" data-v="${ds[0]}">↗ Partager</button><button class="lien petit pousse" data-a="siecle-fermer">Masquer</button></div></div>` : '';
-      return `<div class="page accueil2"><h2 class="ecran">Bonjour, ${R().moi}</h2><p class="sous-titre">Mardi 8 décembre</p>${siecle}
+      return `<div class="page accueil2"><h2 class="ecran">Bonjour, ${R().moi}</h2><p class="sous-titre">Mardi 8 décembre</p>${siecle}${cartePrevisions(!etroit())}
         <div class="tuiles ${etroit() ? '' : 'trois-tuiles'}">${acheter}${maison}${soir}</div>${bande}</div>`;
     },
 
@@ -419,6 +431,7 @@
     'reglage-foyer': () => { S.ecran = 'reglages'; S.reglage = 'foyer'; },
     facon: v => { S.ui.facon = S.ui.facon === v ? null : v; },
     'produit-ecrit': () => { const i = document.getElementById('nom-produit'); const n = (i && i.value.trim()) || 'Lait 2 % 2 L'; S.ui.facon = null; toast(`« ${n} » ajouté à vos produits.`); },
+    'prevoit-tout': () => { PREVISIONS.filter(p => !dansListe(p[0])).forEach(p => ajouterAListe(p[0])); },
     'siecle-fermer': () => { S.ui.siecleFerme = true; },
     'ajout-liste': v => { ajouterAListe(v); if (!S.specAjoutes.includes(v)) S.specAjoutes.push(v); },
     termine: v => { S.lieu.find(x => x.id === v).q = 0; S.remettre = dansListe(prod(v).nom) ? null : v; toast(`« ${prod(v).nom} » est terminé.`); },
