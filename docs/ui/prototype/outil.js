@@ -309,7 +309,7 @@
   function haut() {
     const compte = `<button class="compte-rond" data-a="aller" data-v="reglages" title="Mon profil et Réglages"><img src="${APP.etabli}" alt="Mon profil et Réglages"></button>`;
     const icones = `<button class="icone-btn" data-a="idee" data-v="idee" title="Une idée?" aria-label="Une idée?">💡</button><button class="icone-btn" data-a="idee" data-v="question" title="Questions et problèmes" aria-label="Questions et problèmes">?</button>`;
-    if (unVolet()) return `<header class="haut"><div class="nom-app"><img src="${APP.symbole}" alt="">${APP.nom}</div>${icones}${compte}</header>`;
+    if (unVolet()) return `<header class="haut barre-couleur" aria-label="${APP.nom}"><span class="pousse"></span>${icones}${compte}</header>`; // la couleur seulement, comme sur ordinateur
     const titre = { accueil: 'Accueil', liste: 'Liste', lieu: 'Lieu', produits: 'Produits', speciaux: 'Spéciaux', recettes: 'Recettes', reglages: 'Réglages' }[S.ecran];
     // Standard de L'Établi (comme Le Fanion) : la barre du haut ne porte que la couleur de l'app ; 💡, ? et le rond à droite
     return `<header class="haut barre-couleur" aria-label="${titre}"><span class="pousse"></span>${icones}${compte}</header>`;

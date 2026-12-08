@@ -27,7 +27,7 @@ Rôles réels : **propriétaire du foyer** (achète l'app, gère les membres) et
 |---|---|---|
 | Ordinateur (d'abord) | Préparer : liste, catalogue, prix, spéciaux, recettes de la semaine | Barre latérale : Accueil, Liste, Lieu, Produits, Spéciaux, Recettes ; **Réglages en bas à gauche**. Barre du haut : seulement la couleur du Commis (standard de L'Établi, comme Le Fanion), avec 💡, ? et le rond à droite |
 | iPad paysage | Cuisine : recette ouverte, ce qu'on a, ce qui manque | Rail d'icônes avec les 7 entrées ; 2 volets (liste + détail) |
-| iPad portrait, écran partagé, téléphone | À l'épicerie et devant le frigo : cocher, + / −, photo de facture | En-tête « Le Commis » + 💡 ? + rond ; barre du bas avec les 7 entrées ; un volet à la fois |
+| iPad portrait, écran partagé, téléphone | À l'épicerie et devant le frigo : cocher, + / −, photo de facture | Barre du haut de couleur seulement, avec 💡 ? et le rond ; barre du bas avec les 7 entrées ; un volet à la fois |
 
 ## 2. Écrans × appareils (navigation commune à 7 entrées)
 
@@ -52,7 +52,7 @@ Partout : **Catherine** (bouton rond en bas à droite) explique une proposition 
 ## 4. Règles communes reprises du Fanion
 
 - Mêmes fonctions sur les trois appareils pour un même rôle ; seule la disposition change.
-- Barre du haut : rien que la couleur de l'app sur ordinateur et iPad paysage (décision de Francois, 8 déc. 2026) ; le nom et le symbole sont dans le menu latéral. 💡 « Une idée? » et ? « Une question? » ouvrent `aide.js` (connecté, sans prénom ni courriel ; copie dans « Mes idées et questions » du compte, réponse annoncée par texto).
+- Barre du haut : rien que la couleur de l'app, sur tous les appareils (décision de Francois, 8 déc. 2026) ; le nom et le symbole sont dans le menu latéral. 💡 « Une idée? » et ? « Une question? » ouvrent `aide.js` (connecté, sans prénom ni courriel ; copie dans « Mes idées et questions » du compte, réponse annoncée par texto).
 - Plus aucun « pépin » ni « Mon compte » : le lien « Votre compte » mène à `compte.letabli.ai/compte?app=le-commis`.
 - Un seul compte, celui de L'Établi ; inscription avec prénom, nom et cellulaire.
 - Pas de bouton « Inviter » dans l'en-tête : on invite un membre dans Réglages > Mon foyer, avec l'aperçu du message ; « Offrir 60 jours » apparaît au bon moment, avec **Pas maintenant**.
