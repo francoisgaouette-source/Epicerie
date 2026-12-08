@@ -32,7 +32,7 @@ const ENTREPRISE = {
   marque: 'L’Établi',
   adresse: '[adresse]',
   neq: '[numéro]',
-  responsable: '[Prénom Nom], [titre]',
+  responsable: 'François Gaouette, président et fondateur',
   enVigueur: '[date]',
 };
 
