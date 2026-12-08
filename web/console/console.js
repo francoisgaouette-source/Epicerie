@@ -996,7 +996,10 @@
     const beta = BETAS[app];
     if (!site && !appli && !beta) return "";
     const lien = (url, mot) => `<a class="btn pale" href="${esc(url)}" target="_blank" rel="noopener">${mot}</a>`;
-    return `<div class="ouvrir-app">${site ? lien(site, "Ouvrir le site web") : ""}${appli ? lien(appli, "Ouvrir l'app") : ""}${beta ? lien(beta, "Ouvrir la bêta") : ""}</div>`;
+    // Plus de bouton « Ouvrir le site web » (demande de Francois, 7 décembre 2026) : l'app et la bêta seulement
+    const app_ = appli || (site && /^https:\/\/app\./.test(site) ? site : null);
+    if (!app_ && !beta) return "";
+    return `<div class="ouvrir-app">${app_ ? lien(app_, "Ouvrir l'app") : ""}${beta ? lien(beta, "Ouvrir la bêta") : ""}</div>`;
   };
   // Une app sans données propres dans la console : ses personnes (comptes HoldingAI qui l'ont ouverte) et son statut
   function vueAppCompte(d, app) {
@@ -2328,7 +2331,7 @@
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     const contenu = vues[v] ? vues[v](d) : vueAppCompte(d, v);
-    $("#page").innerHTML = tete + (estApp ? `<p><button class="lien" data-aller="applications">Retour aux applications</button></p>` + ouvrirApp(d, v) : "") + contenu;
+    $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
     if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre]").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
