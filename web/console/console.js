@@ -2008,17 +2008,27 @@
   // Applications : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
   function vueActivation(d) {
     const c = d.compte || {}, cp = c.comptes || [];
-    const ligne = ([k]) => {
-      const x = chiffresApp(d, k);
-      const inscr = x.horsConsole ? indispo(x.horsConsole) : x.erreur ? indispo(`Données illisibles : ${x.erreur}`) : `<b>${x.inscrits}</b><small>${esc(x.mot)} · ${x.nouveaux} en 30 jours</small>`;
-      return [`${puce(k)}<small>Source : ${esc(x.source || "—")}</small>`, inscr,
-        k === "fanion" ? activationFanion().cellule : indispo("Événement utile à définir pour cette app."),
-        k === "fanion" ? activationFanion().taux : `<span class="gris">—</span>`,
-        `<div class="gestes"><button class="lien" data-crm-app="${k}">Voir les utilisateurs</button><button class="lien" data-aller="${k}">Ouvrir la fiche</button></div>`];
+    // Une carte par app, avec son symbole officiel; filtres Toutes, Avec inscriptions, En bêta (maquette, 7 décembre 2026)
+    const statut = Object.fromEntries((c.apps || []).map((a) => [cleApp(a.slug), a.statut]));
+    const toutes = APPS.map(([k]) => [k, chiffresApp(d, k)]);
+    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["beta", "En bêta", ([k]) => statut[k] === "beta"]];
+    const f = F.find(([k]) => k === etat.filtreApps) || F[0];
+    const carte = ([k, x]) => {
+      const fa = k === "fanion" ? activationFanion() : null;
+      const vals = x.horsConsole || x.erreur ? `<p class="gris">${esc(x.horsConsole || `Données illisibles : ${x.erreur}`)}</p>`
+        : `<div class="vals"><div><b>${x.inscrits}</b><span>${esc(x.mot)}</span></div><div><b>${x.nouveaux}</b><span>en 30 jours</span></div></div>`;
+      return `<article class="app-carte">
+        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : ""}</button>
+        ${vals}
+        <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
+        <div class="liens"><button class="lien" data-crm-app="${k}">Voir les utilisateurs</button>${x.source ? `<small>Source : ${esc(x.source)}</small>` : ""}</div>
+      </article>`;
     };
+    const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
-      section("Adoption par application", "Le taux d’activation se calcule sur les inscrits d’une même période, dès que l’événement utile de l’app est raccordé.",
-        table([{ t: "Application" }, { t: "Inscriptions" }, { t: "Activations" }, { t: "Taux" }, { t: "" }], APPS.map(ligne), "")) +
+      section("Les applications", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
+        `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
+        (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) +
       sectionClubsFanion() +
       bandeauErreur(c, "Compte L’Établi") +
       section("Comptes L’Établi", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. La liste des personnes est dans CRM, Utilisateurs.",
@@ -2036,6 +2046,10 @@
   // par le pont console-pont. « Transférer vers Création » fait passer l’idée à l’étape Création, jusqu’à sa livraison.
   // La Banque d’idées montre aussi les trouvailles déplacées vers « animation » : leur « Transférer vers Création » crée l’idée
   // directement à l’étape Création et marque la trouvaille utilisée.
+  // Symbole officiel de chaque app (copié de maquettes-letabli/symboles); sans symbole : la première lettre sur sa couleur
+  const SYMBOLES = ["commis", "coupdemain", "debours", "donne", "echange", "escale", "etabli", "fanion", "gousset", "nostalgie", "plumeau", "pourquoi", "remise", "seuil", "tiroir", "vestibule", "voute"];
+  const symboleApp = (k) => SYMBOLES.includes(k) ? `<img class="sym" src="symboles/${k}-symbole.svg" alt="" width="36" height="36">`
+    : `<span class="sym lettre" style="background:var(--${esc(k)}, var(--marque))">${esc(String(nomApp[k] || k).replace(/^(L[’']|Le |La )/, "")[0] || "?")}</span>`;
   const SYMBOLE_FANION = `<svg class="symbole-app" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>`;
   const SECTIONS_ANIM = ["Règles", "Académie", "Étiquette", "Laboratoire"];
   function ficheIdeeAnim(x) {
@@ -2525,13 +2539,14 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-apps]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.crmOrg) { etat.crmRecherche = b.dataset.crmOrg; etat.crmOnglet = "utilisateurs"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
+    if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
