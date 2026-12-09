@@ -1095,3 +1095,17 @@ body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lie
 .lc-confirmer span{flex:1 1 200px}
 .listes-bar:has(.lc-confirmer){flex-wrap:wrap}
 .rg-lieux-bloc{display:none!important}
+
+/* Épiceries d'un lieu, obligatoires : code postal et choix (9 déc. 2026) */
+.ep-lieu{max-width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto}
+.ep-lieu .ep-cp label{display:block;font-weight:700;margin-bottom:6px}
+.ep-lieu .add{display:flex;gap:8px}
+.ep-lieu .add input{flex:1;min-width:0}
+.ep-choix{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ep-chip{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-height:44px;justify-content:center}
+.ep-chip small{font-size:.72rem;opacity:.75;font-weight:500}
+.ep-chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ep-gousset{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft,#f3efdd);font-size:.9rem}
+.ep-gousset a{color:var(--accent);font-weight:700}
+.ep-ok{width:100%;margin-top:14px;min-height:52px}
+.stores-cp{margin:4px 0 8px;font-size:.92rem}

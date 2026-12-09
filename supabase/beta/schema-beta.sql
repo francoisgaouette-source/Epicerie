@@ -334,7 +334,8 @@ create table public.lieux (
   ordre integer default 0 not null,
   cree timestamp with time zone default now() not null,
   foyer_id uuid default private.mon_foyer(),
-  magasins text[]
+  magasins text[],
+  code_postal text
 );
 create table public.listes (
   id uuid default gen_random_uuid() not null,

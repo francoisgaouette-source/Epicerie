@@ -179,6 +179,7 @@
     <section class="rg-commis" aria-labelledby="stores-titre">
       <h3 id="stores-titre">Mes épiceries</h3>
       <p class="hint">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Produits.</p>
+      <p class="stores-cp" id="stores-cp" hidden>Code postal : <b id="stores-cp-val"></b> · <button class="link" type="button" data-ep-changer>Changer et voir les épiceries du coin</button></p>
       <div class="stores" id="stores"></div>
       <form class="add" id="f-store">
         <input id="in-store" placeholder="Ajouter une épicerie" autocomplete="off" aria-label="Épicerie">
@@ -339,6 +340,24 @@
     <h2 id="ld-titre">Où êtes-vous?</h2>
     <p>Choisissez le lieu à afficher. Pour changer plus tard, touchez son nom en haut de la page.</p>
     <div class="ld-choix" id="ld-choix"></div>
+  </dialog>
+  <!-- Obligatoire pour chaque lieu : son code postal et les épiceries à surveiller (demande de Francois, 9 décembre 2026) -->
+  <dialog class="lieu-demande ep-lieu" id="ep-lieu" aria-labelledby="ep-titre">
+    <h2 id="ep-titre">Vos épiceries</h2>
+    <p>Chaque jeudi, Catherine lit les circulaires des épiceries que vous choisissez et vous montre les spéciaux. Donnez le code postal du lieu : elle vous propose celles du coin.</p>
+    <form class="ep-cp" id="f-ep-cp">
+      <label for="in-ep-cp">Code postal</label>
+      <div class="add"><input id="in-ep-cp" placeholder="Ex. H2X 1Y4" maxlength="7" autocomplete="postal-code" autocapitalize="characters" required>
+      <button class="btn" type="submit" id="ep-trouver">Trouver les épiceries</button></div>
+    </form>
+    <p class="hint" id="ep-etat" aria-live="polite"></p>
+    <div class="ep-choix" id="ep-choix" role="group" aria-label="Épiceries à surveiller"></div>
+    <form class="add" id="f-ep-autre">
+      <input id="in-ep-autre" placeholder="Une autre épicerie" autocomplete="off" aria-label="Une autre épicerie">
+      <button class="btn ghost" type="submit">Ajouter</button>
+    </form>
+    <p class="ep-gousset">Pour le reste (électronique, meubles, outils…), <a href="https://legousset.ai" target="_blank" rel="noopener">Le Gousset</a> surveille les prix pour vous, de la même façon.</p>
+    <button class="btn ep-ok" type="button" id="ep-enregistrer" disabled>Enregistrer</button>
   </dialog>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="false" data-view="accueil">Accueil</button>

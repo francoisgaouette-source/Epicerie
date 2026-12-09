@@ -988,6 +988,8 @@
     box.hidden = false;
     box.innerHTML = `<span class="lg-titre" aria-hidden="true">📍</span>${ls.map((l) => `<button class="fchip" type="button" data-lieu="${l.id}" aria-pressed="${ls.length > 1 && l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip lg-ajout" type="button" data-lieu-new aria-label="Ajouter un lieu" aria-pressed="${lieuEnEdition}">＋ Lieu</button>`;
     const t = $("#stores-titre"); if (t) t.textContent = state.lieux.length > 1 ? `Mes épiceries · ${nomLieu()}` : "Mes épiceries";
+    const lc = lieuCourant(), cpBox = $("#stores-cp");
+    if (cpBox) { cpBox.hidden = !lc; $("#stores-cp-val").textContent = (lc && lc.code_postal) || "à donner"; }
     renderLieuTitre();
   }
   // Le lieu en titre des pages (demande de Francois, 9 décembre 2026) : « Maison ▾ » ouvre la liste des lieux et « ＋ Nouveau lieu ».
@@ -1000,6 +1002,7 @@
     $("#lt-menu").innerHTML = ls.map((l) => `<button type="button" role="menuitemradio" aria-checked="${l.id === act}" data-lt-lieu="${l.id}">${l.id === act ? "✓ " : ""}${esc(l.nom)}</button>`).join("")
       + `<button type="button" role="menuitem" class="lt-nouveau" data-lt-nouveau>＋ Nouveau lieu</button>`;
     demanderLieu(ls);
+    verifierEpiceries();
   }
   function fermerMenuLieu() { $("#lt-menu").hidden = true; $("#lt-btn").setAttribute("aria-expanded", "false"); }
   $("#lt-btn").addEventListener("click", (e) => {
@@ -1029,6 +1032,83 @@
   });
   // Fermer sans choisir (Échap) garde le dernier lieu ouvert
   $("#lieu-demande").addEventListener("cancel", () => {});
+  $("#lieu-demande").addEventListener("close", () => setTimeout(verifierEpiceries, 50));
+
+  // ---------- Épiceries d'un lieu, obligatoires (demande de Francois, 9 décembre 2026) : le code postal, puis au moins une épicerie.
+  // Catherine propose celles du coin (fonction epiceries-proches, recherche web, environ 2 ¢ par code postal) et les grandes chaînes.
+  const CHAINES = ["Metro", "IGA", "Maxi", "Super C", "Provigo", "Walmart", "Costco"];
+  const cpValide = (v) => /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(String(v || "").trim());
+  const cpFormat = (v) => { const c = String(v || "").toUpperCase().replace(/\s+/g, ""); return c.slice(0, 3) + " " + c.slice(3); };
+  let epLieu = null, epChoisis = [], epProposees = [], epCherche = false;
+  const proposeesCache = new Map();
+  function verifierEpiceries() {
+    const d = $("#ep-lieu"); if (!d || d.open || !state.userId || ($("#lieu-demande") && $("#lieu-demande").open)) return;
+    const l = lieuxTries().find((x) => !x.code_postal || !Array.isArray(x.magasins) || !x.magasins.length);
+    if (l) ouvrirEpiceries(l.id);
+  }
+  function ouvrirEpiceries(id, changer) {
+    const l = state.lieux.find((x) => x.id === id); if (!l) return;
+    epLieu = l.id; epChoisis = Array.isArray(l.magasins) ? [...l.magasins] : []; epProposees = proposeesCache.get(l.code_postal) || [];
+    $("#ep-titre").textContent = state.lieux.length > 1 ? `Les épiceries de « ${l.nom} »` : "Vos épiceries";
+    $("#in-ep-cp").value = l.code_postal || ""; $("#ep-etat").textContent = "";
+    renderEpChoix();
+    const d = $("#ep-lieu"); d.dataset.changer = changer ? "1" : "";
+    try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+  }
+  function renderEpChoix() {
+    const noms = [...epChoisis];
+    const ajoute = (n) => { if (n && !noms.some((x) => norm(x) === norm(n))) noms.push(n); };
+    epProposees.forEach((e) => ajoute(e.nom)); CHAINES.forEach(ajoute);
+    const detail = new Map(epProposees.map((e) => [norm(e.nom), e.detail]));
+    $("#ep-choix").innerHTML = noms.map((n) => { const on = epChoisis.some((x) => norm(x) === norm(n)), d = detail.get(norm(n));
+      return `<button type="button" class="fchip ep-chip" aria-pressed="${on}" data-ep="${esc(n)}"${d ? ` title="${esc(d)}"` : ""}>${on ? "✓ " : ""}${esc(n)}${d ? `<small>${esc(d.split(",").slice(-1)[0].trim())}</small>` : ""}</button>`; }).join("");
+    const ok = cpValide($("#in-ep-cp").value) && epChoisis.length > 0;
+    $("#ep-enregistrer").disabled = !ok || epCherche;
+    $("#ep-enregistrer").textContent = epChoisis.length ? `Enregistrer (${epChoisis.length} épicerie${epChoisis.length > 1 ? "s" : ""})` : "Choisissez au moins une épicerie";
+  }
+  $("#ep-lieu").addEventListener("cancel", (e) => { if (!$("#ep-lieu").dataset.changer) e.preventDefault(); });
+  $("#in-ep-cp").addEventListener("input", renderEpChoix);
+  $("#f-ep-cp").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = $("#in-ep-cp").value;
+    if (!cpValide(v)) { $("#ep-etat").textContent = "Ce code postal ne semble pas valide. Exemple : H2X 1Y4."; return; }
+    const cp = cpFormat(v); $("#in-ep-cp").value = cp;
+    if (proposeesCache.has(cp)) { epProposees = proposeesCache.get(cp); renderEpChoix(); return; }
+    epCherche = true; $("#ep-trouver").disabled = true; renderEpChoix();
+    $("#ep-etat").textContent = `Catherine cherche les épiceries près de ${cp}… (une vingtaine de secondes)`;
+    try {
+      const jeton = await HoldingAI.jeton();
+      const r = await fetch(cfg.supabaseUrl + "/functions/v1/epiceries-proches", { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey, Authorization: "Bearer " + jeton }, body: JSON.stringify({ code_postal: cp }) });
+      const out = await r.json();
+      epProposees = Array.isArray(out.epiceries) ? out.epiceries : []; proposeesCache.set(cp, epProposees);
+      $("#ep-etat").textContent = epProposees.length ? `Près de ${cp}${out.ville ? " (" + out.ville + ")" : ""} : touchez celles que vous fréquentez.`
+        : "Catherine n'a rien trouvé de précis. Choisissez parmi les grandes chaînes ou ajoutez la vôtre.";
+    } catch (err) { console.error(err); $("#ep-etat").textContent = "La recherche n'a pas marché. Choisissez parmi les grandes chaînes ou ajoutez la vôtre."; }
+    epCherche = false; $("#ep-trouver").disabled = false; renderEpChoix();
+  });
+  $("#ep-choix").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ep]"); if (!b) return;
+    const n = b.dataset.ep, i = epChoisis.findIndex((x) => norm(x) === norm(n));
+    if (i >= 0) epChoisis.splice(i, 1); else epChoisis.push(n);
+    renderEpChoix();
+  });
+  $("#f-ep-autre").addEventListener("submit", (e) => {
+    e.preventDefault(); const n = $("#in-ep-autre").value.trim().slice(0, 40); if (!n) return;
+    if (!epChoisis.some((x) => norm(x) === norm(n))) epChoisis.push(n);
+    $("#in-ep-autre").value = ""; renderEpChoix();
+  });
+  $("#ep-enregistrer").addEventListener("click", async () => {
+    const l = state.lieux.find((x) => x.id === epLieu); if (!l || !epChoisis.length || !cpValide($("#in-ep-cp").value)) return;
+    const cp = cpFormat($("#in-ep-cp").value), liste = [...epChoisis];
+    $("#ep-enregistrer").disabled = true;
+    const ok = await run(sb.from("lieux").update({ code_postal: cp, magasins: liste }).eq("id", l.id),
+      `Catherine surveillera ${liste.length} épicerie${liste.length > 1 ? "s" : ""} pour « ${l.nom} ».`);
+    if (!ok) { renderEpChoix(); return; }
+    l.code_postal = cp; l.magasins = liste;
+    $("#ep-lieu").close(); render(); setTimeout(verifierEpiceries, 50);
+  });
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-ep-changer]")) ouvrirEpiceries(idLieu(), true); });
   $("#lieu-global").addEventListener("click", (e) => {
     const c = e.target.closest("[data-lieu]"); if (c) return choisirLieu(c.dataset.lieu);
     if (e.target.closest("[data-lieu-new]")) {
