@@ -2178,7 +2178,7 @@
     };
     const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
-      section("Les applications", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
+      section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
         (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) +
       sectionClubsFanion() +
