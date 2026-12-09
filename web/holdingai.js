@@ -12,6 +12,12 @@
 //        Renvoie { session, erreur, redirection }.
 // Version 2 — garder ce fichier IDENTIQUE dans toutes les apps HoldingAI.
 //   HoldingAI.compteUrl       → page « Mon compte » HoldingAI
+// Testeurs bêta (2026-12-04) : un code reçu de Francois (ex. BETA-7K2Q), entré une fois, puis un « Mode bêta » par app.
+//   await HoldingAI.testeur()               → { testeur: true|false, modes, mode(app) } (mode(app) : "gratuit", "payant",
+//                                             "organisateur", "pro" ou null; app par défaut = celle de la config)
+//   await HoldingAI.activerTesteur(code)    → relie le code au compte; lance une erreur en mots simples si refusé
+//   await HoldingAI.modeTesteur(app, mode)  → choisit le mode de l'app (mode null : mode normal); app null = celle de la config
+//   Sans code de testeur, rien ne change : testeur() renvoie { testeur: false } et mode() renvoie null.
 (function () {
   "use strict";
   const C = (window.CARNET_CONFIG || window.EPICERIE_CONFIG || window.APP_CONFIG || {}).HOLDINGAI || {};
@@ -73,6 +79,27 @@
     } catch (e) { /* rien */ }
   }
 
+  // Testeurs bêta : fonctions du compte (testeur_moi, testeur_activer, testeur_mode), avec le jeton du compte
+  const MOTS_TESTEUR = { non_connecte: "Connectez-vous d'abord.", code_inconnu: "Ce code n'existe pas. Vérifiez les lettres et les chiffres.",
+    code_retire: "Ce code n'est plus actif.", code_pris: "Ce code est déjà utilisé par une autre personne.",
+    deja_testeur: "Votre compte a déjà un code de testeur.", pas_testeur: "Entrez d'abord votre code de testeur.",
+    mode_invalide: "Ce mode n'existe pas.", app_invalide: "App inconnue." };
+  async function rpcCompte(fn, args) {
+    const t = await jeton(); if (!t) throw new Error(MOTS_TESTEUR.non_connecte);
+    const r = await fetch(BASE + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: CLE_PUBLIQUE, Authorization: "Bearer " + t },
+      body: JSON.stringify(args || {}),
+    });
+    const d = await r.json().catch(() => null);
+    if (!r.ok) { const m = (d && d.message) || ""; throw new Error(MOTS_TESTEUR[m] || "Le compte ne répond pas. Réessayez dans un instant."); }
+    return d;
+  }
+  const etatTesteur = (d) => {
+    const modes = (d && d.testeur && d.modes) || {};
+    return { testeur: !!(d && d.testeur), modes, mode: (app) => modes[app || APP] || null };
+  };
+
   window.HoldingAI = {
     compteUrl: "https://compte.letabli.ai/compte",
     estRetour() { const p = new URLSearchParams(location.search); return p.has("state") && (p.has("code") || p.has("error")); },
@@ -108,6 +135,13 @@
       return { uid: c.sub, phone: c.phone || "", email: c.email || "", nom: meta.nom || "" };
     },
     noterVisite,
+    // Sans connexion ou si le compte ne répond pas : { testeur: false } (l'app fonctionne normalement)
+    async testeur() {
+      try { if (!(await jeton())) return etatTesteur(null); return etatTesteur(await rpcCompte("testeur_moi")); }
+      catch (e) { return etatTesteur(null); }
+    },
+    async activerTesteur(code) { return etatTesteur(await rpcCompte("testeur_activer", { p_code: String(code || "").trim() })); },
+    async modeTesteur(app, mode) { return etatTesteur(await rpcCompte("testeur_mode", { p_app: app || APP, p_mode: mode || null })); },
     // Se déconnecter de l'app : pas de reconnexion automatique pendant cette visite, ni plus tard (compte facultatif).
     deconnexion() { ecrire(K.jetons, null); ecrire(K.connu, null); auto.marquer(); },
     async demarrer(o) {

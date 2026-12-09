@@ -1,0 +1,18 @@
+// Le bêta du Commis : beta.lecommis.ai, réservé aux testeurs (décision de Francois, 9 décembre 2026).
+// Même app que app.lecommis.ai (dossier web/), servie depuis la branche « beta ». Le site et la console n'y sont pas.
+// Mise en ligne : npx wrangler deploy -c wrangler.beta.jsonc (depuis la branche beta).
+// La vraie app reste sur le Worker « lecommis » (wrangler.jsonc, branche main) : « publie » = fusionner beta dans main.
+{
+  "name": "commis-beta",
+  "main": "worker/beta.js",
+  "compatibility_date": "2026-10-23",
+  "workers_dev": false,
+  "routes": [{ "pattern": "beta.lecommis.ai", "custom_domain": true }],
+  "assets": {
+    "directory": "./web",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}

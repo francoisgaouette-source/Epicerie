@@ -13,7 +13,8 @@ const CORS = {
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const DUREE_JOURS = 7;
-const APP = "https://app.lecommis.ai/";
+// La base d'essai du bêta (« Le Commis bêta ») donne des liens vers beta.lecommis.ai
+const APP = (Deno.env.get("SUPABASE_URL") || "").includes("ziexohcbdaisjosfqxwi") ? "https://beta.lecommis.ai/" : "https://app.lecommis.ai/";
 const CATS = ["Fruits et légumes", "Viandes et poissons", "Produits laitiers et œufs", "Boulangerie", "Épicerie sèche",
   "Surgelés", "Boissons", "Collations", "Hygiène et beauté", "Entretien ménager", "Autre"];
 const norm = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
