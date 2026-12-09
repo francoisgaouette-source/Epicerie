@@ -248,7 +248,8 @@
     const lien = l ? `<a class="apercu" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
         ${apercuImg ? `<img src="${esc(apercuImg.url)}" alt="" loading="lazy">` : ""}
         <span><small>${esc(l.site || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ""); } catch { return ""; } })())}</small><b>${esc(l.titre || l.url)}</b>${l.description ? `<span>${esc(l.description.slice(0, 220))}</span>` : ""}</span></a>` : "";
-    const gestes = [
+    // Une trouvaille utilisée : seulement « Déplacer vers la banque d’idées » ou « Effacer » (demande de Francois, 9 décembre 2026)
+    const gestes = x.statut === "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="banque">Déplacer vers la banque d’idées</button><button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>` : [
       x.destination === "animation" && x.statut !== "utilisee" ? `<button class="btn" data-trouv-creation="${esc(x.id)}">Mettre dans les idées reçues</button>` : "",
       x.statut !== "utilisee" ? `<button class="btn${x.destination === "animation" ? " pale" : ""}" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
       x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
@@ -264,7 +265,7 @@
       ${x.texte ? `<details><summary>Lire le message</summary><p class="lettre">${esc(String(x.texte).slice(0, 6000))}</p></details>` : ""}
       ${(x.liens || []).length > 1 ? `<p class="note">Autres liens : ${x.liens.slice(1, 8).map((y) => `<a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${esc(y.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(", ")}</p>` : ""}
       ${x.raison && x.aiguillage === "claude" ? `<p class="note">Claude : ${esc(x.raison)}</p>` : ""}
-      <div class="gestes"><label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label><label class="choix-app">Déplacer vers <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>${gestes}</div>
+      <div class="gestes">${x.statut === "utilisee" ? "" : `<label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label><label class="choix-app">Déplacer vers <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>`}${gestes}</div>
     </article>`;
   }
   function vueTrouvailles() {
@@ -288,6 +289,22 @@
     if (b.dataset.filtreTrouv) { etat.filtreTrouv = b.dataset.filtreTrouv; return rendre(); }
     if (b.dataset.statutTrouv) { etat.statutTrouv = b.dataset.statutTrouv; return rendre(); }
     const id = b.dataset.trouv, statut = b.dataset.statut, x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
+    // Vers la banque d’idées (Contenu › Animations, « 2. Banque d’idées ») : l’idée garde le titre et le lien, la trouvaille quitte la liste
+    if (statut === "banque") {
+      const app = APPS_TROUV.includes(x.app) && x.app !== "holdingai" ? x.app : "fanion";
+      if (!(await confirmer({ titre: "Déplacer vers la banque d’idées?", texte: `« ${x.titre || "Trouvaille"} » devient une idée de ${nomApp[app] || app} dans Contenu › Animations › Banque d’idées, avec son lien. La trouvaille quitte la liste (ses images ne suivent pas).`, bouton: "Déplacer" }))) return;
+      b.disabled = true;
+      const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
+      try {
+        const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
+          source: "trouvaille", source_detail: "Messages › Trouvailles", etape: "idee" });
+        if (etat.d && etat.d.compte) etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
+        try { await appel({ action: "trouvaille.supprimer", id }); etat.trouv = etat.trouv.filter((y) => y.id !== id); }
+        catch (e2) { toast("L’idée est dans la banque, mais la trouvaille n’a pas pu être retirée : effacez-la à la main.", true); }
+        rendre(); toast(`« ${r2.idee.titre} » est dans la banque d’idées.`);
+      } catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
     if (statut === "effacer") {
       if (!(await confirmer({ titre: "Effacer la trouvaille?", texte: `« ${x.titre} » et ses images seront effacés. On ne peut pas revenir en arrière.`, bouton: "Effacer" }))) return;
       b.disabled = true;
