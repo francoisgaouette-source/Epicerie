@@ -466,6 +466,8 @@
     } catch (e) { /* pas de registre : Catherine apprend encore */ }
     // Combien de semaines, sur les 4 dernières, ont des soirées notées ou des achats : c'est ce que Catherine a appris
     const semaines = new Set(rows.filter((r) => r.jour >= jour(28)).map((r) => Math.floor((Date.now() - new Date(r.jour)) / (7 * 86400000)))).size;
+    // L'avis se demande seulement après un vrai usage (comme Le Fanion après une partie) : des achats ou des soirées notés deux semaines différentes
+    if (semaines >= 2 && !lsGet("avis.utilise." + state.userId)) { lsSet("avis.utilise." + state.userId, "1"); try { renderAvis(); } catch (e) {} }
     const parProd = new Map();
     rows.forEach((r) => { const m = parProd.get(r.produit_id) || { conso: [], achat: [] }; (r.type === "conso" ? m.conso : m.achat).push(r); parProd.set(r.produit_id, m); });
     const liste = [];
@@ -2071,13 +2073,16 @@
     if (e.target.closest("[data-onb-masquer]")) { lsSet("demarrer.masque." + state.userId, "1"); renderDemarrer(); status("Vous pouvez toujours demander de l'aide au Commis avec « Aide », en haut."); }
   });
 
-  // ---------- avis : après deux semaines, on demande un mot pour les autres (une fois)
+  // ---------- avis : on demande un mot pour les autres seulement quand le foyer s'est vraiment servi du Commis
+  // (achats ou soirées notés deux semaines différentes, et compte d'au moins 14 jours), comme Le Fanion après une partie.
+  // « Plus tard » : on redemande dans 30 jours. Demande de Francois, 9 décembre 2026.
   const JOUR = 86400000;
   function avisAMontrer() {
     if (!state.userId || !state.userCreated || !$("#bienvenue").hidden) return false;
     const etat = lsGet("avis.etat." + state.userId) || "";
     if (etat === "envoye" || etat === "non") return false;
-    if (etat.startsWith("plus-tard:") && Date.now() < Number(etat.slice(10)) + 7 * JOUR) return false;
+    if (etat.startsWith("plus-tard:") && Date.now() < Number(etat.slice(10)) + 30 * JOUR) return false;
+    if (!lsGet("avis.utilise." + state.userId)) return false;
     return Date.now() - new Date(state.userCreated).getTime() >= 14 * JOUR;
   }
   function renderAvis() {
