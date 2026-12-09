@@ -249,7 +249,7 @@
         ${apercuImg ? `<img src="${esc(apercuImg.url)}" alt="" loading="lazy">` : ""}
         <span><small>${esc(l.site || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ""); } catch { return ""; } })())}</small><b>${esc(l.titre || l.url)}</b>${l.description ? `<span>${esc(l.description.slice(0, 220))}</span>` : ""}</span></a>` : "";
     const gestes = [
-      x.destination === "animation" && x.statut !== "utilisee" ? `<button class="btn" data-trouv-creation="${esc(x.id)}">Transférer vers Création</button>` : "",
+      x.destination === "animation" && x.statut !== "utilisee" ? `<button class="btn" data-trouv-creation="${esc(x.id)}">Mettre dans les idées reçues</button>` : "",
       x.statut !== "utilisee" ? `<button class="btn${x.destination === "animation" ? " pale" : ""}" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
       x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
       x.statut !== "nouvelle" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
@@ -413,11 +413,13 @@
       ${i.origine === "compte" ? `<div class="gestes">
         ${i.courriel ? `<a class="btn pale" href="mailto:${esc(i.courriel)}?subject=${esc(encodeURIComponent(`Votre message à ${nomApp[i.app] || "L’Établi"}`))}">Répondre par courriel</a>` : `<span class="note">Pas de courriel laissé : on ne peut pas répondre.</span>`}
         ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
+        <button class="btn pale" data-idee-anim="${esc(i.id)}">Vers les animations</button>
       </div>
     </article>` : `<div class="gestes">
         <button class="btn" data-idee="${esc(i.id)}" data-g="repondre">${i.reponse ? "Modifier la réponse" : "Répondre"}</button>
         ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
         ${(etat.avisEnCours || {})[cleAvis(i)] ? "" : `<button class="btn pale claude" data-idee-avis="${esc(cleAvis(i))}">${(etat.avisIdees || {})[cleAvis(i)] ? "Redemander à Claude" : "Demander à Claude"}</button>`}
+        <button class="btn pale" data-idee-anim="${esc(i.id)}">Vers les animations</button>
         ${i.statut !== "faite" ? `<button class="lien" data-idee="${esc(i.id)}" data-g="annoncer">C'est fait : l'annoncer à tous</button>` : ""}
       </div>
     </article>`}`;
@@ -935,8 +937,10 @@
     const sous = "Les nouvelles animations sont ajoutées cachées dans l'app. Regardez l'aperçu, puis Approuver (elle paraît dans l'app au prochain chargement, sans republier) ou Refuser (avec une note pour la corriger).";
     const an = c.animations;
     if (!an) return section("Approbation", sous, `<div class="bandeau">Les animations n'ont pas pu être lues${c.animations_erreur ? ` : ${esc(c.animations_erreur)}` : ""}.</div>`);
-    const aFaire = an.filter((a) => a.statut === "a_approuver"), refusees = an.filter((a) => a.statut === "refusee");
-    return section("Approbation", sous,
+    const liees = new Set((c.idees_animation || []).map((i) => i.animation_id).filter(Boolean));
+    const aFaire = an.filter((a) => a.statut === "a_approuver" && !liees.has(a.id)), refusees = an.filter((a) => a.statut === "refusee" && !liees.has(a.id));
+    if (!aFaire.length && !refusees.length) return "";
+    return section("Animations hors parcours", sous,
       liste(aFaire.map((a) => ficheAnimation(a, true)), "Aucune animation à approuver.") +
       (refusees.length ? `<details class="plus"><summary>Refusées (${refusees.length})</summary>${liste(refusees.map((a) => ficheAnimation(a, false)), "")}</details>` : ""));
   }
@@ -2204,35 +2208,83 @@
     : `<span class="sym lettre" style="background:var(--${esc(k)}, var(--marque))">${esc(String(nomApp[k] || k).replace(/^(L[’']|Le |La )/, "")[0] || "?")}</span>`;
   const SYMBOLE_FANION = `<svg class="symbole-app" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>`;
   const SECTIONS_ANIM = ["Règles", "Académie", "Étiquette", "Laboratoire"];
-  function ficheIdeeAnim(x) {
-    const gestes = x.etape === "idee" ? `<button class="btn" data-idanim="${esc(x.id)}" data-etape="creation">Transférer vers Création</button><button class="btn pale" data-idanim="${esc(x.id)}" data-etape="ecartee">Écarter</button>`
-      : x.etape === "creation" ? `<button class="btn" data-idanim="${esc(x.id)}" data-etape="livree">Marquer livrée</button><button class="btn pale" data-idanim="${esc(x.id)}" data-etape="idee">Remettre dans la banque</button>`
-      : x.etape === "livree" ? `<button class="btn pale" data-idanim="${esc(x.id)}" data-etape="creation">Remettre en création</button>`
-      : `<button class="btn pale" data-idanim="${esc(x.id)}" data-etape="idee">Remettre dans la banque</button>`;
-    const quand = { idee: "ajoutée", creation: "en création depuis le", livree: "livrée le", ecartee: "écartée le" }[x.etape] || "";
-    return `<article class="fiche">
-      <div class="tete">${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(quand)} ${esc(x.etape === "idee" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
+  // Parcours d’une animation, app par app (Francois, 9 décembre 2026) :
+  // Idées reçues (trouvailles, idées des membres, ajout à la main) → Banque d’idées → Création (l’IA écrit le texte dès l’arrivée)
+  // → À produire (fabriquée par une session Claude dans le code de l’app, ajoutée cachée) → Produite → Publiée, ou En attente.
+  // Rien ne paraît dans l’app sans « Publier dans l’app ».
+  const SOURCES_ANIM = { trouvaille: "Trouvaille", membre: "Idée d’un membre", equipe: "Ajoutée par l’équipe" };
+  const ETAPES_ANIM = { recue: "reçue", idee: "dans la banque depuis le", creation: "en création depuis le", a_produire: "à produire depuis le", produite: "produite le", en_attente: "en attente depuis le", publiee: "publiée le", ecartee: "écartée le" };
+  const btnIa = (x, etape, mot, pale) => `<button class="btn${pale ? " pale" : ""}" data-idanim="${esc(x.id)}" data-etape="${etape}">${mot}</button>`;
+  const noteIa = (x, etiquette, exemple) => `<label class="anim-note">${etiquette}<textarea id="ia-note-${esc(x.id)}" rows="2" maxlength="2000" placeholder="${esc(exemple)}"></textarea></label>`;
+  function ficheIdeeAnim(x, c) {
+    const an = ((c || {}).animations || []).find((a) => a.id === x.animation_id);
+    const ecrit = (etat.iaTexte || {})[x.id];
+    const texte = x.scenario ? `<div class="scenario">${esc(x.scenario).replace(/\n/g, "<br>")}</div>`
+      : x.etape === "creation" ? `<p class="note">${ecrit ? "Écriture du texte…" : "Le texte n’est pas encore écrit."}</p>` : "";
+    const libres = ((c || {}).animations || []).filter((a) => a.app === x.app && !((c || {}).idees_animation || []).some((i) => i.animation_id === a.id));
+    let gestes = "", champ = "";
+    if (x.etape === "recue") gestes = btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "ecartee", "Écarter", true);
+    else if (x.etape === "idee") gestes = btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
+    else if (x.etape === "creation") gestes = (x.scenario ? (champ = noteIa(x, "Changements voulus", "ex. Montrer le coup de plus près, une seule règle à la fois"), "") +
+        `<button class="btn pale" data-ia-changer="${esc(x.id)}" ${ecrit ? "disabled" : ""}>Demander des changements</button>` + btnIa(x, "a_produire", "Produire")
+      : `<button class="btn" data-ia-texte="${esc(x.id)}" ${ecrit ? "disabled" : ""}>${ecrit ? "Écriture…" : "Écrire le texte"}</button>`) + btnIa(x, "idee", "Remettre dans la banque", true);
+    else if (x.etape === "a_produire") { champ = libres.length ? `<label class="anim-note">Animation fabriquée<select id="ia-anim-${esc(x.id)}">${libres.map((a) => `<option value="${esc(a.id)}">${esc(a.titre)}</option>`).join("")}</select></label>`
+        : `<p class="note">À fabriquer : une fois l’animation ajoutée cachée dans l’app, elle se choisit ici.</p>`;
+      gestes = (libres.length ? `<button class="btn" data-ia-produite="${esc(x.id)}">Marquer produite</button>` : "") + btnIa(x, "creation", "Revenir au texte", true); }
+    else if (x.etape === "produite" || x.etape === "en_attente") gestes = (champ = noteIa(x, "Modifications voulues", "ex. Plus lent au début, le texte est trop petit"), "") +
+        `<button class="btn pale" data-ia-modifier="${esc(x.id)}">Demander d’autres modifications</button>` + btnIa(x, "publiee", "Publier dans l’app") + (x.etape === "produite" ? btnIa(x, "en_attente", "Mettre en attente", true) : "");
+    else if (x.etape === "publiee") gestes = btnIa(x, "produite", "Retirer de l’app", true);
+    else gestes = btnIa(x, "recue", "Remettre dans les idées reçues", true);
+    return `<article class="fiche" id="ia-${esc(x.id)}">
+      <div class="tete"><span class="tampon neutre">${esc(SOURCES_ANIM[x.source] || SOURCES_ANIM.equipe)}</span>${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(ETAPES_ANIM[x.etape] || "")} ${esc(x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
+      ${x.source_detail ? `<p class="note">${esc(x.source_detail)}</p>` : ""}
       ${x.description ? `<p>${esc(x.description)}</p>` : ""}
-      <div class="gestes">${gestes}</div></article>`;
+      ${texte}
+      ${x.note && x.etape !== "recue" && x.etape !== "idee" ? `<p class="note"><b>Dernière demande :</b> ${esc(x.note)}</p>` : ""}
+      ${an && an.apercu_url && ["produite", "en_attente", "publiee"].includes(x.etape) ? `<div class="anim-apercu"><iframe src="${esc(an.apercu_url)}" title="Aperçu : ${esc(an.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${champ}
+      <div class="gestes">${gestes}${an && an.apercu_url ? `<a class="lien" href="${esc(an.apercu_url)}" target="_blank" rel="noopener">Ouvrir l’aperçu</a>` : ""}</div></article>`;
+  }
+  // L’IA écrit (ou réécrit selon la note) le texte d’une animation, puis il est gardé dans L’Établi – Compte
+  async function ecrireTexteAnim(x, note) {
+    etat.iaTexte = etat.iaTexte || {}; if (etat.iaTexte[x.id]) return;
+    etat.iaTexte[x.id] = true; rendre();
+    try {
+      const r = await appelAvis({ action: "animation", idee: { app: x.app, titre: x.titre, section: x.section, description: x.description, source_detail: x.source_detail }, ancien: note ? x.scenario : undefined, note: note || undefined });
+      const s = await pontApp("compte", { action: "idee_animation_scenario", id: x.id, scenario: r.scenario });
+      Object.assign(x, s.idee);
+      if (note) { const n = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "creation", note }); Object.assign(x, n.idee); }
+      toast(note ? `Texte de « ${x.titre} » réécrit.` : `Texte de « ${x.titre} » écrit.`);
+    } catch (err) { toast(`Le texte n’a pas pu être écrit : ${err.message}`, true); }
+    delete etat.iaTexte[x.id]; rendre();
+  }
+  function majAnimationLiee(x) {
+    const a = ((etat.d.compte || {}).animations || []).find((y) => y.id === x.animation_id); if (!a) return;
+    if (x.etape === "publiee") a.statut = "approuvee"; else if (a.statut === "approuvee") a.statut = "a_approuver";
   }
   function vueContenu(d) {
     const c = d.compte || {}, ia = c.idees_animation;
     const illisible = `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
-    const de = (e) => (ia || []).filter((x) => x.app === "fanion" && x.etape === e);
-    const plus = (mot, l) => (l.length ? `<details class="plus"><summary>${mot} (${l.length})</summary>${liste(l.map(ficheIdeeAnim), "")}</details>` : "");
-    const ajout = `<form class="invite idanim" id="f-idanim"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
+    const apps = [...new Set(["fanion", ...(ia || []).map((x) => x.app)])].filter((a) => !etat.app || a === etat.app);
+    const fiche = (x) => ficheIdeeAnim(x, c);
+    const plus = (mot, l) => (l.length ? `<details class="plus"><summary>${mot} (${l.length})</summary>${liste(l.map(fiche), "")}</details>` : "");
+    const ajout = (app) => `<form class="invite idanim" id="f-idanim" data-app="${esc(app)}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
       <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
       <label class="large">Ce qu’elle doit montrer (facultatif)<input id="in-ia-desc" maxlength="4000" placeholder="Une phrase : le geste, la règle ou la situation"></label>
-      <button class="btn" type="submit">Ajouter à la banque</button></form>`;
-    return `<h2 class="detail-titre">Animations</h2>` +
-      `<h3 class="titre-app">${SYMBOLE_FANION}Le Fanion</h3>` +
-      section("Banque d’idées", "Les idées d’animation à produire, avec leur section (Règles, Académie, Étiquette, Laboratoire). « Transférer vers Création » quand on décide de la faire. On peut aussi y déplacer une trouvaille : Messages › Trouvailles, puis « Déplacer vers » Contenu › Animations.",
-        (!ia ? illisible : ajout + liste(de("idee").map(ficheIdeeAnim), "Aucune idée dans la banque pour l’instant.") + plus("Écartées", de("ecartee"))) +
-        `<h3 class="sous-titre">Trouvailles déplacées ici</h3>` + trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")) +
-      section("Création", "Les animations demandées et en production, jusqu’à leur livraison. Une fois faite, l’animation est ajoutée cachée dans l’app et paraît dans Approbation.",
-        !ia ? `<p class="vide">Les créations n’ont pas pu être lues.</p>` : liste(de("creation").map(ficheIdeeAnim), "Aucune animation en création. Transférez une idée de la banque.") + plus("Livrées", de("livree"))) +
-      sectionAnimations(c) +
-      sectionPublication(c);
+      <button class="btn" type="submit">Ajouter aux idées reçues</button></form>`;
+    const parApp = (app) => {
+      const de = (...e) => (ia || []).filter((x) => x.app === app && e.includes(x.etape));
+      return `<h3 class="titre-app">${app === "fanion" ? SYMBOLE_FANION : ""}${esc(nomApp[app] || app)}</h3>` + (!ia ? illisible :
+        section("1. Idées reçues", "Les trouvailles, les idées des membres (Messages › Idées, « Vers les animations ») et celles ajoutées à la main. On les écarte ou on les met dans la banque.",
+          (app === "fanion" ? ajout(app) : "") + liste(de("recue").map(fiche), "Aucune idée reçue pour l’instant.") +
+          (app === "fanion" ? `<h3 class="sous-titre">Trouvailles déplacées ici</h3>` + trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.") : "") + plus("Écartées", de("ecartee"))) +
+        section("2. Banque d’idées", "« Envoyer à la création » quand on décide de la faire : l’IA écrit aussitôt le texte de l’animation.", liste(de("idee").map(fiche), "La banque est vide.")) +
+        section("3. Création", "Le texte : ce qu’on veut dire et ce qu’on veut voir. Demandez des changements (l’IA réécrit) ou « Produire ».", liste(de("creation").map(fiche), "Aucune animation en création.")) +
+        section("4. À produire", "En fabrication. Une fois l’animation ajoutée cachée dans l’app, choisissez-la ici et « Marquer produite ».", liste(de("a_produire").map(fiche), "Rien à produire.")) +
+        section("5. Produite", "Regardez l’aperçu : demandez d’autres modifications, publiez dans l’app (les membres la voient au prochain chargement) ou mettez-la en attente.",
+          liste(de("produite").map(fiche), "Aucune animation produite à décider.") + plus("En attente", de("en_attente")) + plus("Publiées", de("publiee"))));
+    };
+    return `<h2 class="detail-titre">Animations</h2>` + apps.map(parApp).join("") + sectionAnimations(c) + sectionPublication(c);
   }
   // Contenu, Textes : sous-menu demandé par Francois (7 décembre 2026); son contenu reste à définir avec lui
   function vueTextes() {
@@ -2545,7 +2597,7 @@
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-ia-texte],[data-ia-changer],[data-ia-modifier],[data-ia-produite],[data-idee-anim],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
@@ -2645,8 +2697,8 @@
     e.preventDefault();
     const b = e.target.querySelector("button[type=submit]"), titre = $("#in-ia-titre").value.trim(); if (!titre) return;
     b.disabled = true;
-    try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre, section: $("#in-ia-section").value, description: $("#in-ia-desc").value.trim() });
-      etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])]; rendre(); toast(`« ${r.idee.titre} » ajoutée à la banque d’idées.`); }
+    try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: e.target.dataset.app || "fanion", titre, section: $("#in-ia-section").value, description: $("#in-ia-desc").value.trim(), source: "equipe", etape: "recue" });
+      etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])]; rendre(); toast(`« ${r.idee.titre} » ajoutée aux idées reçues.`); }
     catch (err) { b.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("submit", (e) => {
@@ -2751,19 +2803,57 @@
       const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
       b.disabled = true;
       try {
-        const r = await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000) });
-        const r2 = await pontApp("compte", { action: "idee_animation_etape", id: r.idee.id, etape: "creation" });
+        const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
+          source: "trouvaille", source_detail: "Messages › Trouvailles", etape: "recue" });
         etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
         try { await appel({ action: "trouvaille.statut", id: x.id, statut: "utilisee" }); x.statut = "utilisee"; } catch (e2) { /* l’idée est créée; la trouvaille reste à marquer */ }
-        rendre(); toast(`« ${r2.idee.titre} » transférée vers Création.`);
+        rendre(); toast(`« ${r2.idee.titre} » ajoutée aux idées reçues.`);
       } catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
     if (b.dataset.idanim) {
       const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === b.dataset.idanim); if (!x) return;
       b.disabled = true;
-      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: b.dataset.etape }); Object.assign(x, r.idee); rendre();
-        toast({ creation: `« ${x.titre} » transférée vers Création.`, idee: `« ${x.titre} » remise dans la banque d’idées.`, livree: `« ${x.titre} » livrée.`, ecartee: `« ${x.titre} » écartée.` }[x.etape] || "C’est fait."); }
+      if (b.dataset.etape === "publiee" && !(await confirmer({ titre: `Publier « ${x.titre} » ?`, texte: "Les membres de l’app la verront au prochain chargement.", bouton: "Publier" }))) { b.disabled = false; return; }
+      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: b.dataset.etape }); Object.assign(x, r.idee); majAnimationLiee(x); rendre();
+        toast({ idee: `« ${x.titre} » est dans la banque d’idées.`, creation: `« ${x.titre} » envoyée à la création.`, a_produire: `« ${x.titre} » est à produire.`, en_attente: `« ${x.titre} » mise en attente.`,
+          publiee: `« ${x.titre} » publiée : elle paraît dans l’app au prochain chargement.`, produite: `« ${x.titre} » retirée de l’app.`, ecartee: `« ${x.titre} » écartée.`, recue: `« ${x.titre} » remise dans les idées reçues.` }[x.etape] || "C’est fait.");
+        if (x.etape === "creation" && !x.scenario) ecrireTexteAnim(x); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.iaTexte || b.dataset.iaChanger) {
+      const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === (b.dataset.iaTexte || b.dataset.iaChanger)); if (!x) return;
+      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
+      if (b.dataset.iaChanger && !note) { toast("Écrivez d’abord les changements voulus.", true); champ && champ.focus(); return; }
+      ecrireTexteAnim(x, note);
+      return;
+    }
+    if (b.dataset.iaModifier) {
+      const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === b.dataset.iaModifier); if (!x) return;
+      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
+      if (!note) { toast("Écrivez d’abord les modifications voulues.", true); champ && champ.focus(); return; }
+      b.disabled = true;
+      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "a_produire", note }); Object.assign(x, r.idee); rendre(); toast(`« ${x.titre} » renvoyée à la production avec vos modifications.`); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.iaProduite) {
+      const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === b.dataset.iaProduite); if (!x) return;
+      const choix = document.getElementById(`ia-anim-${x.id}`); if (!choix || !choix.value) return;
+      b.disabled = true;
+      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "produite", animation: choix.value }); Object.assign(x, r.idee); rendre(); toast(`« ${x.titre} » produite : regardez l’aperçu, puis décidez.`); }
+      catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.ideeAnim) {
+      const i = ((d.retour || {}).idees || []).find((y) => String(y.id) === b.dataset.ideeAnim); if (!i) return;
+      const texte = String(i.texte || "").trim(), titre = (texte.split(/(?<=[.!?])\s/)[0] || texte).slice(0, 200);
+      b.disabled = true;
+      try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: cleApp(i.app || "fanion"), titre: titre || "Idée d’un membre", section: "", description: texte.slice(0, 4000),
+          source: "membre", source_detail: `${i.prenom || "Un membre"} · ${nomApp[i.app] || i.app || ""}`.slice(0, 300), etape: "recue" });
+        if (etat.d.compte) etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])];
+        b.textContent = "Dans les animations"; toast(`Ajoutée aux idées reçues de Contenu › Animations.`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }

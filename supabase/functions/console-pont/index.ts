@@ -14,8 +14,10 @@
 //   HoldingAI Compte, animations à approuver : « tout » ajoute animations (console_animations);
 //     { action: "animation_decider", id, statut: "approuvee" | "refusee" | "a_approuver", note? } (gestion)
 //   HoldingAI Compte, Banque d'idées et Création des animations (7 décembre 2026) : « tout » ajoute idees_animation;
-//     { action: "idee_animation_ecrire", id?, app?, titre, section?, description? } et
-//     { action: "idee_animation_etape", id, etape: "idee" | "creation" | "livree" | "ecartee" } (gestion)
+//     { action: "idee_animation_ecrire", id?, app?, titre, section?, description?, source?, source_detail?, etape? } et
+//     { action: "idee_animation_etape", id, etape, note?, animation? } et { action: "idee_animation_scenario", id, scenario } (gestion).
+//     Parcours du 9 décembre 2026 : recue → idee (banque) → creation (texte écrit par l'IA) → a_produire → produite
+//     → publiee (l'animation liée paraît dans l'app) ou en_attente; ecartee en tout temps.
 //   HoldingAI Compte, idées et questions de la petite fenêtre commune (💡 et ?) : « tout » ajoute idees (table public.idees, lue ici
 //     avec la clé de service : la table reste en dépôt seulement pour le public);
 //     { action: "idee_statut", id, statut: "recue" | "etudiee" | "prevue" | "faite" | "non" } (gestion) → statut traduit pour la table
@@ -206,17 +208,28 @@ Deno.serve(async (req: Request) => {
       const titre = String(b.titre || "").trim().slice(0, 200); if (!titre) return json({ erreur: "Le titre manque." }, 400);
       const section = String(b.section || "").trim(); if (section && !["Règles", "Académie", "Étiquette", "Laboratoire"].includes(section)) return json({ erreur: "Section invalide." }, 400);
       const app = String(b.app || "fanion").trim().slice(0, 40);
-      const { data, error } = await db.rpc("console_idee_animation_ecrire", { p_id: id, p_app: app, p_titre: titre, p_section: section || null, p_description: String(b.description || "").slice(0, 4000) || null });
+      const source = ["trouvaille", "membre", "equipe"].includes(String(b.source)) ? String(b.source) : "equipe";
+      const etapeNeuve = ["recue", "idee", "creation"].includes(String(b.etape)) ? String(b.etape) : "recue";
+      const { data, error } = await db.rpc("console_idee_animation_ecrire", { p_id: id, p_app: app, p_titre: titre, p_section: section || null, p_description: String(b.description || "").slice(0, 4000) || null,
+        p_source: source, p_source_detail: String(b.source_detail || "").slice(0, 300) || null, p_etape: etapeNeuve });
       if (error) return json({ erreur: /introuvable/.test(error.message) ? "Idée introuvable." : error.message }, 400);
       await noter("idee_animation", `${data.app} · ${data.titre}`, { geste: id ? "corrigee" : "ajoutee" });
       return json({ ok: true, idee: data });
     }
     if (APP === "compte" && action === "idee_animation_etape") {
       const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Idée invalide." }, 400);
-      const etape = String(b.etape || ""); if (!["idee", "creation", "livree", "ecartee"].includes(etape)) return json({ erreur: "Étape invalide." }, 400);
-      const { data, error } = await db.rpc("console_idee_animation_etape", { p_id: id, p_etape: etape });
+      const etape = String(b.etape || ""); if (!["recue", "idee", "creation", "a_produire", "produite", "en_attente", "publiee", "ecartee"].includes(etape)) return json({ erreur: "Étape invalide." }, 400);
+      const animation = b.animation ? String(b.animation) : null; if (animation && !UUID.test(animation)) return json({ erreur: "Animation invalide." }, 400);
+      const note = b.note == null ? null : String(b.note).slice(0, 2000);
+      const { data, error } = await db.rpc("console_idee_animation_etape", { p_id: id, p_etape: etape, p_note: note, p_animation: animation });
+      if (error) return json({ erreur: /introuvable/.test(error.message) ? "Idée introuvable." : /animation_manquante/.test(error.message) ? "Choisissez d'abord l'animation produite." : error.message }, 400);
+      await noter("idee_animation", `${data.app} · ${data.titre}`, { etape, note: note || undefined });
+      return json({ ok: true, idee: data });
+    }
+    if (APP === "compte" && action === "idee_animation_scenario") {
+      const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Idée invalide." }, 400);
+      const { data, error } = await db.rpc("console_idee_animation_scenario", { p_id: id, p_scenario: String(b.scenario || "").slice(0, 8000) });
       if (error) return json({ erreur: /introuvable/.test(error.message) ? "Idée introuvable." : error.message }, 400);
-      await noter("idee_animation", `${data.app} · ${data.titre}`, { etape });
       return json({ ok: true, idee: data });
     }
     if (APP === "compte" && action === "idee_statut") {

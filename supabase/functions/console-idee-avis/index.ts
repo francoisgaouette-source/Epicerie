@@ -4,6 +4,9 @@
 //   { action: "avis", idee: { id, app, type, texte, ecran }, rafraichir? } → l'avis de Claude (gardé)
 //   { action: "testeur", avis: { id, app, mode, texte, page, appareil }, rafraichir? } → avis de vive voix d'un testeur bêta
 //        (HoldingAI Compte, avis_testeurs) : résumé, genre, urgence, action recommandée (gardé avec app = "testeur")
+//   { action: "animation", idee: { app, titre, section, description, source_detail }, ancien?, note? } → { scenario }
+//        texte d'une animation à produire (ce qu'on veut dire, ce qu'on veut voir); avec ancien + note : réécrit selon la note.
+//        Rien n'est gardé ici : la console enregistre le texte dans L'Établi – Compte (idees_animation.scenario).
 // Secret : ANTHROPIC_API_KEY_CONSOLE (sinon ANTHROPIC_API_KEY du projet).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -39,6 +42,7 @@ Deno.serve(async (req: Request) => {
     return json({ avis: data });
   }
   if (b.action === "testeur") return avisTesteur(b, db, uid, json);
+  if (b.action === "animation") return texteAnimation(b, db, json);
   if (b.action !== "avis") return json({ erreur: "Action inconnue." }, 400);
 
   const i = (b.idee || {}) as Record<string, unknown>;
@@ -152,4 +156,59 @@ Son avis :
     await db.from("couts_ia").insert({ app: "console", fonction: "avis-testeur", modele: MODELE, entree: e, sortie: so, cout_usd: (e * PRIX.entree + so * PRIX.sortie) / 1e6 });
   } catch { /* la mesure ne bloque jamais la réponse */ }
   return json({ avis: propre, cree: new Date().toISOString() });
+}
+
+// ---------- Texte d'une animation (Contenu › Animations, étape Création) : Claude écrit ce qu'on veut dire et voir
+async function texteAnimation(b: Record<string, unknown>, db: ReturnType<typeof createClient>, json: (b: unknown, s?: number) => Response) {
+  const i = (b.idee || {}) as Record<string, unknown>;
+  const net = (v: unknown, n: number) => String(v || "").trim().slice(0, n);
+  const titre = net(i.titre, 200), app = net(i.app, 40) || "fanion";
+  if (!titre) return json({ erreur: "Idée vide." }, 400);
+  const key = Deno.env.get("ANTHROPIC_API_KEY_CONSOLE") || Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) return json({ erreur: "Claude n'est pas branché à la console (clé ANTHROPIC_API_KEY absente)." }, 503);
+  let fiche: { nom: string; description: string | null; personnage_nom: string | null } | null = null;
+  try {
+    const r = await fetch(`${COMPTE_URL}/rest/v1/apps?select=slug,nom,description,personnage_nom&active=eq.true`, { headers: { apikey: COMPTE_CLE } });
+    if (r.ok) fiche = ((await r.json()) as { slug: string; nom: string; description: string | null; personnage_nom: string | null }[]).find((x) => cle(x.slug) === cle(app)) || null;
+  } catch { /* sans fiche : Claude écrit quand même */ }
+  const SYSTEME = `Tu écris le texte de départ d'une courte animation explicative pour une app de L'Établi (petite famille d'apps québécoises en français).
+L'animation dure de 15 à 40 secondes, se regarde sans le son et explique UNE seule chose (un geste, une règle, une situation).
+Écris deux parties :
+- "dire" : ce qu'on veut faire comprendre, en 2 à 4 phrases simples, exactes et vérifiables (pas d'invention de règle; si un point est incertain, dis-le).
+- "voir" : ce qu'on voit à l'écran, en 3 à 6 plans numérotés (« 1. … »), chacun en une phrase : décor, personnages ou objets, mouvement, texte court affiché.
+Français québécois, phrases courtes, aucun émoji, vocabulaire de l'app (au golf : verges, vert, coup d'approche, roulé).
+Réponds SEULEMENT avec un objet JSON : {"dire":"…","voir":"…"}`;
+  const message = `App : ${fiche ? fiche.nom : app}${fiche && fiche.personnage_nom ? ` (guide : ${fiche.personnage_nom})` : ""}. ${fiche?.description || ""}
+Section de l'app : ${net(i.section, 40) || "à choisir"}.
+Idée : « ${titre} »${i.description ? `
+Précisions : ${net(i.description, 3000)}` : ""}${i.source_detail ? `
+Source de l'idée : ${net(i.source_detail, 300)}` : ""}` +
+    (b.ancien ? `
+
+Texte actuel :
+${net(b.ancien, 6000)}
+
+Changements demandés par l'équipe : ${net(b.note, 2000) || "améliorer le texte"}
+Réécris le texte en tenant compte de ces changements.` : "");
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODELE, max_tokens: 900, system: SYSTEME, messages: [{ role: "user", content: message }] }),
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) { console.error("Claude", r.status, out?.error?.message); return json({ erreur: "Claude n'a pas pu répondre. Réessayez dans un moment." }, 502); }
+  const brut = (out.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
+  let x: Record<string, unknown> | null = null;
+  try { const d = brut.indexOf("{"), f = brut.lastIndexOf("}"); x = JSON.parse(brut.slice(d, f + 1)); } catch { x = null; }
+  if (!x || !x.dire || !x.voir) return json({ erreur: "La réponse de Claude n'a pas pu être lue. Réessayez." }, 502);
+  const scenario = `Ce qu’on veut dire
+${net(x.dire, 2500)}
+
+Ce qu’on veut voir
+${net(x.voir, 5000)}`;
+  try {
+    const e = out.usage?.input_tokens || 0, so = out.usage?.output_tokens || 0;
+    await db.from("couts_ia").insert({ app: "console", fonction: "texte-animation", modele: MODELE, entree: e, sortie: so, cout_usd: (e * PRIX.entree + so * PRIX.sortie) / 1e6 });
+  } catch { /* la mesure ne bloque jamais la réponse */ }
+  return json({ scenario });
 }
