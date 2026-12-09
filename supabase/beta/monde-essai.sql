@@ -22,7 +22,7 @@ begin
   jeudi := auj - ((extract(isodow from auj)::int + 3) % 7); -- le dernier jeudi (aujourd'hui compris)
   fin := jeudi + 6;
 
-  insert into foyers (nom, proprio, essai_fin, circulaires) values ('Foyer de ' || prenom, auth.uid(), '2100-01-01', true) returning id into f;
+  insert into foyers (nom, proprio, paye_jusqua, circulaires) values ('Foyer de ' || prenom, auth.uid(), '2100-01-01', true) returning id into f;
   insert into membres (foyer_id, nom, email, telephone, invite_par, role)
     values (f, prenom, mail, case when tel is null then null else '+' || regexp_replace(tel, '\D', '', 'g') end, 'creation', 'proprio');
   insert into membres (foyer_id, nom, email, invite_par, role) values (f, 'Julie', 'julie-' || s || '@exemple.ca', 'creation', 'membre');
