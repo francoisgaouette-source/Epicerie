@@ -1196,7 +1196,8 @@
     fanion: "https://lefanion.ai/", seuil: "https://leseuil.ai/", plumeau: "https://leplumeau.ai/", vestibule: "https://levestibule.ai/", tiroir: "https://letiroir.ai/",
     voute: "https://lavoute.ai/", donne: "https://ladonne.ai/", nostalgie: "https://lanostalgie.ai/", escale: "https://lescale.ai/", debours: "https://ledebours.ai/", coupdemain: "https://lecoupdemain.ai/", remise: "https://laremise.ai/" }; // L’Accord : ajouter https://laccord.ai/ quand son site sera en ligne
   // Boutons « App » et « Bêta » en tête des pages d’app (noms courts demandés par Francois, 8 décembre 2026)
-  const BETAS = { fanion: "https://beta.lefanion.ai/" };
+  // Chaque app qui a une version bêta en ligne y a son bouton « Bêta » (règle de Francois, 9 décembre 2026 : ajouter ici dès qu’une bêta est publiée)
+  const BETAS = { fanion: "https://beta.lefanion.ai/", commis: "https://beta.lecommis.ai/" };
   const ouvrirApp = (d, app) => {
     const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === app);
     const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
