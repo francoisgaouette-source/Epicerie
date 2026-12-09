@@ -1819,6 +1819,7 @@
   // Bibliothèque de recettes (recettes.js) : ce qu'elle peut faire dans l'app
   if (window.Recettes) Recettes.monter({
     sb, state, norm, esc, status, showView,
+    moi: () => moiMembre(),
     nomListe: () => nomListe(idListeActive()),
     async ajouterListe(noms) {
       const lid = idListeActive(); if (!lid) return 0;
