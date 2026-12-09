@@ -706,8 +706,6 @@
   let listeEnEdition = false, listeASupprimer = null;
   function choisirListe(id) { listeActive = id; try { localStorage.setItem("liste-active", id); } catch (e) {} render(); }
   function renderListes() {
-    // Le nom du lieu ouvert en titre, comme dans Produits (demande de Francois, 9 décembre 2026)
-    const tl = $("#liste-lieu-titre"); if (tl) tl.textContent = state.lieux.length ? nomLieu() : "";
     const act = idListeActive(), ls = listesTriees();
     const nb = (id) => state.liste.filter((i) => !i.fait && i.liste_id === id).length;
     $("#listes-bar").innerHTML = ls.map((l) => `<button class="fchip liste-chip" type="button" data-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)} <span class="count">${nb(l.id)}</span></button>`).join("")
@@ -984,7 +982,47 @@
     box.hidden = false;
     box.innerHTML = `<span class="lg-titre" aria-hidden="true">📍</span>${ls.map((l) => `<button class="fchip" type="button" data-lieu="${l.id}" aria-pressed="${ls.length > 1 && l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip lg-ajout" type="button" data-lieu-new aria-label="Ajouter un lieu" aria-pressed="${lieuEnEdition}">＋ Lieu</button>`;
     const t = $("#stores-titre"); if (t) t.textContent = state.lieux.length > 1 ? `Mes épiceries · ${nomLieu()}` : "Mes épiceries";
+    renderLieuTitre();
   }
+  // Le lieu en titre des pages (demande de Francois, 9 décembre 2026) : « Maison ▾ » ouvre la liste des lieux et « ＋ Nouveau lieu ».
+  // À l'ouverture de l'app, s'il y a plusieurs lieux, on demande d'abord lequel afficher (une fois par ouverture).
+  function renderLieuTitre() {
+    const box = $("#lieu-titre"); if (!box) return;
+    const ls = lieuxTries(), act = idLieu();
+    box.hidden = !ls.length;
+    $("#lt-nom").textContent = ls.length ? nomLieu() : "";
+    $("#lt-menu").innerHTML = ls.map((l) => `<button type="button" role="menuitemradio" aria-checked="${l.id === act}" data-lt-lieu="${l.id}">${l.id === act ? "✓ " : ""}${esc(l.nom)}</button>`).join("")
+      + `<button type="button" role="menuitem" class="lt-nouveau" data-lt-nouveau>＋ Nouveau lieu</button>`;
+    demanderLieu(ls);
+  }
+  function fermerMenuLieu() { $("#lt-menu").hidden = true; $("#lt-btn").setAttribute("aria-expanded", "false"); }
+  $("#lt-btn").addEventListener("click", (e) => {
+    e.stopPropagation(); const m = $("#lt-menu"); m.hidden = !m.hidden; $("#lt-btn").setAttribute("aria-expanded", String(!m.hidden));
+  });
+  $("#lt-menu").addEventListener("click", (e) => {
+    const l = e.target.closest("[data-lt-lieu]");
+    if (l) { fermerMenuLieu(); choisirLieu(l.dataset.ltLieu); return; }
+    if (e.target.closest("[data-lt-nouveau]")) { fermerMenuLieu(); ouvrirCreerLieu(); }
+  });
+  document.addEventListener("click", (e) => { if (!$("#lt-menu").hidden && !e.target.closest("#lieu-titre")) fermerMenuLieu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#lt-menu").hidden) fermerMenuLieu(); });
+  let lieuDemande = false;
+  try { lieuDemande = sessionStorage.getItem("lieu-demande") === "1"; } catch (e) {}
+  function demanderLieu(ls) {
+    if (lieuDemande || ls.length < 2 || !state.userId) return;
+    const d = $("#lieu-demande"); if (!d || d.open) return;
+    lieuDemande = true;
+    try { sessionStorage.setItem("lieu-demande", "1"); } catch (e) {}
+    const act = idLieu();
+    $("#ld-choix").innerHTML = ls.map((l) => `<button type="button" class="btn${l.id === act ? "" : " ghost"}" data-ld-lieu="${l.id}">📍 ${esc(l.nom)}</button>`).join("");
+    try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+  }
+  $("#ld-choix").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ld-lieu]"); if (!b) return;
+    $("#lieu-demande").close(); choisirLieu(b.dataset.ldLieu);
+  });
+  // Fermer sans choisir (Échap) garde le dernier lieu ouvert
+  $("#lieu-demande").addEventListener("cancel", () => {});
   $("#lieu-global").addEventListener("click", (e) => {
     const c = e.target.closest("[data-lieu]"); if (c) return choisirLieu(c.dataset.lieu);
     if (e.target.closest("[data-lieu-new]")) {
