@@ -1084,3 +1084,13 @@ body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lie
 .ld-choix .btn{width:100%;min-height:52px;font-size:1.05rem}
 
 .gerer-listes{display:none!important}
+
+/* ✕ dans le nom de la liste pour l'effacer */
+.liste-chip-g{display:inline-flex;align-items:center;flex:none;border-radius:999px}
+.liste-chip-g .liste-chip{border-top-right-radius:0;border-bottom-right-radius:0;border-right:0;padding-right:6px}
+.liste-chip-g .lc-x{min-height:40px;min-width:36px;padding:0 10px 0 4px;border:1px solid var(--line,#e2dccb);border-left:0;border-radius:0 999px 999px 0;background:#fff;color:var(--muted,#6b6a5e);cursor:pointer;font-size:.85rem}
+.liste-chip-g.on .lc-x{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.liste-chip-g .lc-x:hover{color:#b3261e}
+.lc-confirmer{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:12px;background:#fdecea}
+.lc-confirmer span{flex:1 1 200px}
+.listes-bar:has(.lc-confirmer){flex-wrap:wrap}
