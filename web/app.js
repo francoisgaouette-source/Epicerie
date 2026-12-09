@@ -134,6 +134,20 @@
     if (reg != null) return { val: reg, special: false, reg };
     return null;
   }
+  // Quand le prix régulier change, on garde l'ancien (regAvant) et la date (regChange) : « a monté » dans la Liste
+  function avecAncienPrix(p, store, entree) {
+    const ancien = num(p && p.prix && p.prix[store] && p.prix[store].reg);
+    if (ancien != null && entree.reg != null && Math.abs(ancien - entree.reg) >= 0.01) return { ...entree, regAvant: ancien, regChange: today() };
+    return entree;
+  }
+  // Le prix régulier a monté dans ce magasin depuis moins de 60 jours : { avant, apres }
+  function hausse(p, store) {
+    const e = p && p.prix && p.prix[store]; if (!e) return null;
+    const av = num(e.regAvant), ap = num(e.reg);
+    if (av == null || ap == null || ap <= av || !e.regChange) return null;
+    if ((new Date(today()) - new Date(e.regChange)) / 864e5 > 60) return null;
+    return { avant: av, apres: ap };
+  }
   function bestOf(p) {
     let best = null;
     for (const s of stores()) { const pr = priceAt(p, s); if (pr && (!best || pr.val < best.val)) best = { ...pr, store: s }; }
@@ -659,13 +673,14 @@
     const lidsLieu = new Set(listesTriees().map((l) => l.id));
     $("#c-liste").textContent = state.liste.filter((i) => !i.fait && lidsLieu.has(i.liste_id)).length;
     if (!liste.length) {
-      $("#list-liste").innerHTML = emptyBox(`« ${esc(nomListe(lid))} » est vide`, "Ajoutez un article ci-dessus. Les autres le verront aussitôt.");
+      $("#list-liste").innerHTML = emptyBox(`« ${esc(nomListe(lid))} » est vide`, "On remplit la liste depuis Produits : touchez 🛒 à côté d'un produit. Les autres membres du foyer la voient aussitôt.") + '<button class="btn liste-vers-produits" type="button" data-acc-vue="produits">Aller aux Produits</button>';
       $("#liste-actions").hidden = true;
     } else {
       const saleNames = new Set(state.spec.filter((s) => !s.ignore).map((s) => norm(s.item)));
       $("#list-liste").innerHTML = `<ul class="list">${liste.map((i) => {
         const by = nameOf(i.par); const p = pm.get(norm(i.nom)); const b = p && bestOf(p);
         const onSale = saleNames.has(norm(i.nom)) || (b && b.special);
+        const monte = !i.fait && p && stores().some((m) => hausse(p, m));
         const ph = photoOf(i, pm);
         if (i.id === editListe && brouillonListe) {
           const d = brouillonListe, autres = listesTriees();
@@ -682,7 +697,7 @@
         return `${enTete(i)}<li class="${i.fait ? "done" : ""}">
           <input type="checkbox" class="check" id="chk-${i.id}" data-id="${i.id}" ${i.fait ? "checked" : ""} aria-label="Acheté : ${esc(i.nom)}">
           ${thumb(ph, i.nom)}
-          <div class="main editable" data-editliste="${i.id}" role="button" tabindex="0" aria-label="Corriger ${esc(i.nom)}"><div class="name">${esc(i.nom)}${i.qte ? ` <span class="meta">× ${esc(i.qte)}</span>` : ""}${onSale ? '<span class="sale">en spécial</span>' : ""}</div>
+          <div class="main editable" data-editliste="${i.id}" role="button" tabindex="0" aria-label="Corriger ${esc(i.nom)}"><div class="name">${esc(i.nom)}${i.qte ? ` <span class="meta">× ${esc(i.qte)}</span>` : ""}${monte ? '<span class="monte">a monté</span>' : ""}${onSale ? '<span class="sale">en spécial</span>' : ""}</div>
           <div class="meta">${b ? `Meilleur prix : <span class="mono">${money(b.val)}</span> chez ${esc(b.store)}` : ""}${b && by ? " · " : ""}${by ? `ajouté par ${esc(by)}` : ""}</div></div>
           <button class="icon" data-del="epicerie" data-id="${i.id}" aria-label="Supprimer ${esc(i.nom)}">✕</button></li>`;
       }).join("")}</ul>`;
@@ -800,6 +815,10 @@
           <span class="amt">${r.found ? money(r.total) : "—"}${r.miss ? `<br><span class="miss">${r.miss} sans prix</span>` : ""}</span></div>`;
       }).join("")}</div>
       ${Object.keys(perStore).length > 1 ? `<div class="mix">En achetant chaque article là où il est le moins cher : <b class="mono">${money(mix)}</b> (${Object.entries(perStore).map(([s, n]) => `${n} chez ${esc(s)}`).join(", ")})${mixMiss ? `, ${mixMiss} sans prix` : ""}.</div>` : ""}
+      ${(() => {
+        const hausses = restants.map((i) => { const p = pm.get(norm(i.nom)); if (!p) return null; const m = stores().find((x) => hausse(p, x)); return m ? { i, m, h: hausse(p, m) } : null; }).filter(Boolean);
+        return hausses.length ? `<div class="hausses"><h3>Prix qui ont monté</h3><ul>${hausses.map((x) => `<li><span>${esc(x.i.nom)} <span class="meta">chez ${esc(x.m)}</span></span><span class="mono">${money(x.h.avant)} → <b>${money(x.h.apres)}</b> (+${money(x.h.apres - x.h.avant)})</span></li>`).join("")}</ul><p class="hint">Hausse du prix régulier dans les 60 derniers jours. Regardez si une autre épicerie l'a moins cher.</p></div>` : "";
+      })()}
       <p class="hint">Totaux estimés avec les prix connus (spécial en cours, sinon prix régulier) et la quantité inscrite.</p>
     </div>`;
   }
@@ -1055,7 +1074,7 @@
     }
     // Acheté en spécial : on garde le prix régulier connu (le prix habituel ne doit pas devenir le prix du spécial)
     if (pu && r.magasin && stores().includes(r.magasin) && !(eco && eco.source === "special")) {
-      await sb.rpc("maj_prix", { p_id: p.id, p_magasin: r.magasin, p_entree: { reg: Math.round(pu * 100) / 100, maj: r.date_achat || today(), par: "facture" } });
+      await sb.rpc("maj_prix", { p_id: p.id, p_magasin: r.magasin, p_entree: avecAncienPrix(p, r.magasin, { reg: Math.round(pu * 100) / 100, maj: r.date_achat || today(), par: "facture" }) });
     }
     const it = state.liste.find((i) => !i.fait && norm(i.nom) === norm(p.nom));
     if (it) { it.fait = true; await sb.from("epicerie").update({ fait: true }).eq("id", it.id); }
@@ -2654,7 +2673,7 @@
     if (pi) {
       const v = num(pi.value);
       if (pi.value.trim() !== "" && v == null) { status("Inscris un prix en chiffres, par exemple 4,99."); return; }
-      await run(sb.rpc("maj_prix", { p_id: pi.dataset.id, p_magasin: pi.dataset.price, p_entree: { reg: v, maj: today(), par: "manuel" } }));
+      await run(sb.rpc("maj_prix", { p_id: pi.dataset.id, p_magasin: pi.dataset.price, p_entree: avecAncienPrix(state.prod.find((x) => x.id === pi.dataset.id), pi.dataset.price, { reg: v, maj: today(), par: "manuel" }) }));
       scheduleReload("produits");
     }
   });

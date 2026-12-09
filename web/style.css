@@ -985,3 +985,17 @@ button.rond{cursor:pointer;font:inherit}
 .bandeau-ajout{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#FCE3D2;border-radius:14px;padding:10px 14px}
 .bandeau-ajout .btn{min-height:44px}
 @media (prefers-color-scheme:dark){.bandeau-ajout{background:var(--soft)}}
+
+/* Liste (maquettes de déc. 2026) : on n'ajoute pas d'article dans la liste (on le fait dans Produits) et on ne l'envoie pas
+   (les membres du foyer y ont accès). Les prix qui ont monté sont en rouge dans la comparaison du panier. */
+#v-liste #f-liste,#v-liste #sug-liste,#v-liste .liste-partager,.ajouter-pouce{display:none!important}
+.liste-vers-produits{min-height:48px;margin-top:10px}
+.monte{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#FBE1DE;color:var(--danger);font:700 .72rem var(--f-body);vertical-align:middle}
+.hausses{margin-top:12px;border:1.5px solid var(--danger);border-radius:14px;padding:10px 14px;background:#FDF1EF}
+.hausses h3{margin:0 0 6px;font:800 1rem var(--f-display);color:var(--danger)}
+.hausses ul{list-style:none;margin:0;padding:0}
+.hausses li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #F3D3CE}
+.hausses li:last-child{border-bottom:0}
+.hausses b{color:var(--danger)}
+.hausses .hint{margin:6px 0 0}
+@media (prefers-color-scheme:dark){.hausses{background:var(--soft)}.monte{background:var(--soft)}.hausses li{border-color:var(--line)}}

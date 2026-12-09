@@ -276,7 +276,11 @@ async function appliquerFoyer({ FOYER, magasins, epicerie, surveiller, choisis }
         const reg = num(v.reg), special = num(v.special);
         const source = /^https?:\/\//.test(v.source || "") ? v.source : ancien.source;
         const entree = { ...ancien };
-        if (reg != null && !protege) { entree.reg = reg; entree.maj = TODAY; entree.par = "agent"; entree.source = source; }
+        if (reg != null && !protege) {
+          // On garde l'ancien prix régulier quand il change : l'app montre « a monté » dans la comparaison du panier
+          if (num(ancien.reg) != null && Math.abs(num(ancien.reg) - reg) >= 0.01) { entree.regAvant = num(ancien.reg); entree.regChange = TODAY; }
+          entree.reg = reg; entree.maj = TODAY; entree.par = "agent"; entree.source = source;
+        }
         if (special != null) {
           entree.special = special;
           entree.finSpecial = isDate(v.fin) ? v.fin : finSem;
