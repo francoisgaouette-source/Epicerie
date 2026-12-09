@@ -1094,3 +1094,4 @@ body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lie
 .lc-confirmer{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:12px;background:#fdecea}
 .lc-confirmer span{flex:1 1 200px}
 .listes-bar:has(.lc-confirmer){flex-wrap:wrap}
+.rg-lieux-bloc{display:none!important}

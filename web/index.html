@@ -167,10 +167,13 @@
     <section class="rg-commis" aria-labelledby="rg-foyer-titre">
       <div class="tete-section"><h3 id="rg-foyer-titre">Mon foyer</h3><button class="btn" type="button" id="rg-inviter">Inviter un membre</button></div>
       <ul class="rg-liste" id="rg-membres"></ul>
+      <!-- « Lieux » enlevé des Réglages (demande de Francois, 9 décembre 2026) : on choisit et crée un lieu dans le titre des pages (« Maison ▾ ») -->
+      <div class="rg-lieux-bloc" hidden>
       <h4 class="rg-sous">Lieux</h4>
       <ul class="rg-liste" id="rg-lieux"></ul>
       <button class="btn ghost" type="button" data-lieu-creer>＋ Créer un lieu</button>
       <p class="hint">Un lieu, c’est un endroit où vous gardez de la nourriture : maison, chalet, roulotte. Chacun a ses rangements et son inventaire.</p>
+      </div>
       <label class="rg-ligne rg-bascule"><span aria-hidden="true">✨</span><span><b>Catherine prépare la liste le samedi</b> : à 8 h, elle ajoute ce qui va manquer dans la semaine</span><input type="checkbox" id="rg-liste-samedi"></label>
     </section>
     <section class="rg-commis" aria-labelledby="stores-titre">
