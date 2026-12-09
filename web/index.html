@@ -157,22 +157,43 @@
       <h2 id="compte-title">Réglages</h2>
       <button class="icon" type="button" id="close-compte" aria-label="Fermer">✕</button>
     </div>
-    <!-- Réglages communs de L’Établi (reglages.js, compétence etabli-reglages, 6 décembre 2026) -->
-    <div id="rg-communs"></div>
-    <h3 class="compte-sous">Réglages du Commis</h3>
+    <!-- Réglages (maquettes de déc. 2026) : pas de « Mon profil » (le nom vit dans le compte commun, comme Le Fanion);
+         Mon foyer, Mes épiceries, Notifications, puis le bloc commun de L’Établi (reglages.js : forfait, factures, données, déconnexion). -->
+    <p class="rg-entete">Un seul compte pour toutes les apps de L’Établi.<br><b id="rg-nom"></b><span id="rg-forfait-court"></span></p>
     <div class="compte-tete" hidden>
       <span class="compte-rond" id="compte-rond" aria-hidden="true">👤</span>
       <div><b id="who"></b><span class="hint" id="compte-info"></span></div>
     </div>
-    <h4 class="compte-sous">Mon foyer</h4>
+    <section class="rg-commis" aria-labelledby="rg-foyer-titre">
+      <div class="tete-section"><h3 id="rg-foyer-titre">Mon foyer</h3><button class="btn" type="button" id="rg-inviter">Inviter un membre</button></div>
+      <ul class="rg-liste" id="rg-membres"></ul>
+      <h4 class="rg-sous">Lieux</h4>
+      <ul class="rg-liste" id="rg-lieux"></ul>
+      <button class="btn ghost" type="button" data-lieu-creer>＋ Créer un lieu</button>
+      <p class="hint">Un lieu, c’est un endroit où vous gardez de la nourriture : maison, chalet, roulotte. Chacun a ses rangements et son inventaire.</p>
+    </section>
+    <section class="rg-commis" aria-labelledby="stores-titre">
+      <h3 id="stores-titre">Mes épiceries</h3>
+      <p class="hint">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Produits.</p>
+      <div class="stores" id="stores"></div>
+      <form class="add" id="f-store">
+        <input id="in-store" placeholder="Ajouter une épicerie" autocomplete="off" aria-label="Épicerie">
+        <button class="btn" type="submit">Ajouter</button>
+      </form>
+    </section>
+    <section class="rg-commis" aria-labelledby="rg-notif-titre">
+      <h3 id="rg-notif-titre">Notifications</h3>
+      <button class="rg-ligne" type="button" id="rg-rappel"><span aria-hidden="true">🔔</span><span><b>Le soir, à 21 h</b> : « Qu’avez-vous mangé? »</span><span aria-hidden="true">›</span></button>
+      <p class="hint">Bientôt : le jeudi de Catherine, à 8 h (vos spéciaux), et votre bilan le 1er du mois.</p>
+    </section>
     <div id="compte-forfait"></div>
     <nav class="compte-menu" aria-label="Menu du compte">
-      <button type="button" id="open-membres"><span aria-hidden="true">👥</span> Membres du foyer<span class="cm-fin" id="compte-nmembres"></span></button>
-      <button type="button" id="rg-rappel"><span aria-hidden="true">🔔</span> Rappel du bilan à 21 h</button>
+      <button type="button" hidden id="open-membres"><span aria-hidden="true">👥</span> Membres du foyer<span class="cm-fin" id="compte-nmembres"></span></button>
       <button type="button" hidden id="open-commis"><span aria-hidden="true">💬</span> Aide · demander à Catherine</button>
       <button type="button" data-installer hidden><span aria-hidden="true">📲</span> Installer l'app sur ce téléphone</button>
-
     </nav>
+    <div id="rg-communs"></div>
+    <a class="rg-votre-compte" href="https://compte.letabli.ai/compte" target="_blank" rel="noopener">Votre compte ↗</a>
     <button class="btn ghost danger-txt compte-logout" id="logout" type="button" hidden>Se déconnecter</button>
   </section>
 
@@ -368,16 +389,6 @@
 
   <section id="v-speciaux" class="view" hidden>
     <div class="stack">
-      <details class="sp-epiceries" id="sp-epiceries">
-        <summary id="stores-titre">Épiceries à vérifier</summary>
-        <div class="inner">
-          <div class="stores" id="stores"></div>
-          <form class="add" id="f-store">
-            <input id="in-store" placeholder="Ajouter une épicerie" autocomplete="off" aria-label="Épicerie">
-            <button class="btn" type="submit">Ajouter</button>
-          </form>
-        </div>
-      </details>
       <section class="sp-ajout" id="sp-ajout" aria-labelledby="sp-ajout-titre">
         <h2 class="sp-titre" id="sp-ajout-titre">Ajouter des articles à surveiller</h2>
         <p class="hint">Écrivez un article : Catherine guettera ses rabais chaque jeudi. Avec un prix cible, seulement sous ce prix.</p>

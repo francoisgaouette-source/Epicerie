@@ -731,7 +731,7 @@
         : `<p class="hint">Rien pour l'instant. Dans l'onglet Produits, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
       <button class="link" type="button" data-survajout>${surv.length ? "Changer ce que je surveille" : "Choisir des produits à surveiller"}</button>
       <ol class="surv-etapes">
-        <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (ajoutez celles de ce lieu plus haut)"}.</li>
+        <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (choisissez-les dans Réglages)"}.</li>
         <li><b>Je mets à jour vos prix :</b> jusqu'à 30 produits par semaine. Vos produits ★ d'abord, puis ceux de la liste, puis ceux dont le prix est le plus ancien.</li>
         <li><b>Je vous montre ici</b> une seule liste : vos produits ★ sous leur prix cible, vos autres produits ★ en spécial et vos achats habituels en rabais, chacun avec sa raison.</li>
       </ol>
@@ -915,7 +915,7 @@
     if (!ls.length) { box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
     box.innerHTML = `<span class="lg-titre" aria-hidden="true">📍</span>${ls.map((l) => `<button class="fchip" type="button" data-lieu="${l.id}" aria-pressed="${ls.length > 1 && l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip lg-ajout" type="button" data-lieu-new aria-label="Ajouter un lieu" aria-pressed="${lieuEnEdition}">＋ Lieu</button>`;
-    const t = $("#stores-titre"); if (t) t.textContent = `Épiceries à vérifier à « ${nomLieu()} »`;
+    const t = $("#stores-titre"); if (t) t.textContent = state.lieux.length > 1 ? `Mes épiceries · ${nomLieu()}` : "Mes épiceries";
   }
   $("#lieu-global").addEventListener("click", (e) => {
     const c = e.target.closest("[data-lieu]"); if (c) return choisirLieu(c.dataset.lieu);
@@ -3109,6 +3109,26 @@
 
   // ---------- Mon compte : le rond avec les initiales, en haut à droite (comme dans Fanion)
   function initiales(nom) { return String(nom || "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "👤"; }
+  // Réglages du Commis (maquettes de déc. 2026) : l'en-tête (nom et forfait), Mon foyer (membres et lieux avec leurs rangements)
+  function renderReglagesCommis() {
+    const me = moiMembre() || {}, et = etatForfait();
+    $("#rg-nom").textContent = me.nom || state.userEmail || "";
+    $("#rg-forfait-court").textContent = et.type === "paye" ? " · Forfait actif" : et.type === "essai" ? " · Essai gratuit" : et.type === "termine" ? " · Essai terminé" : "";
+    const lib = (x) => x.nom || (x.telephone ? fmtTel(x.telephone) : x.email) || "Membre";
+    $("#rg-membres").innerHTML = [...state.membres].sort((a, b) => (b.role === "proprio") - (a.role === "proprio") || lib(a).localeCompare(lib(b)))
+      .map((x) => `<li><span>${esc(lib(x))}${estMoi(x) ? ' <span class="meta">(vous)</span>' : ""}</span><span class="role-tag${x.role === "proprio" ? "" : " membre"}">${x.role === "proprio" ? "Propriétaire du foyer" : "Membre"}</span></li>`).join("")
+      || '<li class="hint">Personne pour l\'instant.</li>';
+    $("#rg-inviter").hidden = state.membres.length >= MAX_MEMBRES;
+    $("#rg-lieux").innerHTML = lieuxTries().map((l) => {
+      const r = state.espaces.filter((x) => x.lieu_id === l.id).sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((x) => x.nom);
+      return `<li><div><b>${esc(l.nom)}</b><div class="meta">${r.length ? r.map(esc).join(" · ") : "Aucun rangement"}</div></div><button class="link" type="button" data-rg-lieu="${l.id}">Voir l'inventaire</button></li>`;
+    }).join("") || '<li class="hint">Aucun lieu pour l\'instant.</li>';
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#rg-inviter")) { showMembres(true); setTimeout(() => { const i = $("#in-mnom"); if (i) i.focus(); }, 50); return; }
+    const rl = e.target.closest("[data-rg-lieu]");
+    if (rl) { $("#compte").hidden = true; choisirLieu(rl.dataset.rgLieu); showView("maison"); scrollTo(0, 0); }
+  });
   function majCompte() {
     const me = moiMembre() || {}, ini = initiales(me.nom);
     $("#compte-ini").textContent = ini; $("#compte-rond").textContent = ini;
@@ -3116,6 +3136,7 @@
     const tel = state.userPhone ? fmtTel(state.userPhone) : state.userEmail || "";
     $("#compte-info").textContent = [tel, state.foyer && state.foyer.nom, estProprio() ? "propriétaire" : ""].filter(Boolean).join(" · ");
     const n = state.membres.length; $("#compte-nmembres").textContent = n ? `${n} sur 4` : "";
+    renderReglagesCommis();
     const et = etatForfait(), proprio = estProprio();
     $("#compte-forfait").innerHTML = et.type === "paye" ? `<p class="compte-forfait ok">Forfait actif${et.fondateur ? " · membre fondateur" : ` jusqu'au ${fmtDate(String(et.jusqua).slice(0, 10))}`}.${proprio && !et.fondateur ? ` <a class="link" href="${lienAchat()}" target="_blank" rel="noopener">Renouveler</a>` : ""}</p>`
       : et.type === "essai" ? `<p class="compte-forfait">Essai gratuit : <b>${et.jours} jour${et.jours > 1 ? "s" : ""}</b> restant${et.jours > 1 ? "s" : ""}.${proprio ? ` <a class="btn small" href="${lienAchat()}" target="_blank" rel="noopener">Acheter · ${PRIX}</a>` : ""}</p>`

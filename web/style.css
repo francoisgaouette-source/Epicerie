@@ -1013,3 +1013,27 @@ button.rond{cursor:pointer;font:inherit}
 .sp-carte .deal-actions .btn{min-height:40px}
 .sp-rappel{margin:14px 0 0;color:var(--muted)}
 .sp-rappel .link{font:inherit;color:var(--accent);text-decoration:underline;min-height:0;padding:0}
+
+/* Réglages (maquettes de déc. 2026) : pas de « Mon profil » commun (comme Le Fanion), l'en-tête du compte,
+   Mon foyer (membres et lieux), Mes épiceries, Notifications, puis le bloc commun et « Votre compte ↗ » */
+#rg-communs [data-rg="profil"]{display:none!important}
+.rg-entete{margin:0 0 14px;color:var(--muted)}
+.rg-entete b{color:var(--ink)}
+.rg-commis{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 14px}
+.rg-commis h3{font:800 1.15rem var(--f-display);color:var(--accent);margin:0 0 6px}
+.rg-commis .hint{margin:8px 0 0}
+.tete-section{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.tete-section h3{margin:0}
+.tete-section .btn{min-height:44px}
+.rg-sous{font:700 .95rem var(--f-body);margin:14px 0 4px}
+.rg-liste{list-style:none;margin:0 0 10px;padding:0}
+.rg-liste li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rg-liste li:last-child{border-bottom:0}
+.rg-liste .link{min-height:44px}
+.role-tag.membre{background:var(--best);color:var(--best-ink)}
+.rg-commis .stores{margin:8px 0}
+.rg-ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rg-ligne>span:nth-child(2){flex:1}
+.rg-ligne:hover{border-color:var(--accent)}
+.rg-votre-compte{display:inline-flex;align-items:center;min-height:44px;margin:10px 0;color:var(--accent);font-weight:700}
+.rg-liste .role-tag{white-space:nowrap;flex:none}.rg-liste .link{white-space:nowrap;flex:none}
