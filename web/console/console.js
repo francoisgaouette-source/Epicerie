@@ -2027,7 +2027,7 @@
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     contenu: "Les outils de production et de révision du contenu des applications.", textes: "Les textes des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
-    gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
+    gtm: "Campagnes et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
     testeurs: "Les codes de testeur bêta et le mode bêta choisi par chaque personne.",
     crm: "Utilisateurs, entreprises, ventes et partenariats, suivis.",
@@ -2116,7 +2116,7 @@
     const decouvertes = vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner" && garde(x)).map((x) => {
       const b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
       return { app: x.app, sorte: "La Vigie", raison: x.titre, detail: [x.demo ? "Démonstration" : "", (VERDICTS_CATALOGUE[(x.catalogue || {}).verdict] || "")].filter(Boolean).join(" · "), geste: "Examiner", vue: "vigie",
-        plus: b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>` : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création…" : "Créer un brouillon GTM"}</button>` }; });
+        plus: b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon</button>` : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création…" : "Créer un brouillon"}</button>` }; });
     const brouillons = gtmDe(d).brouillons.filter((b) => b.statut === "a_valider" && garde(b)).map((b) => {
       const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id);
       return { app: b.app, sorte: "GTM", raison: dec ? `Brouillon tiré de « ${dec.titre} »` : "Brouillon à valider", detail: `Simulation${b.demo ? " · démonstration" : ""}`, geste: "Ouvrir le brouillon", brouillon: b.id }; });
@@ -2130,7 +2130,7 @@
       [!demandes.some((x) => x.sorte === "Courriel" || x.sorte === "Idée" || x.sorte === "Problème"), "Aucun courriel, idée ou problème en attente."],
       [!demandes.some((x) => x.sorte === "Envoi"), "Aucun envoi en échec."],
       [!decouvertes.length, "Aucune découverte de La Vigie à examiner."],
-      [!brouillons.length, "Aucun brouillon GTM à valider."],
+      [!brouillons.length, "Aucun brouillon à valider."],
     ].filter(([v]) => v);
     return section(`À faire${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Le geste est sur la ligne.",
         tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
@@ -2215,6 +2215,18 @@
       ${x.description ? `<p>${esc(x.description)}</p>` : ""}
       <div class="gestes">${gestes}</div></article>`;
   }
+  // Brouillons tirés de La Vigie et fiches produit : déplacés de GTM vers Contenu › Animations (Francois, 9 décembre 2026)
+  function sectionBrouillons(d) {
+    const g = gtmDe(d);
+    if (g.erreur) return section("Brouillons", "", `<div class="bandeau">Les brouillons n’ont pas pu être lus : ${esc(g.erreur)}.</div>`);
+    const brouillons = g.brouillons, produits = g.produits;
+    return section("Brouillons", "Chaque brouillon garde le lien vers sa découverte et ses preuves. Un deuxième clic ou une relance retrouve le même brouillon.",
+        liste(brouillons.map((b) => ficheBrouillon(d, b)), "Aucun brouillon. Créez-en un depuis une découverte de La Vigie.")) +
+      section("Fiches produit", "Elles préremplissent les brouillons : promesse, public, canal et action de conversion.",
+        table([{ t: "App" }, { t: "Promesse" }, { t: "Public" }, { t: "Action de conversion" }],
+          produits.map((p) => [`${puce(p.app)}${p.demo ? `<small>fiche de démonstration, à compléter</small>` : ""}`, esc(p.promesse), esc(p.public_cible), esc(p.action_conversion)]),
+          "Aucune fiche produit dans cet espace."));
+  }
   function vueContenu(d) {
     const c = d.compte || {}, ia = c.idees_animation;
     const illisible = `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
@@ -2232,7 +2244,8 @@
       section("Création", "Les animations demandées et en production, jusqu’à leur livraison. Une fois faite, l’animation est ajoutée cachée dans l’app et paraît dans Approbation.",
         !ia ? `<p class="vide">Les créations n’ont pas pu être lues.</p>` : liste(de("creation").map(ficheIdeeAnim), "Aucune animation en création. Transférez une idée de la banque.") + plus("Livrées", de("livree"))) +
       sectionAnimations(c) +
-      sectionPublication(c);
+      sectionPublication(c) +
+      sectionBrouillons(d);
   }
   // Contenu, Textes : sous-menu demandé par Francois (7 décembre 2026); son contenu reste à définir avec lui
   function vueTextes() {
@@ -2356,8 +2369,8 @@
       ${x.incertitude ? `<p class="note alerte"><b>Incertitude :</b> ${esc(x.incertitude)}</p>` : ""}
       ${c ? `<p class="note"><b>Catalogue de ${esc(nomApp[x.app] || x.app)} :</b> ${esc(VERDICTS_CATALOGUE[c.verdict] || c.verdict || "")}${(c.proches || []).length ? ` (proche de ${c.proches.map((p) => `« ${esc(p)} »`).join(", ")})` : ""}. ${esc(c.note || "")}</p>` : `<p class="note">Comparaison avec le catalogue : indisponible.</p>`}
       <div class="gestes">
-        ${b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>`
-          : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création du brouillon…" : "Créer un brouillon GTM"}</button>`}
+        ${b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon</button>`
+          : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création du brouillon…" : "Créer un brouillon"}</button>`}
         ${x.statut !== "pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="pertinent">Pertinent</button>` : ""}
         ${x.statut !== "non_pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="non_pertinent">Non pertinent</button>` : ""}
         ${x.statut !== "archive" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver</button>` : `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>`}
@@ -2409,9 +2422,7 @@
   function vueGtm(d) {
     const g = gtmDe(d);
     if (g.erreur) return section("GTM", "", `<div class="bandeau">Le GTM n’a pas pu être lu : ${esc(g.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
-    const brouillons = g.brouillons.filter(pourApp), produits = g.produits.filter(pourApp);
     return `<section class="section">${tuilesListe([
-        ["Brouillons", brouillons.length, `${brouillons.filter((b) => b.statut === "a_valider").length} à valider`, ""],
         ["Campagnes", 0, "aucune lancée (simulation)", ""],
         ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."],
         ["Dépenses", "0 $", "simulation · budget publicitaire 0 $", ""]])}</section>` +
@@ -2420,12 +2431,6 @@
           [`<span class="nom">Mode</span>`, `<span class="tampon attente">Simulation</span>`, "Le GTM prépare et trace; il n’envoie, ne publie et n’achète rien."],
           [`<span class="nom">Budget publicitaire</span>`, "<b>0 $</b>", "Aucune dépense permise."],
           [`<span class="nom">Arrêt d’urgence</span>`, `<span class="tampon neutre">Pas nécessaire</span>`, "Il sera vérifié avant chaque envoi quand un canal réel sera raccordé."]], "")) +
-      section("Brouillons", "Chaque brouillon garde le lien vers sa découverte et ses preuves. Un deuxième clic ou une relance retrouve le même brouillon.",
-        liste(brouillons.map((b) => ficheBrouillon(d, b)), `Aucun brouillon${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}. Créez-en un depuis une découverte de La Vigie.`)) +
-      section("Fiches produit", "Elles préremplissent les brouillons : promesse, public, canal et action de conversion.",
-        table([{ t: "App" }, { t: "Promesse" }, { t: "Public" }, { t: "Action de conversion" }],
-          produits.map((p) => [`${puce(p.app)}${p.demo ? `<small>fiche de démonstration, à compléter</small>` : ""}`, esc(p.promesse), esc(p.public_cible), esc(p.action_conversion)]),
-          "Aucune fiche produit dans cet espace.")) +
       section("Campagnes", "", `<p class="vide">Aucune campagne.</p>`) +
       section("Résultats", "Attribués aux campagnes quand les événements des apps seront raccordés.",
         table([{ t: "Mesure" }, { t: "Valeur" }], [
@@ -2448,7 +2453,7 @@
       const b = r.brouillon, g = gtmDe(etat.d);
       etat.d.gtm = { ...g, brouillons: [b, ...g.brouillons.filter((x) => x.id !== b.id)] };
       delete etat.creations[id];
-      ouvrirBrouillon(b.id, r.cree ? "Brouillon créé dans le GTM." : "Ce brouillon existait déjà : le voici.");
+      ouvrirBrouillon(b.id, r.cree ? "Brouillon créé dans Contenu › Animations." : "Ce brouillon existait déjà : le voici.");
     } catch (e) {
       delete etat.creations[id]; rendre();
       toast(`Le brouillon n’a pas pu être créé (${e.message}). La découverte reste là : réessayez.`, true);
@@ -2456,8 +2461,8 @@
   }
   function ouvrirBrouillon(id, message) {
     const b = gtmDe(etat.d).brouillons.find((x) => x.id === id);
-    etat.brouillonOuvert = id; if (b) etat.app = b.app;
-    etat.vue = "gtm"; rendre();
+    etat.brouillonOuvert = id; etat.app = "";
+    etat.vue = "contenu"; etat.ajouterHistorique = true; rendre();
     const el = document.getElementById(`brouillon-${id}`);
     if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); }
     if (message) toast(message);
