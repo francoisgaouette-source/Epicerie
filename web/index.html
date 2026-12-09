@@ -438,13 +438,26 @@
         <input id="in-lieu-prod" placeholder="Nom du nouveau lieu (ex. Chalet)" autocomplete="off" aria-label="Nom du nouveau lieu" maxlength="60">
         <button class="btn" type="submit">Créer le lieu</button>
       </form>
-      <p class="hint prod-aide">Les produits du lieu ouvert, achetés ou à acheter, avec leur prix dans chaque épicerie de ce lieu. Touchez 🛒 pour l'ajouter à la liste d'épicerie (✓ = déjà dans la liste), et l'étoile pour surveiller ses spéciaux. Touchez un produit pour voir ou corriger ses détails.</p>
+      <!-- Ajouter des articles de quatre façons (maquettes de décembre 2026) : Facture, Photo, Manuel, Web -->
+      <div class="facons" role="group" aria-label="Ajouter des articles">
+        <label class="facon" for="in-facture" data-facon="facture"><span aria-hidden="true">🧾</span> Facture</label>
+        <label class="facon" for="in-pphoto" data-facon="photo"><span aria-hidden="true">📷</span> Photo</label>
+        <button class="facon" type="button" data-facon="manuel"><span aria-hidden="true">✏️</span> Manuel</button>
+        <button class="facon" type="button" data-facon="web"><span aria-hidden="true">🌐</span> Web</button>
+      </div>
+      <div class="ajouter-a" id="prod-ajouter-a" role="group" aria-label="Ajouter à quelle liste"></div>
+      <form class="add" id="f-prod-liste" hidden>
+        <input id="in-prod-liste" placeholder="Nom de la nouvelle liste (ex. Costco)" autocomplete="off" aria-label="Nom de la nouvelle liste" maxlength="60">
+        <button class="btn" type="submit">Créer la liste</button>
+      </form>
       <div class="filters prod-filtres" role="group" aria-label="Filtrer les produits">
         <button class="fchip" type="button" data-filter="tous" aria-pressed="true">Tous</button>
+        <button class="fchip" type="button" data-filter="plus" aria-pressed="false">Je n'en ai plus <span id="n-plus">0</span></button>
+        <button class="fchip" type="button" data-filter="bas" aria-pressed="false">Sous le minimum <span id="n-bas">0</span></button>
         <button class="fchip" type="button" data-filter="surv" aria-pressed="false">★ Surveillés <span id="n-surv">0</span></button>
-        <button class="fchip" type="button" data-filter="maison" aria-pressed="false"><span id="f-lieu-nom">En réserve</span> <span id="n-maison">0</span></button>
       </div>
-      <button class="btn prod-ajout-btn" type="button" data-ajout-ouvrir>＋ Ajouter des articles</button>
+      <div id="prod-epuises"></div>
+      <p class="hint prod-aide">Touchez 🛒 pour mettre un produit dans la liste choisie (✓ = déjà dedans), ☆ pour surveiller ses spéciaux, et le nom pour sa fiche.</p>
       <form class="add" id="f-prod">
         <label class="btn ghost photo-btn" for="in-pphoto" title="Ajouter avec une photo" aria-label="Ajouter un produit avec une photo">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>

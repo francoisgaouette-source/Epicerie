@@ -283,6 +283,35 @@
     if (k === "web") { choixVisibles(false); setTimeout(() => $("#in-ajout-lien").focus(), 30); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#ajout-feuille").hidden) fermerAjout(); });
+  document.addEventListener("click", async (e) => {
+    const f = e.target.closest("[data-facon]");
+    if (f) {
+      const k = f.dataset.facon; // Facture et Photo : l'étiquette ouvre l'appareil photo
+      if (k === "photo") montrerChampAjout();
+      if (k === "manuel") { montrerChampAjout(); setTimeout(() => { const i = $("#in-pnom"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30); }
+      if (k === "web") { ouvrirAjout(); choixVisibles(false); setTimeout(() => $("#in-ajout-lien").focus(), 30); }
+      return;
+    }
+    const pl = e.target.closest("[data-prod-liste]"); if (pl) { choisirListe(pl.dataset.prodListe); return; }
+    if (e.target.closest("[data-prod-nouvelle-liste]")) { const fo = $("#f-prod-liste"); fo.hidden = !fo.hidden; if (!fo.hidden) $("#in-prod-liste").focus(); return; }
+    const ta = e.target.closest("[data-tout-ajouter]");
+    if (ta) {
+      const lid = idListeActive(); if (!lid || !epuisesAAjouter.length) return;
+      const lignes = epuisesAAjouter.map((p) => ({ nom: p.nom, liste_id: lid }));
+      ta.disabled = true;
+      if (await run(sb.from("epicerie").insert(lignes), `${lignes.length} article${lignes.length > 1 ? "s ajoutés" : " ajouté"} à « ${nomListe(lid)} ».`)) scheduleReload("epicerie");
+      else ta.disabled = false;
+    }
+  });
+  $("#f-prod-liste").addEventListener("submit", async (e) => {
+    e.preventDefault(); const nom = $("#in-prod-liste").value.trim(); if (!nom) return;
+    if (listesTriees().some((x) => norm(x.nom) === norm(nom))) { status(`La liste « ${nom} » existe déjà ici.`); return; }
+    const ordre = Math.max(0, ...state.listes.map((x) => x.ordre || 0)) + 1;
+    const { data, error } = await sb.from("listes").insert({ nom, ordre, lieu_id: idLieu() }).select("*").single();
+    if (error || !data) { status("La liste n'a pas pu être créée. Réessayez."); return; }
+    state.listes.push(data); $("#in-prod-liste").value = ""; $("#f-prod-liste").hidden = true; choisirListe(data.id);
+    status(`Liste « ${nom} » créée : touchez 🛒 pour y mettre des produits.`);
+  });
 
   // ---------- « Envoyer cette liste » : un lien de 7 jours pour quelqu'un sans compte, qui peut cocher au magasin
   document.addEventListener("click", async (e) => {
@@ -779,16 +808,21 @@
     const ici = prodLieu();
     $("#c-produits").textContent = ici.length;
     const q = norm(search);
-    const nSurv = ici.filter((p) => p.surveiller).length, nMaison = ici.filter((p) => Number(p.stock || 0) > 0).length;
-    $("#n-surv").textContent = nSurv; $("#n-maison").textContent = nMaison; $("#f-lieu-nom").textContent = state.lieux.length > 1 ? nomLieu() : "En réserve";
+    const nSurv = ici.filter((p) => p.surveiller).length;
+    // « Je n'en ai plus » : les produits suivis dans l'inventaire du lieu (une réserve existe) et tombés à 0
+    const lidI = idLieu(), suivi = new Set(state.inv.filter((r) => r.lieu_id === lidI).map((r) => r.produit_id));
+    const plus = (p) => suivi.has(p.id) && Number(p.stock || 0) === 0;
+    $("#n-surv").textContent = nSurv; $("#n-plus").textContent = ici.filter(plus).length; $("#n-bas").textContent = ici.filter(estBas).length;
+    renderAjouterA(ici.filter(plus));
     document.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === filtre)));
     const list = ici.filter((p) => (!q || norm([p.nom, p.marque, p.format, p.categorie].join(" ")).includes(q))
-      && (filtre === "tous" || (filtre === "surv" && p.surveiller) || (filtre === "maison" && Number(p.stock || 0) > 0)));
+      && (filtre === "tous" || (filtre === "surv" && p.surveiller) || (filtre === "plus" && plus(p)) || (filtre === "bas" && estBas(p))));
     const ailleurs = q ? state.prod.filter((p) => !dansLieu(p) && norm([p.nom, p.marque, p.format].join(" ")).includes(q)) : [];
     const blocAilleurs = ailleurs.length ? `<div class="ailleurs"><p class="hint">Dans un autre lieu :</p>${ailleurs.slice(0, 8).map((p) => `<button class="fchip" type="button" data-lieuajout="${p.id}">＋ ${esc(p.nom)} <span class="meta">${esc((p.lieux || []).map((x) => nomLieu(x)).join(", "))}</span></button>`).join("")}</div>` : "";
     if (!ici.length && !ailleurs.length) { $("#list-prod").innerHTML = emptyBox(state.lieux.length > 1 ? `Aucun produit à « ${esc(nomLieu())} » pour l'instant` : "Aucun produit pour l'instant", "Ajoutez vos produits habituels ci-dessus, ou ajoutez simplement des articles à la liste : ils s'inscriront ici."); return; }
     if (!list.length) { $("#list-prod").innerHTML = filtre === "surv" && !q ? emptyBox("Aucun produit surveillé", "Touchez l'étoile ☆ à droite d'un produit pour que Catherine guette ses rabais chaque jeudi.")
-      : filtre === "maison" && !q ? emptyBox("Rien à la maison", "Les produits placés dans un rangement avec une réserve apparaîtront ici.")
+      : filtre === "plus" && !q ? emptyBox("Rien d'épuisé", "Quand un produit de l'inventaire tombe à 0, il apparaît ici pour le remettre dans la liste.")
+      : filtre === "bas" && !q ? emptyBox("Rien sous le minimum", "Donnez un minimum à un produit dans l'Inventaire : sous ce nombre, il apparaît ici.")
       : emptyBox("Aucun produit trouvé", `Rien ne correspond à « ${esc(search)} »${state.lieux.length > 1 ? ` à « ${esc(nomLieu())} »` : ""}.`) + blocAilleurs; return; }
     // Don't rebuild while someone types in a product's fields.
     const act = document.activeElement;
@@ -810,6 +844,18 @@
           ${openProd === p.id ? productDetail(p, b) : ""}
         </li>`;
       }).join("")).join("")}</ul>${blocAilleurs}`;
+  }
+
+  // Produits : « Ajouter à : » choisit la liste où vont les 🛒 (la liste active), « ＋ Nouvelle liste » en crée une;
+  // dessous, « Tout ajouter » met dans cette liste les produits épuisés qui n'y sont pas encore.
+  let epuisesAAjouter = [];
+  function renderAjouterA(epuises) {
+    const box = $("#prod-ajouter-a"); if (!box) return;
+    const act = idListeActive(), ls = listesTriees();
+    box.innerHTML = `<span class="ajouter-a-tete">Ajouter à :</span>${ls.map((l) => `<button class="fchip" type="button" data-prod-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip ajouter-a-nouvelle" type="button" data-prod-nouvelle-liste>＋ Nouvelle liste</button>`;
+    epuisesAAjouter = epuises.filter((p) => !dansListe(p.nom, act));
+    const n = epuisesAAjouter.length;
+    $("#prod-epuises").innerHTML = n && act ? `<div class="bandeau-ajout"><span><b>${n}</b> produit${n > 1 ? "s" : ""} que vous n'avez plus ne ${n > 1 ? "sont" : "est"} pas dans « ${esc(nomListe(act))} ».</span><button class="btn" type="button" data-tout-ajouter>🛒 Tout ajouter</button></div>` : "";
   }
 
   // ---------- maison : espaces et réserves
@@ -1031,7 +1077,7 @@
     const files = [...(e.target.files || [])].slice(0, 4); e.target.value = "";
     if (!files.length) return;
     status(`Lecture de la facture… (${files.length} photo${files.length > 1 ? "s" : ""}, environ 30 secondes)`);
-    $("#lbl-facture").classList.add("busy");
+    document.querySelectorAll("#lbl-facture, [data-facon=\"facture\"]").forEach((x) => x.classList.add("busy"));
     try {
       const imgs = await Promise.all(files.map((f) => shrink(f, 1800)));
       const paths = await Promise.all(imgs.map((i) => uploadPhoto(i.blob, "factures")));
@@ -1050,7 +1096,7 @@
     } catch (err) {
       console.error(err);
       status("La facture n'a pas pu être lue. Vérifiez votre connexion et réessayez, ou prenez une photo plus nette.");
-    } finally { $("#lbl-facture").classList.remove("busy"); }
+    } finally { document.querySelectorAll("#lbl-facture, [data-facon=\"facture\"]").forEach((x) => x.classList.remove("busy")); }
   });
   // ---------- bilan du soir (consommation)
   let bilanOuvert = false; const conso = {}; // id -> quantité consommée
@@ -2727,7 +2773,7 @@
         if (await run(req, `« ${p.nom} » retiré de « ${nomListe(deja.liste_id)} ».`)) scheduleReload("epicerie"); return;
       }
       if (deja) { status(`« ${p.nom} » est déjà dans « ${nomListe(deja.liste_id)} ».`); return; }
-      const l = listeDe(p);
+      const l = tl.classList.contains("cart") ? idListeActive() : listeDe(p);
       const tmp = { id: "tmp-" + Date.now(), nom: p.nom, liste_id: l, fait: false, qte: null };
       local("epicerie", () => state.liste.push(tmp));
       if (await run(sb.from("epicerie").insert({ nom: p.nom, liste_id: l }), `🛒 « ${p.nom} » ajouté à « ${nomListe(l)} ».`)) scheduleReload("epicerie");
