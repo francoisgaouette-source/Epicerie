@@ -1039,7 +1039,7 @@ button.rond{cursor:pointer;font:inherit}
 .tete-section{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .tete-section h3{margin:0}
 .tete-section .btn{min-height:44px}
-.rg-sous{font:700 .95rem var(--f-body);margin:14px 0 4px}
+.rg-sous{margin:14px 0 4px}
 .rg-liste{list-style:none;margin:0 0 10px;padding:0}
 .rg-liste li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .rg-liste li:last-child{border-bottom:0}
@@ -1130,6 +1130,7 @@ body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lie
    2. Écran ou fenêtre : 22 px
    3. Section ou carte : 18 px
    4. Petite étiquette de groupe : police du système, 13 px, en capitales */
+button,input,select,textarea{font-family:inherit}
 h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:-.01em}
 h2{font-size:1.375rem;line-height:1.15}
 h3{font-size:1.125rem;line-height:1.2}
