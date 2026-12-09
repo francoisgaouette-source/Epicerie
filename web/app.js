@@ -1130,11 +1130,9 @@
     const somme = (l) => l.reduce((t, e) => t + (num(e.montant) || 0), 0);
     const annee = state.eco.filter((e) => String(e.date_achat || "").startsWith(an));
     const ceMois = annee.filter((e) => String(e.date_achat || "").startsWith(mois));
-    if (!state.eco.length) {
-      box.innerHTML = `<div class="eco vide"><div class="eco-titre">Économies réalisées</div>
-        <p class="hint">Lisez vos factures dans l'onglet Produits : chaque article payé sous son prix régulier est noté ici, avec ce que vous avez économisé.</p></div>`;
-      return;
-    }
+    // Rien d'économisé encore : la carte est cachée (demande de Francois, 9 décembre 2026); elle apparaît à la première facture lue
+    box.hidden = !state.eco.length;
+    if (!state.eco.length) { box.innerHTML = ""; return; }
     const recentes = [...state.eco].sort((a, b) => String(b.date_achat).localeCompare(String(a.date_achat)) || String(b.cree || "").localeCompare(String(a.cree || ""))).slice(0, 5);
     box.innerHTML = `<div class="eco">
       <div class="eco-titre">Économies réalisées</div>
