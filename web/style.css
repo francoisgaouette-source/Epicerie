@@ -1141,3 +1141,10 @@ h4{font-family:var(--f-body);font-weight:600;font-size:.8125rem;text-transform:u
 .espace-head h2,.avis h2,.acc-tete h2,.prep-tete h2,.sp-titre,.ac-tete h2,.compare h2,.compare-head h2,
 .help h3,.af-web h3,.so-carte h3,#v-recettes h3,.hausses h3,.rg-commis h3,.offrir-h,
 .eco-titre,.agent .surv-titre{font-family:var(--f-display);font-weight:800;font-size:1.125rem}
+/* Recette cuisinée : retirer de la réserve (9 décembre 2026) */
+.rc-retrait{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.rc-retrait>p{margin:0 0 8px}
+.rc-retrait li{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rc-retrait .name small{display:block}
+.rc-retrait .row-actions{margin-top:10px;align-items:center}
+.rc-retrait-ok{margin:12px 0;color:var(--accent);font-weight:600}

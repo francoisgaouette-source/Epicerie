@@ -1820,6 +1820,9 @@
   if (window.Recettes) Recettes.monter({
     sb, state, norm, esc, status, showView,
     moi: () => moiMembre(),
+    fmtQ,
+    // Une recette cuisinée : retirer de la réserve du lieu ouvert et le noter comme consommé (pour Catherine et le bilan)
+    async consommer(pid, n) { await ajusterStock(pid, -n); noterMouvement(pid, "conso", n, "recette"); },
     nomListe: () => nomListe(idListeActive()),
     async ajouterListe(noms) {
       const lid = idListeActive(); if (!lid) return 0;

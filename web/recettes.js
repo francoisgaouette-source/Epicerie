@@ -5,7 +5,7 @@
   "use strict";
   let ctx = null, catalogue = null, chargement = null, favoris = new Set(), favorisCharges = false, journal = [];
   // Où on est dans la bibliothèque
-  const S = { ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null };
+  const S = { ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null, retrait: null };
   const COLL = { "30min": ["⏱", "En 30 minutes"], "garde-manger": ["🥫", "Garde-manger"], restants: ["♻️", "Restants"], speciaux: ["🏷", "Autour des spéciaux"], vege: ["🥦", "Végétarien"] };
   const BASE = ["sel", "poivre", "eau"]; // jamais « à acheter »
   // Mots qui précisent un ingrédient sans changer ce qu'on cherche à la maison
@@ -178,19 +178,58 @@
         <div class="rc-comm"><input id="rc-comm" type="text" maxlength="500" placeholder="ex. moins de sel, doubler la sauce" value="${esc(e.commentaire || "")}">
         <button class="btn" type="button" data-rc-fini>Terminé</button></div>
         <button class="link" type="button" data-rc-effacer="${esc(e.id)}">Annuler, on ne l'a pas fait</button></div>` : "";
-    if (!h.n) return noter;
-    return `${noter}<h3>Dans votre foyer</h3><p class="hint">${esc(resume(h))}</p>
+    if (!h.n) return noter + vueRetrait();
+    return `${noter}${vueRetrait()}<h3>Dans votre foyer</h3><p class="hint">${esc(resume(h))}</p>
       <ul class="list rc-histo">${h.es.slice(0, 8).map((x) => `<li><span><b>${esc(jourLocal(x.jour).toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" }))}</b> · ${esc(nomMembre(x.membre_id))}
         ${x.note ? `<span class="rc-note" aria-label="${x.note} sur 5">${"★".repeat(x.note)}<span class="rc-note-vide">${"★".repeat(5 - x.note)}</span></span>` : ""}
         ${x.commentaire ? `<small>« ${esc(x.commentaire)} »</small>` : ""}</span>
         <button class="rc-x" type="button" data-rc-effacer="${esc(x.id)}" aria-label="Retirer cette fois du journal">✕</button></li>`).join("")}</ul>`;
   }
 
+  // Après « On l'a cuisiné » : les produits de la réserve que la recette a utilisés, avec la quantité à retirer.
+  // La réserve se compte en unités de produit (2 poitrines, 1 brocoli); la recette, parfois en cuillères ou en grammes.
+  // On propose donc : le nombre de la recette quand elle compte des unités, 0 pour une cuillère d'huile ou une pincée
+  // (il en reste), et la personne ajuste avant de confirmer. Rien n'est retiré sans son clic.
+  function propositionRetrait(r) {
+    const vus = new Set(), lignes = [];
+    for (const x of analyse(r, aLaMaison()).etats) {
+      if (!x.p || (x.e !== "ok" && x.e !== "verifier") || vus.has(x.p.id)) continue;
+      vus.add(x.p.id);
+      const max = Number(x.p.stock || 0), parUnite = !x.i.unite && Number(x.i.quantite) > 0;
+      const q = x.e === "ok" && parUnite ? Math.min(max, Math.ceil(x.i.quantite * S.portions / 2 - 1e-9)) : 0;
+      lignes.push({ pid: x.p.id, nom: x.p.nom, lib: libelleDe(r, x.i), q, max });
+    }
+    return lignes;
+  }
+  function vueRetrait() {
+    const esc = ctx.esc, L = S.retrait;
+    if (!L) return "";
+    if (L.fait) return `<p class="rc-retrait-ok">✓ ${esc(L.fait)}</p>`;
+    if (!L.length) return "";
+    return `<div class="rc-retrait" role="group" aria-label="Retirer de la réserve">
+      <p><b>Retirer de la réserve?</b> Ajustez ce que la recette a pris, puis confirmez.</p>
+      <ul class="list">${L.map((x, k) => `<li><span class="name">${esc(x.nom)}<small class="meta">pour « ${esc(x.lib.toLowerCase())} » · ${ctx.fmtQ(x.max)} en réserve</small></span>
+        <span class="stock"><button class="sbtn" type="button" data-rc-ret="${k}" data-d="-1" aria-label="Retirer moins de ${esc(x.nom)}" ${x.q <= 0 ? "disabled" : ""}>−</button>
+        <span class="sval" aria-label="À retirer">${ctx.fmtQ(x.q)}</span>
+        <button class="sbtn" type="button" data-rc-ret="${k}" data-d="1" aria-label="Retirer plus de ${esc(x.nom)}" ${x.q >= x.max ? "disabled" : ""}>+</button></span></li>`).join("")}</ul>
+      <div class="row-actions"><button class="btn" type="button" data-rc-ret-ok ${L.some((x) => x.q > 0) ? "" : "disabled"}>Mettre la réserve à jour</button>
+        <button class="link" type="button" data-rc-ret-non>Ne rien retirer</button></div></div>`;
+  }
+  async function retirer() {
+    const L = S.retrait; if (!L) return;
+    const pris = L.filter((x) => x.q > 0);
+    for (const x of pris) await ctx.consommer(x.pid, x.q);
+    S.retrait = { fait: pris.length ? `Réserve à jour : ${pris.map((x) => ctx.fmtQ(x.q) + " " + x.nom.toLowerCase()).join(", ")}.` : "" };
+    afficher();
+  }
+
   async function cuisine() {
     const moi = ctx.moi ? ctx.moi() : null;
     const { data, error } = await ctx.sb.from("recettes_journal").insert({ recette_id: S.id, membre_id: moi ? moi.id : null, jour: aujourdhui() }).select("id, recette_id, membre_id, jour, note, commentaire, cree").single();
     if (error || !data) return ctx.status("Ce n'a pas été noté. Réessayez.");
-    journal.unshift(data); S.noter = data.id; await afficher();
+    journal.unshift(data); S.noter = data.id;
+    const rec = catalogue.find((x) => x.id === S.id); S.retrait = rec ? propositionRetrait(rec) : null;
+    await afficher();
     const z = document.querySelector(".rc-noter"); if (z) z.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   async function modifier(id, champs) {
@@ -231,7 +270,7 @@
     const box = document.getElementById("recettes-corps");
     box.addEventListener("click", async (e) => {
       const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
-      if (d.rcOuvrir) return aller("fiche", { id: d.rcOuvrir, portions: 2, noter: null });
+      if (d.rcOuvrir) return aller("fiche", { id: d.rcOuvrir, portions: 2, noter: null, retrait: null });
       if ("rcCuisine" in d) { b.disabled = true; return cuisine(); }
       if (d.rcNote) { const k = Number(d.rcNote), e = journal.find((x) => x.id === S.noter); if (e && await modifier(e.id, { note: e.note === k ? null : k })) afficher(); return; }
       if ("rcFini" in d) {
@@ -239,6 +278,9 @@
         if (e && c.trim() !== (e.commentaire || "") && !(await modifier(e.id, { commentaire: c.trim().slice(0, 500) || null }))) return;
         S.noter = null; afficher(); return ctx.status("Merci! C'est dans l'historique de la recette.");
       }
+      if (d.rcRet) { const x = S.retrait && S.retrait[Number(d.rcRet)]; if (x) { x.q = Math.min(x.max, Math.max(0, x.q + Number(d.d))); afficher(); } return; }
+      if ("rcRetOk" in d) { b.disabled = true; return retirer(); }
+      if ("rcRetNon" in d) { S.retrait = null; return afficher(); }
       if (d.rcEffacer) return effacer(d.rcEffacer);
       if ("rcMes" in d) return aller("mes");
       if ("rcRetour" in d) return aller("biblio");
@@ -266,7 +308,7 @@
 
   window.Recettes = {
     monter(c) { ctx = c; brancher(); },
-    ouvrir(id) { if (id) aller("fiche", { id, portions: 2, noter: null }); else aller("biblio"); },
+    ouvrir(id) { if (id) aller("fiche", { id, portions: 2, noter: null, retrait: null }); else aller("biblio"); },
     rafraichir() { if (document.getElementById("v-recettes") && !document.getElementById("v-recettes").hidden) afficher(); },
     oublierFavoris() { favoris = new Set(); journal = []; favorisCharges = false; },
   };
