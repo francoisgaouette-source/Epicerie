@@ -6,7 +6,7 @@
   --accent:#575E21; --accent-ink:#FFFFFF; --tag:#D9662F; --tag-ink:#FFFFFF; --danger:#A3271F;
   --soft:#EDE7D6; --best:#E5E0CC; --best-ink:#575E21; --kraft:#D6BB8E; --prix-tag:#FFFFFF;
   --f-display:"Fraunces", Georgia, serif;
-  --f-body:"Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --f-body:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --f-mono:"DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -892,7 +892,7 @@ body[data-vue="produits"] #lieu-global{display:none}
 .rc-chip{display:inline-block;font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;margin:4px 4px 0 0}
 .rc-chip.ok{background:#E3EBD3;color:#2B3A12}.rc-chip.aver{background:#FBE3D4;color:#8A3412}
 .rc-vide{text-align:center;padding:20px 8px;color:var(--muted)}
-.rc-titre{font-size:1.6rem !important;line-height:1.15}
+.rc-titre{font-size:1.625rem !important;line-height:1.15}
 .rc-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .rc-port{display:flex;align-items:center;gap:2px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:2px}
 .rc-port button{width:44px;height:44px;border:0;background:none;font:700 1.3rem var(--f-body);cursor:pointer;border-radius:10px;color:var(--ink)}
@@ -1109,3 +1109,20 @@ body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lie
 .ep-gousset a{color:var(--accent);font-weight:700}
 .ep-ok{width:100%;margin-top:14px;min-height:52px}
 .stores-cp{margin:4px 0 8px;font-size:.92rem}
+
+/* Lettrage commun de L'Établi (9 décembre 2026) : texte en police du système, titres en Fraunces 800,
+   quatre niveaux seulement.
+   1. Page (phrase de Catherine, titre d'une recette) : 26 px
+   2. Écran ou fenêtre : 22 px
+   3. Section ou carte : 18 px
+   4. Petite étiquette de groupe : police du système, 13 px, en capitales */
+h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.375rem;line-height:1.15}
+h3{font-size:1.125rem;line-height:1.2}
+h4{font-family:var(--f-body);font-weight:600;font-size:.8125rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0}
+.acc-salut h2{font-size:1.625rem}
+.help h2,.login-form h2,.onb-head h2,.commis-id h2,.af-tete h2,.lieu-demande h2,.ex-tete h2,
+#v-recettes h2,.prod-lieu-titre{font-size:1.375rem}
+.espace-head h2,.avis h2,.acc-tete h2,.prep-tete h2,.sp-titre,.ac-tete h2,.compare h2,.compare-head h2,
+.help h3,.af-web h3,.so-carte h3,#v-recettes h3,.hausses h3,.rg-commis h3,.offrir-h,
+.eco-titre,.agent .surv-titre{font-family:var(--f-display);font-weight:800;font-size:1.125rem}

@@ -22,7 +22,7 @@
   const CSS = `
 .cg-fond{position:fixed;inset:0;z-index:1000;background:rgba(14,32,22,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;animation:cg-in .2s ease-out}
 @media (min-width:700px){.cg-fond{align-items:center}}
-.cg-boite{width:100%;max-width:560px;background:#FAF3E6;color:#1D1B18;border-radius:22px;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:'Familjen Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;max-height:calc(100vh - 32px);overflow:auto}
+.cg-boite{width:100%;max-width:560px;background:#FAF3E6;color:#1D1B18;border-radius:22px;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;max-height:calc(100vh - 32px);overflow:auto}
 .cg-haut{display:grid;grid-template-columns:136px 1fr;gap:16px;align-items:end}
 @media (max-width:420px){.cg-haut{grid-template-columns:108px 1fr;gap:10px}}
 .cg-av{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;display:block}
@@ -36,13 +36,13 @@
 .cg-points span.on{background:#575E21;width:22px;border-radius:999px}
 .cg-actions{display:flex;align-items:center;gap:10px}
 .cg-actions .cg-plein{margin-left:auto}
-.cg-btn{font:600 16px 'Familjen Grotesk',system-ui,sans-serif;border-radius:10px;min-height:46px;padding:0 18px;cursor:pointer;border:1.5px solid #575E21;background:#fff;color:#575E21}
+.cg-btn{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;border-radius:10px;min-height:46px;padding:0 18px;cursor:pointer;border:1.5px solid #575E21;background:#fff;color:#575E21}
 .cg-btn.cg-plein{background:#575E21;color:#fff}
 .cg-btn.cg-jaune{background:#D9662F;border-color:#D9662F;color:#2A2000}
 .cg-btn:focus-visible,.cg-lien:focus-visible{outline:3px solid #D9662F;outline-offset:2px}
 .cg-voix{background:#fff;border:1.5px solid #E6DED2;border-radius:10px;min-width:46px;min-height:46px;font-size:20px;cursor:pointer}
 .cg-voix:focus-visible{outline:3px solid #D9662F;outline-offset:2px}
-.cg-lien{background:none;border:0;color:#6B665E;font:500 15px 'Familjen Grotesk',system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 2px}
+.cg-lien{background:none;border:0;color:#6B665E;font:500 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 2px}
 .cg-yeux{transform-origin:100px 96px;animation:cg-cligne 4.5s infinite}
 .cg-parle .cg-bouche{transform-origin:100px 116px;animation:cg-parle .22s ease-in-out infinite alternate}
 .cg-salue .cg-bras{transform-origin:170px 175px;animation:cg-salue .5s ease-in-out 3 alternate}
@@ -62,7 +62,7 @@ body:has(.cg-fond) .cg-lanceur{display:none}
 .cg-lanceur{padding-bottom:env(safe-area-inset-bottom)}
 @media (max-width:520px){.cg-lanceur .cg-mini{width:60px;height:60px}}
 @media print{.cg-lanceur{display:none}}
-.cg-lanceur .cg-dit{background:#fff;color:#1D1B18;border-radius:14px 14px 4px 14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18);font:500 15px 'Familjen Grotesk',system-ui,sans-serif;max-width:240px;position:relative}
+.cg-lanceur .cg-dit{background:#fff;color:#1D1B18;border-radius:14px 14px 4px 14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18);font:500 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:240px;position:relative}
 .cg-lanceur .cg-dit b{display:block}
 .cg-lanceur .cg-dit button.cg-go{all:unset;cursor:pointer;color:#575E21;font-weight:600;text-decoration:underline;margin-top:4px;display:inline-block}
 .cg-lanceur .cg-ferme{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:#1D1B18;color:#fff;font-size:13px;cursor:pointer;line-height:24px;padding:0}
