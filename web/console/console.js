@@ -582,7 +582,8 @@
   // Rien n'entre dans la banque sans vérification : « Créer le terrain » ouvre la fiche habituelle, préremplie.
   const REGIONS_QC = ["Abitibi-Témiscamingue", "Bas-Saint-Laurent", "Cantons-de-l’Est", "Centre-du-Québec", "Charlevoix", "Chaudière-Appalaches", "Côte-Nord", "Gaspésie", "Lanaudière", "Laurentides", "Laval", "Mauricie", "Montérégie", "Montréal", "Outaouais", "Québec (Capitale-Nationale)", "Saguenay–Lac-Saint-Jean"];
   const ACCES = { public: "Public", semi_prive: "Semi-privé", prive: "Privé" };
-  const REP = { charge: false, en: false, clubs: [], erreur: "", region: "", acces: "", statut: "a_verifier", travail: null };
+  const REP = { charge: false, en: false, clubs: [], erreur: "", region: "", acces: "", statut: "a_verifier", travail: null, cherche: "" };
+  const sansAccent = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   async function chargerRepertoire() {
     if (REP.en) return; REP.en = true;
     try { const d = await pontApp("fanion", { action: "repertoire" }); REP.clubs = d.clubs || []; REP.prep = d.preparation || null; REP.erreur = ""; }
@@ -621,7 +622,9 @@
     if (REP.erreur) return section(titre, sous, `<div class="bandeau"><b>Le répertoire n’a pas pu être lu.</b> ${esc(REP.erreur)}<br>Il faut la table « terrains_repertoire » (migration du dépôt le-fanion) et le pont « console-pont » à jour dans le projet Supabase « Le Fanion ». <button class="lien" type="button" data-terr="rep-relire">Réessayer</button></div>`);
     const tous = REP.clubs, parRegion = (r) => tous.filter((c) => c.region === r).length;
     if (!REGIONS_QC.includes(REP.region)) REP.region = REGIONS_QC.find((r) => tous.some((c) => c.region === r && c.statut === "a_verifier")) || REGIONS_QC.find(parRegion) || REGIONS_QC[0];
-    const choisis = tous.filter((c) => (!REP.region || c.region === REP.region) && (!REP.acces || (REP.acces === "inconnu" ? !c.acces : c.acces === REP.acces)));
+    // La recherche porte sur toutes les régions : un club mal classé se trouve quand même (9 décembre 2026, Pinegrove)
+    const q = sansAccent(REP.cherche).trim();
+    const choisis = tous.filter((c) => (q ? sansAccent(`${c.nom} ${c.ville} ${c.adresse} ${c.region}`).includes(q) : !REP.region || c.region === REP.region) && (!REP.acces || (REP.acces === "inconnu" ? !c.acces : c.acces === REP.acces)));
     const vus = choisis.filter((c) => c.statut === REP.statut).sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr"));
     const sansFiche = choisis.filter((c) => c.statut === "a_verifier" && !c.ficheLe);
     const regionsVides = REGIONS_QC.filter((r) => !parRegion(r));
@@ -643,7 +646,8 @@
       <h3 class="sous-titre">Choisir une région</h3>
       <div class="regions" role="group" aria-label="Régions">${REGIONS_QC.map((r) => { const l = tous.filter((c) => c.region === r), pr = l.filter((c) => c.ficheLe).length;
         return `<button class="region" type="button" data-terr="rep-choisir" data-region="${esc(r)}" aria-pressed="${REP.region === r}"><b>${esc(r)}</b><span class="barre-prog"><i style="width:${l.length ? Math.round(pr / l.length * 100) : 0}%"></i></span><small>${l.length ? `${pr} ${pr > 1 ? "fiches prêtes" : "fiche prête"} sur ${l.length}` : "Pas encore répertoriée"}</small></button>`; }).join("")}</div>
-      <h3 class="sous-titre">${esc(REP.region)} <small class="gris">${pl(parRegion(REP.region), "club", "clubs")}</small></h3>
+      <div class="filtres terr-outils"><input type="search" id="rep-cherche" placeholder="Chercher un club, une ville ou une adresse, dans toutes les régions" value="${esc(REP.cherche)}" aria-label="Chercher dans le répertoire"></div>
+      <h3 class="sous-titre">${q ? `Recherche « ${esc(REP.cherche.trim())} » <small class="gris">${pl(choisis.length, "club", "clubs")}, toutes régions</small>` : `${esc(REP.region)} <small class="gris">${pl(parRegion(REP.region), "club", "clubs")}</small>`}</h3>
       ${t ? "" : `<div class="gestes rep-gestes">
         ${regionsVides.length ? `<button class="btn claude" type="button" data-terr="rep-regions">Samuel répertorie ${regionsVides.length === REGIONS_QC.length ? "les 17 régions" : `les ${regionsVides.length} régions qui restent`}</button>` : ""}
         ${REP.region ? `<button class="btn pale claude" type="button" data-terr="rep-une-region">Samuel refait la liste : ${esc(REP.region)}</button>` : ""}
@@ -942,14 +946,14 @@
     const c = REP.clubs.find((x) => x.id === id);
     if (g === "rep-relire") { REP.charge = false; return chargerRepertoire(); }
     if (g === "rep-voir") { REP.statut = b.dataset.statut; REP.voirTout = false; return rendre(); }
-    if (g === "rep-choisir") { REP.region = b.dataset.region; REP.voirTout = false; return rendre(); }
+    if (g === "rep-choisir") { REP.region = b.dataset.region; REP.cherche = ""; REP.voirTout = false; return rendre(); }
     if (g === "rep-plus") { REP.voirTout = !REP.voirTout; return rendre(); }
     if (g === "rep-arreter") { if (REP.travail) REP.travail.arret = true; return rendre(); }
     if (REP.travail && /^rep-(regions|une-region|fiches|une-fiche)$/.test(g)) return toast("Samuel travaille déjà : attendez la fin ou arrêtez-le.", true);
     if (g === "rep-regions") {
       const vides = REGIONS_QC.filter((r) => !REP.clubs.some((x) => x.region === r));
       if (!(await confirmer({ titre: `Répertorier ${vides.length} région${vides.length > 1 ? "s" : ""} ?`, texte: "Samuel cherche sur le web la liste des clubs de chaque région (environ une minute par région). Chaque recherche est facturée par Anthropic : quelques sous par région.", bouton: "Lancer Samuel" }))) return;
-      return repertorierRegions(vides);
+      return repertorierRegions(vides, true);
     }
     if (g === "rep-une-region") return repertorierRegions([REP.region], true);
     if (g === "rep-fiches") {
@@ -2988,6 +2992,7 @@
   });
   $("#page").addEventListener("input", (e) => {
     if (e.target.id === "tu-cherche") { TU.cherche = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("tu-cherche"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
+    else if (e.target.id === "rep-cherche") { REP.cherche = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("rep-cherche"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (/^par\d+$/.test(e.target.name || "") && TERR.edit) { lireTerrain(); const el = document.getElementById("terr-par"); if (el) el.textContent = parTerrain(TERR.edit) || "–"; }
   });

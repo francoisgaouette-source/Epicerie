@@ -301,27 +301,35 @@ Deno.serve(async (req: Request) => {
     }
     if (APP === "fanion" && action === "repertoire_ajouter") {
       const region = texte(b.region, 80); if (region.length < 2) return json({ erreur: "Région manquante." }, 400);
-      const recus = (Array.isArray(b.clubs) ? b.clubs : []).slice(0, 120).map(clubValide).filter(Boolean) as Record<string, unknown>[];
+      const recus = (Array.isArray(b.clubs) ? b.clubs : []).slice(0, 150).map(clubValide).filter(Boolean) as Record<string, unknown>[];
       if (!recus.length) return json({ ok: true, ajoutes: 0, completes: 0 });
-      const ids = [...new Set(recus.map((c) => String(c.id)))];
-      const { data: deja, error: e1 } = await db.from("terrains_repertoire").select("id, data").in("id", ids);
+      // Un même club ne revient pas deux fois : on le reconnaît à son nom, peu importe la ville écrite (Saint-Luc ou
+      // Saint-Jean-sur-Richelieu) ou la région où Samuel l'avait d'abord mis (9 décembre 2026)
+      const { data: deja, error: e1 } = await db.from("terrains_repertoire").select("id, region, data").limit(5000);
       if (e1) return json({ erreur: e1.message }, 500);
       const avant = new Map((deja || []).map((x) => [x.id, (x.data || {}) as Record<string, unknown>]));
+      const regionAvant = new Map((deja || []).map((x) => [x.id, String(x.region)]));
+      const parNom = new Map((deja || []).map((x) => [nomClub(String(((x.data || {}) as Record<string, unknown>).nom || "")), x.id]));
+      for (const c of recus) { const autre = parNom.get(nomClub(String(c.nom))); if (autre) c.id = autre; else parNom.set(nomClub(String(c.nom)), String(c.id)); }
       const maintenant = new Date().toISOString();
       let ajoutes = 0, completes = 0;
       const lignes = new Map<string, Record<string, unknown>>();
       for (const c of recus) {
-        const { id, ...d } = c, vieux = avant.get(String(id));
-        if (!vieux) { ajoutes += lignes.has(String(id)) ? 0 : 1; lignes.set(String(id), { id, region, data: d, maj: maintenant }); continue; }
+        const { id, region: laSienne, ...d } = c, vieux = avant.get(String(id));
+        // La région vérifiée par Samuel pour ce club, sinon celle qu'on cherchait
+        const ici = REGIONS_QC.includes(String(laSienne)) ? String(laSienne) : region;
+        if (!vieux) { ajoutes += lignes.has(String(id)) ? 0 : 1; lignes.set(String(id), { id, region: ici, data: d, maj: maintenant }); continue; }
         // Déjà dans le répertoire : on ne fait que remplir les champs encore vides
         const neuf: Record<string, unknown> = { ...vieux };
         for (const k of ["ville", "adresse", "site", "acces"]) if (!neuf[k] && d[k]) neuf[k] = d[k];
-        if (JSON.stringify(neuf) !== JSON.stringify(vieux)) { completes++; lignes.set(String(id), { id, region, data: neuf, maj: maintenant }); }
+        // Samuel a vérifié la région de ce club : il change de région si on l'avait mal placé (Pinegrove sous Montréal)
+        const deplace = REGIONS_QC.includes(String(laSienne)) && regionAvant.get(String(id)) !== laSienne ? String(laSienne) : null;
+        if (deplace || JSON.stringify(neuf) !== JSON.stringify(vieux)) { completes++; lignes.set(String(id), { id, region: deplace, data: neuf, maj: maintenant }); }
       }
       // upsert sans toucher au statut : les clubs déjà vérifiés ou écartés le restent
       const nouveaux = [...lignes.values()].filter((l) => !avant.has(String(l.id))), changes = [...lignes.values()].filter((l) => avant.has(String(l.id)));
       if (nouveaux.length) { const { error } = await db.from("terrains_repertoire").insert(nouveaux); if (error) return json({ erreur: error.message }, 500); }
-      for (const l of changes) await db.from("terrains_repertoire").update({ data: l.data, maj: maintenant }).eq("id", String(l.id));
+      for (const l of changes) await db.from("terrains_repertoire").update({ data: l.data, maj: maintenant, ...(l.region ? { region: l.region } : {}) }).eq("id", String(l.id));
       await noter("repertoire", region, { geste: "region", ajoutes, completes });
       return json({ ok: true, ajoutes, completes });
     }
@@ -519,8 +527,12 @@ function clubValide(c: any): Record<string, unknown> | null {
   const nom = texte(c.nom, 90); if (nom.length < 3) return null;
   const ville = texte(c.ville, 60), site = /^https?:\/\/[^\s<>"]+$/i.test(String(c.site || "")) ? texte(c.site, 200) : "";
   const parcours = (Array.isArray(c.parcours) ? c.parcours : []).slice(0, 6).map((p: { nom?: unknown; trous?: unknown }) => ({ nom: texte(p?.nom, 60), trous: Number(p?.trous) === 9 ? 9 : Number(p?.trous) === 27 ? 27 : Number(p?.trous) === 36 ? 36 : 18 }));
-  return { id: `${slugTerrain(nom)}-${slugTerrain(ville || "qc")}`.slice(0, 90), nom, ville, adresse: texte(c.adresse, 160), site, acces: accesValide(c.acces), parcours };
+  return { id: `${slugTerrain(nom)}-${slugTerrain(ville || "qc")}`.slice(0, 90), nom, ville, region: texte(c.region, 80), adresse: texte(c.adresse, 160), site, acces: accesValide(c.acces), parcours };
 }
+// Nom d'un club pour reconnaître un doublon : sans accents, sans « Club de golf », « Golf », « Le », « Country Club »…
+const nomClub = (n: string) => n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, " ")
+  .replace(/\b(club|de|du|des|golf|le|la|les|l|country|cc|gc|inc)\b/g, " ").replace(/[^a-z0-9]+/g, "").slice(0, 60) || n;
+const REGIONS_QC = ["Abitibi-Témiscamingue", "Bas-Saint-Laurent", "Cantons-de-l’Est", "Centre-du-Québec", "Charlevoix", "Chaudière-Appalaches", "Côte-Nord", "Gaspésie", "Lanaudière", "Laurentides", "Laval", "Mauricie", "Montérégie", "Montréal", "Outaouais", "Québec (Capitale-Nationale)", "Saguenay–Lac-Saint-Jean"];
 // La photo du terrain : une image JPEG réduite par la console (comme dans l'app), ou null pour l'enlever
 // deno-lint-ignore no-explicit-any
 function photoValide(x: any): Record<string, unknown> {
