@@ -1033,19 +1033,6 @@
   const SITES = { echange: "https://app.lechange.ai/", gousset: "https://legousset.ai/", pourquoi: "https://lepourquoi.ai/", commis: "https://lecommis.ai/",
     fanion: "https://lefanion.ai/", seuil: "https://leseuil.ai/", plumeau: "https://leplumeau.ai/", vestibule: "https://levestibule.ai/", tiroir: "https://letiroir.ai/",
     voute: "https://lavoute.ai/", donne: "https://ladonne.ai/", nostalgie: "https://lanostalgie.ai/", escale: "https://lescale.ai/", debours: "https://ledebours.ai/", coupdemain: "https://lecoupdemain.ai/", remise: "https://laremise.ai/" }; // L’Accord : ajouter https://laccord.ai/ quand son site sera en ligne
-  // La version bêta des apps qui en ont une (demande de Francois, 7 décembre 2026)
-  const BETAS = { fanion: "https://beta.lefanion.ai/" };
-  const ouvrirApp = (d, app) => {
-    const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === app);
-    const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
-    const beta = BETAS[app];
-    if (!site && !appli && !beta) return "";
-    const lien = (url, mot) => `<a class="btn pale" href="${esc(url)}" target="_blank" rel="noopener">${mot}</a>`;
-    // Plus de bouton « Ouvrir le site web » (demande de Francois, 7 décembre 2026) : l'app et la bêta seulement
-    const app_ = appli || (site && /^https:\/\/app\./.test(site) ? site : null);
-    if (!app_ && !beta) return "";
-    return `<div class="ouvrir-app">${app_ ? lien(app_, "Ouvrir l'app") : ""}${beta ? lien(beta, "Ouvrir la bêta") : ""}</div>`;
-  };
   // Une app sans données propres dans la console : ses personnes (comptes HoldingAI qui l'ont ouverte) et son statut
   function vueAppCompte(d, app) {
     const c = d.compte || {}, fiche = (c.apps || []).find((a) => cleApp(a.slug) === app);
@@ -2540,7 +2527,8 @@
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     const contenu = vues[v] ? vues[v](d) : vueAppCompte(d, v);
-    $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
+    // Plus de boutons « Ouvrir l’app » ni « Ouvrir la bêta » en tête des pages d’app (demande de Francois, 8 décembre 2026)
+    $("#page").innerHTML = tete + contenu;
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
