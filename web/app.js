@@ -710,8 +710,12 @@
   function renderListes() {
     const act = idListeActive(), ls = listesTriees();
     const nb = (id) => state.liste.filter((i) => !i.fait && i.liste_id === id).length;
-    $("#listes-bar").innerHTML = ls.map((l) => `<button class="fchip liste-chip" type="button" data-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)} <span class="count">${nb(l.id)}</span></button>`).join("")
-      + `<button class="fchip" type="button" data-liste-new aria-label="Nouvelle liste">＋ Liste</button>`;
+    // Un ✕ dans le nom de chaque liste pour l'effacer (demande de Francois, 9 décembre 2026); jamais sur la dernière liste
+    const aSuppr = ls.find((l) => l.id === listeASupprimer), nArt = aSuppr ? state.liste.filter((x) => x.liste_id === aSuppr.id).length : 0;
+    $("#listes-bar").innerHTML = ls.map((l) => `<span class="liste-chip-g${l.id === act ? " on" : ""}"><button class="fchip liste-chip" type="button" data-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)} <span class="count">${nb(l.id)}</span></button>${ls.length > 1 ? `<button class="lc-x" type="button" data-listedel="${l.id}" aria-label="Effacer la liste ${esc(l.nom)}" title="Effacer la liste">✕</button>` : ""}</span>`).join("")
+      + `<button class="fchip" type="button" data-liste-new aria-label="Nouvelle liste">＋ Liste</button>`
+      + (aSuppr ? `<div class="lc-confirmer" role="alert"><span>Effacer la liste « ${esc(aSuppr.nom)} »${nArt ? ` et ses ${nArt} article${nArt > 1 ? "s" : ""}` : ""} ?</span>
+          <button class="chip-btn danger" type="button" data-listedel-ok="${aSuppr.id}">Effacer</button><button class="chip-btn muted" type="button" data-listedel-annuler>Annuler</button></div>` : "");
     $("#f-nouvelle-liste").hidden = !listeEnEdition;
     const act2 = document.activeElement;
     if (act2 && act2.closest && act2.closest("#list-listes")) return;
