@@ -325,3 +325,14 @@ select cron.schedule('bilan-mois', '0 12,13 1 * *', $$
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron', (select valeur from public.push_cles where nom = 'cron')),
     body := '{"action":"bilan-mois"}'::jsonb);
 $$);
+
+-- La liste préparée par Catherine le samedi (fonction liste-catherine). Le foyer peut la couper dans Réglages.
+-- Ses ajouts dans epicerie portent par = 'catherine'.
+alter table public.config add column if not exists liste_samedi boolean not null default true;
+-- 12 h et 13 h UTC le samedi couvrent 8 h à Montréal, été comme hiver; la fonction vérifie l'heure locale.
+select cron.schedule('liste-catherine', '0 12,13 * * 6', $$
+  select net.http_post(
+    url := 'https://gandliltstmtfsmsjaew.supabase.co/functions/v1/liste-catherine',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron', (select valeur from public.push_cles where nom = 'cron')),
+    body := '{"action":"preparer"}'::jsonb);
+$$);

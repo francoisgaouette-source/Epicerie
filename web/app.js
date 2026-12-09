@@ -80,6 +80,7 @@
   const estMoi = (m) => !!m && ((state.userEmail && m.email && m.email.toLowerCase() === state.userEmail.toLowerCase()) || (state.userPhone && m.telephone && tel10(m.telephone) === tel10(state.userPhone)));
   const nameOf = (par) => {
     if (!par) return "";
+    if (par === "catherine") return "Catherine";
     const m = state.membres.find((x) => memeContact(x, par));
     if (m && estMoi(m)) return "toi";
     return (m && m.nom) || "";
@@ -769,7 +770,7 @@
           <input type="checkbox" class="check" id="chk-${i.id}" data-id="${i.id}" ${i.fait ? "checked" : ""} aria-label="Acheté : ${esc(i.nom)}">
           ${thumb(ph, i.nom)}
           <div class="main editable" data-editliste="${i.id}" role="button" tabindex="0" aria-label="Corriger ${esc(i.nom)}"><div class="name">${esc(i.nom)}${i.qte ? ` <span class="meta">× ${esc(i.qte)}</span>` : ""}${monte ? '<span class="monte">a monté</span>' : ""}${onSale ? '<span class="sale">en spécial</span>' : ""}</div>
-          <div class="meta">${b ? `Meilleur prix : <span class="mono">${money(b.val)}</span> chez ${esc(b.store)}` : ""}${b && by ? " · " : ""}${by ? `ajouté par ${esc(by)}` : ""}</div></div>
+          <div class="meta">${b ? `Meilleur prix : <span class="mono">${money(b.val)}</span> chez ${esc(b.store)}` : ""}${b && by ? " · " : ""}${by ? `${i.par === "catherine" ? "✨ " : ""}ajouté par ${esc(by)}` : ""}</div></div>
           <button class="icon" data-del="epicerie" data-id="${i.id}" aria-label="Supprimer ${esc(i.nom)}">✕</button></li>`;
       }).join("")}</ul>`;
       const faits = liste.length - restants.length;
@@ -1427,7 +1428,8 @@
   $("#bilan-ouvrir").addEventListener("click", () => { $("#rappel").hidden = true; ouvrirBilan(); });
   window.addEventListener("hashchange", () => { if (location.hash === "#bilan" && state.email) ouvrirBilan(); else if (state.email) ouvrirAncre(); });
   function ouvrirAncre() {
-    if (location.hash === "#speciaux") { showView("speciaux"); history.replaceState(null, "", location.pathname); }
+    if (location.hash === "#liste") { showView("liste"); history.replaceState(null, "", location.pathname); }
+    else if (location.hash === "#speciaux") { showView("speciaux"); history.replaceState(null, "", location.pathname); }
     else if (location.hash === "#bilan-mois") { showView("accueil"); ouvrirBilanMois(); history.replaceState(null, "", location.pathname); }
   }
   navigator.serviceWorker && navigator.serviceWorker.addEventListener && navigator.serviceWorker.addEventListener("message", (e) => { if (e.data === "bilan") ouvrirBilan(); });
@@ -3185,6 +3187,7 @@
   function initiales(nom) { return String(nom || "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "👤"; }
   // Réglages du Commis (maquettes de déc. 2026) : l'en-tête (nom et forfait), Mon foyer (membres et lieux avec leurs rangements)
   function renderReglagesCommis() {
+    { const c = $("#rg-liste-samedi"); if (c) c.checked = !state.config || state.config.liste_samedi !== false; }
     if (typeof majNotifsReglages === "function") majNotifsReglages();
     const me = moiMembre() || {}, et = etatForfait();
     $("#rg-nom").textContent = me.nom || state.userEmail || "";
@@ -3233,6 +3236,11 @@
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
     try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; }
   }
+  $("#rg-liste-samedi").addEventListener("change", async (e) => {
+    const v = e.target.checked;
+    const ok = await run(sb.from("config").update({ liste_samedi: v }).eq("foyer_id", state.foyer && state.foyer.id), v ? "Catherine préparera la liste chaque samedi." : "Catherine ne préparera plus la liste le samedi.");
+    if (ok && state.config) state.config.liste_samedi = v; else if (!ok) e.target.checked = !v;
+  });
   async function majNotifsReglages() {
     const boites = [...document.querySelectorAll("[data-rg-notif]")], etat = $("#rg-notifs-etat");
     const sub = await abonnementIci();
