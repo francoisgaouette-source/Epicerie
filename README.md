@@ -14,7 +14,7 @@ Liste d'épicerie partagée à deux, installable sur le téléphone, avec :
 |---|---|---|
 | Application web (dossier `web/`) | Netlify | gratuit |
 | Base de données | Supabase, projet « Notre épicerie » | gratuit |
-| Connexion | Compte HoldingAI (compte.letabli.ai), client OAuth « Le Commis »; le projet du Commis accepte ses jetons (Third-Party Auth > Custom OIDC). `web/holdingai.js`. Un membre est reconnu par le cellulaire de son compte HoldingAI. `commis`, `identifier-produit`, `lire-facture`, `soupers` et `liste-partagee` : « Verify JWT » désactivé (elles vérifient l'appartenance au foyer dans la base). La console garde sa connexion propre au Commis. | |
+| Connexion | Compte HoldingAI (compte.letabli.ai), client OAuth « Le Commis »; le projet du Commis accepte ses jetons (Third-Party Auth > Custom OIDC). `web/holdingai.js`. Un membre est reconnu par le cellulaire de son compte HoldingAI. `commis`, `identifier-produit`, `lire-facture`, `soupers`, `liste-partagee` et `epiceries-proches` : « Verify JWT » désactivé (elles vérifient l'appartenance au foyer dans la base). La console garde sa connexion propre au Commis. | |
 | Agent du jeudi (dossier `agent/`) | GitHub Actions | gratuit (quelques minutes par semaine) |
 | Recherche dans les circulaires | API d'Anthropic | quelques dollars par mois, selon le nombre de produits |
 
@@ -75,6 +75,8 @@ Connectez-vous avec votre courriel et le code reçu. Seules les adresses inscrit
 ## Ajout par photo
 
 Le bouton appareil photo à gauche du champ « Ajouter un article » ouvre la caméra. La photo est réduite, envoyée dans le stockage privé de Supabase, puis analysée par la fonction `identifier-produit` (dossier `supabase/functions/`), qui propose le nom, la marque, le format et la catégorie. On peut corriger le nom avant d'appuyer sur « Ajouter ». La photo s'affiche dans la liste et dans le catalogue; touchez-la pour l'agrandir.
+
+**Épiceries de chaque lieu (obligatoire)** : à la création d'un lieu, et une fois pour les lieux sans code postal, une fenêtre demande le code postal du lieu et au moins une épicerie à surveiller. La fonction `epiceries-proches` (Claude Haiku 5.5 + recherche web, environ 2 à 4 ¢ par code postal, notée dans `couts_ia`) propose les épiceries du coin; les grandes chaînes sont toujours proposées. Le code postal est gardé dans `lieux.code_postal` et se change dans Réglages, « Mes épiceries ». La fenêtre mentionne Le Gousset pour les autres achats.
 
 **Produits (maquettes de décembre 2026).** En haut, quatre boutons sans titre : Facture, Photo, Manuel, Web. « Ajouter à : » choisit la liste où vont les 🛒 (la liste active du lieu), avec « ＋ Nouvelle liste ». Filtres : Tous, Je n'en ai plus (produit suivi dans l'inventaire du lieu, tombé à 0), Sous le minimum, ★ Surveillés. Un bandeau « Tout ajouter » met dans la liste choisie les produits épuisés qui n'y sont pas.
 
