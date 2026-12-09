@@ -982,7 +982,47 @@
     box.hidden = false;
     box.innerHTML = `<span class="lg-titre" aria-hidden="true">📍</span>${ls.map((l) => `<button class="fchip" type="button" data-lieu="${l.id}" aria-pressed="${ls.length > 1 && l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip lg-ajout" type="button" data-lieu-new aria-label="Ajouter un lieu" aria-pressed="${lieuEnEdition}">＋ Lieu</button>`;
     const t = $("#stores-titre"); if (t) t.textContent = state.lieux.length > 1 ? `Mes épiceries · ${nomLieu()}` : "Mes épiceries";
+    renderLieuTitre();
   }
+  // Le lieu en titre des pages (demande de Francois, 9 décembre 2026) : « Maison ▾ » ouvre la liste des lieux et « ＋ Nouveau lieu ».
+  // À l'ouverture de l'app, s'il y a plusieurs lieux, on demande d'abord lequel afficher (une fois par ouverture).
+  function renderLieuTitre() {
+    const box = $("#lieu-titre"); if (!box) return;
+    const ls = lieuxTries(), act = idLieu();
+    box.hidden = !ls.length;
+    $("#lt-nom").textContent = ls.length ? nomLieu() : "";
+    $("#lt-menu").innerHTML = ls.map((l) => `<button type="button" role="menuitemradio" aria-checked="${l.id === act}" data-lt-lieu="${l.id}">${l.id === act ? "✓ " : ""}${esc(l.nom)}</button>`).join("")
+      + `<button type="button" role="menuitem" class="lt-nouveau" data-lt-nouveau>＋ Nouveau lieu</button>`;
+    demanderLieu(ls);
+  }
+  function fermerMenuLieu() { $("#lt-menu").hidden = true; $("#lt-btn").setAttribute("aria-expanded", "false"); }
+  $("#lt-btn").addEventListener("click", (e) => {
+    e.stopPropagation(); const m = $("#lt-menu"); m.hidden = !m.hidden; $("#lt-btn").setAttribute("aria-expanded", String(!m.hidden));
+  });
+  $("#lt-menu").addEventListener("click", (e) => {
+    const l = e.target.closest("[data-lt-lieu]");
+    if (l) { fermerMenuLieu(); choisirLieu(l.dataset.ltLieu); return; }
+    if (e.target.closest("[data-lt-nouveau]")) { fermerMenuLieu(); ouvrirCreerLieu(); }
+  });
+  document.addEventListener("click", (e) => { if (!$("#lt-menu").hidden && !e.target.closest("#lieu-titre")) fermerMenuLieu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#lt-menu").hidden) fermerMenuLieu(); });
+  let lieuDemande = false;
+  try { lieuDemande = sessionStorage.getItem("lieu-demande") === "1"; } catch (e) {}
+  function demanderLieu(ls) {
+    if (lieuDemande || ls.length < 2 || !state.userId) return;
+    const d = $("#lieu-demande"); if (!d || d.open) return;
+    lieuDemande = true;
+    try { sessionStorage.setItem("lieu-demande", "1"); } catch (e) {}
+    const act = idLieu();
+    $("#ld-choix").innerHTML = ls.map((l) => `<button type="button" class="btn${l.id === act ? "" : " ghost"}" data-ld-lieu="${l.id}">📍 ${esc(l.nom)}</button>`).join("");
+    try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+  }
+  $("#ld-choix").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ld-lieu]"); if (!b) return;
+    $("#lieu-demande").close(); choisirLieu(b.dataset.ldLieu);
+  });
+  // Fermer sans choisir (Échap) garde le dernier lieu ouvert
+  $("#lieu-demande").addEventListener("cancel", () => {});
   $("#lieu-global").addEventListener("click", (e) => {
     const c = e.target.closest("[data-lieu]"); if (c) return choisirLieu(c.dataset.lieu);
     if (e.target.closest("[data-lieu-new]")) {
@@ -2280,7 +2320,7 @@
   // Ampoule = « Une idée? », point d'interrogation = « Questions et problèmes » (icônes communes de L'Établi)
   // Depuis le 7 décembre 2026 (règle commune) : la fenêtre commune aide.js. Il faut être connecté, le message va dans
   // « Votre compte » (table idees du compte commun) et la réponse y arrive. L'ancien panneau #idee n'est plus ouvert.
-  window.Aide.regler({ app: "Le Commis", slug: "le-commis", source: "app.lecommis.ai", marque: "#575E21", tu: false,
+  window.Aide.regler({ app: "Le Commis", slug: "le-commis", source: cfg.beta ? "beta.lecommis.ai" : "app.lecommis.ai", marque: "#575E21", tu: false,
     portrait: "https://compte.letabli.ai/personnages/catherine.webp",
     exemples: { idee: "On rachète du lait alors qu’il en reste deux au chalet.", question: "Le spécial du Metro ne s’ajoute pas à ma liste." },
     // « Résultat d'abord » : sur téléphone, « Continuer » montre d'abord l'écran d'accueil (mêmes réglages que Installer.demander plus bas)
@@ -2297,7 +2337,8 @@
   });
   async function envoyerIdee({ type, texte, contact, source }) {
     const me = moiMembre() || {};
-    return sb.from("idees").insert({ type, texte, contact_ok: !!contact, source: source || "app", prenom: prenom(me.nom) || null,
+    // Envoyée depuis le bêta (beta.lecommis.ai) : notée « beta »
+    return sb.from("idees").insert({ type, texte, contact_ok: !!contact, source: source || (cfg.beta ? "beta" : "app"), prenom: prenom(me.nom) || null,
       ecran: (ECRANS[view] || view || "").slice(0, 40), appareil: navigator.userAgent.slice(0, 200) });
   }
   $("#f-idee").addEventListener("submit", async (e) => {

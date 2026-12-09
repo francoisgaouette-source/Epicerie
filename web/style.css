@@ -916,10 +916,10 @@ button.rond{cursor:pointer;font:inherit}
 #compte{scroll-margin-top:80px}
 .remettre-row{margin-top:4px;padding:10px 12px;border-radius:12px;background:#F3EFDD;border:1px solid #E5E0CC}
 
-/* Barre du haut : la couleur de l'app seulement (standard de L'Établi, 8 déc. 2026).
-   Ni logo ni titre : le nom reste pour les lecteurs d'écran. La cloche du rappel de 21 h se règle dans Réglages. */
-#app>header .symb,#app>header .bell{display:none}
-#app>header .id{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Barre du haut comme Le Fanion (demande de Francois, 9 déc. 2026) : à gauche le symbole, « Le Commis » et la promesse;
+   à droite 💡, ? et le rond du compte. La cloche du rappel de 21 h se règle dans Réglages. */
+#app>header .bell{display:none}
+#app>header .id{flex:0 1 auto}
 #app>header .title-row>[data-ic="idee"]{margin-left:auto}
 
 /* Accueil des maquettes (déc. 2026) : Bonjour, spécial du siècle, Catherine prévoit, trois tuiles, trois petites cartes */
@@ -1059,3 +1059,26 @@ button.rond{cursor:pointer;font:inherit}
 .rg-bascule{cursor:pointer;margin-top:8px}
 .rg-bascule input{width:24px;height:24px;accent-color:var(--accent);flex:none}
 .rg-bascule:has(input:disabled){opacity:.6;cursor:default}
+
+/* Le lieu en titre des pages (demande de Francois, 9 décembre 2026) : plus de lieux ni de ＋ dans le menu de gauche */
+.menu-lateral .ml-lieux,.menu-lateral .ml-plus{display:none!important}
+.prod-lieu-titre{display:none!important}
+#lieu-global{display:none!important}
+.lieu-titre{display:none;position:relative;margin:4px 0 12px}
+body[data-vue="produits"] .lieu-titre:not([hidden]),body[data-vue="liste"] .lieu-titre:not([hidden]),
+body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lieu-titre:not([hidden]){display:block}
+.lt-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:2px 10px 2px 0;border:0;background:none;cursor:pointer;
+  font:800 1.7rem/1.15 var(--f-display);color:var(--accent)}
+.lt-btn:hover .lt-fleche,.lt-btn[aria-expanded="true"] .lt-fleche{background:var(--soft)}
+.lt-fleche{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:1rem;transition:background .15s}
+.lt-menu{position:absolute;z-index:40;top:100%;left:0;min-width:220px;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px}
+.lt-menu button{display:block;width:100%;text-align:left;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;cursor:pointer;font:600 1rem var(--f-body);color:var(--ink,#22231a)}
+.lt-menu button:hover{background:var(--soft)}
+.lt-menu button[aria-checked="true"]{color:var(--accent)}
+.lt-menu .lt-nouveau{color:var(--accent);border-top:1px solid var(--soft);border-radius:0 0 10px 10px;margin-top:4px}
+.lieu-demande{border:0;border-radius:18px;padding:24px;max-width:min(380px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.lieu-demande::backdrop{background:rgba(34,35,26,.45)}
+.lieu-demande h2{font:800 1.6rem var(--f-display);color:var(--accent);margin:0 0 6px}
+.lieu-demande p{margin:0 0 16px;color:var(--muted,#5f5e55)}
+.ld-choix{display:grid;gap:10px}
+.ld-choix .btn{width:100%;min-height:52px;font-size:1.05rem}

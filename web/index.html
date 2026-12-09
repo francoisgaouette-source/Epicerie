@@ -326,6 +326,17 @@
   </section>
 
   <div class="lieu-global" id="lieu-global" hidden role="group" aria-label="Lieu ouvert"></div>
+  <!-- Le lieu ouvert, en titre des pages Produits, Liste, Inventaire et Spéciaux : on le touche pour changer de lieu -->
+  <div class="lieu-titre" id="lieu-titre" hidden>
+    <button type="button" class="lt-btn" id="lt-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lt-menu"><span id="lt-nom"></span><span class="lt-fleche" aria-hidden="true">▾</span></button>
+    <div class="lt-menu" id="lt-menu" hidden role="menu" aria-label="Changer de lieu"></div>
+  </div>
+  <!-- À l'ouverture de l'app, s'il y a plusieurs lieux : « Où êtes-vous? » -->
+  <dialog class="lieu-demande" id="lieu-demande" aria-labelledby="ld-titre">
+    <h2 id="ld-titre">Où êtes-vous?</h2>
+    <p>Choisissez le lieu à afficher. Pour changer plus tard, touchez son nom en haut de la page.</p>
+    <div class="ld-choix" id="ld-choix"></div>
+  </dialog>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="false" data-view="accueil">Accueil</button>
     <button class="tab" role="tab" aria-selected="false" data-view="produits">Produits <span class="count" id="c-produits">0</span></button>

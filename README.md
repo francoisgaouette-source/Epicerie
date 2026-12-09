@@ -98,6 +98,16 @@ La fonction a besoin du secret `ANTHROPIC_API_KEY` dans Supabase (**Edge Functio
 
 **Recettes.** Dans le menu (Recettes). `web/recettes.js` affiche la bibliothèque : recherche, filtres, collections, fiche avec portions, ingrédients « à la maison / à vérifier / à acheter » (comparés aux produits en réserve du lieu ouvert), remplacements approuvés et « Ajouter ce qui manque » à la liste ouverte. Le catalogue est le fichier `web/recettes.json`, produit dans `recettes/` par `node recettes-build.js .` à partir de `recettes-src.js` (qui vérifie ingrédients, temps et collections; `A-RELIRE.md` est la version lisible). Les favoris du foyer sont dans la table `recettes_favoris` (migration `20261205_recettes_favoris.sql`), par identifiant de recette stable. À venir : « On l'a cuisiné » (retirer les ingrédients une seule fois, lié à Ma journée), les spéciaux, les recettes privées et l'import d'un lien.
 
+## Le bêta (beta.lecommis.ai)
+
+Une copie de l'app pour les testeurs, avec sa propre base d'essai (« Le Commis bêta ») : chaque testeur y a un foyer fictif,
+et rien ne touche aux vrais foyers. Les changements vont d'abord sur la branche `beta` et sur beta.lecommis.ai ;
+« publie » les fait passer sur `main` (app.lecommis.ai). Détails : CLAUDE.md, section « Le bêta ».
+
+- Serveur : Worker `commis-beta` (`wrangler.beta.jsonc`, `worker/beta.js`), mis en ligne avec `npx wrangler deploy -c wrangler.beta.jsonc`.
+- Porte des testeurs et pastille « BÊTA » : `web/beta.js` (ajouté à la page par le serveur du bêta seulement).
+- Base d'essai : `supabase/beta/schema-beta.sql` (structure) et `supabase/beta/monde-essai.sql` (le foyer fictif de chaque testeur).
+
 ## Bon à savoir
 
 - **Banque de terrains du Fanion (console, fiche Le Fanion)** : depuis le 6 décembre 2026, les terrains du Fanion se gèrent seulement ici (plus dans l'app) : liste et recherche, demandes reçues des organisateurs (avec les photos de la carte) à vérifier puis approuver ou refuser, ajout et correction d'un terrain (trous, tertres, descriptif, photo), retrait et remise, description proposée par Samuel à accepter. Les tables vivent dans le projet Supabase « Le Fanion » (`iuoaiambosdpsvsymupz`), lues et changées par `console-pont` déployé dans ce projet (`terrains`, `terrain_photos`, `terrain_enregistrer`, `terrain_refuser`, `terrain_retirer`). « Samuel cherche la carte » et « Samuel prépare la photo et le descriptif » appellent `lefanion.ai/api/terrains`, qui accepte le jeton de la console (rôle proprio ou gestion).
