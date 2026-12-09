@@ -209,8 +209,7 @@ Réécris le texte en tenant compte de ces changements.` : "");
 ${net(x.dire, 2500)}
 
 Ce qu’on veut voir
-${plans.map((v, k) => `${k + 1}. ${v}`).join("
-").slice(0, 5000)}`;
+${plans.map((v, k) => `${k + 1}. ${v}`).join(String.fromCharCode(10)).slice(0, 5000)}`;
   try {
     const e = out.usage?.input_tokens || 0, so = out.usage?.output_tokens || 0;
     await db.from("couts_ia").insert({ app: "console", fonction: "texte-animation", modele: MODELE, entree: e, sortie: so, cout_usd: (e * PRIX.entree + so * PRIX.sortie) / 1e6 });
