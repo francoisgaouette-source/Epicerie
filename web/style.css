@@ -999,3 +999,17 @@ button.rond{cursor:pointer;font:inherit}
 .hausses b{color:var(--danger)}
 .hausses .hint{margin:6px 0 0}
 @media (prefers-color-scheme:dark){.hausses{background:var(--soft)}.monte{background:var(--soft)}.hausses li{border-color:var(--line)}}
+
+/* Spéciaux (maquettes de déc. 2026) : une seule liste, la raison de chaque spécial, 🔥 pour le spécial du siècle, ↗ Partager.
+   On surveille un produit avec ☆ dans Produits : la section « Ajouter des articles à surveiller » et son ＋ du menu sont cachés. */
+#sp-ajout,.menu-lateral [data-sp-ajout-ouvrir]{display:none!important}
+.sp-entete .sp-titre{margin:4px 0 2px}
+.sp-entete .hint{margin:0 0 10px}
+.sp-raisons{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:2px}
+.sp-raison{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--best);color:var(--best-ink);font:700 .76rem var(--f-body)}
+.sp-raison.feu{background:linear-gradient(135deg,#C8501E,#E07A2E);color:#fff}
+.sp-carte.du-siecle{border:2px solid #D9662F;box-shadow:0 6px 18px rgb(200 80 30 / .18)}
+.sp-eco{color:#3C6B2A;font:700 .8rem var(--f-body);text-align:right}
+.sp-carte .deal-actions .btn{min-height:40px}
+.sp-rappel{margin:14px 0 0;color:var(--muted)}
+.sp-rappel .link{font:inherit;color:var(--accent);text-decoration:underline;min-height:0;padding:0}

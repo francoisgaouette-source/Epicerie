@@ -1,6 +1,6 @@
 // Service worker : garde l'interface en cache pour qu'elle s'ouvre vite.
 // Les données viennent toujours de Supabase, jamais du cache.
-const CACHE = "commis-v119";
+const CACHE = "commis-v120";
 const SHELL = ["./", "index.html", "style.css", "app.js", "config.js", "holdingai.js", "reglages.js", "installer.js", "recettes.js", "manifest.webmanifest", "icons/icon.svg", "icons/marque.svg", "etabli-symbole.svg", "aide.js", "icons/icon-192.png", "/commun/commis-guide.js"];
 
 self.addEventListener("install", (e) => {
