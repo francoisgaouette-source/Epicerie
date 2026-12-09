@@ -1082,3 +1082,5 @@ body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lie
 .lieu-demande p{margin:0 0 16px;color:var(--muted,#5f5e55)}
 .ld-choix{display:grid;gap:10px}
 .ld-choix .btn{width:100%;min-height:52px;font-size:1.05rem}
+
+.gerer-listes{display:none!important}

@@ -267,7 +267,7 @@
 
     <div class="help-item">
       <h3>Liste épicerie</h3>
-      <p>Vous pouvez avoir plusieurs listes (Épicerie, Costco, Pharmacie…). Touchez le nom d'une liste en haut de l'onglet pour l'ouvrir, « ＋ Liste » pour en créer une, et « Gérer les listes » en bas pour les renommer, les réordonner ou les supprimer. Dans l'onglet Produits, chaque produit peut avoir sa « liste habituelle ».</p>
+      <p>Vous pouvez avoir plusieurs listes (Épicerie, Costco, Pharmacie…). Touchez le nom d'une liste en haut de l'onglet pour l'ouvrir, et « ＋ Liste » pour en créer une. Dans l'onglet Produits, chaque produit peut avoir sa « liste habituelle ».</p>
       <p>La liste d'épicerie commune. Ce que l'un ajoute, coche ou supprime apparaît aussitôt chez l'autre.</p>
       <ul>
         <li><b>Ajouter</b> : écrivez l'article et, au besoin, la quantité. Dès 2 lettres, l'app propose les produits déjà connus.</li>
@@ -393,7 +393,8 @@
         <button class="link" id="clear-done" type="button">Retirer les articles cochés</button>
       </div>
       <div id="compare"></div>
-      <details>
+      <!-- « Gérer les listes » enlevé de l'écran (demande de Francois, 9 décembre 2026) -->
+      <details class="gerer-listes" hidden>
         <summary>Gérer les listes</summary>
         <div class="inner">
           <p class="hint">Renommez, réordonnez ou supprimez vos listes. Pour en créer une, touchez « ＋ Liste » en haut.</p>
