@@ -139,9 +139,11 @@ Deno.serve(async (req: Request) => {
       return json({ photos: data?.photos || [] });
     }
     if (APP === "fanion" && action === "repertoire") {
-      const { data, error } = await db.from("terrains_repertoire").select("id, region, statut, data, cree, maj").limit(3000);
+      const [{ data, error }, reg] = await Promise.all([db.from("terrains_repertoire").select("id, region, statut, data, cree, maj").limit(3000),
+        db.from("terrains_prep_reglage").select("pause").eq("id", 1).maybeSingle()]);
       if (error) return json({ erreur: error.message }, 500);
-      return json({ clubs: (data || []).map((x) => ({ ...(x.data || {}), id: x.id, region: x.region, statut: x.statut, cree: x.cree, maj: x.maj })), role });
+      return json({ clubs: (data || []).map((x) => ({ ...(x.data || {}), id: x.id, region: x.region, statut: x.statut, cree: x.cree, maj: x.maj })), role,
+        preparation: reg.error ? null : { pause: !!reg.data?.pause } });
     }
     if (role !== "proprio" && role !== "gestion") return json({ erreur: "Votre accès permet seulement de consulter." }, 403);
 
@@ -353,6 +355,74 @@ Deno.serve(async (req: Request) => {
       await noter("repertoire", String(d.nom || id), { geste: statut });
       return json({ ok: true });
     }
+    // Préparation des cartes en arrière-plan (9 décembre 2026) : pause, ou « refaire » des clubs (retour à « à préparer »)
+    if (APP === "fanion" && action === "repertoire_prep_pause") {
+      const { error } = await db.from("terrains_prep_reglage").upsert({ id: 1, pause: !!b.pause, maj: new Date().toISOString() });
+      if (error) return json({ erreur: error.message }, 500);
+      await noter("repertoire", "préparation", { geste: b.pause ? "pause" : "reprise" });
+      return json({ ok: true });
+    }
+    if (APP === "fanion" && action === "repertoire_refaire") {
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map((x: unknown) => texte(x, 90)).filter(Boolean).slice(0, 300);
+      const { data, error } = await db.from("terrains_repertoire").select("id, data").in("id", ids).eq("statut", "a_verifier");
+      if (error) return json({ erreur: error.message }, 500);
+      for (const x of data || []) {
+        const { prep: _p, carte: _c, ...reste } = (x.data || {}) as Record<string, unknown>;
+        await db.from("terrains_repertoire").update({ data: reste, maj: new Date().toISOString() }).eq("id", x.id);
+      }
+      return json({ ok: true, n: (data || []).length });
+    }
+    // Carte corrigée à la main dans la console, avant de mettre le club dans l'app
+    if (APP === "fanion" && action === "repertoire_carte") {
+      const id = texte(b.id, 90);
+      const { data } = await db.from("terrains_repertoire").select("data, statut").eq("id", id).maybeSingle();
+      if (!data || data.statut !== "a_verifier") return json({ erreur: "Club introuvable ou déjà traité." }, 404);
+      const t = terrainValide({ ...((b.parcours || {}) as Record<string, unknown>), name: (data.data as Record<string, unknown>).nom });
+      if (typeof t === "string") return json({ erreur: t }, 400);
+      const vieux = data.data as Record<string, unknown>, carte = { ...((vieux.carte || {}) as Record<string, unknown>) };
+      const liste = Array.isArray(carte.parcours) ? [...carte.parcours as unknown[]] : [];
+      const i = Math.max(0, Math.min(Number(b.index) || 0, liste.length));
+      liste[i] = { nom: texte(((b.parcours || {}) as Record<string, unknown>).nom, 60), trous: (t.holes as unknown[]).length, holes: t.holes, tees: t.tees };
+      carte.parcours = liste; carte.sources = [...new Set([...(Array.isArray(carte.sources) ? carte.sources as string[] : []), "console"])];
+      const prep = { ...((vieux.prep || {}) as Record<string, unknown>), etat: "complete", manque: [], corrige: Date.now() };
+      const { error } = await db.from("terrains_repertoire").update({ data: { ...vieux, carte, prep }, maj: new Date().toISOString() }).eq("id", id);
+      if (error) return json({ erreur: error.message }, 500);
+      return json({ ok: true });
+    }
+    // « Mettre dans l'app » : chaque club coché devient un terrain par parcours complet (avec ses verges); le club passe « dans l'app »
+    if (APP === "fanion" && action === "repertoire_vers_app") {
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map((x: unknown) => texte(x, 90)).filter(Boolean).slice(0, 100);
+      const { data, error } = await db.from("terrains_repertoire").select("id, region, statut, data").in("id", ids).eq("statut", "a_verifier");
+      if (error) return json({ erreur: error.message }, 500);
+      const faits: string[] = [], refuses: { id: string; raison: string }[] = [];
+      for (const x of data || []) {
+        const c = (x.data || {}) as Record<string, unknown>, carte = (c.carte || {}) as Record<string, unknown>;
+        const liste = Array.isArray(carte.parcours) ? carte.parcours as Record<string, unknown>[] : [];
+        const terrains: Record<string, unknown>[] = [];
+        let raison = liste.length ? "" : "Pas de carte de pointage.";
+        for (const p of liste) {
+          const nomP = texte(p.nom, 60), plusieurs = liste.length > 1;
+          const t = terrainValide({ name: plusieurs && nomP && !String(c.nom).toLowerCase().includes(nomP.toLowerCase()) ? `${c.nom} – ${nomP}` : c.nom,
+            city: c.ville, region: x.region, site: c.site, adresse: c.adresse, acces: c.acces, descriptif: c.descriptif, holes: p.holes, tees: p.tees });
+          if (typeof t === "string") { raison = raison || `${nomP || "Parcours"} : ${t}`; continue; }
+          terrains.push(t);
+        }
+        if (!terrains.length) { refuses.push({ id: x.id, raison: raison || "Carte incomplète." }); continue; }
+        const maintenant = Date.now(), courseIds: string[] = [];
+        for (const t of terrains) {
+          t.id = `${slugTerrain(String(t.name))}-${Math.random().toString(36).slice(2, 6)}`;
+          const source = { repertoire: x.id, sources: carte.sources || [], ...(carte.chronogolf ? { chronogolf: carte.chronogolf } : {}), ...(carte.fichier ? { fichier: carte.fichier } : {}) };
+          const { error: e2 } = await db.from("terrains").insert({ id: t.id, data: { ...t, createdAt: maintenant, updatedAt: maintenant, verifieLe: maintenant, carteSource: source } });
+          if (e2) { raison = e2.message; continue; }
+          courseIds.push(String(t.id));
+        }
+        if (!courseIds.length) { refuses.push({ id: x.id, raison }); continue; }
+        await db.from("terrains_repertoire").update({ statut: "en_banque", data: { ...c, courseId: courseIds[0], courseIds }, maj: new Date().toISOString() }).eq("id", x.id);
+        await noter("terrain", String(c.nom), { geste: "repertoire_vers_app", ids: courseIds });
+        faits.push(x.id);
+      }
+      return json({ ok: true, faits, refuses });
+    }
     if (APP === "fanion" && action === "terrain_enregistrer") {
       const t = terrainValide(b.terrain);
       if (typeof t === "string") return json({ erreur: t }, 400);
@@ -424,9 +494,12 @@ function terrainValide(x: any): Record<string, unknown> | string {
   if (n >= 0) return `Trou ${n + 1} : la normale va de 3 à 6.`;
   const sis = h.map((y: { si: number }) => y.si);
   if (sis.some((v: number) => !Number.isInteger(v) || v < 1 || v > 18) || new Set(sis).size !== sis.length) return "Handicaps des trous : chaque nombre une seule fois (1 = le plus difficile).";
-  const tees = (Array.isArray(x.tees) ? x.tees : []).slice(0, 10).map((t: { name?: unknown; rating?: unknown; slope?: unknown }) => {
+  const tees = (Array.isArray(x.tees) ? x.tees : []).slice(0, 10).map((t: { name?: unknown; rating?: unknown; slope?: unknown; yards?: unknown }) => {
     const r = Number(String(t?.rating ?? "").replace(",", ".")), s = Number(t?.slope);
-    return { name: texte(t?.name, 30), rating: Number.isFinite(r) && r > 0 ? r : "", slope: Number.isFinite(s) && s > 0 ? s : "" };
+    // Verges de chaque trou (9 décembre 2026) : gardées seulement si chaque trou en a une plausible
+    const y = Array.isArray(t?.yards) ? (t!.yards as unknown[]).map((v) => Math.round(Number(v))) : [];
+    const yards = y.length === h.length && y.every((v) => Number.isFinite(v) && v >= 40 && v <= 750) ? y : null;
+    return { name: texte(t?.name, 30), rating: Number.isFinite(r) && r > 0 ? r : "", slope: Number.isFinite(s) && s > 0 ? s : "", ...(yards ? { yards } : {}) };
   }).filter((t: { name: string }) => t.name);
   if (!tees.length) return "Ajoutez au moins un tertre.";
   const bad = tees.find((t: { rating: number | string; slope: number | string }) => (t.rating !== "" && (Number(t.rating) < 50 || Number(t.rating) > 90)) || (t.slope !== "" && (Number(t.slope) < 55 || Number(t.slope) > 155)));

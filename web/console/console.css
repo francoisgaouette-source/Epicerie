@@ -601,3 +601,40 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 /* Menu : rubriques à sous-pages repliées, avec une flèche qui pivote quand la rubrique est ouverte (9 décembre 2026) */
 .menu .onglet.parent .chevron { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: .6; transition: transform .15s; flex: none; }
 .menu .onglet.parent[aria-expanded="true"] .chevron { transform: rotate(45deg); }
+/* Le Fanion › Terrains : une seule liste (9 décembre 2026) */
+.tu-samuel { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--ligne, #E6DED0); border-radius: 12px; padding: 12px 14px; margin: 14px 0; }
+.tu-samuel img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.tu-prog { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.tu-prog small { color: var(--gris, #6B665E); }
+.tu-liste { background: #fff; border: 1px solid var(--ligne, #E6DED0); border-radius: 12px; overflow: hidden; margin-top: 10px; }
+.tu-ligne { display: grid; grid-template-columns: 34px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 2.6fr) minmax(130px, 1.2fr); gap: 12px; align-items: start; padding: 12px 14px; border-top: 1px solid #F0EAE0; font-size: 14.5px; }
+.tu-ligne:first-child { border-top: 0; }
+.tu-ligne.tete { background: #F7F2EA; font-weight: 600; font-size: 13px; color: var(--gris, #6B665E); }
+.tu-ligne small { display: block; color: var(--gris, #6B665E); font-size: 13px; }
+.tu-ligne a { overflow-wrap: anywhere; }
+.tu-ligne input[type="checkbox"] { width: 22px; height: 22px; margin-top: 2px; }
+.tu-ligne .tu-gestes { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: -6px; }
+.tu-ligne .manque, .tu-carte .manque { color: #B3302A; }
+.tu-detail { grid-column: 2 / -1; display: grid; gap: 8px; }
+.tu-carte { border-collapse: collapse; font-family: "DM Mono", monospace; font-size: 13px; }
+.tu-carte td, .tu-carte th { border: 1px solid #E6DED0; padding: 3px 7px; text-align: center; white-space: nowrap; }
+.tu-carte th { background: #F2ECE2; font-family: inherit; font-weight: 600; }
+.tu-barre { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; background: #1D1B18; color: #fff; padding: 12px 16px; border-radius: 12px; margin-top: 14px; }
+.tu-barre .lien { color: #fff; }
+.tu-outils { margin-top: 18px; }
+.tu-outils .gestes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 760px) {
+  .tu-ligne { grid-template-columns: 30px minmax(0, 1fr); }
+  .tu-ligne.tete { display: none; }
+  .tu-ligne > :nth-child(n+3) { grid-column: 2; }
+  .tu-detail { grid-column: 1 / -1; }
+  .tu-ligne .tu-gestes { grid-column: 2; margin-top: 0; }
+}
+.tu-defile { overflow-x: auto; }
+@media (max-width: 720px) {
+  .tu-carte { display: table; width: auto; }
+  .tu-carte tbody { display: table-row-group; width: auto; }
+  .tu-carte tr { display: table-row; width: auto; background: none; border: 0; padding: 0; margin: 0; border-radius: 0; }
+  .tu-carte td, .tu-carte th { display: table-cell; width: auto; padding: 3px 6px; text-align: center; }
+  .tu-carte td::before { content: none; }
+}
