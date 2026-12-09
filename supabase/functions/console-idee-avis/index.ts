@@ -177,7 +177,7 @@ L'animation dure de 15 à 40 secondes, se regarde sans le son et explique UNE se
 - "dire" : ce qu'on veut faire comprendre, en 2 à 4 phrases simples, exactes et vérifiables (pas d'invention de règle; si un point est incertain, dis-le).
 - "voir" : ce qu'on voit à l'écran, en 3 à 6 plans numérotés (« 1. … »), chacun en une phrase : décor, personnages ou objets, mouvement, texte court affiché.
 Français québécois, phrases courtes, aucun émoji, vocabulaire de l'app (au golf : verges, vert, coup d'approche, roulé).
-Donne ta réponse avec l'outil « texte_animation » ("voir" : un plan par élément de la liste, sans le numéro).`;
+Donne ta réponse avec l'outil « texte_animation » ("voir" : un plan par élément de la liste, sans le numéro). Utilise toujours cet outil, sans texte autour.`;
   const message = `App : ${fiche ? fiche.nom : app}${fiche && fiche.personnage_nom ? ` (guide : ${fiche.personnage_nom})` : ""}. ${fiche?.description || ""}
 Section de l'app : ${net(i.section, 40) || "à choisir"}.
 Idée : « ${titre} »${i.description ? `
@@ -193,17 +193,19 @@ Réécris le texte en tenant compte de ces changements.` : "");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    // Réponse par un outil imposé (9 décembre 2026) : le texte libre en JSON échouait (retours à la ligne dans les chaînes)
-    body: JSON.stringify({ model: MODELE, max_tokens: 1500, system: SYSTEME, messages: [{ role: "user", content: message }],
+    // Réponse par un outil (9 décembre 2026) : le JSON en texte libre échouait. Le modèle refuse un outil imposé (tool_choice « tool »),
+    // donc « auto » avec repli sur le texte; max_tokens large car le modèle peut réfléchir avant de répondre.
+    body: JSON.stringify({ model: MODELE, max_tokens: 6000, system: SYSTEME, messages: [{ role: "user", content: message }],
       tools: [{ name: "texte_animation", description: "Le texte de départ de l'animation.", input_schema: { type: "object", additionalProperties: false, required: ["dire", "voir"],
         properties: { dire: { type: "string", description: "Ce qu'on veut faire comprendre, 2 à 4 phrases." }, voir: { type: "array", minItems: 2, maxItems: 8, items: { type: "string" }, description: "Les plans, dans l'ordre, une phrase chacun." } } } }],
-      tool_choice: { type: "tool", name: "texte_animation" } }),
+      tool_choice: { type: "auto" } }),
   });
   const out = await r.json().catch(() => ({}));
   if (!r.ok) { console.error("Claude", r.status, out?.error?.message); return json({ erreur: "Claude n'a pas pu répondre. Réessayez dans un moment." }, 502); }
   const outil = (out.content || []).find((c: { type: string; name?: string }) => c.type === "tool_use" && c.name === "texte_animation");
-  const x = (outil?.input || null) as Record<string, unknown> | null;
-  const plans = x && Array.isArray(x.voir) ? (x.voir as unknown[]).map((v) => net(v, 600).replace(/^\d+[.)]\s*/, "")).filter(Boolean) : [];
+  let x = (outil?.input || null) as Record<string, unknown> | null;
+  if (!x) { const brut = (out.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join(""); try { const d = brut.indexOf("{"), f = brut.lastIndexOf("}"); x = JSON.parse(brut.slice(d, f + 1)); } catch { x = null; } }
+  const plans = x && typeof x.voir === "string" ? String(x.voir).split(String.fromCharCode(10)).map((v) => v.trim().replace(/^\d+[.)]\s*/, "")).filter(Boolean) : x && Array.isArray(x.voir) ? (x.voir as unknown[]).map((v) => net(v, 600).replace(/^\d+[.)]\s*/, "")).filter(Boolean) : [];
   if (!x || !net(x.dire, 10) || !plans.length) { console.error("Texte animation illisible", out.stop_reason, JSON.stringify(out.content || []).slice(0, 500)); return json({ erreur: "La réponse de Claude n'a pas pu être lue. Réessayez." }, 502); }
   const scenario = `Ce qu’on veut dire
 ${net(x.dire, 2500)}
