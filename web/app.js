@@ -2282,6 +2282,7 @@
   // « Votre compte » (table idees du compte commun) et la réponse y arrive. L'ancien panneau #idee n'est plus ouvert.
   window.Aide.regler({ app: "Le Commis", slug: "le-commis", source: "app.lecommis.ai", marque: "#575E21", tu: false,
     portrait: "https://compte.letabli.ai/personnages/catherine.webp",
+    exemples: { idee: "On rachète du lait alors qu’il en reste deux au chalet.", question: "Le spécial du Metro ne s’ajoute pas à ma liste." },
     // « Résultat d'abord » : sur téléphone, « Continuer » montre d'abord l'écran d'accueil (mêmes réglages que Installer.demander plus bas)
     installer: { nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
       marque: "#575E21", douce: "#E5E0CC", tu: false,

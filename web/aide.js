@@ -6,6 +6,8 @@
 // et la réponse de l'équipe y arrive, annoncée par un texto. Version de référence : web/aide.js du dépôt holdingai-compte.
 //   Aide.regler({ app: "Le Coup de main", slug: "le-coup-de-main", source: "app.lecoupdemain.ai", marque: "#3D5A73", tu: true, portrait: "guide.webp" });
 //   slug : celui de la table apps du compte (lien « Voir dans mon compte » vers compte.letabli.ai/compte?app=<slug>).
+//   exemples : { idee: "…", question: "…" } : un exemple tiré de l’app, montré dans la case (demande de Francois, 8 décembre 2026) ;
+//     sans exemples, la phrase générale.
 //   installer : les mêmes réglages que Installer.demander({ nom, personnage, portrait, marque, douce, tu, raison }) dans l’app ;
 //     « Continuer » montre d’abord l’écran d’accueil sur téléphone (règle « Résultat d’abord »). Sans installer : connexion directe.
 // La fenêtre parle au nom de l'app : son nom dans le titre, le portrait de son guide (portrait), et seulement ce qu'on a
@@ -48,9 +50,9 @@
     var tu = R.tu;
     return genre === "idee"
       ? { titre: "Une idée pour " + (R.app || "l’app") + "?", sous: "On lit toutes les idées", lab: tu ? "Qu’est-ce qui te complique la vie?" : "Qu’est-ce qui vous complique la vie?",
-          ph: (tu ? "Raconte" : "Racontez") + " la situation, pas le logiciel. Ex. : « Chaque printemps, on cherche qui a prêté la remorque. »", bouton: "Envoyer mon idée", contexte: "" }
+          ph: (tu ? "Raconte" : "Racontez") + " la situation, pas le logiciel. Ex. : « " + ((R.exemples && R.exemples.idee) || "Chaque printemps, on cherche qui a prêté la remorque.") + " »", bouton: "Envoyer mon idée", contexte: "" }
       : { titre: "Une question? Un problème?", sous: "On répond à tous les messages", lab: tu ? "Qu’est-ce qui se passe?" : "Que se passe-t-il?",
-          ph: tu ? "Ex. : « Un bouton ne répond pas sur mon iPhone. »" : "Ex. : « Un bouton ne répond pas sur mon iPhone. »", bouton: "Envoyer", contexte: "Question ou pépin" }; // contexte : étiquette interne de la console, jamais affichée (ne pas la changer)
+          ph: "Ex. : « " + ((R.exemples && R.exemples.question) || "Un bouton ne répond pas sur mon iPhone.") + " »", bouton: "Envoyer", contexte: "Question ou pépin" }; // contexte : étiquette interne de la console, jamais affichée (ne pas la changer)
   }
   function fermer() { if (!fen) return; fen.remove(); fen = null; document.removeEventListener("keydown", touche); if (retour && retour.focus) retour.focus(); }
   function touche(e) { if (e.key === "Escape") fermer(); }
