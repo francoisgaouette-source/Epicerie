@@ -161,10 +161,12 @@ async function main() {
   await noterCout(null, avant, "circulaires");
 
   // 3. Appliquer à chaque foyer, sans IA
+  const nbSpeciaux = {};
   for (const c of ctxs) {
     console.log(`\n=== Foyer « ${c.f.nom} » ===`);
-    try { await appliquerFoyer(c, veille); } catch (e) { console.error(`Foyer ${c.f.nom} : ${e.message}`); }
+    try { nbSpeciaux[c.f.id] = await appliquerFoyer(c, veille); } catch (e) { console.error(`Foyer ${c.f.nom} : ${e.message}`); }
   }
+  await notifierJeudi(nbSpeciaux);
   const total = (usage.input * (PRIX[MODEL] || PRIX["claude-sonnet-5-5"])[0] + usage.output * (PRIX[MODEL] || PRIX["claude-sonnet-5-5"])[1]) / 1e6 + usage.searches * 0.01;
   const bilan = `\nCoût total de la semaine : ${total.toFixed(2)} $ US pour ${ctxs.length} foyer(s) (${usage.searches} recherches web, ${MODEL}).`;
   console.log(bilan);
@@ -310,6 +312,7 @@ async function appliquerFoyer({ FOYER, magasins, epicerie, surveiller, choisis }
     }
   }
   if (nouveaux.length) await must(sb.from("speciaux").insert(nouveaux), "ajout spéciaux");
+  const nbSpeciauxFoyer = (await must(sb.from("speciaux").select("id").eq("foyer_id", FOYER).or("ignore.is.null,ignore.eq.false"), "compte spéciaux")).length;
 
   // ---------- magasin le moins cher pour la liste en cours
   const prodFrais = await must(sb.from("produits").select("nom, prix").eq("foyer_id", FOYER), "relecture produits");
@@ -332,6 +335,20 @@ async function appliquerFoyer({ FOYER, magasins, epicerie, surveiller, choisis }
     ].join("\n");
   console.log(rapport);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, rapport + "\n");
+  return nbSpeciauxFoyer;
+}
+
+// Notification du jeudi : « Catherine a lu les circulaires : N spéciaux pour vous ». La fonction rappel-bilan
+// l'envoie à chaque appareil du foyer qui n'a pas coupé le jeudi. Le secret x-cron vit dans push_cles (lu avec la clé serveur).
+async function notifierJeudi(nbSpeciaux) {
+  try {
+    const { data } = await sb.from("push_cles").select("valeur").eq("nom", "cron").maybeSingle();
+    if (!data?.valeur) { console.log("Notification du jeudi : pas de secret cron."); return; }
+    const r = await fetch(`${process.env.SUPABASE_URL}/functions/v1/rappel-bilan`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-cron": data.valeur },
+      body: JSON.stringify({ action: "jeudi", foyers: nbSpeciaux }) });
+    console.log("Notification du jeudi :", r.status, await r.text());
+  } catch (e) { console.error(`Notification du jeudi : ${e.message}`); }
 }
 
 // Lancé directement (node circulaires.mjs) : l'agent roule. Importé (test des modèles) : rien ne roule.

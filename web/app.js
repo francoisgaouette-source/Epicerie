@@ -1425,7 +1425,11 @@
     if (inp) inp.blur(); renderBilan();
   });
   $("#bilan-ouvrir").addEventListener("click", () => { $("#rappel").hidden = true; ouvrirBilan(); });
-  window.addEventListener("hashchange", () => { if (location.hash === "#bilan" && state.email) ouvrirBilan(); });
+  window.addEventListener("hashchange", () => { if (location.hash === "#bilan" && state.email) ouvrirBilan(); else if (state.email) ouvrirAncre(); });
+  function ouvrirAncre() {
+    if (location.hash === "#speciaux") { showView("speciaux"); history.replaceState(null, "", location.pathname); }
+    else if (location.hash === "#bilan-mois") { showView("accueil"); ouvrirBilanMois(); history.replaceState(null, "", location.pathname); }
+  }
   navigator.serviceWorker && navigator.serviceWorker.addEventListener && navigator.serviceWorker.addEventListener("message", (e) => { if (e.data === "bilan") ouvrirBilan(); });
 
   // ---------- notifications (rappel à 21 h)
@@ -3181,6 +3185,7 @@
   function initiales(nom) { return String(nom || "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "👤"; }
   // Réglages du Commis (maquettes de déc. 2026) : l'en-tête (nom et forfait), Mon foyer (membres et lieux avec leurs rangements)
   function renderReglagesCommis() {
+    if (typeof majNotifsReglages === "function") majNotifsReglages();
     const me = moiMembre() || {}, et = etatForfait();
     $("#rg-nom").textContent = me.nom || state.userEmail || "";
     $("#rg-forfait-court").textContent = et.type === "paye" ? " · Forfait actif" : et.type === "essai" ? " · Essai gratuit" : et.type === "termine" ? " · Essai terminé" : "";
@@ -3223,6 +3228,25 @@
     }
   });
   $("#rg-rappel").addEventListener("click", () => { $("#compte").hidden = true; $("#open-rappel").click(); });
+  // Notifications du jeudi et du 1er du mois : un choix par appareil, possible une fois les notifications activées ici
+  async function abonnementIci() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+    try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; }
+  }
+  async function majNotifsReglages() {
+    const boites = [...document.querySelectorAll("[data-rg-notif]")], etat = $("#rg-notifs-etat");
+    const sub = await abonnementIci();
+    let ligne = null;
+    if (sub) { const { data } = await sb.from("abonnements").select("notif_jeudi, notif_bilan").eq("endpoint", sub.endpoint).maybeSingle(); ligne = data; }
+    boites.forEach((b) => { b.disabled = !ligne; b.checked = !!ligne && ligne[b.dataset.rgNotif] !== false; });
+    etat.textContent = ligne ? "Ces choix valent pour cet appareil." : "Activez d'abord les notifications sur cet appareil (touchez « Le soir, à 21 h »).";
+  }
+  document.addEventListener("change", async (e) => {
+    const b = e.target.closest("[data-rg-notif]"); if (!b) return;
+    const sub = await abonnementIci(); if (!sub) { majNotifsReglages(); return; }
+    const { error } = await sb.from("abonnements").update({ [b.dataset.rgNotif]: b.checked }).eq("endpoint", sub.endpoint);
+    if (error) { b.checked = !b.checked; status("Le choix n'a pas pu être enregistré. Réessayez."); }
+  });
   $("#close-compte").addEventListener("click", () => { $("#compte").hidden = true; });
   // Le rond en haut à droite ouvre ou ferme « Mon profil »
   document.querySelectorAll("[data-ouvrir-foyer]").forEach((b) => b.addEventListener("click", () => $("#open-compte").click()));
@@ -3303,7 +3327,7 @@
     traiterDemoListe();
     maybeBienvenue(); renderDemarrer(); renderAvis(); renderOffrirCarte(); chargerRetour();
     accueilCatherine();
-    if (location.hash === "#bilan") ouvrirBilan();
+    if (location.hash === "#bilan") ouvrirBilan(); else ouvrirAncre();
     subscribe();
   }
   let current = null;

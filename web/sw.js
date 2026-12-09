@@ -1,6 +1,6 @@
 // Service worker : garde l'interface en cache pour qu'elle s'ouvre vite.
 // Les données viennent toujours de Supabase, jamais du cache.
-const CACHE = "commis-v122";
+const CACHE = "commis-v123";
 const SHELL = ["./", "index.html", "style.css", "app.js", "config.js", "holdingai.js", "reglages.js", "installer.js", "recettes.js", "manifest.webmanifest", "icons/icon.svg", "icons/marque.svg", "etabli-symbole.svg", "aide.js", "icons/icon-192.png", "/commun/commis-guide.js"];
 
 self.addEventListener("install", (e) => {
@@ -26,7 +26,7 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || "Le Commis", {
     body: d.body || "", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
-    tag: "bilan", renotify: true, data: { url: d.url || "./#bilan" },
+    tag: d.tag || "bilan", renotify: true, data: { url: d.url || "./#bilan" },
   }));
 });
 self.addEventListener("notificationclick", (e) => {

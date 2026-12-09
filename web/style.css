@@ -1056,3 +1056,6 @@ button.rond{cursor:pointer;font:inherit}
 .bm-fl{grid-column:1/-1;font-size:.82rem;color:var(--muted)}
 .bm-fl.bien{color:#3C6B2A}
 .bm-actions{margin-top:10px;gap:10px;align-items:center}
+.rg-bascule{cursor:pointer;margin-top:8px}
+.rg-bascule input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.rg-bascule:has(input:disabled){opacity:.6;cursor:default}

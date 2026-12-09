@@ -184,7 +184,11 @@
     <section class="rg-commis" aria-labelledby="rg-notif-titre">
       <h3 id="rg-notif-titre">Notifications</h3>
       <button class="rg-ligne" type="button" id="rg-rappel"><span aria-hidden="true">🔔</span><span><b>Le soir, à 21 h</b> : « Qu’avez-vous mangé? »</span><span aria-hidden="true">›</span></button>
-      <p class="hint">Bientôt : le jeudi de Catherine, à 8 h (vos spéciaux), et votre bilan le 1er du mois.</p>
+      <div id="rg-notifs">
+        <label class="rg-ligne rg-bascule"><span aria-hidden="true">🔥</span><span><b>Le jeudi</b> : vos spéciaux, dès que Catherine a lu les circulaires</span><input type="checkbox" data-rg-notif="notif_jeudi"></label>
+        <label class="rg-ligne rg-bascule"><span aria-hidden="true">📊</span><span><b>Le 1er du mois, à 8 h</b> : votre bilan est prêt</span><input type="checkbox" data-rg-notif="notif_bilan"></label>
+      </div>
+      <p class="hint" id="rg-notifs-etat"></p>
     </section>
     <div id="compte-forfait"></div>
     <nav class="compte-menu" aria-label="Menu du compte">

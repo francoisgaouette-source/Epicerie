@@ -313,3 +313,15 @@ select cron.schedule('rappel-bilan', '0 1,2 * * *', $$
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron', (select valeur from public.push_cles where nom = 'cron')),
     body := '{"action":"envoyer"}'::jsonb);
 $$);
+
+-- Notifications du jeudi (après la lecture des circulaires, envoyée par l'agent) et du bilan du 1er du mois.
+-- Chaque appareil peut les couper dans Réglages.
+alter table public.abonnements add column if not exists notif_jeudi boolean not null default true;
+alter table public.abonnements add column if not exists notif_bilan boolean not null default true;
+-- 12 h et 13 h UTC le 1er couvrent 8 h à Montréal, été comme hiver; la fonction vérifie l'heure locale.
+select cron.schedule('bilan-mois', '0 12,13 1 * *', $$
+  select net.http_post(
+    url := 'https://gandliltstmtfsmsjaew.supabase.co/functions/v1/rappel-bilan',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron', (select valeur from public.push_cles where nom = 'cron')),
+    body := '{"action":"bilan-mois"}'::jsonb);
+$$);
