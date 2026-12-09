@@ -248,7 +248,8 @@
     const lien = l ? `<a class="apercu" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
         ${apercuImg ? `<img src="${esc(apercuImg.url)}" alt="" loading="lazy">` : ""}
         <span><small>${esc(l.site || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ""); } catch { return ""; } })())}</small><b>${esc(l.titre || l.url)}</b>${l.description ? `<span>${esc(l.description.slice(0, 220))}</span>` : ""}</span></a>` : "";
-    const gestes = [
+    // Une trouvaille utilisée : seulement « Déplacer vers la banque d’idées » ou « Effacer » (demande de Francois, 9 décembre 2026)
+    const gestes = x.statut === "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="banque">Déplacer vers la banque d’idées</button><button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>` : [
       x.destination === "animation" && x.statut !== "utilisee" ? `<button class="btn" data-trouv-creation="${esc(x.id)}">Mettre dans les idées reçues</button>` : "",
       x.statut !== "utilisee" ? `<button class="btn${x.destination === "animation" ? " pale" : ""}" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
       x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
@@ -264,7 +265,7 @@
       ${x.texte ? `<details><summary>Lire le message</summary><p class="lettre">${esc(String(x.texte).slice(0, 6000))}</p></details>` : ""}
       ${(x.liens || []).length > 1 ? `<p class="note">Autres liens : ${x.liens.slice(1, 8).map((y) => `<a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${esc(y.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(", ")}</p>` : ""}
       ${x.raison && x.aiguillage === "claude" ? `<p class="note">Claude : ${esc(x.raison)}</p>` : ""}
-      <div class="gestes"><label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label><label class="choix-app">Déplacer vers <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>${gestes}</div>
+      <div class="gestes">${x.statut === "utilisee" ? "" : `<label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label><label class="choix-app">Déplacer vers <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>`}${gestes}</div>
     </article>`;
   }
   function vueTrouvailles() {
@@ -288,6 +289,22 @@
     if (b.dataset.filtreTrouv) { etat.filtreTrouv = b.dataset.filtreTrouv; return rendre(); }
     if (b.dataset.statutTrouv) { etat.statutTrouv = b.dataset.statutTrouv; return rendre(); }
     const id = b.dataset.trouv, statut = b.dataset.statut, x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
+    // Vers la banque d’idées (Contenu › Animations, « 2. Banque d’idées ») : l’idée garde le titre et le lien, la trouvaille quitte la liste
+    if (statut === "banque") {
+      const app = APPS_TROUV.includes(x.app) && x.app !== "holdingai" ? x.app : "fanion";
+      if (!(await confirmer({ titre: "Déplacer vers la banque d’idées?", texte: `« ${x.titre || "Trouvaille"} » devient une idée de ${nomApp[app] || app} dans Contenu › Animations › Banque d’idées, avec son lien. La trouvaille quitte la liste (ses images ne suivent pas).`, bouton: "Déplacer" }))) return;
+      b.disabled = true;
+      const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
+      try {
+        const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
+          source: "trouvaille", source_detail: "Messages › Trouvailles", etape: "idee" });
+        if (etat.d && etat.d.compte) etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
+        try { await appel({ action: "trouvaille.supprimer", id }); etat.trouv = etat.trouv.filter((y) => y.id !== id); }
+        catch (e2) { toast("L’idée est dans la banque, mais la trouvaille n’a pas pu être retirée : effacez-la à la main.", true); }
+        rendre(); toast(`« ${r2.idee.titre} » est dans la banque d’idées.`);
+      } catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
     if (statut === "effacer") {
       if (!(await confirmer({ titre: "Effacer la trouvaille?", texte: `« ${x.titre} » et ses images seront effacés. On ne peut pas revenir en arrière.`, bouton: "Effacer" }))) return;
       b.disabled = true;
@@ -1179,7 +1196,8 @@
     fanion: "https://lefanion.ai/", seuil: "https://leseuil.ai/", plumeau: "https://leplumeau.ai/", vestibule: "https://levestibule.ai/", tiroir: "https://letiroir.ai/",
     voute: "https://lavoute.ai/", donne: "https://ladonne.ai/", nostalgie: "https://lanostalgie.ai/", escale: "https://lescale.ai/", debours: "https://ledebours.ai/", coupdemain: "https://lecoupdemain.ai/", remise: "https://laremise.ai/" }; // L’Accord : ajouter https://laccord.ai/ quand son site sera en ligne
   // Boutons « App » et « Bêta » en tête des pages d’app (noms courts demandés par Francois, 8 décembre 2026)
-  const BETAS = { fanion: "https://beta.lefanion.ai/" };
+  // Chaque app qui a une version bêta en ligne y a son bouton « Bêta » (règle de Francois, 9 décembre 2026 : ajouter ici dès qu’une bêta est publiée)
+  const BETAS = { fanion: "https://beta.lefanion.ai/", commis: "https://beta.lecommis.ai/" };
   const ouvrirApp = (d, app) => {
     const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === app);
     const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
@@ -2372,8 +2390,11 @@
     else if (x.etape === "a_produire") { champ = libres.length ? `<label class="anim-note">Animation fabriquée<select id="ia-anim-${esc(x.id)}">${libres.map((a) => `<option value="${esc(a.id)}">${esc(a.titre)}</option>`).join("")}</select></label>`
         : `<p class="note">À fabriquer : une fois l’animation ajoutée cachée dans l’app, elle se choisit ici.</p>`;
       gestes = (libres.length ? `<button class="btn" data-ia-produite="${esc(x.id)}">Marquer produite</button>` : "") + btnIa(x, "creation", "Revenir au texte", true); }
+    // Sans animation rattachée, rien à regarder : pas de « Publier » (demande de Francois, 9 décembre 2026 : on accepte après avoir vu l’animation)
+    else if ((x.etape === "produite" || x.etape === "en_attente") && !(an && an.apercu_url)) { champ = `<p class="note">Aucune animation n’est rattachée à cette idée : il n’y a rien à regarder, donc rien à publier. Renvoyez-la à produire; une fois l’animation fabriquée, choisissez-la et « Marquer produite ».</p>`;
+      gestes = btnIa(x, "a_produire", "Renvoyer à produire"); }
     else if (x.etape === "produite" || x.etape === "en_attente") gestes = (champ = noteIa(x, "Modifications voulues", "ex. Plus lent au début, le texte est trop petit"), "") +
-        `<button class="btn pale" data-ia-modifier="${esc(x.id)}">Demander d’autres modifications</button>` + btnIa(x, "publiee", "Publier dans l’app") + (x.etape === "produite" ? btnIa(x, "en_attente", "Mettre en attente", true) : "");
+        `<button class="btn pale" data-ia-modifier="${esc(x.id)}">Demander d’autres modifications</button>` + btnIa(x, "publiee", "Accepter et publier dans l’app") + (x.etape === "produite" ? btnIa(x, "en_attente", "Mettre en attente", true) : "");
     else if (x.etape === "publiee") gestes = btnIa(x, "produite", "Retirer de l’app", true);
     else gestes = btnIa(x, "recue", "Remettre dans les idées reçues", true);
     return `<article class="fiche" id="ia-${esc(x.id)}">
