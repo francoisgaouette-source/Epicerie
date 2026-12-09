@@ -706,6 +706,8 @@
   let listeEnEdition = false, listeASupprimer = null;
   function choisirListe(id) { listeActive = id; try { localStorage.setItem("liste-active", id); } catch (e) {} render(); }
   function renderListes() {
+    // Le nom du lieu ouvert en titre, comme dans Produits (demande de Francois, 9 décembre 2026)
+    const tl = $("#liste-lieu-titre"); if (tl) tl.textContent = state.lieux.length ? nomLieu() : "";
     const act = idListeActive(), ls = listesTriees();
     const nb = (id) => state.liste.filter((i) => !i.fait && i.liste_id === id).length;
     $("#listes-bar").innerHTML = ls.map((l) => `<button class="fchip liste-chip" type="button" data-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)} <span class="count">${nb(l.id)}</span></button>`).join("")
