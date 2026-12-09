@@ -497,6 +497,71 @@
       .sort((a, b) => (num(b.prix_reg) - num(b.prix)) / num(b.prix_reg) - (num(a.prix_reg) - num(a.prix)) / num(a.prix_reg));
     return cands[0] || null;
   }
+  // ---------- Bilan du mois (maquettes de déc. 2026) : du 1er au 7, une bande sur l'Accueil; la fenêtre compare le mois passé
+  // au mois d'avant, avec ce que l'app garde déjà (economies, mouvements). Rien de calculé par l'IA, aucune table de plus.
+  const MOIS_NOMS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  const moisDe = (decalage) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + decalage); return { cle: d.toISOString().slice(0, 7), nom: MOIS_NOMS[d.getMonth()] }; };
+  const deMois = (nom) => (/^[aeiouéèêh]/i.test(nom) ? "d'" : "de ") + nom;
+  let bilanMois = null; // { mois, avant, eco, ecoAvant, spec, specAvant, sous, sousAvant, soirs, soirsAvant }
+  async function calculerBilanMois() {
+    const m = moisDe(-1), a = moisDe(-2);
+    const ecoDe = (cle) => state.eco.filter((e) => String(e.date_achat || "").startsWith(cle));
+    const somme = (l) => l.reduce((t, e) => t + (num(e.montant) || 0), 0);
+    let mv = [];
+    try {
+      const { data, error } = await sb.from("mouvements").select("type, jour").eq("type", "conso").gte("jour", a.cle + "-01");
+      if (!error && Array.isArray(data)) mv = data;
+    } catch (e) { /* pas de registre : on compte 0 soirée */ }
+    const soirs = (cle) => new Set(mv.filter((r) => String(r.jour || "").startsWith(cle)).map((r) => r.jour)).size;
+    const em = ecoDe(m.cle), ea = ecoDe(a.cle);
+    bilanMois = { mois: m.nom, avant: a.nom, eco: somme(em), ecoAvant: somme(ea),
+      spec: em.filter((e) => e.source === "special").length, specAvant: ea.filter((e) => e.source === "special").length,
+      sous: em.length, sousAvant: ea.length, soirs: soirs(m.cle), soirsAvant: soirs(a.cle) };
+    return bilanMois;
+  }
+  // La bande de l'Accueil : du 1er au 7 du mois, tant qu'on ne l'a pas fermée pour ce mois
+  function bandeBilanMois() {
+    if (!state.userId || new Date().getDate() > 7) return "";
+    const m = moisDe(-1);
+    if (lsGet("bilan-mois-ferme." + state.userId) === m.cle) return "";
+    const eco = state.eco.filter((e) => String(e.date_achat || "").startsWith(m.cle)).reduce((t, e) => t + (num(e.montant) || 0), 0);
+    return `<div class="bilan-bande"><button class="bilan-bande-go" type="button" data-bilan-mois><span aria-hidden="true">📊</span><span><b>Votre bilan ${deMois(m.nom)} est prêt</b><small>${eco > 0 ? money(eco) + " économisés · touchez pour voir le détail" : "Touchez pour voir le détail"}</small></span><span aria-hidden="true">›</span></button>
+      <button class="bilan-bande-x" type="button" data-bilan-mois-fermer aria-label="Cacher le bilan">✕</button></div>`;
+  }
+  async function ouvrirBilanMois() {
+    const b = await calculerBilanMois();
+    const ecart = (n, av, unite, plusBien) => {
+      const d = n - av; if (!av && !n) return '<span class="bm-fl">—</span>';
+      if (Math.abs(d) < 0.005) return '<span class="bm-fl">pareil</span>';
+      const bien = plusBien ? d > 0 : d < 0;
+      return `<span class="bm-fl${bien ? " bien" : ""}">${d > 0 ? "▲" : "▼"} ${unite === "$" ? money(Math.abs(d)) : Math.abs(d)} ${d > 0 ? "de plus" : "de moins"}</span>`;
+    };
+    const ligne = (t, n, o) => `<li><span>${t}</span><b class="mono">${n}</b>${o}</li>`;
+    const phrase = b.eco > b.ecoAvant ? `Beau mois! Vous avez économisé ${money(b.eco - b.ecoAvant)} de plus qu'en ${b.avant}.`
+      : b.eco > 0 ? `Vous avez économisé ${money(b.eco)} en ${b.mois}. Lisez vos factures : chaque rabais compte.`
+      : `Lisez vos factures en ${moisDe(0).nom} : je noterai chaque article payé sous son prix habituel.`;
+    $("#bilan-mois-corps").innerHTML = `<div class="bm-cath"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="44" height="44"><p>${esc(phrase)}</p></div>
+      <ul class="bm-liste">
+        ${ligne("Économisé", money(b.eco) || "0,00 $", ecart(b.eco, b.ecoAvant, "$", true))}
+        ${ligne("Spéciaux pris", b.spec, ecart(b.spec, b.specAvant, "", true))}
+        ${ligne("Articles payés sous le prix", b.sous, ecart(b.sous, b.sousAvant, "", true))}
+        ${ligne("Soirées « Qu'avez-vous mangé? »", b.soirs, ecart(b.soirs, b.soirsAvant, "", true))}
+      </ul>
+      <p class="hint">Comparé ${deMois(b.avant).replace(/^de /, "à ").replace(/^d'/, "à ")}. Calculé avec vos factures lues et vos soirées notées.</p>`;
+    $("#bilan-mois-titre").textContent = `Votre bilan ${deMois(b.mois)}`;
+    $("#bilan-mois").hidden = false;
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-bilan-mois]")) { ouvrirBilanMois(); return; }
+    if (e.target.closest("[data-bilan-mois-fermer]")) { lsSet("bilan-mois-ferme." + state.userId, moisDe(-1).cle); renderAccueil(); return; }
+    if (e.target.closest("[data-bilan-mois-x]") || e.target === $("#bilan-mois")) { $("#bilan-mois").hidden = true; return; }
+    if (e.target.closest("[data-bilan-mois-partager]")) {
+      $("#bilan-mois").hidden = true;
+      offrirBilan = bilanMois; ouvrirOffrir("bilan");
+    }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#bilan-mois").hidden) $("#bilan-mois").hidden = true; });
+
   // Le spécial du siècle pour l'onglet Spéciaux (sans tenir compte du ✕ de l'Accueil)
   function specDuSiecleTous(spec) {
     return spec.filter((s) => num(s.prix) > 0 && num(s.prix_reg) > 0 && (num(s.prix_reg) - num(s.prix)) / num(s.prix_reg) >= 0.30)
@@ -552,7 +617,7 @@
         ${mini("🏷️", String(spec.length), `${pluriel(spec.length, "spécial", "spéciaux")} pour vous cette semaine`, 'data-acc-vue="speciaux"', "orange")}
         ${mini("💰", money(ecoMois) || "0,00 $", "économisés ce mois-ci", "data-acc-eco", "vert")}
         ${mini("🍳", "Qu'avez-vous mangé?", journeeFaite ? "Noté aujourd'hui. Touchez pour corriger." : "Notez-le en 10 secondes : le frigo reste à jour.", "data-journee-ouvrir", "creme")}
-      </div>`;
+      </div>${bandeBilanMois()}`;
     chargerPrevisions();
   }
   // Préparer la maison : 1) les lieux, 2) les rangements de chaque lieu, 3) le rappel du soir. Une étape à la fois;
@@ -2025,6 +2090,7 @@
     ["colocs", "Des colocs", "Parfait en coloc : une liste commune, et on voit ce qui est déjà au frigo."],
     ["chalet", "Votre chalet ou votre camp", "Ça garde aussi ce qu'on a au chalet, séparément de la maison."],
   ];
+  let offrirBilan = null; // bilan du mois à partager (mode « bilan »)
   let offrirSpec = null; // spéciaux à partager (mode « spécial »)
   const b64url = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   function lienParrain() {
@@ -2041,6 +2107,10 @@
     const dest = $("#offrir-prenom").value.trim();
     const moi = prenom((moiMembre() || {}).nom);
     const idee = IDEES.find((x) => x[0] === offrirIdee);
+    if (offrirBilan) {
+      const b = offrirBilan;
+      return `${dest ? "Salut " + dest + "! " : ""}📊 Mon bilan ${deMois(b.mois)} avec Le Commis : ${b.eco > 0 ? money(b.eco) + " économisés à l'épicerie" : "l'épicerie de la maison bien tenue"}${b.spec ? ", " + b.spec + " spécia" + (b.spec > 1 ? "ux" : "l") + " pris" : ""}. Il lit les circulaires chaque jeudi et me dit ce qui va manquer. Essaie-le : 60 jours gratuits avec mon lien ${lienParrain()}${moi ? "\n" + moi : ""}`;
+    }
     if (offrirSpec && offrirSpec.length) {
       const un = offrirSpec.length === 1;
       return `${dest ? "Salut " + dest + "! " : ""}🔥 ${un ? "Spécial de la semaine : " + ligneSpec(offrirSpec[0]) + "." : "Spéciaux de la semaine :\n" + offrirSpec.slice(0, 6).map((x) => "• " + ligneSpec(x)).join("\n")}\nC'est Le Commis qui me trouve ces rabais chaque jeudi, sur ce qu'on achète vraiment. Essaie-le : 60 jours gratuits avec mon lien ${lienParrain()}${moi ? "\n" + moi : ""}`;
@@ -2069,8 +2139,8 @@
     try { const { data, error } = await sb.rpc("mon_parrainage"); if (!error && data) parrain = data; } catch (e) {}
   }
   async function ouvrirOffrir(moment, specs) {
-    offrirMoment = moment || ""; offrirSpec = specs || null;
-    $("#offrir-title").textContent = specs ? (specs.length > 1 ? "Partager les spéciaux" : "Partager ce spécial") : "Offrez 60 jours gratuits à un proche";
+    offrirMoment = moment || ""; offrirSpec = specs || null; if (moment !== "bilan") offrirBilan = null;
+    $("#offrir-title").textContent = moment === "bilan" ? "Partager mon bilan" : specs ? (specs.length > 1 ? "Partager les spéciaux" : "Partager ce spécial") : "Offrez 60 jours gratuits à un proche";
     $("#offrir-intro").innerHTML = specs ? "Vos proches voient le rabais, et peuvent essayer Le Commis <b>60 jours gratuits</b> avec votre lien." : "Vos proches reçoivent <b>60 jours gratuits</b> pour essayer Le Commis avec votre lien.";
     fermerPanneaux("#offrir"); $("#offrir").hidden = false; renderOffrir();
     $("#offrir").scrollIntoView({ block: "start", behavior: "smooth" });

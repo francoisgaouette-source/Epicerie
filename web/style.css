@@ -1037,3 +1037,22 @@ button.rond{cursor:pointer;font:inherit}
 .rg-ligne:hover{border-color:var(--accent)}
 .rg-votre-compte{display:inline-flex;align-items:center;min-height:44px;margin:10px 0;color:var(--accent);font-weight:700}
 .rg-liste .role-tag{white-space:nowrap;flex:none}.rg-liste .link{white-space:nowrap;flex:none}
+
+/* Bilan du mois (maquettes de déc. 2026) : la bande de l'Accueil (1er au 7) et la fenêtre */
+.bilan-bande{display:flex;align-items:center;gap:4px;margin-top:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px}
+.bilan-bande-go{flex:1;display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.bilan-bande-go>span:first-child{font-size:1.5rem}
+.bilan-bande-go>span:nth-child(2){flex:1;display:grid}
+.bilan-bande-go b{font:800 1.05rem var(--f-display);color:var(--accent)}
+.bilan-bande-go small{color:var(--muted)}
+.bilan-bande-x{min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);cursor:pointer}
+.bm-cath{display:flex;gap:12px;align-items:center;margin:10px 0}
+.bm-cath img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+.bm-cath p{margin:0;background:var(--best);border-radius:14px 14px 14px 4px;padding:10px 12px}
+.bm-liste{list-style:none;margin:6px 0;padding:0}
+.bm-liste li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bm-liste li:last-child{border-bottom:0}
+.bm-liste b{font-size:1.05rem;text-align:right}
+.bm-fl{grid-column:1/-1;font-size:.82rem;color:var(--muted)}
+.bm-fl.bien{color:#3C6B2A}
+.bm-actions{margin-top:10px;gap:10px;align-items:center}
