@@ -596,3 +596,6 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 .chiffres.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 label.btn.fait { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); margin: 0; }
+/* Menu : rubriques à sous-pages repliées, avec une flèche qui pivote quand la rubrique est ouverte (9 décembre 2026) */
+.menu .onglet.parent .chevron { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: .6; transition: transform .15s; flex: none; }
+.menu .onglet.parent[aria-expanded="true"] .chevron { transform: rotate(45deg); }
