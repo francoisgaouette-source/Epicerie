@@ -22,7 +22,7 @@
     ] },
     { "titre": "À venir", "fonctions": [
       {"nom": "Notifications", "quoi": "Quand une soirée est proposée ou qu’une date est choisie.", "etat": "prevu"},
-      {"nom": "Plus de questions tranchées", "quoi": "Pour d’autres jeux.", "etat": "prevu"}
+      {"nom": "Plus de questions tranchées", "quoi": "Pour d’autres jeux : Rami, 5 Crowns, Skip-Bo.", "etat": "prevu"}
     ] }
   ]
 }

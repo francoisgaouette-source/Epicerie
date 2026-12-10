@@ -25,8 +25,11 @@
     ] },
     { "titre": "À venir", "fonctions": [
       {"nom": "Notifications", "quoi": "Rappels d’enregistrement et d’annulation.", "etat": "prevu"},
-      {"nom": "Trous du plan", "quoi": "Repérer ce qui manque au voyage.", "etat": "prevu"},
-      {"nom": "Journée hors ligne complète", "quoi": "Et le partage des dépenses.", "etat": "prevu"}
+      {"nom": "Trous du plan", "quoi": "Nuits sans logement, chevauchements et correspondances serrées.", "etat": "prevu"},
+      {"nom": "Comparer les emplacements", "quoi": "Les temps de route de chaque hébergement, sur la carte.", "etat": "prevu"},
+      {"nom": "Journée hors ligne complète", "quoi": "Horaires, adresses et confirmations, sans connexion.", "etat": "prevu"},
+      {"nom": "Partage des dépenses", "quoi": "Payé, à payer et qui doit quoi.", "etat": "prevu"},
+      {"nom": "Carnet de souvenirs", "quoi": "Annoncé dans l’app pour une prochaine version.", "etat": "prevu"}
     ] }
   ]
 }

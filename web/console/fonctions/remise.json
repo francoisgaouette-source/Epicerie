@@ -17,7 +17,8 @@
       {"nom": "Mes prêts", "quoi": "En cours et passés.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
-      {"nom": "Catalogue d’objets", "quoi": "Avec les disponibilités.", "etat": "prevu"},
+      {"nom": "Catalogue d’objets", "quoi": "Ce que le cercle peut prêter.", "etat": "prevu"},
+      {"nom": "Calendrier de disponibilité", "quoi": "Quand chaque objet est libre.", "etat": "prevu"},
       {"nom": "Photos de l’état de l’objet", "quoi": "Avant et après.", "etat": "prevu"},
       {"nom": "Suggestions de Jean-Charles", "quoi": "Objets compatibles et solutions de rechange.", "etat": "prevu"},
       {"nom": "Rappels automatiques", "quoi": "Textos ou notifications.", "etat": "prevu"}

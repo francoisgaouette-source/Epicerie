@@ -17,10 +17,11 @@
       {"nom": "Pont vers La Voûte", "quoi": "Les cases vides mènent à la bonne séance de La Voûte.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
-      {"nom": "Guide des premières 48 heures", "quoi": "À imprimer.", "etat": "prevu"},
+      {"nom": "Guide des premières 48 heures", "quoi": "À imprimer pour le proche.", "etat": "prevu"},
       {"nom": "Vérification annuelle", "quoi": "Revoir la fiche chaque année avec le proche.", "etat": "prevu"},
       {"nom": "Notes vocales", "quoi": "Dans la fiche.", "etat": "prevu"},
-      {"nom": "Une fiche par proche", "quoi": "Choisir ce que chacun peut voir.", "etat": "prevu"}
+      {"nom": "Une fiche par proche", "quoi": "Choisir ce que chacun peut voir.", "etat": "prevu"},
+      {"nom": "Lettres et audios privés", "quoi": "Pour une personne précise, avec une vérification humaine avant toute remise.", "etat": "prevu"}
     ] }
   ]
 }

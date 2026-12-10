@@ -23,7 +23,10 @@
     { "titre": "À venir", "fonctions": [
       {"nom": "Envoi réel des courriels et textos", "quoi": "Les services restent à brancher.", "etat": "prevu"},
       {"nom": "Photos et avis vérifiés", "quoi": "À décider.", "etat": "prevu"},
-      {"nom": "Référencement local et carte", "quoi": "Des pages par ville.", "etat": "prevu"}
+      {"nom": "Référencement local et carte", "quoi": "Des pages par ville.", "etat": "prevu"},
+      {"nom": "Saisons et forfaits", "quoi": "Ouverture et fermeture de piscine à dates choisies.", "etat": "prevu"},
+      {"nom": "Temps de déplacement", "quoi": "Entre deux clients.", "etat": "prevu"},
+      {"nom": "Lien d’inscription du studio", "quoi": "Sur la fiche et dans l’assistante.", "etat": "prevu"}
     ] }
   ]
 }

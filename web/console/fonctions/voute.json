@@ -27,7 +27,9 @@
     ] },
     { "titre": "À venir", "fonctions": [
       {"nom": "Vente en ligne", "quoi": "79,99 $ par année.", "etat": "prevu"},
-      {"nom": "Audit de sécurité externe", "quoi": "Par une firme indépendante.", "etat": "prevu"}
+      {"nom": "Audit de sécurité externe", "quoi": "Par une firme indépendante.", "etat": "prevu"},
+      {"nom": "Fichier partagé toujours à jour", "quoi": "Demande une application native.", "etat": "prevu"},
+      {"nom": "Lecture des photos et fichiers de l’appareil", "quoi": "En arrière-plan ; demande une application native.", "etat": "prevu"}
     ] }
   ]
 }

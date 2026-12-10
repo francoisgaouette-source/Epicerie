@@ -2,7 +2,7 @@
   "app": "fanion",
   "maj": "2026-12-09",
   "depot": "le-fanion",
-  "commit": "c1a36cb7e4",
+  "commit": "4062570935",
   "themes": [
     { "titre": "Organiser une ronde", "fonctions": [
       {"nom": "Banque de joueurs", "quoi": "Ajouter, importer d’Excel, étiquettes, joueurs actifs, inactifs et anciens, textos d’invitation.", "etat": "ligne"},
@@ -48,7 +48,14 @@
       {"nom": "Notifications et parrainage", "quoi": "Notifications du groupe ; rabais pour chaque groupe parrainé qui s’abonne.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
-      {"nom": "Paiement du forfait en ligne", "quoi": "L’app dit « arrive bientôt » ; en attendant, on écrit pour l’activer.", "etat": "prevu"}
+      {"nom": "Paiement du forfait en ligne", "quoi": "« Arrive bientôt » ; en attendant, on écrit pour l’activer.", "etat": "prevu"},
+      {"nom": "Un créneau commun", "quoi": "Chacun donne ses disponibilités ; les moments où quatre joueurs peuvent jouer ressortent.", "etat": "prevu"},
+      {"nom": "Remplacer un joueur", "quoi": "Une place se libère : le premier remplaçant qui confirme la prend.", "etat": "prevu"},
+      {"nom": "La fiche à partir de la réservation", "quoi": "On colle le courriel du club ; parcours, heure et prix se remplissent.", "etat": "prevu"},
+      {"nom": "Disponibilités habituelles", "quoi": "Chacun indique quand il joue d’habitude et signale ses absences.", "etat": "prevu"},
+      {"nom": "Mini-Coupe de la saison", "quoi": "Classement, duels et cinq meilleures rondes de l’été.", "etat": "prevu"},
+      {"nom": "J’ai le goût de jouer", "quoi": "Un moment, une distance, un budget ; l’app propose une partie entre amis compatibles.", "etat": "prevu"},
+      {"nom": "Démos d’une minute", "quoi": "Ce que donnent Joueur Plus et Capitaine ; quand l’app sera finie.", "etat": "prevu"}
     ] }
   ]
 }

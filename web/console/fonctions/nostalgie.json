@@ -20,8 +20,18 @@
     ] },
     { "titre": "À venir", "fonctions": [
       {"nom": "Autres régions", "quoi": "France et Canada anglais.", "etat": "prevu"},
+      {"nom": "Prix américains", "quoi": "Pour « Combien ça coûtait ? ».", "etat": "prevu"},
       {"nom": "Une journée quand tu avais 10 ans", "quoi": "Le module phare annoncé dans l’app.", "etat": "prevu"},
-      {"nom": "Autres modules annoncés", "quoi": "Jukebox, samedi matin, publicités, photos de sa ville, Noël.", "etat": "prevu"}
+      {"nom": "Machine à remonter le temps", "quoi": "Une année et son univers.", "etat": "prevu"},
+      {"nom": "Mon samedi matin", "quoi": "Les émissions de son enfance.", "etat": "prevu"},
+      {"nom": "Mon jukebox", "quoi": "Les chansons de l’époque.", "etat": "prevu"},
+      {"nom": "Les publicités oubliées", "quoi": "Les annonces de son enfance.", "etat": "prevu"},
+      {"nom": "Mon épicerie et mon centre commercial", "quoi": "Produits, magasins et restaurants disparus.", "etat": "prevu"},
+      {"nom": "Mon Noël", "quoi": "Les anciens catalogues de jouets.", "etat": "prevu"},
+      {"nom": "Ma ville autrefois", "quoi": "Les anciennes photos de sa ville.", "etat": "prevu"},
+      {"nom": "Enfance en commun", "quoi": "Comparer ses souvenirs avec ceux de ses amis.", "etat": "prevu"},
+      {"nom": "Raconter à voix haute", "quoi": "Enregistrer son anecdote.", "etat": "prevu"},
+      {"nom": "Souvenir du jour", "quoi": "Un souvenir personnalisé chaque jour.", "etat": "prevu"}
     ] }
   ]
 }

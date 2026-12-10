@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const DOSSIER = join(dirname(fileURLToPath(import.meta.url)), "../web/console/fonctions");
 const CODE = process.env.CODE || join(homedir(), "code");
-const ETATS = ["ligne", "beta", "pret", "confirmer", "prevu"];
+const ETATS = ["ligne", "beta", "pret", "confirmer", "prevu", "idee"];
 const git = (depot, ...args) => execFileSync("git", ["-C", join(CODE, depot), ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 const aujourdhui = () => new Date().toLocaleDateString("fr-CA"); // AAAA-MM-JJ
 const chemin = (k) => join(DOSSIER, k + ".json");
@@ -59,7 +59,7 @@ for (const k of apps) {
   if (!existsSync(join(CODE, f.depot))) { console.log(`? ${k} : dépôt ${f.depot} introuvable ici`); continue; }
   try {
     try { git(f.depot, "fetch", "-q"); } catch {}
-    const l = git(f.depot, "log", "--no-merges", "--format=  %cs %s", `${f.commit}..origin/main`).split("\n").filter(Boolean);
+    const l = git(f.depot, "log", "--no-merges", "--format=  %cs %s", `${f.commit}..origin/main`, "--", ".", ":!web/console", ":!outils").split("\n").filter(Boolean);
     if (!l.length) continue;
     retard++;
     console.log(`\nÀ RELIRE ${k} (${f.depot}, ${l.length} changement${l.length > 1 ? "s" : ""} depuis le ${f.maj}) :`);

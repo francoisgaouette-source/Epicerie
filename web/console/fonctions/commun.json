@@ -2,7 +2,7 @@
   "app": "commun",
   "maj": "2026-12-09",
   "depot": "holdingai-compte",
-  "commit": "2f3bf615c4",
+  "commit": "4a0370102f",
   "themes": [
     { "titre": "Le compte", "fonctions": [
       {"nom": "Un seul compte", "quoi": "Cellulaire et mot de passe, le même pour toutes les apps ; le texto sert seulement à l’inscription.", "etat": "ligne"},
@@ -14,6 +14,11 @@
       {"nom": "Inviter quelqu’un", "quoi": "Un lien personnel, avec le nom de l’app.", "etat": "ligne"},
       {"nom": "Essai sans compte", "quoi": "Un exemple tout de suite ; le compte vient quand on veut garder quelque chose.", "etat": "ligne"},
       {"nom": "Sur l’écran d’accueil", "quoi": "L’app s’installe sur le téléphone et se met à jour toute seule.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Notifications", "quoi": "Au même endroit pour toutes les apps.", "etat": "prevu"},
+      {"nom": "Partage", "quoi": "Gérer ce qu’on partage et avec qui.", "etat": "prevu"},
+      {"nom": "Supprimer son compte en ligne", "quoi": "Aujourd’hui : par courriel.", "etat": "prevu"}
     ] }
   ]
 }

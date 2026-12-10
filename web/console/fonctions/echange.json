@@ -2,7 +2,7 @@
   "app": "echange",
   "maj": "2026-12-09",
   "depot": "le-fanion",
-  "commit": "c1a36cb7e4",
+  "commit": "4062570935",
   "themes": [
     { "titre": "Organiser une soirée", "fonctions": [
       {"nom": "Six sports", "quoi": "Pickleball, tennis, badminton, padel, squash et tennis de table.", "etat": "ligne"},
@@ -20,6 +20,9 @@
     { "titre": "Compte et groupe", "fonctions": [
       {"nom": "Samuel, le guide", "quoi": "Visite guidée et réponses aux questions.", "etat": "ligne"},
       {"nom": "Essai sans compte", "quoi": "Un exemple de rotations, tout de suite.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Forfait Groupe", "quoi": "Le prix sera annoncé avant la fin de l’essai.", "etat": "prevu"}
     ] }
   ]
 }

@@ -1218,7 +1218,7 @@
   // Une fiche par app : web/console/fonctions/<app>.json, tenue à jour avec la compétence « etabli-fonctions »
   // (vérification : node outils/fonctions.mjs). commun.json : ce que le compte commun donne à toutes les apps.
   const FONCTIONS = {};
-  const ETATS_FONCTION = { beta: ["En bêta", " attente"], pret: ["Prête, pas en ligne", " neutre"], prevu: ["Prévue", " neutre"], confirmer: ["À confirmer", " attente"] };
+  const ETATS_FONCTION = { beta: ["En bêta", " attente"], pret: ["Prête, pas en ligne", " neutre"], prevu: ["Prévue", " neutre"], idee: ["Idée", " neutre"], confirmer: ["À confirmer", " attente"] };
   async function chargerFonctions(k) {
     FONCTIONS[k] = { en: true };
     try {
@@ -1240,7 +1240,7 @@
     if (!x || x.en) return `<p class="charge">Lecture des fonctions…</p>`;
     if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Touchez Actualiser pour réessayer."}</p>`);
     const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
-    const bilan = [["ligne", "en ligne"], ["beta", "en bêta"], ["pret", n.pret > 1 ? "prêtes, pas en ligne" : "prête, pas en ligne"], ["confirmer", "à confirmer"], ["prevu", n.prevu > 1 ? "prévues" : "prévue"]]
+    const bilan = [["ligne", "en ligne"], ["beta", "en bêta"], ["pret", n.pret > 1 ? "prêtes, pas en ligne" : "prête, pas en ligne"], ["confirmer", "à confirmer"], ["prevu", n.prevu > 1 ? "prévues" : "prévue"], ["idee", n.idee > 1 ? "idées à décider" : "idée à décider"]]
       .filter(([e]) => n[e]).map(([e, m]) => [n[e], m]);
     return section("Fonctions", `Mise à jour le ${esc(jour(x.d.maj + "T12:00:00"))}.${n.ligne ? " Sans étiquette : la fonction est en ligne." : ""}`, chiffres(bilan) + listeFonctions(x.d)) +
       (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", `<details class="plus"><summary>Voir les fonctions communes</summary>${listeFonctions(c.d)}</details>`) : "");

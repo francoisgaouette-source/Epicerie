@@ -25,7 +25,7 @@
     ] },
     { "titre": "À venir", "fonctions": [
       {"nom": "Paiement en ligne", "quoi": "19,99 $ par année après l’essai de 30 jours ; Stripe reste à brancher.", "etat": "prevu"},
-      {"nom": "Échange de gardiennage entre familles", "quoi": "Une idée pour plus tard.", "etat": "prevu"}
+      {"nom": "Échange de gardiennage entre familles", "quoi": "Pour plus tard.", "etat": "prevu"}
     ] }
   ]
 }

@@ -2,7 +2,7 @@
   "app": "gousset",
   "maj": "2026-12-09",
   "depot": "le-gousset",
-  "commit": "477baa9944",
+  "commit": "490fc67072",
   "themes": [
     { "titre": "Promotions", "fonctions": [
       {"nom": "Lecture de l’onglet Promotions de Gmail", "quoi": "Raphaëlle garde les vrais rabais et les codes.", "etat": "ligne"},

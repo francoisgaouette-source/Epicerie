@@ -19,7 +19,10 @@
       {"nom": "Comparer deux soumissions", "quoi": "Prix, inclusions, délais, garanties et questions à poser.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
-      {"nom": "Boîte d’entrée, « Organise ça », tours de rôle", "quoi": "Après le pilote.", "etat": "prevu"}
+      {"nom": "Boîte d’entrée", "quoi": "Courriels, photos et notes dictées classés dans le bon dossier.", "etat": "prevu"},
+      {"nom": "Organise ça", "quoi": "Une note ou des messages collés deviennent un plan à valider.", "etat": "prevu"},
+      {"nom": "Tours de rôle", "quoi": "Les tâches qui reviennent, réparties entre les proches.", "etat": "prevu"},
+      {"nom": "Conditions du groupe", "quoi": "Confirmer quand assez de gens ont dit oui.", "etat": "prevu"}
     ] }
   ]
 }

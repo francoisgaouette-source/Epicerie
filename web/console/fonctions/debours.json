@@ -29,6 +29,9 @@
     { "titre": "À venir", "fonctions": [
       {"nom": "Rapprochement avec le relevé", "quoi": "Associer les dépenses au relevé de banque.", "etat": "prevu"},
       {"nom": "Export PDF avec justificatifs", "quoi": "Pour un remboursement.", "etat": "prevu"},
+      {"nom": "Cocher ses articles sans compte", "quoi": "L’invité choisit ce qu’il a pris, par un lien.", "etat": "prevu"},
+      {"nom": "Avances professionnelles", "quoi": "Les dépenses faites pour le travail.", "etat": "prevu"},
+      {"nom": "Dossiers qui reviennent", "quoi": "Les dépenses récurrentes.", "etat": "prevu"},
       {"nom": "Notifications", "quoi": "Dans l’app.", "etat": "prevu"}
     ] }
   ]

@@ -28,7 +28,11 @@
     ] },
     { "titre": "À venir", "fonctions": [
       {"nom": "Notifications et courriels de rappel", "quoi": "Aujourd’hui : dans l’app et au calendrier seulement.", "etat": "prevu"},
-      {"nom": "Liens avec Le Coup de main et La Voûte", "quoi": "Fin de travaux et inventaire des biens.", "etat": "prevu"}
+      {"nom": "Paiement du Forfait Foyer", "quoi": "« Arrive bientôt » sur le site.", "etat": "prevu"},
+      {"nom": "Garantie légale par appareil", "quoi": "La durée raisonnable selon le type d’appareil, une fois le texte validé.", "etat": "prevu"},
+      {"nom": "Relances des démarches par courriel", "quoi": "Aujourd’hui : un rappel dans l’app.", "etat": "prevu"},
+      {"nom": "Lien avec Le Coup de main", "quoi": "Facture et garantie des travaux dans la fiche de l’équipement.", "etat": "prevu"},
+      {"nom": "Lien avec La Voûte", "quoi": "L’inventaire des biens, pour les héritiers et l’assureur.", "etat": "prevu"}
     ] }
   ]
 }
