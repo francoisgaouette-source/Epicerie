@@ -40,10 +40,19 @@
   const portionsDe = (r) => (r && r.portions) || 2;
   const ouvrirFiche = (id) => aller("fiche", { id, portions: portionsDe((catalogue || []).find((x) => x.id === id)), noter: null, retrait: null });
   const duree = (r) => r.temps.total ? r.temps.total + " min" : "";
-  async function chargerFavoris() {
-    try { const { data, error } = await ctx.sb.from("recettes_foyer").select("id, fiche, source, cree").order("cree", { ascending: false }); if (!error && data) { perso = data.map(versFiche); assembler(); } } catch (e) { /* sans la table : seulement celles du Commis */ }
-    try { const { data, error } = await ctx.sb.from("recettes_favoris").select("recette_id"); if (!error && data) favoris = new Set(data.map((x) => x.recette_id)); } catch (e) { /* sans la table : pas de favoris */ }
-    try { const { data, error } = await ctx.sb.from("recettes_journal").select("id, recette_id, membre_id, jour, note, commentaire, cree").order("jour", { ascending: false }).order("cree", { ascending: false }); if (!error && data) journal = data; } catch (e) { /* sans la table : pas de journal */ }
+  // Les trois lectures partent ensemble; une seule fois, même si la page se redessine en attendant
+  let lectureFoyer = null;
+  const chargerFavoris = () => lectureFoyer || (lectureFoyer = lireFoyer().finally(() => { lectureFoyer = null; }));
+  async function lireFoyer() {
+    const lire = async (q) => { try { const { data, error } = await q; return error ? null : data; } catch (e) { return null; } }; // table absente : on continue sans
+    const [mien, fav, jour] = await Promise.all([
+      lire(ctx.sb.from("recettes_foyer").select("id, fiche, source, cree").order("cree", { ascending: false })),
+      lire(ctx.sb.from("recettes_favoris").select("recette_id")),
+      lire(ctx.sb.from("recettes_journal").select("id, recette_id, membre_id, jour, note, commentaire, cree").order("jour", { ascending: false }).order("cree", { ascending: false })),
+    ]);
+    if (mien) { perso = mien.map(versFiche); assembler(); }
+    if (fav) favoris = new Set(fav.map((x) => x.recette_id));
+    if (jour) journal = jour;
     favorisCharges = true;
   }
 
@@ -396,7 +405,12 @@
   async function afficher() {
     const box = document.getElementById("recettes-corps"); if (!box) return;
     if (!catalogue) { box.innerHTML = '<p class="hint">Chargement des recettes…</p>'; try { await charger(); } catch (e) { box.innerHTML = '<p class="hint">Les recettes n\'ont pas pu être chargées. Vérifiez votre connexion.</p>'; return; } }
-    if (!favorisCharges) await chargerFavoris();
+    if (!favorisCharges) {
+      // Base lente : après une seconde et demie, on montre déjà la bibliothèque, puis on la complète
+      const p = chargerFavoris();
+      const fini = await Promise.race([p.then(() => true), new Promise((r) => setTimeout(r, 1500, false))]);
+      if (!fini) p.then(() => { if (["biblio", "mes", "fiche"].includes(S.ecran)) afficher(); });
+    }
     const maison = aLaMaison();
     box.innerHTML = S.ecran === "fiche" ? vueFiche(maison) : S.ecran === "mes" ? vueMes(maison) : S.ecran === "ajout" ? vueAjout() : S.ecran === "editer" ? vueEditer() : vueBiblio(maison);
   }
