@@ -1,8 +1,8 @@
 {
   "app": "fanion",
-  "maj": "2026-12-09",
+  "maj": "2026-12-10",
   "depot": "le-fanion",
-  "commit": "4062570935",
+  "commit": "a7ff70bd44",
   "themes": [
     { "titre": "Organiser une ronde", "fonctions": [
       {"nom": "Banque de joueurs", "quoi": "Ajouter, importer d’Excel, étiquettes, joueurs actifs, inactifs et anciens, textos d’invitation.", "etat": "ligne"},
@@ -10,7 +10,11 @@
       {"nom": "Dossier de la ronde", "quoi": "Invités, jeu et conditions, quatuors et départs, au même endroit.", "etat": "ligne"},
       {"nom": "Quatuors automatiques", "quoi": "L’app varie les partenaires, ou tire au hasard, ou on choisit à la main.", "etat": "ligne"},
       {"nom": "Voyages de golf", "quoi": "Plusieurs jours et terrains, avec le classement du voyage.", "etat": "ligne"},
-      {"nom": "Banque de terrains", "quoi": "Les terrains du Québec avec leur carte ; on peut en demander un nouveau.", "etat": "ligne"}
+      {"nom": "Banque de terrains", "quoi": "Les terrains du Québec avec leur carte ; on peut en demander un nouveau.", "etat": "ligne"},
+      {"nom": "Remplacer un joueur", "quoi": "Une place se libère : le premier remplaçant qui confirme la prend.", "etat": "ligne"},
+      {"nom": "Coller le courriel de réservation", "quoi": "Le terrain, la date, l’heure et le prix se remplissent ; l’organisateur vérifie.", "etat": "ligne"},
+      {"nom": "Disponibilités habituelles", "quoi": "Chacun indique quand il joue d’habitude et signale ses absences.", "etat": "ligne"},
+      {"nom": "J’ai le goût de jouer", "quoi": "À trois joueurs libres au même moment, l’app propose la partie.", "etat": "ligne"}
     ] },
     { "titre": "Pendant la partie", "fonctions": [
       {"nom": "Pointage en direct", "quoi": "Un joueur par quatuor entre les scores ; les autres suivent, même quand le réseau coupe.", "etat": "ligne"},
@@ -20,19 +24,24 @@
       {"nom": "Extras", "quoi": "Snake, junk et Bingo Bango Bongo, en plus de n’importe quel jeu.", "etat": "ligne"},
       {"nom": "Handicap calculé", "quoi": "Le handicap de parcours et les coups reçus se calculent tout seuls.", "etat": "ligne"},
       {"nom": "Photos et notes de la partie", "quoi": "Des souvenirs qui restent avec les résultats.", "etat": "ligne"},
-      {"nom": "Rejoindre avec un code", "quoi": "Quatre lettres pour ouvrir la partie ; on peut changer le responsable.", "etat": "ligne"}
+      {"nom": "Rejoindre avec un code", "quoi": "Quatre lettres pour ouvrir la partie ; on peut changer le responsable.", "etat": "ligne"},
+      {"nom": "Samuel explique avant le premier trou", "quoi": "Le jeu, les coups reçus et ce que ça change pour chacun.", "etat": "ligne"},
+      {"nom": "Corrections sans conflit", "quoi": "Deux personnes corrigent la même carte : rien n’est écrasé, et l’historique reste.", "etat": "ligne"}
     ] },
     { "titre": "Argent et résultats", "fonctions": [
       {"nom": "Qui doit quoi", "quoi": "Le compte par joueur au 19e trou ; l’app ne touche jamais à l’argent.", "etat": "ligne"},
       {"nom": "Paris", "quoi": "Sur la saison, une compétition, une partie ou un trou d’un coup.", "etat": "ligne"},
       {"nom": "Historique", "quoi": "Les parties jouées, leurs cartes de pointage et la revanche.", "etat": "ligne"},
+      {"nom": "Résumé de fin de partie", "quoi": "Le gagnant, le trou décisif, les beaux coups et un fait personnel.", "etat": "ligne"},
+      {"nom": "La saison de la gang", "quoi": "Classement des meilleures rondes, duels, records et bilan de l’année.", "etat": "ligne"},
       {"nom": "Profil de golfeur", "quoi": "Index, statistiques, gains et numéro de membre Golf Canada.", "etat": "ligne"}
     ] },
     { "titre": "Compétitions", "fonctions": [
       {"nom": "Huit formats", "quoi": "Match play, membre-membre (Stableford ou en coups), membre-invité, Texas scramble, scramble à 4, Coupe Ryder et tableau à élimination.", "etat": "ligne"},
       {"nom": "Équipes et classes", "quoi": "Équipes équilibrées ou au hasard, sur une ou plusieurs rondes.", "etat": "ligne"},
       {"nom": "Classement en direct et écran télé", "quoi": "Le classement en plein écran, pour le chalet.", "etat": "ligne"},
-      {"nom": "Impressions", "quoi": "Cartes de pointage et affiches de voiturette.", "etat": "ligne"}
+      {"nom": "Impressions", "quoi": "Cartes de pointage et affiches de voiturette.", "etat": "ligne"},
+      {"nom": "La ligue du club", "quoi": "Départs, remplaçants, classement et page publique aux couleurs du club ; quatre soirées d’essai.", "etat": "ligne"}
     ] },
     { "titre": "Apprendre", "fonctions": [
       {"nom": "Règles animées", "quoi": "Les règles en vigueur au Canada, avec des animations pas à pas.", "etat": "ligne"},
@@ -50,17 +59,11 @@
     { "titre": "À venir", "fonctions": [
       {"nom": "Paiement du forfait en ligne", "quoi": "« Arrive bientôt » ; en attendant, on écrit pour l’activer.", "etat": "prevu"},
       {"nom": "Un créneau commun", "quoi": "Chacun donne ses disponibilités ; les moments où quatre joueurs peuvent jouer ressortent.", "etat": "prevu"},
-      {"nom": "Remplacer un joueur", "quoi": "Une place se libère : le premier remplaçant qui confirme la prend.", "etat": "prevu"},
-      {"nom": "La fiche à partir de la réservation", "quoi": "On colle le courriel du club ; parcours, heure et prix se remplissent.", "etat": "prevu"},
-      {"nom": "Disponibilités habituelles", "quoi": "Chacun indique quand il joue d’habitude et signale ses absences.", "etat": "prevu"},
-      {"nom": "Mini-Coupe de la saison", "quoi": "Classement, duels et cinq meilleures rondes de l’été.", "etat": "prevu"},
-      {"nom": "J’ai le goût de jouer", "quoi": "Un moment, une distance, un budget ; l’app propose une partie entre amis compatibles.", "etat": "prevu"},
       {"nom": "Démos d’une minute", "quoi": "Ce que donnent Joueur Plus et Capitaine ; quand l’app sera finie.", "etat": "prevu"}
     ] },
     { "titre": "Idées à décider", "fonctions": [
       {"nom": "Le site du voyage", "quoi": "Une page à partager : programme, départs, coupe et photos.", "etat": "idee"},
       {"nom": "Le journal du voyage", "quoi": "Anecdotes, trophées et souvenirs, gardés après le retour.", "etat": "idee"},
-      {"nom": "Records personnels", "quoi": "Suivre ses progrès et ses duels d’une ronde à l’autre.", "etat": "idee"},
       {"nom": "Lien avec L’Escale", "quoi": "Vols et hébergement du voyage de golf.", "etat": "idee"},
       {"nom": "Régler au 19e", "quoi": "Les dépenses de la ronde dans Le Débours.", "etat": "idee"}
     ] }
