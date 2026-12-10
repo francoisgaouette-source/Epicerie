@@ -743,3 +743,6 @@ drop policy if exists foyer_ecriture on public.recettes_foyer;
 create policy foyer_ecriture on public.recettes_foyer for all to authenticated
   using (foyer_id = (select private.mon_foyer()) and (select private.foyer_actif()))
   with check (foyer_id = (select private.mon_foyer()) and (select private.foyer_actif()));
+
+-- Ajouté le 10 décembre 2026 (migration 20261211_recettes_proposition.sql)
+alter table public.recettes_journal add column if not exists origine text check (origine in ('proposition'));

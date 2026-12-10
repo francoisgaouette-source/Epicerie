@@ -5,18 +5,22 @@
   "use strict";
   let ctx = null, base = [], perso = [], catalogue = null, chargement = null, favoris = new Set(), favorisCharges = false, journal = [];
   // Où on est dans la bibliothèque
-  const S = { ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null, retrait: null, brouillon: null, lecture: "", erreur: "", retour: "biblio" };
+  const S = { ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null, retrait: null, brouillon: null, lecture: "", erreur: "", retour: "biblio", vues: [] };
   const COLL = { "30min": ["⏱", "En 30 minutes"], "garde-manger": ["🥫", "Garde-manger"], restants: ["♻️", "Restants"], speciaux: ["🏷", "Autour des spéciaux"], vege: ["🥦", "Végétarien"] };
   const BASE = ["sel", "poivre", "eau"]; // jamais « à acheter »
   // Mots qui précisent un ingrédient sans changer ce qu'on cherche à la maison
   const PRECISIONS = new Set(["de", "du", "des", "en", "ou", "avec", "a", "au", "aux", "le", "la", "les", "poitrines", "poitrine", "filets", "filet", "hauts", "cuisse",
     "cuisses", "os", "petites", "petits", "petite", "moyennes", "grandes", "frais", "fraiches", "fraiche", "seche", "sechee", "moulu", "nature", "cuit", "cuite", "cuits",
     "froid", "restants", "roti", "rotis", "hache", "hachee", "maigre", "ferme", "courtes", "rouge", "rouges", "vert", "verts", "vertes", "douce", "conserve", "surgele",
-    "surgeles", "melanges", "boite", "penne", "fusilli", "grec", "tranche", "mozzarella", "coriandre"]);
+    "surgeles", "melanges", "boite", "rape", "rapee", "penne", "fusilli", "grec", "tranche", "mozzarella", "coriandre"]);
 
   const n = (s) => ctx.norm(String(s || "")).replace(/œ/g, "oe");
   const sing = (m) => m.replace(/(s|x)$/, "");
-  const mots = (s) => n(s).replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/).filter((m) => m.length > 1 && !PRECISIONS.has(m)).map(sing);
+  // Des aliments différents qui partagent un mot : on les nomme autrement avant de comparer
+  const NOMS = [[/pommes? de terre/g, "patate"], [/patates? douces?/g, "patatedouce"], [/(haricots?|feves?) (verts?|vertes?)/g, "haricotvert"], [/haricots? (rouges?|noirs?|blancs?)/g, "haricot$1"],
+    [/(oignons?|echalotes?) (verts?|vertes?)/g, "oignonvert"], [/choux?[- ]fleurs?/g, "choufleur"], [/choux? de bruxelles/g, "chouxdebruxelles"], [/lait de coco/g, "laitcoco"],
+    [/fromage a la creme/g, "fromagecreme"], [/creme glacee/g, "cremeglacee"], [/pates? (de|a) /g, "autrepate "], [/beurre d'arachides?/g, "beurrearachide"]];
+  const mots = (s) => NOMS.reduce((t, [a, b]) => t.replace(a, b), n(s).replace(/’/g, "'").replace(/\([^)]*\)/g, " ")).split(/[^a-z0-9]+/).filter((m) => m.length > 1 && !PRECISIONS.has(m)).map(sing);
   const fq = (q) => { const e = Math.floor(q + 1e-9), r = Math.round((q - e) * 4); const E = r === 4 ? e + 1 : e, f = ["", "¼", "½", "¾", ""][r]; return E && f ? E + " " + f : E ? String(E) : f || "0"; };
 
   async function charger() {
@@ -69,34 +73,53 @@
     return m ? String(m.nom || "").trim().split(/\s+/)[0] || "Quelqu'un" : "Quelqu'un";
   }
 
+  // Un de ces mots d'un seul côté : ce n'est pas le même aliment (bouillon de poulet et poulet, sauce tomate et tomate)
+  const AUTRE = new Set(["bouillon", "sauce", "soupe", "potage", "ju", "jus", "puree", "compote", "confiture", "chip", "croustille", "craquelin", "biscuit", "poudre", "pizza", "tarte", "gateau", "vinaigrette",
+    "marinade", "vinaigre", "salade", "sirop", "saucisse", "croquette", "pepite", "nouille", "jambon", "chocolat", "sesame", "coco", "chiche", "sure", "soya", "lentille", "chien", "chat"].map(sing));
+  // Un de ces mots en commun ne suffit pas pour dire « à vérifier »
+  const VAGUE = new Set(["sauce", "fromage", "huile", "poudre", "creme", "bouillon", "legume", "pate", "conserve", "assaisonnement"].map(sing));
+  // Ce qu'à peu près tout le monde a : ni compté comme un ingrédient qu'on a, ni mis « à acheter »
+  const DEBASE = /^(huile(?! de sesame)|ail\b|paprika|cumin|origan|thym|aneth seche|muscade|flocons de piment|poudre de chili)/;
+  const resteJours = (p) => p.peremption ? -joursDepuis(String(p.peremption).slice(0, 10)) : null;
+  const passeDate = (p) => { const j = resteJours(p); return j != null && j < 0; };
+  function correspond(ms, x) {
+    const a = new Set(ms);
+    for (const m of AUTRE) if (a.has(m) !== x.m.has(m)) return "";
+    const commun = ms.filter((m) => x.m.has(m));
+    return commun.length === ms.length ? "ok" : commun.some((m) => !VAGUE.has(m)) ? "verifier" : "";
+  }
+
   // Ce qu'on a au lieu ouvert : les produits avec une réserve
   function aLaMaison() { return ctx.state.prod.filter((p) => Number(p.stock || 0) > 0).map((p) => ({ p, m: new Set(mots(p.nom)) })); }
   function libelleDe(r, i) { return S.subs[r.id + ":" + i.id] || i.libelle; }
-  // ok : tous les mots de l'ingrédient sont dans un produit en réserve; verifier : seulement une partie; manque; neutre (sel, facultatif, au goût)
+  // ok : le produit est en réserve; verifier : ressemblant, passé date, ou cru quand il le faut déjà cuit;
+  // manque; base (huile, ail, épices); neutre (sel, facultatif, au goût)
   function etat(r, i, maison) {
     const lib = libelleDe(r, i), ms = mots(lib);
     if (i.au_gout || BASE.some((b) => n(lib).startsWith(b)) || !ms.length) return { e: "neutre" };
     let partiel = null;
     for (const x of maison) {
-      const commun = ms.filter((m) => x.m.has(m));
-      if (commun.length === ms.length) return { e: "ok", p: x.p };
-      if (commun.length && !partiel) partiel = x.p;
+      const c = correspond(ms, x); if (!c) continue;
+      const pasCuit = i.deja_cuit && !/cuit|roti|reste/.test(n(x.p.nom));
+      if (c === "ok" && !passeDate(x.p) && !pasCuit) return { e: "ok", p: x.p };
+      if (!partiel || c === "ok") partiel = x.p;
     }
     if (partiel) return { e: "verifier", p: partiel };
-    return { e: i.facultatif ? "neutre" : "manque" };
+    if (i.facultatif) return { e: "neutre" };
+    return { e: DEBASE.test(n(lib)) ? "base" : "manque" };
   }
   function analyse(r, maison) {
     const etats = r.ingredients.map((i) => ({ i, ...etat(r, i, maison) }));
     const manque = etats.filter((x) => x.e === "manque"), verif = etats.filter((x) => x.e === "verifier");
-    // Ce qui passe date dans 3 jours ou moins et que la recette utilise
-    const urgent = etats.find((x) => x.p && x.p.peremption && (new Date(x.p.peremption + "T12:00:00") - Date.now()) / 864e5 <= 3);
+    // Ce qui passe date d'ici 3 jours et que la recette utilise (jamais ce qui est déjà passé date), le plus pressant d'abord
+    const urgent = etats.filter((x) => x.e === "ok" && x.p.peremption && resteJours(x.p) <= 3).sort((x, y) => resteJours(x.p) - resteJours(y.p))[0];
     const raisons = [];
-    if (urgent) raisons.push(["ok", "Utilise votre " + urgent.p.nom.toLowerCase()]);
-    raisons.push(manque.length ? ["aver", manque.length === 1 ? "Il vous manque 1 ingrédient" : `Il vous manque ${manque.length} ingrédients`] : ["ok", "Vous avez tout"]);
+    if (urgent) raisons.push(["ok", "À utiliser vite : " + urgent.p.nom.toLowerCase()]);
+    raisons.push(manque.length ? ["aver", manque.length === 1 ? "Il vous manque 1 ingrédient" : `Il vous manque ${manque.length} ingrédients`] : verif.length ? ["aver", verif.length === 1 ? "1 ingrédient à vérifier" : `${verif.length} ingrédients à vérifier`] : ["ok", "Vous avez tout"]);
     // Les recettes que le foyer a aimées remontent, surtout si ça fait un moment qu'on ne les a pas faites
     const h = historique(r.id), aimee = h.moy != null ? (h.moy - 3) * 1.5 : 0, oubliee = h.moy != null && h.moy >= 4 && joursDepuis(h.dernier) >= 21 ? 1.5 : 0;
     const score = -manque.length * 3 - verif.length + (urgent ? 3 : 0) + (favoris.has(r.id) || r.perso ? 2 : 0) + aimee + oubliee - r.temps.total / 30;
-    return { etats, manque, verif, raisons, score };
+    return { etats, manque, verif, raisons, score, urgent, oubliee: !!oubliee, h };
   }
   function qte(i, r) {
     if (i.au_gout) return "au goût";
@@ -132,6 +155,7 @@
       .sort((x, y) => y.a.score - x.a.score);
     return `<div class="rc-tete"><h2>Recettes</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter une recette</button></div>
       <div><button class="link" type="button" data-rc-mes>★ Mes recettes (${mesRecettes().length})</button></div>
+      ${q || S.f30 || S.fveg || S.fai || S.fne || S.fpref || S.coll ? "" : vueCeSoir(maison)}
       <label class="hint" for="rc-q">Chercher un plat ou un ingrédient</label>
       <input id="rc-q" class="rc-rech" type="search" placeholder="ex. brocoli, pâtes, tacos" value="${esc(S.q)}" autocomplete="off">
       <div class="rc-puces" role="group" aria-label="Filtres">
@@ -143,6 +167,42 @@
       <div class="rc-puces" role="group" aria-label="Collections">${Object.entries(COLL).map(([c, [ico, t]]) => `<button class="rc-puce" type="button" data-rc-coll="${c}" aria-pressed="${S.coll === c}"><span aria-hidden="true">${ico}</span> ${t}</button>`).join("")}</div>
       ${res.length ? `<p class="hint rc-nb">${res.length} recette${res.length > 1 ? "s" : ""}, les plus faciles ce soir en premier</p><ul class="rc-res">${res.map(({ r, a }) => carte(r, a)).join("")}</ul>`
         : `<div class="rc-vide"><p>Aucune recette avec ces choix.</p><button class="btn ghost" type="button" data-rc-vider>Retirer les filtres</button><p class="hint">Ou essayez un autre ingrédient.</p></div>`}`;
+  }
+
+  // ---------- « Ce soir, Catherine a trouvé » : un souper proposé d'après la réserve, avec le classement de la bibliothèque (aucune IA)
+  // Illustrations dessinées une fois (recettes/illustrations.js); les autres recettes prennent la marmite (« generique »)
+  const ILLUS = ["omelette-champignons-cheddar", "riz-saute-oeufs-legumes", "pates-tomates-epinards", "poulet-brocoli-plaque", "tacos-dinde-poivrons", "saumon-poele-haricots", "potage-legumes", "chili-haricots-rouges"];
+  const illus = (r) => `recettes-img/${ILLUS.includes(r.id) ? r.id : "generique"}.svg`;
+  // Les idées du soir : au moins un ingrédient en réserve, et pas cuisinée hier ou aujourd'hui
+  function idees(maison) {
+    return catalogue.map((r) => { const a = analyse(r, maison); return { r, a, ok: a.etats.filter((x) => x.e === "ok").length, sur: a.etats.filter((x) => ["ok", "verifier", "manque"].includes(x.e)).length }; })
+      .filter((x) => x.ok && !(x.a.h.dernier && joursDepuis(x.a.h.dernier) <= 1)).sort((x, y) => y.a.score - x.a.score);
+  }
+  function raisonDuSoir({ a }) {
+    if (a.urgent) {
+      const nom = a.urgent.p.nom.charAt(0).toLowerCase() + a.urgent.p.nom.slice(1), j = resteJours(a.urgent.p), tete = n(nom).split(/[^a-z]+/)[0];
+      const pl = /[sx]$/.test(tete) && !/^(ananas|couscous|mais|radis|cassis|anchois|noix)$/.test(tete), quand = j <= 0 ? "aujourd'hui" : j === 1 ? "demain" : `dans ${j} jours`;
+      return pl ? `Vos ${nom} passent date ${quand} : on les utilise.` : `Dans votre réserve, « ${nom} » passe date ${quand} : on l'utilise.`;
+    }
+    if (a.oubliee) return `Vous l'aviez aimée, et vous ne l'avez pas faite depuis ${ilYa(a.h.dernier).replace("il y a ", "")}.`;
+    if (!a.manque.length) return a.verif.length ? "Presque tout est déjà chez vous." : "Tout est déjà chez vous.";
+    if (a.manque.length <= 3) return `Il manque seulement : ${a.manque.map((x) => x.i.libelle.toLowerCase()).join(", ")}.`;
+    return "C'est ce qui ressemble le plus à ce que vous avez.";
+  }
+  function vueCeSoir(maison) {
+    const esc = ctx.esc, L = idees(maison);
+    const boite = (c) => `<section class="rc-soir" aria-labelledby="rc-soir-h">${c}</section>`;
+    if (!L.length) return boite(`<img src="recettes-img/generique.svg" alt="" width="800" height="500"><div class="rc-soir-txt"><h3 id="rc-soir-h">${maison.length ? "Ce soir, pas d'idée toute prête" : "Ce soir, Catherine cherche encore"}</h3>
+      <p>${maison.length ? "Aucune recette ne va avec ce qui est dans votre inventaire." : "Dites-lui ce qu'il y a chez vous, et elle vous proposera un souper."} Sinon, choisissez une recette plus bas.</p>
+      <div class="rc-soir-btns"><button class="btn" type="button" data-rc-inventaire>Remplir mon inventaire</button></div></div>`);
+    let x = L.find((i) => !S.vues.includes(i.r.id)); if (!x) { S.vues = []; x = L[0]; }
+    const r = x.r, base = x.a.etats.filter((i) => i.e === "base").map((i) => i.i.libelle.toLowerCase());
+    return boite(`<img src="${illus(r)}" alt="Illustration" width="800" height="500"><div class="rc-soir-txt" aria-live="polite"><h3 id="rc-soir-h">Ce soir, Catherine a trouvé</h3>
+      <p class="rc-soir-titre">${esc(r.titre)}</p>
+      ${r.temps.total ? `<p class="hint">⏱ ${r.temps.total} min</p>` : ""}
+      <p class="rc-soir-raison">${esc(raisonDuSoir(x))}</p>
+      <p><b>Vous avez ${x.ok} ingrédient${x.ok > 1 ? "s" : ""} sur ${x.sur}</b>${x.a.verif.length ? `, ${x.a.verif.length} à vérifier` : ""}.${base.length ? ` <span class="hint">De base : ${esc(base.join(", "))}.</span>` : ""}</p>
+      <div class="rc-soir-btns"><button class="btn" type="button" data-rc-onfait="${esc(r.id)}">On fait ça</button>${L.length > 1 ? `<button class="btn ghost" type="button" data-rc-autre="${esc(r.id)}">Une autre idée</button>` : ""}</div></div>`);
   }
 
   const mesRecettes = () => catalogue.filter((r) => r.perso || favoris.has(r.id));
@@ -221,13 +281,13 @@
   function vueFiche(maison) {
     const esc = ctx.esc, r = catalogue.find((x) => x.id === S.id); if (!r) { S.ecran = "biblio"; return vueBiblio(maison); }
     const a = analyse(r, maison), fav = favoris.has(r.id);
-    const TXT = { ok: "À la maison", verifier: "À vérifier", manque: "À acheter", neutre: "" };
+    const TXT = { ok: "À la maison", verifier: "À vérifier", manque: "À acheter", base: "De base : vérifiez qu'il vous en reste", neutre: "" };
     const ing = a.etats.map(({ i, e, p }) => {
       const sub = S.subs[r.id + ":" + i.id], subs = r.substitutions.filter((s) => s.remplace === i.id);
-      const note = e === "verifier" && p ? `À vérifier : vous avez « ${p.nom} »` : e === "neutre" && i.facultatif ? "Facultatif" : TXT[e];
+      const note = e === "verifier" && p ? `À vérifier : vous avez « ${p.nom} »${passeDate(p) ? ", passé date" : ""}` : e === "neutre" && i.facultatif ? "Facultatif" : TXT[e];
       const boutons = sub ? `<button class="rc-sub" type="button" data-rc-sub="${esc(i.id)}" data-par="">Revenir à : ${esc(i.libelle.toLowerCase())}</button>`
         : (e === "manque" || e === "verifier") ? subs.map((s) => `<button class="rc-sub" type="button" data-rc-sub="${esc(i.id)}" data-par="${esc(s.par)}">Remplacer par ${esc(s.par.toLowerCase())}${s.note ? " · " + esc(s.note.toLowerCase().replace(/\.$/, "")) : ""}</button>`).join("") : "";
-      return `<li class="rc-ing"><span class="rc-etat ${e}" aria-hidden="true">${{ ok: "✓", verifier: "?", manque: "✕", neutre: "·" }[e]}</span>
+      return `<li class="rc-ing"><span class="rc-etat ${e === "base" ? "neutre" : e}" aria-hidden="true">${{ ok: "✓", verifier: "?", manque: "✕", base: "·", neutre: "·" }[e]}</span>
         <span><b>${esc(qte(i, r))}</b> ${sub ? `<s>${esc(i.libelle)}</s> ${esc(sub)}` : esc(i.libelle)}${i.preparation ? ", " + esc(prepa(i.preparation, r)) : ""}
         ${note || i.deja_cuit ? `<small>${esc(note)}${i.deja_cuit ? (note ? " · " : "") + "restant déjà cuit" : ""}</small>` : ""}${boutons ? `<span class="rc-subs">${boutons}</span>` : ""}</span></li>`;
     }).join("");
@@ -241,7 +301,7 @@
         <button class="rc-fav" type="button" data-rc-fav aria-pressed="${fav}">${fav ? "★ Favori" : "☆ Ajouter aux favoris"}</button></div>
       ${S.portions > 2 && r.pour_doubler ? `<p class="mix rc-doubler">💡 ${esc(r.pour_doubler)}</p>` : ""}
       <h3>Ingrédients</h3><ul class="list rc-ings">${ing}</ul>
-      <div class="row-actions"><button class="btn" type="button" data-rc-manque ${nb ? "" : "disabled"}>${nb ? `🛒 Ajouter ce qui manque à la liste (${nb})` : "Rien à acheter"}</button>
+      <div class="row-actions"><button class="btn" type="button" data-rc-manque ${nb ? "" : "disabled"}>${nb ? `🛒 Ajouter ce qui manque à la liste (${nb})` : a.verif.length ? "Vérifiez ce que vous avez" : "Rien à acheter"}</button>
         <button class="btn ghost" type="button" data-rc-cuisine>🍳 On l'a cuisiné</button></div>
       ${vueCuisine(r)}
       <h3>Étapes</h3><ol class="rc-etapes">${r.etapes.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
@@ -306,7 +366,13 @@
 
   async function cuisine() {
     const moi = ctx.moi ? ctx.moi() : null;
-    const { data, error } = await ctx.sb.from("recettes_journal").insert({ recette_id: S.id, membre_id: moi ? moi.id : null, jour: aujourdhui() }).select("id, recette_id, membre_id, jour, note, commentaire, cree").single();
+    // Venait-elle de « Ce soir, Catherine a trouvé », aujourd'hui? (pour savoir si la proposition sert)
+    let prop = null; try { prop = JSON.parse(localStorage.getItem("recette-proposee") || "null"); } catch (e) { /* rien */ }
+    const ligne = { recette_id: S.id, membre_id: moi ? moi.id : null, jour: aujourdhui() };
+    if (prop && prop.id === S.id && prop.jour === ligne.jour) ligne.origine = "proposition";
+    const noterFois = (l) => ctx.sb.from("recettes_journal").insert(l).select("id, recette_id, membre_id, jour, note, commentaire, cree").single();
+    let { data, error } = await noterFois(ligne);
+    if (error && ligne.origine && ["PGRST204", "42703"].includes(error.code)) { delete ligne.origine; ({ data, error } = await noterFois(ligne)); } // base pas encore à jour
     if (error || !data) return ctx.status("Ce n'a pas été noté. Réessayez.");
     journal.unshift(data); S.noter = data.id;
     const rec = catalogue.find((x) => x.id === S.id); S.retrait = rec ? propositionRetrait(rec) : null;
@@ -351,6 +417,9 @@
     const box = document.getElementById("recettes-corps");
     box.addEventListener("click", async (e) => {
       const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
+      if (d.rcOnfait) { try { localStorage.setItem("recette-proposee", JSON.stringify({ id: d.rcOnfait, jour: aujourdhui() })); } catch (e) { /* rien */ } return ouvrirFiche(d.rcOnfait); }
+      if (d.rcAutre) { S.vues.push(d.rcAutre); await afficher(); const q = document.querySelector("[data-rc-autre]"); if (q) q.focus({ preventScroll: true }); return; }
+      if ("rcInventaire" in d) { ctx.showView("maison"); return scrollTo(0, 0); }
       if (d.rcOuvrir) return ouvrirFiche(d.rcOuvrir);
       if ("rcAjout" in d) return aller("ajout", { retour: S.ecran, erreur: "", lecture: "", url: "", brouillon: null });
       if ("rcAnnuler" in d) { const mod = S.brouillon && S.brouillon.rangee; S.jeton = null; return aller(mod ? "fiche" : S.ecran === "editer" ? "ajout" : S.retour === "mes" ? "mes" : "biblio", { brouillon: null, erreur: "", lecture: "" }); }

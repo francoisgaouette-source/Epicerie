@@ -1227,3 +1227,15 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .rc-tete .btn{flex:none}
 @media (max-width:520px){.rc-ed-ing{grid-template-columns:50px 66px minmax(0,1fr) 34px}.rc-ed-ing .rc-x{width:34px}}
 .rc-source a{color:var(--accent)}
+
+/* « Ce soir, Catherine a trouvé » (Recettes, décembre 2026) */
+.rc-soir{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:12px 0 18px}
+.rc-soir img{display:block;width:100%;height:100%;aspect-ratio:8/5;object-fit:cover}
+.rc-soir-txt{padding:16px;display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:0}
+.rc-soir-txt p{margin:0}
+#v-recettes .rc-soir h3{color:var(--accent);margin:0}
+.rc-soir-titre{font:800 1.625rem/1.15 var(--f-display);letter-spacing:-.01em;text-wrap:balance}
+.rc-soir-raison{font-weight:600}
+.rc-soir-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.rc-soir-btns .btn{flex:1 1 130px;min-height:48px;max-width:260px}
+@media (min-width:760px){.rc-soir{grid-template-columns:1.1fr 1fr}.rc-soir-txt{padding:20px 24px}}
