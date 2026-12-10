@@ -186,7 +186,7 @@
     }
     if (a.oubliee) return `Vous l'aviez aimée, et vous ne l'avez pas faite depuis ${ilYa(a.h.dernier).replace("il y a ", "")}.`;
     if (!a.manque.length) return a.verif.length ? "Presque tout est déjà chez vous." : "Tout est déjà chez vous.";
-    if (a.manque.length <= 3) return `Il manque seulement : ${a.manque.map((x) => x.i.libelle.toLowerCase()).join(", ")}.`;
+    if (a.manque.length <= 3) return `Il manque${a.manque.length <= 2 ? " seulement" : ""} : ${a.manque.map((x) => x.i.libelle.toLowerCase()).join(", ")}.`;
     return "C'est ce qui ressemble le plus à ce que vous avez.";
   }
   function vueCeSoir(maison) {

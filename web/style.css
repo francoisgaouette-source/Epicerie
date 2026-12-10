@@ -1238,4 +1238,5 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .rc-soir-raison{font-weight:600}
 .rc-soir-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .rc-soir-btns .btn{flex:1 1 130px;min-height:48px;max-width:260px}
+@media (max-width:520px){.rc-soir img{aspect-ratio:2/1}.rc-soir-txt{padding:14px;gap:6px}}
 @media (min-width:760px){.rc-soir{grid-template-columns:1.1fr 1fr}.rc-soir-txt{padding:20px 24px}}
