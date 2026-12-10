@@ -21,6 +21,7 @@
       {"nom": "Ajout au calendrier", "quoi": "Pour chacun.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
+      {"nom": "Revanche en un clic", "quoi": "Le résultat partagé, puis une nouvelle partie.", "etat": "prevu"},
       {"nom": "Notifications", "quoi": "Quand une soirée est proposée ou qu’une date est choisie.", "etat": "prevu"},
       {"nom": "Plus de questions tranchées", "quoi": "Pour d’autres jeux : Rami, 5 Crowns, Skip-Bo.", "etat": "prevu"}
     ] },
@@ -28,8 +29,7 @@
       {"nom": "Les règles de la maison", "quoi": "Le groupe garde ses variantes d’une soirée à l’autre.", "etat": "idee"},
       {"nom": "Pointage selon le jeu", "quoi": "Bonus, pénalités et qui donne ensuite.", "etat": "idee"},
       {"nom": "Première manche guidée", "quoi": "La mise en place et le premier tour, une action à la fois.", "etat": "idee"},
-      {"nom": "Un jeu pour la soirée", "quoi": "Selon les jeux qu’on possède, le temps et l’expérience.", "etat": "idee"},
-      {"nom": "Revanche en un clic", "quoi": "Le résultat partagé, puis une nouvelle partie.", "etat": "idee"}
+      {"nom": "Un jeu pour la soirée", "quoi": "Selon les jeux qu’on possède, le temps et l’expérience.", "etat": "idee"}
     ] }
   ]
 }
