@@ -1352,10 +1352,10 @@
     const gens = (c.comptes || []).map((x) => ({ x, v: (x.apps || []).find((a) => cleApp(a.app) === app) })).filter((g) => g.v)
       .sort((a, b) => t(b.v.derniere) - t(a.v.derniere));
     return bandeauErreur(c, "Compte L’Établi") +
-      `<section class="section app-entete"><h2>${esc(nomApp[app])}</h2>${fiche ? `<p class="sous">${fiche.adresse ? `<a href="${esc(fiche.adresse)}" target="_blank" rel="noopener">${esc(fiche.adresse.replace(/^https:\/\//, ""))}</a>` : ""}${fiche.personnage ? ` · avec ${esc(fiche.personnage)}` : ""} · ${fiche.statut === "beta" ? "en bêta" : "disponible"}</p>` : ""}
+      `<section class="section app-entete"><h2>${esc(nomApp[app])}</h2>${fiche ? `<p class="sous">${fiche.adresse ? `<a href="${esc(fiche.adresse)}" target="_blank" rel="noopener">${esc(fiche.adresse.replace(/^https:\/\//, ""))}</a>` : ""}${fiche.personnage ? ` · avec ${esc(fiche.personnage)}` : ""} · ${BETAS[app] ? "en bêta" : fiche.statut === "beta" ? "en développement" : "disponible"}</p>` : ""}
         ${chiffres([[gens.length, gens.length > 1 ? "personnes l'ont ouverte" : "personne l'a ouverte"], [gens.filter((g) => Date.now() - t(g.v.premiere) < 7 * JOUR).length, "nouvelles depuis 7 jours"],
           [gens.filter((g) => Date.now() - t(g.v.derniere) < 7 * JOUR).length, "actives depuis 7 jours"]])}
-        ${fiche ? `<p data-statut-app-ligne><button class="btn pale" data-statut-app="${esc(fiche.slug)}" data-statut="${fiche.statut === "beta" ? "" : "beta"}">${fiche.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button></p>` : ""}</section>` +
+        ${fiche ? `<p data-statut-app-ligne><button class="btn pale" data-statut-app="${esc(fiche.slug)}" data-statut="${fiche.statut === "beta" ? "" : "beta"}">${fiche.statut === "beta" ? "Enlever la mention « Bêta » de l’app" : "Afficher « Bêta » dans l’app"}</button></p>` : ""}</section>` +
       section("Personnes", "Les comptes L’Établi qui ont ouvert l'app. Ses données propres ne sont pas encore lues par la console.",
         table([{ t: "Personne" }, { t: "Première visite" }, { t: "Dernière visite" }, { t: "Autres apps" }],
           gens.map(({ x, v }) => [`<span class="nom">${esc(x.nom || "Sans nom")}</span><small>${esc(tel(x.cellulaire))}</small>`, esc(jour(v.premiere)), esc(ilYA(v.derniere)),
@@ -2462,17 +2462,18 @@
   function vueActivation(d) {
     const c = d.compte || {}, cp = c.comptes || [];
     // Une carte par app, avec son symbole officiel; filtres Toutes, Avec inscriptions, En bêta (maquette, 7 décembre 2026)
-    // Statut lu dans la liste des apps du compte commun (même source que « Statut des apps ») : bêta, sinon en ligne; inconnu si l’app n’y est pas
-    const statut = Object.fromEntries((c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [cleApp(a.slug), a.statut === "beta" ? "beta" : "enligne"]));
+    // « Bêta » seulement pour une app qui a une vraie version bêta (BETAS); les autres sont « En développement », sauf celles marquées disponibles (Francois, 10 décembre 2026)
+    const dispo = new Set((c.apps || []).filter((a) => a.active !== false && a.statut !== "beta").map((a) => cleApp(a.slug)));
+    const statut = Object.fromEntries(APPS.map(([k]) => [k, BETAS[k] ? "beta" : dispo.has(k) ? "enligne" : "dev"]));
     const toutes = APPS.map(([k]) => [k, chiffresApp(d, k)]);
-    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["beta", "En bêta", ([k]) => statut[k] === "beta"]];
+    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["beta", "En bêta", ([k]) => statut[k] === "beta"], ["dev", "En développement", ([k]) => statut[k] === "dev"]];
     const f = F.find(([k]) => k === etat.filtreApps) || F[0];
     const carte = ([k, x]) => {
       const fa = k === "fanion" ? activationFanion() : null;
       const vals = x.horsConsole || x.erreur ? `<p class="gris">${esc(x.horsConsole || `Données illisibles : ${x.erreur}`)}</p>`
         : `<div class="vals"><div><b>${x.inscrits}</b><span>${esc(x.mot)}</span></div><div><b>${x.nouveaux}</b><span>en 30 jours</span></div></div>`;
       return `<article class="app-carte">
-        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : statut[k] === "enligne" ? `<span class="tampon">En ligne</span>` : `<span class="tampon neutre">Statut inconnu</span>`}</button>
+        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : statut[k] === "enligne" ? `<span class="tampon">En ligne</span>` : `<span class="tampon neutre">En développement</span>`}</button>
         ${vals}
         <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
         <button class="lien" data-aller="${k}/fonctions">Voir ses fonctions</button>
@@ -2487,11 +2488,11 @@
       bandeauErreur(c, "Compte L’Établi") +
       section("Comptes L’Établi", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. La liste des personnes est dans CRM, Utilisateurs.",
         chiffres([[cp.length, cp.length > 1 ? "comptes L’Établi" : "compte L’Établi"], [cp.filter((x) => Date.now() - t(x.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], ((n) => [n, `${n > 1 ? "connectés" : "connecté"} depuis 7 jours`])(cp.filter((x) => x.vu && Date.now() - t(x.vu) < 7 * JOUR).length)])) +
-      section("Statut des apps", "Une app en bêta affiche « Bêta » à côté de Philou, dans son menu, à l'entrée et sur les invitations. Une app disponible n'affiche rien. Le changement paraît dans l'app au prochain chargement.",
-        table([{ t: "App" }, { t: "Statut" }, { t: "" }],
+      section("Mention « Bêta » dans les apps", "Ce que voient les membres, à part du statut de la liste ci-dessus. Une app en bêta affiche « Bêta » à côté de Philou, dans son menu, à l'entrée et sur les invitations. Une app disponible n'affiche rien. Le changement paraît dans l'app au prochain chargement.",
+        table([{ t: "App" }, { t: "Dans l’app" }, { t: "" }],
           (c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [`${puce(cleApp(a.slug))}`,
-            a.statut === "beta" ? `<span class="tampon attente">Bêta</span>` : `<span class="tampon">Disponible</span>`,
-            `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Marquer disponible" : "Mettre en bêta"}</button>`]),
+            a.statut === "beta" ? `<span class="tampon neutre">Affiche « Bêta »</span>` : `<span class="tampon">N’affiche rien</span>`,
+            `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Enlever la mention" : "Afficher « Bêta »"}</button>`]),
           "La liste des apps n'a pas pu être lue."));
   }
   const vueTesteurs = (d) => sectionTesteurs(d.compte || {});
