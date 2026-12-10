@@ -7,9 +7,12 @@
 //   { action: "animation", idee: { app, titre, section, description, source_detail }, ancien?, note? } → { scenario }
 //        texte d'une animation à produire (ce qu'on veut dire, ce qu'on veut voir); avec ancien + note : réécrit selon la note.
 //        Rien n'est gardé ici : la console enregistre le texte dans L'Établi – Compte (idees_animation.scenario).
+//        Le Fanion : écrit par « l'animateur » (animateur.ts), avec { autres: [idées de la console], quand_meme? }; peut répondre { doublon }.
+//   { action: "animateur_lire" | "animateur_standard" | "animateur_reaction" | "animateur_raison" } → ce que l'animateur a appris
 // Secret : ANTHROPIC_API_KEY_CONSOLE (sinon ANTHROPIC_API_KEY du projet).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { autresIdees, consigne, gesteAnimateur, memoire, miseEnTexte, OUTIL } from "./animateur.ts";
 
 const ORIGINES = /^https:\/\/(console\.letabli\.ai|[a-z0-9-]+\.francois-gaouette\.workers\.dev)$/;
 const COMPTE_URL = "https://wwakxuzuhmdmweluafiz.supabase.co";
@@ -42,7 +45,8 @@ Deno.serve(async (req: Request) => {
     return json({ avis: data });
   }
   if (b.action === "testeur") return avisTesteur(b, db, uid, json);
-  if (b.action === "animation") return texteAnimation(b, db, json);
+  if (b.action === "animation") return texteAnimation(b, db, json, uid);
+  if (String(b.action || "").startsWith("animateur_")) return gesteAnimateur(b, db, acces.role, uid, json);
   if (b.action !== "avis") return json({ erreur: "Action inconnue." }, 400);
 
   const i = (b.idee || {}) as Record<string, unknown>;
@@ -159,7 +163,7 @@ Son avis :
 }
 
 // ---------- Texte d'une animation (Contenu › Animations, étape Création) : Claude écrit ce qu'on veut dire et voir
-async function texteAnimation(b: Record<string, unknown>, db: ReturnType<typeof createClient>, json: (b: unknown, s?: number) => Response) {
+async function texteAnimation(b: Record<string, unknown>, db: ReturnType<typeof createClient>, json: (b: unknown, s?: number) => Response, uid: string) {
   const i = (b.idee || {}) as Record<string, unknown>;
   const net = (v: unknown, n: number) => String(v || "").trim().slice(0, n);
   const titre = net(i.titre, 200), app = net(i.app, 40) || "fanion";
@@ -171,7 +175,9 @@ async function texteAnimation(b: Record<string, unknown>, db: ReturnType<typeof 
     const r = await fetch(`${COMPTE_URL}/rest/v1/apps?select=slug,nom,description,personnage_nom&active=eq.true`, { headers: { apikey: COMPTE_CLE } });
     if (r.ok) fiche = ((await r.json()) as { slug: string; nom: string; description: string | null; personnage_nom: string | null }[]).find((x) => cle(x.slug) === cle(app)) || null;
   } catch { /* sans fiche : Claude écrit quand même */ }
-  const SYSTEME = `Tu écris le texte de départ d'une courte animation explicative pour une app de L'Établi (petite famille d'apps québécoises en français).
+  const anim = app === "fanion", note = net(b.note, 2000);
+  const mem = anim ? await memoire(db) : null;
+  const SYSTEME = mem ? consigne(mem) : `Tu écris le texte de départ d'une courte animation explicative pour une app de L'Établi (petite famille d'apps québécoises en français).
 L'animation dure de 15 à 40 secondes, se regarde sans le son et explique UNE seule chose (un geste, une règle, une situation).
 Écris deux parties :
 - "dire" : ce qu'on veut faire comprendre, en 2 à 4 phrases simples, exactes et vérifiables (pas d'invention de règle; si un point est incertain, dis-le).
@@ -189,14 +195,15 @@ Texte actuel :
 ${net(b.ancien, 6000)}
 
 Changements demandés par l'équipe : ${net(b.note, 2000) || "améliorer le texte"}
-Réécris le texte en tenant compte de ces changements.` : "");
+Réécris le texte en tenant compte de ces changements.` : "") +
+    (anim ? autresIdees(i, b.autres) + (b.quand_meme || b.ancien ? "\n\nL'équipe veut ce texte même s'il ressemble à un autre : laisse « doublon » vide et écris-le." : "") : "");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     // Réponse par un outil (9 décembre 2026) : le JSON en texte libre échouait. Le modèle refuse un outil imposé (tool_choice « tool »),
     // donc « auto » avec repli sur le texte; max_tokens large car le modèle peut réfléchir avant de répondre.
-    body: JSON.stringify({ model: MODELE, max_tokens: 6000, system: SYSTEME, messages: [{ role: "user", content: message }],
-      tools: [{ name: "texte_animation", description: "Le texte de départ de l'animation.", input_schema: { type: "object", additionalProperties: false, required: ["dire", "voir"],
+    body: JSON.stringify({ model: MODELE, max_tokens: anim ? 9000 : 6000, system: SYSTEME, messages: [{ role: "user", content: message }],
+      tools: anim ? [OUTIL] : [{ name: "texte_animation", description: "Le texte de départ de l'animation.", input_schema: { type: "object", additionalProperties: false, required: ["dire", "voir"],
         properties: { dire: { type: "string", description: "Ce qu'on veut faire comprendre, 2 à 4 phrases." }, voir: { type: "array", minItems: 2, maxItems: 8, items: { type: "string" }, description: "Les plans, dans l'ordre, une phrase chacun." } } } }],
       tool_choice: { type: "auto" } }),
   });
@@ -205,16 +212,31 @@ Réécris le texte en tenant compte de ces changements.` : "");
   const outil = (out.content || []).find((c: { type: string; name?: string }) => c.type === "tool_use" && c.name === "texte_animation");
   let x = (outil?.input || null) as Record<string, unknown> | null;
   if (!x) { const brut = (out.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join(""); try { const d = brut.indexOf("{"), f = brut.lastIndexOf("}"); x = JSON.parse(brut.slice(d, f + 1)); } catch { x = null; } }
-  const plans = x && typeof x.voir === "string" ? String(x.voir).split(String.fromCharCode(10)).map((v) => v.trim().replace(/^\d+[.)]\s*/, "")).filter(Boolean) : x && Array.isArray(x.voir) ? (x.voir as unknown[]).map((v) => net(v, 600).replace(/^\d+[.)]\s*/, "")).filter(Boolean) : [];
-  if (!x || !net(x.dire, 10) || !plans.length) { console.error("Texte animation illisible", out.stop_reason, JSON.stringify(out.content || []).slice(0, 500)); return json({ erreur: "La réponse de Claude n'a pas pu être lue. Réessayez." }, 502); }
-  const scenario = `Ce qu’on veut dire
-${net(x.dire, 2500)}
-
-Ce qu’on veut voir
-${plans.map((v, k) => `${k + 1}. ${v}`).join(String.fromCharCode(10)).slice(0, 5000)}`;
   try {
     const e = out.usage?.input_tokens || 0, so = out.usage?.output_tokens || 0;
     await db.from("couts_ia").insert({ app: "console", fonction: "texte-animation", modele: MODELE, entree: e, sortie: so, cout_usd: (e * PRIX.entree + so * PRIX.sortie) / 1e6 });
   } catch { /* la mesure ne bloque jamais la réponse */ }
+  let scenario = "";
+  if (anim) {
+    const dbl = (x?.doublon || {}) as Record<string, unknown>;
+    if (net(dbl.titre, 10) && !b.quand_meme && !b.ancien) return json({ doublon: { titre: net(dbl.titre, 200), raison: net(dbl.raison, 400) } });
+    scenario = (x && miseEnTexte(x)) || "";
+    if (!scenario) { console.error("Texte animateur illisible", out.stop_reason, JSON.stringify(out.content || []).slice(0, 500)); return json({ erreur: "La réponse de Claude n'a pas pu être lue. Réessayez." }, 502); }
+    // Apprendre : le changement demandé est gardé, et une leçon générale devient un standard proposé (Francois décide)
+    let propose = false;
+    try {
+      if (b.ancien && note) await db.from("animateur_reactions").insert({ idee_id: net(i.id, 80) || null, titre, sorte: "changement", note, avant: net(b.ancien, 8000), apres: scenario, par: uid });
+      const lecon = net(x!.lecon, 400);
+      if (b.ancien && note && lecon.length > 14 && !/^aucune/i.test(lecon)) { const { error } = await db.from("animateur_standards").insert({ texte: lecon, statut: "propose", origine: "animateur", raison: `« ${titre} » : ${note.slice(0, 300)}` }); propose = !error; }
+    } catch { /* la mémoire ne bloque jamais le texte */ }
+    return json({ scenario, propose });
+  }
+  const plans = x && typeof x.voir === "string" ? String(x.voir).split(String.fromCharCode(10)).map((v) => v.trim().replace(/^\d+[.)]\s*/, "")).filter(Boolean) : x && Array.isArray(x.voir) ? (x.voir as unknown[]).map((v) => net(v, 600).replace(/^\d+[.)]\s*/, "")).filter(Boolean) : [];
+  if (!x || !net(x.dire, 10) || !plans.length) { console.error("Texte animation illisible", out.stop_reason, JSON.stringify(out.content || []).slice(0, 500)); return json({ erreur: "La réponse de Claude n'a pas pu être lue. Réessayez." }, 502); }
+  scenario = `Ce qu’on veut dire
+${net(x.dire, 2500)}
+
+Ce qu’on veut voir
+${plans.map((v, k) => `${k + 1}. ${v}`).join(String.fromCharCode(10)).slice(0, 5000)}`;
   return json({ scenario });
 }

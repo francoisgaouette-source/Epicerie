@@ -2550,7 +2550,16 @@
     etat.iaTexte = etat.iaTexte || {}; if (etat.iaTexte[x.id]) return;
     etat.iaTexte[x.id] = true; rendre();
     try {
-      const r = await appelAvis({ action: "animation", idee: { app: x.app, titre: x.titre, section: x.section, description: x.description, source_detail: x.source_detail }, ancien: note ? x.scenario : undefined, note: note || undefined });
+      const corps = { action: "animation", idee: { id: x.id, app: x.app, titre: x.titre, section: x.section, description: x.description, source_detail: x.source_detail }, ancien: note ? x.scenario : undefined, note: note || undefined,
+        autres: x.app === "fanion" ? ((etat.d.compte || {}).idees_animation || []).filter((y) => y.app === "fanion" && y.id !== x.id).map((y) => ({ titre: y.titre, section: y.section, etape: y.etape, description: y.description, scenario: y.scenario })) : undefined };
+      let r = await appelAvis(corps);
+      // L’animateur pense que ça existe déjà : on demande avant d’écrire
+      if (r.doublon) {
+        if (!(await confirmer({ titre: `« ${x.titre} » ressemble à une autre animation`, texte: `Elle ressemble à « ${r.doublon.titre} ». ${r.doublon.raison || ""} Écrire le texte quand même ?`, bouton: "Écrire quand même" }))) { toast("Texte non écrit. Vous pouvez écarter cette idée."); delete etat.iaTexte[x.id]; return rendre(); }
+        r = await appelAvis({ ...corps, quand_meme: true });
+      }
+      if (note && x.app === "fanion") ANIM.charge = false;
+      if (r.propose) setTimeout(() => toast("L’animateur propose un nouveau standard : voyez « Standards de l’animateur »."), 4500);
       const s = await pontApp("compte", { action: "idee_animation_scenario", id: x.id, scenario: r.scenario });
       Object.assign(x, s.idee);
       if (note) { const n = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "creation", note }); Object.assign(x, n.idee); }
@@ -2558,6 +2567,51 @@
     } catch (err) { toast(`Le texte n’a pas pu être écrit : ${err.message}`, true); }
     delete etat.iaTexte[x.id]; rendre();
   }
+  // ---------- L’animateur du Fanion (10 décembre 2026) : il garde chaque réaction et propose des standards, que Francois accepte ou non
+  const ANIM = { charge: false, en: false, erreur: "", standards: [], reactions: [], edit: null };
+  const noterReaction = (x, sorte, note) => { if ((x.app || "fanion") !== "fanion") return; ANIM.charge = false;
+    appelAvis({ action: "animateur_reaction", idee_id: x.id, titre: x.titre, sorte, note: note || "", avant: x.scenario || "" }).catch((e) => console.warn("Réaction non gardée :", e.message)); };
+  async function chargerAnimateur() {
+    if (ANIM.en) return; ANIM.en = true;
+    try { const d = await appelAvis({ action: "animateur_lire" }); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], erreur: d.erreur || "" }); }
+    catch (e) { ANIM.erreur = e.message; }
+    ANIM.en = false; ANIM.charge = true; if (etat.vue === "contenu") rendre();
+  }
+  function sectionAnimateur() {
+    if (!ANIM.charge && !ANIM.en) setTimeout(chargerAnimateur, 0);
+    const haut = `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="creation">← Retour aux animations</button></p>`;
+    if (ANIM.erreur) return haut + `<div class="bandeau">${esc(ANIM.erreur)} <button class="lien" type="button" data-animateur="relire">Réessayer</button></div>`;
+    if (!ANIM.charge && !ANIM.standards.length) return haut + `<p class="charge">Lecture…</p>`;
+    const ecrire = etat.role !== "lecture", de = (k) => ANIM.standards.filter((x) => x.statut === k);
+    const g = (geste, id, mot, cls = "lien") => `<button class="${cls}" type="button" data-animateur="${geste}" data-id="${id}">${mot}</button>`;
+    const fiche = (x) => `<article class="fiche">${ANIM.edit === x.id ? `<label class="anim-note">Standard<textarea id="an-texte" rows="3" maxlength="400">${esc(x.texte)}</textarea></label>` : `<p><b>${esc(x.texte)}</b></p>`}
+      ${x.raison ? `<p class="note">Vient de ${esc(x.raison)}</p>` : ""}${!ecrire ? "" : `<div class="gestes">${ANIM.edit === x.id ? g("garder", x.id, "Enregistrer", "btn") + g("annuler", x.id, "Annuler")
+        : x.statut === "propose" ? g("accepter", x.id, "Accepter", "btn") + g("modifier", x.id, "Corriger") + g("ecarter", x.id, "Écarter") : x.statut === "actif" ? g("modifier", x.id, "Corriger") + g("ecarter", x.id, "Retirer") : g("accepter", x.id, "Remettre")}</div>`}</article>`;
+    const SORTE = { changement: "Changement demandé au texte", modification: "Changement demandé à l’animation", refus: "Refusée", acceptation: "Acceptée" };
+    const reaction = (x) => `<article class="fiche"><div class="tete"><span class="tampon${x.sorte === "refus" ? " refus" : x.sorte === "acceptation" ? "" : " attente"}">${SORTE[x.sorte] || esc(x.sorte)}</span><b>${esc(x.titre)}</b><span>${esc(jour(x.cree))}</span></div>
+      ${x.note ? `<p>« ${esc(x.note)} »</p>` : x.sorte === "refus" ? `<p class="note">Raison inconnue : l’animateur n’en conclut rien.</p>${ecrire ? `<label class="anim-note">Pourquoi ? (facultatif)<textarea id="an-raison-${x.id}" rows="2" maxlength="2000"></textarea></label><div class="gestes">${g("raison", x.id, "Enregistrer la raison", "btn pale")}</div>` : ""}` : ""}</article>`;
+    const prop = de("propose"), ecartes = de("ecarte");
+    return haut + section("Standards proposés", "L’animateur les a tirés de vos réactions. Aucun ne s’applique avant votre accord.", liste(prop.map(fiche), "Rien à décider.")) +
+      section("Standards en vigueur", "L’animateur les suit pour chaque texte du Fanion.", (ecrire ? `<form class="invite idanim" id="f-standard"><label class="large">Ajouter un standard<input id="an-neuf" required minlength="5" maxlength="400" placeholder="ex. Toujours finir par une phrase à retenir"></label><button class="btn" type="submit">Ajouter</button></form>` : "") + liste(de("actif").map(fiche), "Aucun standard.")) +
+      (ecartes.length ? `<details class="plus"><summary>Standards écartés (${ecartes.length})</summary>${liste(ecartes.map(fiche), "")}</details>` : "") +
+      section("Vos réactions", "L’animateur relit les 12 dernières avant d’écrire.", liste(ANIM.reactions.map(reaction), "Aucune réaction pour l’instant."));
+  }
+  async function gesteAnimateur(corps, mot) {
+    try { const d = await appelAvis(corps); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], charge: true, edit: null }); toast(mot); rendre(); }
+    catch (err) { toast(err.message, true); }
+  }
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-animateur]"); if (!b) return;
+    const g = b.dataset.animateur, id = Number(b.dataset.id), val = (i) => ((document.getElementById(i) || {}).value || "").trim();
+    if (g === "relire") { ANIM.charge = false; ANIM.erreur = ""; return rendre(); }
+    if (g === "modifier") { ANIM.edit = id; rendre(); const f = document.getElementById("an-texte"); if (f) f.focus(); return; }
+    if (g === "annuler") { ANIM.edit = null; return rendre(); }
+    if (g === "garder") { if (val("an-texte").length < 5) return toast("Écrivez le standard.", true); return gesteAnimateur({ action: "animateur_standard", id, texte: val("an-texte"), statut: "actif" }, "Standard en vigueur."); }
+    if (g === "accepter") return gesteAnimateur({ action: "animateur_standard", id, statut: "actif" }, "Standard en vigueur.");
+    if (g === "ecarter") return gesteAnimateur({ action: "animateur_standard", id, statut: "ecarte" }, "Standard écarté.");
+    if (g === "raison") { const n = val(`an-raison-${id}`); if (!n) return toast("Écrivez d’abord la raison.", true); return gesteAnimateur({ action: "animateur_raison", id, note: n }, "Raison gardée."); }
+  });
+  $("#page").addEventListener("submit", (e) => { if (e.target.id !== "f-standard") return; e.preventDefault(); gesteAnimateur({ action: "animateur_standard", texte: document.getElementById("an-neuf").value.trim(), statut: "actif" }, "Standard ajouté."); });
   function majAnimationLiee(x) {
     const a = ((etat.d.compte || {}).animations || []).find((y) => y.id === x.animation_id); if (!a) return;
     if (x.etape === "publiee") a.statut = "approuvee"; else if (a.statut === "approuvee") a.statut = "a_approuver";
@@ -2641,7 +2695,8 @@
     const aEcrire = etape === "creation" ? xs.filter((x) => !x.scenario) : [];
     if (aEcrire.length > 1 && !(await confirmer({ titre: `Envoyer ${xs.length} animations à la création ?`, texte: `L’IA écrit le texte de ${aEcrire.length} animations (quelques sous chacune).`, bouton: "Envoyer" }))) return false;
     if (etape === "ecartee" && xs.length > 1 && !(await confirmer({ titre: `Écarter ${xs.length} animations ?`, texte: "Vous pourrez les remettre depuis « Écartées ».", bouton: "Écarter" }))) return false;
-    try { for (const x of xs) { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape }); Object.assign(x, r.idee); majAnimationLiee(x); } }
+    try { for (const x of xs) { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape }); const d0 = x.etape; Object.assign(x, r.idee); majAnimationLiee(x);
+      if (x.scenario || x.animation_id) { if (etape === "ecartee") noterReaction(x, "refus"); else if (etape === "publiee" || (etape === "a_produire" && d0 === "creation")) noterReaction(x, "acceptation"); } } }
     catch (err) { toast(err.message, true); return false; }
     toast(etape === "publiee" ? `« ${un.titre} » publiée : elle paraît dans l’app au prochain chargement.` : un ? `« ${un.titre} » est dans « ${nomOnglet(ONGLETS_ANIM, etape)} ».` : `${xs.length} animations déplacées dans « ${nomOnglet(ONGLETS_ANIM, etape)} ».`);
     (async () => { for (const x of aEcrire) await ecrireTexteAnim(x); })();
@@ -2652,6 +2707,7 @@
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
     const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => (x.etape === "en_attente" ? "produite" : x.etape) === k); // « En attente » retirée le 10 décembre 2026
     const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id));
+    if (AN.etape === "standards") return `<h2 class="detail-titre">Standards de l’animateur</h2>` + sectionAnimateur();
     if (!AN.etape) AN.etape = ["produite", "creation", "a_produire", "idee"].find((k) => de(k).length) || "recue";
     const items = de(AN.etape), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "")}</div>`;
@@ -2668,7 +2724,7 @@
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "recue" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
-    return titre + ongletsEtapes("anim", AN, ONGLETS_ANIM, nb) + `<section class="section"><p class="sous">${AIDE_ANIM[AN.etape]}</p>${ajout}` +
+    return titre + ongletsEtapes("anim", AN, ONGLETS_ANIM, nb) + (!etat.app || etat.app === "fanion" ? `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="standards">Standards de l’animateur du Fanion</button></p>` : "") + `<section class="section"><p class="sous">${AIDE_ANIM[AN.etape]}</p>${ajout}` +
       listeEtapes({ cle: "anim", items, options: versAnim, lot, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
         ligne: (x) => [x.titre, [plusieurs ? nomApp[x.app] || x.app : "", x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (AN.etape === "produite" ? sectionAnimations(c) : AN.etape === "publiee" && horsParcours("approuvee").length ? section("Publiées sans être passées par les étapes", "Elles paraissent dans l’app. « Remettre à approuver » les cache.", liste(horsParcours("approuvee").map((a) => ficheAnimation(a, false)), "")) : "");
@@ -3293,7 +3349,7 @@
       const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
       if (!note) { toast("Écrivez d’abord les modifications voulues.", true); champ && champ.focus(); return; }
       b.disabled = true;
-      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "a_produire", note }); Object.assign(x, r.idee); rendre(); toast(`« ${x.titre} » renvoyée à la production avec vos modifications.`); }
+      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "a_produire", note }); Object.assign(x, r.idee); noterReaction(x, "modification", note); rendre(); toast(`« ${x.titre} » renvoyée à la production avec vos modifications.`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
@@ -3320,7 +3376,7 @@
       const a = ((d.compte || {}).animations || []).find((x) => x.id === b.dataset.animation); if (!a) return;
       const champ = document.getElementById(`anim-note-${a.id}`), note = champ ? champ.value.trim() : a.note || null;
       b.disabled = true;
-      try { const r = await pontApp("compte", { action: "animation_decider", id: a.id, statut: b.dataset.statut, note: note || null }); Object.assign(a, r.animation); rendre();
+      try { const r = await pontApp("compte", { action: "animation_decider", id: a.id, statut: b.dataset.statut, note: note || null }); Object.assign(a, r.animation); if (a.statut !== "a_approuver") noterReaction({ ...a, app: a.app || "fanion", scenario: "" }, a.statut === "refusee" ? "refus" : "acceptation", a.statut === "refusee" ? note : ""); rendre();
         toast(a.statut === "approuvee" ? `« ${a.titre} » approuvée : elle paraît dans l'app au prochain chargement.` : a.statut === "refusee" ? `« ${a.titre} » refusée.` : `« ${a.titre} » remise à approuver.`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
       return;
