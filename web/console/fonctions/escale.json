@@ -1,8 +1,8 @@
 {
   "app": "escale",
-  "maj": "2026-12-09",
+  "maj": "2026-12-10",
   "depot": "lescale",
-  "commit": "49358e70b1",
+  "commit": "12acd03913",
   "themes": [
     { "titre": "Le voyage", "fonctions": [
       {"nom": "Import des confirmations", "quoi": "Courriel transféré, texte collé, PDF, capture ou photo ; Claude en tire les réservations.", "etat": "ligne"},
@@ -11,7 +11,8 @@
       {"nom": "Carte des lieux", "quoi": "Tous les endroits du voyage.", "etat": "ligne"},
       {"nom": "Budget", "quoi": "Par devise et par personne.", "etat": "ligne"},
       {"nom": "Documents", "quoi": "Une recherche dans les confirmations.", "etat": "ligne"},
-      {"nom": "Hors ligne", "quoi": "Le dernier voyage consulté reste disponible.", "etat": "ligne"}
+      {"nom": "Hors ligne", "quoi": "Le dernier voyage consulté reste disponible.", "etat": "ligne"},
+      {"nom": "Passeport", "quoi": "La carte des pays visités, remplie par les voyages, avec une image à partager.", "etat": "ligne"}
     ] },
     { "titre": "Choisir avant de réserver", "fonctions": [
       {"nom": "Options", "quoi": "À considérer, à réserver ou confirmé.", "etat": "ligne"},
