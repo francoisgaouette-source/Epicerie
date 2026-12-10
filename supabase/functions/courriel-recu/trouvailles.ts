@@ -8,6 +8,7 @@
 // et l'image d'aperçu de la page quand elle est publique.
 // Secret : ANTHROPIC_API_KEY_CONSOLE (sinon ANTHROPIC_API_KEY du projet). Sans clé, la trouvaille va dans « À classer ».
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { cleLien, nettoyer, noteDe, objetUtile, sansSignature, titreDePage } from "./trouvailles-texte.ts";
 
 export const ADRESSE_TROUVAILLES = "trouvailles@letabli.ai";
 
@@ -81,7 +82,7 @@ export function liensDe(texte: string, html: string) {
     u = u.replace(/[.,;:!?»]+$/, "");
     if (!/^https?:\/\//i.test(u) || u.length > 2000) continue;
     if (/unsubscribe|desabonn|optout|opt-out/i.test(u)) continue;
-    const cle = u.replace(/[?#].*$/, "").replace(/\/$/, "");
+    const cle = cleLien(u);
     if (vus.has(cle)) continue;
     vus.add(cle); liens.push(u);
     if (liens.length >= 20) break;
@@ -191,9 +192,28 @@ export const coutClaude = (e: number, s: number) => ({ modele: MODELE, cout_usd:
 type Piece = { filename?: string | null; mimeType?: string; disposition?: string | null; content?: ArrayBuffer | Uint8Array | string };
 const octetsDe = (c: Piece["content"]) => (typeof c === "string" ? new TextEncoder().encode(c) : c instanceof Uint8Array ? c : c ? new Uint8Array(c) : new Uint8Array());
 
+// Un lien déjà reçu ne fait pas une deuxième trouvaille (un courriel avec des images en fait toujours une). Rien ne se perd :
+// une note nouvelle s'ajoute au message de la première, et une app nommée dans l'objet la déplace sous cette app.
+async function dejaRecue(admin: SupabaseClient, urls: string[], sujet: string, texte: string) {
+  const { data, error } = await admin.from("console_trouvailles").select("id, app, texte, liens").order("cree", { ascending: false }).limit(1000);
+  if (error) { console.error("Trouvailles : doublons non vérifiés", error.message); return false; }
+  const cles = urls.map(cleLien);
+  const t = (data || []).find((x) => { const la = new Set(((x.liens || []) as { url: string }[]).map((l) => cleLien(l.url))); return cles.every((c) => la.has(c)); });
+  if (!t) return false;
+  const maj: Record<string, unknown> = {};
+  const note = noteDe(texte), app = appDeObjet(sujet);
+  if (note && !noteDe(t.texte).includes(note)) maj.texte = `${t.texte}\n\nNote ajoutée : ${note}`.slice(0, 20000);
+  if (app && app !== t.app) Object.assign(maj, { app, aiguillage: "objet", raison: "Nommée dans l'objet du courriel." });
+  if (Object.keys(maj).length) {
+    const { error: e } = await admin.from("console_trouvailles").update({ ...maj, maj: new Date().toISOString() }).eq("id", t.id);
+    if (e) { console.error("Trouvailles : doublon non complété", e.message); return false; }
+  }
+  return true;
+}
+
 // Tout le traitement d'une trouvaille. Renvoie ce qui a été fait (pour le journal de la fonction).
 // deno-lint-ignore no-explicit-any
-export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: string, texte: string) {
+export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: string, texteBrut: string) {
   const entetes = (m.headers || []) as { key: string; value: string }[];
   const permis = await expediteurPermis(admin, de, entetes);
   if (!permis.ok) { console.error(`Trouvailles : ${de} ignoré (${permis.raison})`); return { ignore: true }; }
@@ -205,6 +225,8 @@ export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: stri
   }
   const sujet = String(m.subject || "").replace(/\s+/g, " ").trim().slice(0, 300);
   const id = crypto.randomUUID();
+  const html = sansSignature(String(m.html || ""));
+  const texte = nettoyer(texteBrut, String(m.html || ""));
 
   // Images jointes (ou insérées dans le message), sauf les toutes petites (logos, pixels de suivi) : 10 au plus
   const images = ((m.attachments || []) as Piece[])
@@ -212,7 +234,8 @@ export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: stri
     .filter((p) => /^image\//.test(p.type) && p.octets.length >= 4096 && p.octets.length <= 15 * 1024 * 1024).slice(0, 10);
 
   // Liens, et l'aperçu du premier (titre, description, image de la page)
-  const urls = liensDe(texte, String(m.html || ""));
+  const urls = liensDe(texte, html);
+  if (urls.length && !images.length && await dejaRecue(admin, urls, sujet, texte)) return { deja: true };
   const liens: { url: string; titre?: string; description?: string; site?: string }[] = urls.map((url) => ({ url }));
   let imageApercu: { octets: Uint8Array; type: string } | null = null;
   if (urls[0]) {
@@ -237,22 +260,18 @@ export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: stri
   // Aiguillage : l'objet d'abord, sinon Claude, sinon « À classer »
   let app = appDeObjet(sujet), aiguillage = app ? "objet" : "aucun", raison: string | null = app ? "Nommée dans l'objet du courriel." : null;
   // Un objet qui ne fait que nommer l'app (« Fanion ») ne dit rien de la trouvaille : on prend plutôt le titre de la page
-  let titre = sujet.replace(/^(tr|fw|fwd|re)\s*:\s*/i, "");
+  let titre = objetUtile(sujet);
   if (app && plat(titre).split(" ").filter((w) => !["le", "la", "l", "pour", "app"].includes(w)).join(" ") === plat(APPS.find((a) => a.cle === app)!.nom).replace(/^(le|la|l) /, "")) titre = "";
-  if (!titre && liens[0]?.titre) {
-    // « Compte sur Instagram : "texte" » → « texte », coupé à 120 caractères
-    const t = liens[0].titre.replace(/^.{0,80}?\s(?:sur|on)\s(?:Instagram|TikTok|Facebook|Threads)\s*:\s*/i, "").replace(/^["“«\s]+|["”»\s]+$/g, "").replace(/\s+/g, " ").trim();
-    titre = t.length > 120 ? t.slice(0, Math.max(60, t.lastIndexOf(" ", 120))) + "…" : t;
-  }
+  if (!titre && liens[0]?.titre) titre = titreDePage(liens[0].titre);
   if (!app) {
     const choix = await choisirAvecClaude({ sujet, texte, liens, images: imageApercu ? [imageApercu, ...images] : images });
     if (choix) {
       app = choix.app; aiguillage = choix.app === "aclasser" ? "aucun" : "claude"; raison = choix.raison || null;
-      if (!titre || titre.length < 4) titre = choix.titre;
+      if (!titre) titre = choix.titre;
       if (choix.cout) await admin.from("couts_ia").insert({ app: "console", fonction: "trouvailles", entree: choix.cout.entree, sortie: choix.cout.sortie, ...coutClaude(choix.cout.entree, choix.cout.sortie) });
     }
   }
-  if (!titre) titre = liens[0]?.titre || texte.split("\n").find((l) => l.trim())?.trim() || "Trouvaille";
+  if (!titre) titre = liens[0]?.titre || sujet || texte.split("\n").find((l) => l.trim())?.trim() || "Trouvaille";
 
   const { error } = await admin.from("console_trouvailles").insert({
     id, app: app || "aclasser", aiguillage, raison, titre: titre.slice(0, 200), texte: texte.slice(0, 20000), liens, pieces, de, message_id: idMsg,
