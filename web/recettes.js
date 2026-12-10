@@ -131,7 +131,7 @@
           && (!S.fne || !historique(r.id).n) && (!S.fpref || prefere(r.id)))
       .sort((x, y) => y.a.score - x.a.score);
     return `<div class="rc-tete"><h2>Recettes</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter une recette</button></div>
-      <button class="link" type="button" data-rc-mes>★ Mes recettes (${mesRecettes().length})</button>
+      <div><button class="link" type="button" data-rc-mes>★ Mes recettes (${mesRecettes().length})</button></div>
       <label class="hint" for="rc-q">Chercher un plat ou un ingrédient</label>
       <input id="rc-q" class="rc-rech" type="search" placeholder="ex. brocoli, pâtes, tacos" value="${esc(S.q)}" autocomplete="off">
       <div class="rc-puces" role="group" aria-label="Filtres">

@@ -1217,7 +1217,7 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .rc-ed textarea{padding:10px 12px;line-height:1.45;resize:vertical}
 .rc-ed{display:grid;gap:14px;margin-top:12px}
 .rc-ed label>span,.rc-ed .rc-et{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
-.rc-ed-nb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rc-ed-nb{align-items:end;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rc-ed-ing{display:grid;grid-template-columns:64px 92px minmax(0,1fr) 40px;gap:6px;margin-bottom:6px;align-items:center}
 .rc-ed-ing input:not([type=checkbox]){padding:0 8px}
 .rc-ed-vege{display:flex;gap:10px;align-items:center;min-height:44px}
@@ -1225,4 +1225,5 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .rc-ed-vege>span{margin:0!important;font-size:1rem!important;color:var(--ink)!important}
 .rc-erreur{color:var(--danger);margin:8px 0 0;font-weight:600}
 .rc-tete .btn{flex:none}
+@media (max-width:520px){.rc-ed-ing{grid-template-columns:50px 66px minmax(0,1fr) 34px}.rc-ed-ing .rc-x{width:34px}}
 .rc-source a{color:var(--accent)}
