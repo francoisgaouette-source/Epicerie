@@ -646,3 +646,28 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .app-carte > .lien { align-self: flex-start; min-height: 44px; margin: -6px 0 -8px; }
 .onglets-app + .section:has(> .fonctions) { margin-top: 22px; }
 .section:has(> .fonctions) > .chiffres { margin-top: 14px; }
+/* Contenu › Terrains : étapes, liste et fiche avant publication (10 décembre 2026) */
+.tt-etapes { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.tu-ligne.tt-ligne { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr) auto; align-items: center; }
+.tt-lot .tu-ligne.tt-ligne { grid-template-columns: 34px minmax(0, 1.3fr) minmax(0, 1.6fr) auto; }
+.tt-dossier { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; scroll-margin-top: 80px; }
+.tt-dossier h3 { margin: 0; font-size: 22px; }
+.tt-haut { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.tt-haut .note { margin: 0 0 0 auto; }
+.tt-infos { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; }
+.tt-infos dt { font-weight: 600; } .tt-infos dd { margin: 0; overflow-wrap: anywhere; }
+.tt-infos small { display: block; color: var(--gris, #6B665E); } .tt-infos .manque { color: #B3302A; }
+.tt-fiche { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.tt-ecran { flex: 0 1 330px; min-width: 0; background: #fff; border: 8px solid #1D1B18; border-radius: 26px; padding: 20px 18px; display: grid; gap: 10px; }
+.tt-ecran img { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; }
+.tt-ecran h3 { font-size: 20px; } .tt-ecran p { margin: 0; }
+.tt-chiffres { display: flex; gap: 8px; } .tt-chiffres span { flex: 1; background: #EEF3EA; border-radius: 10px; padding: 6px 4px; text-align: center; font-size: 13px; }
+.tt-chiffres b { display: block; font: 800 20px Fraunces, serif; color: #2B4A27; }
+.tt-tees { display: flex; flex-wrap: wrap; gap: 6px; } .tt-tees span { border: 1px solid #D9D2C5; border-radius: 99px; padding: 3px 10px; font-size: 13px; }
+.tt-site { justify-self: start; background: #2B4A27; color: #fff; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 14px; }
+.tt-carte { flex: 1 1 460px; min-width: 0; } .tt-carte h4 { margin: 0 0 8px; } .tt-carte .tu-defile { margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .tu-ligne.tt-ligne { grid-template-columns: minmax(0, 1fr); gap: 6px; } .tu-ligne.tt-ligne > * { grid-column: 1; }
+  .tt-lot .tu-ligne.tt-ligne { grid-template-columns: 30px minmax(0, 1fr); } .tt-lot .tu-ligne.tt-ligne > * { grid-column: 2; } .tt-lot .tu-ligne.tt-ligne > input { grid-column: 1; }
+  .tt-infos { grid-template-columns: 1fr; gap: 0; } .tt-infos dd { margin-bottom: 8px; } .tt-ecran { flex-basis: 100%; } .tt-carte { flex-basis: 100%; }
+}

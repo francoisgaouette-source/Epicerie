@@ -142,7 +142,7 @@ Deno.serve(async (req: Request) => {
       const [{ data, error }, reg] = await Promise.all([db.from("terrains_repertoire").select("id, region, statut, data, cree, maj").limit(3000),
         db.from("terrains_prep_reglage").select("pause").eq("id", 1).maybeSingle()]);
       if (error) return json({ erreur: error.message }, 500);
-      return json({ clubs: (data || []).map((x) => ({ ...(x.data || {}), id: x.id, region: x.region, statut: x.statut, cree: x.cree, maj: x.maj })), role,
+      return json({ clubs: (data || []).map((x) => ({ ...(x.data || {}), avant: undefined, id: x.id, region: x.region, statut: x.statut, cree: x.cree, maj: x.maj })), role,
         preparation: reg.error ? null : { pause: !!reg.data?.pause } });
     }
     if (role !== "proprio" && role !== "gestion") return json({ erreur: "Votre accès permet seulement de consulter." }, 403);
@@ -379,6 +379,31 @@ Deno.serve(async (req: Request) => {
         await db.from("terrains_repertoire").update({ data: reste, maj: new Date().toISOString() }).eq("id", x.id);
       }
       return json({ ok: true, n: (data || []).length });
+    }
+    // Contenu › Terrains (10 décembre 2026) : le même parcours que les animations
+    if (APP === "fanion" && action === "repertoire_etape") {
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map((x: unknown) => texte(x, 90)).filter(Boolean).slice(0, 100), etape = String(b.etape || "");
+      if (!["recu", "banque", "creation", "attente", "produit"].includes(etape)) return json({ erreur: "Étape invalide." }, 400);
+      const { data, error } = await db.from("terrains_repertoire").select("id, data").in("id", ids).eq("statut", "a_verifier");
+      if (error) return json({ erreur: error.message }, 500);
+      for (const x of data || []) {
+        const { error: e2 } = await db.from("terrains_repertoire").update({ data: { ...(x.data || {}), etape }, maj: new Date().toISOString() }).eq("id", x.id);
+        if (e2) return json({ erreur: e2.message }, 500);
+      }
+      await noter("repertoire", `${(data || []).length} club(s)`, { geste: "etape", etape });
+      return json({ ok: true, n: (data || []).length });
+    }
+    // « Demander des corrections » : Samuel reprend la fiche avec la note; la carte actuelle reste en place pendant ce temps
+    if (APP === "fanion" && action === "repertoire_corriger") {
+      const id = texte(b.id, 90), note = String(b.note || "").trim().slice(0, 1500);
+      if (note.length < 3) return json({ erreur: "Écrivez ce qu'il faut corriger." }, 400);
+      const { data } = await db.from("terrains_repertoire").select("data, statut").eq("id", id).maybeSingle();
+      if (!data || data.statut !== "a_verifier") return json({ erreur: "Club introuvable ou déjà publié." }, 404);
+      const { prep: _p, ...reste } = (data.data || {}) as Record<string, unknown>;
+      const { error } = await db.from("terrains_repertoire").update({ data: { ...reste, etape: "creation", correction: { note, le: Date.now() } }, maj: new Date().toISOString() }).eq("id", id);
+      if (error) return json({ erreur: error.message }, 500);
+      await noter("repertoire", String(reste.nom || id), { geste: "correction", note: note.slice(0, 300) });
+      return json({ ok: true });
     }
     // Carte corrigée à la main dans la console, avant de mettre le club dans l'app
     if (APP === "fanion" && action === "repertoire_carte") {

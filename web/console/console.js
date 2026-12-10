@@ -500,11 +500,10 @@
     // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
     // Depuis le 9 décembre 2026 : un seul onglet « Terrains » (banque et répertoire réunis)
-    const O = [["resume", "Résumé"], ["terrains", "Terrains"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"], ["fonctions", "Fonctions"]];
-    if (etat.fanionOnglet === "repertoire") etat.fanionOnglet = "terrains";
+    const O = [["resume", "Résumé"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"], ["fonctions", "Fonctions"]];
+    // Les terrains vivent dans Contenu › Terrains depuis le 10 décembre 2026
     const o = etat.appOnglet === "fonctions" ? "fonctions" : O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
     const onglets = `<div class="onglets-app" role="tablist" aria-label="Rubriques du Fanion">${O.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-fanion-onglet="${k}" aria-selected="${o === k}">${m}</button>`).join("")}</div>`;
-    if (o === "terrains") return onglets + relier + sectionTerrainsUnique();
     if (o === "sources") return onglets + sectionSources();
     if (o === "fonctions") return onglets + sectionFonctions("fanion");
     if (o === "envois") {
@@ -569,7 +568,7 @@
     if (TERR.en) return; TERR.en = true;
     try { const d = await pontApp("fanion", { action: "terrains" }); TERR.terrains = d.terrains || []; TERR.demandes = (d.demandes || []).sort((a, b) => (a.cree || 0) - (b.cree || 0)); TERR.erreur = ""; }
     catch (e) { TERR.erreur = e.message; }
-    TERR.en = false; TERR.charge = true; if (etat.vue === "fanion") rendre();
+    TERR.en = false; TERR.charge = true; if (["fanion", "terrains"].includes(etat.vue)) rendre();
   }
   async function samuelTerrain(corps) {
     const { data: s } = await sb.auth.getSession();
@@ -588,7 +587,7 @@
     if (REP.en) return; REP.en = true;
     try { const d = await pontApp("fanion", { action: "repertoire" }); REP.clubs = d.clubs || []; REP.prep = d.preparation || null; REP.erreur = ""; }
     catch (e) { REP.erreur = e.message; }
-    REP.en = false; REP.charge = true; if (etat.vue === "fanion") rendre();
+    REP.en = false; REP.charge = true; if (["fanion", "terrains"].includes(etat.vue)) rendre();
   }
   // Un travail à la fois (régions ou fiches), une recherche après l'autre; « Arrêter » le termine après la recherche en cours
   async function travailRepertoire(sorte, elements, un) {
@@ -669,7 +668,7 @@
   }
   const vide18 = () => Array.from({ length: 18 }, () => ({ par: 4, si: "" }));
   function ouvrirTerrain(c, demande) {
-    etat.fanionOnglet = "terrains";
+    etat.vue = "terrains";
     const base = JSON.parse(JSON.stringify(c || {}));
     TERR.edit = { id: base.id || "", name: base.name || "", city: base.city || "", region: base.region || ((base.web || {}).region) || "", site: base.site || "", descriptif: base.descriptif || "", adresse: base.adresse || "", acces: base.acces || "", repertoire: base.repertoire || null,
       sim: !!base.sim, photo: base.photo || "", photoSource: base.photoSource || null, ficheProposee: base.ficheProposee || null,
@@ -702,6 +701,7 @@
       ${x.descriptif ? `<p>${esc(x.descriptif)}</p>` : ""}${x.notes ? `<p class="note">${esc(x.notes)}</p>` : ""}
       <div class="gestes"><button class="btn" type="button" data-terr="fiche-ok" data-cle="${cle}">Accepter</button><button class="btn pale" type="button" data-terr="fiche-non" data-cle="${cle}">Refuser</button></div></div>`;
     const changes = dem && dem.type === "maj" && (dem.changes || []).length ? `<ul>${dem.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    const apercu = e.apercu ? `<div id="tt-apercu">${ficheJoueur({ nom: e.name, ville: e.city, region: e.region, site: e.site, descriptif: e.descriptif, photo: e.photo, parcours: [{ holes: e.holes, tees: e.tees.filter((t) => t.name) }] })}</div>` : "";
     return `<form class="terr-form" id="f-terrain">
       <h3>${e.repertoireCarte ? `Carte de pointage : ${esc(e.name)}` : dem ? (dem.type === "maj" ? "Mise à jour à vérifier" : "Demande à traiter") : e.id ? "Modifier le terrain" : e.repertoire ? "Nouveau terrain, depuis le répertoire" : "Nouveau terrain"}</h3>
       ${e.repertoireCarte && e.repertoireCarte.autres > 0 ? `<p class="note">Ce club a ${e.repertoireCarte.autres + 1} parcours : vous corrigez le premier${e.repertoireCarte.nom ? ` (${esc(e.repertoireCarte.nom)})` : ""}.</p>` : ""}
@@ -723,8 +723,8 @@
       <h4>Trous</h4><p class="note">Normale et handicap (1 = le trou le plus difficile, chaque nombre une seule fois). <button class="lien" type="button" data-terr="nb-trous">${e.holes.length === 18 ? "Passer à 9 trous" : "Passer à 18 trous"}</button></p>
       <div class="terr-trous"><span>Trou</span><span>Normale</span><span>Handicap</span>${e.holes.map((h, i) => `<b>${i + 1}</b><input name="par${i}" value="${esc(h.par)}" inputmode="numeric" aria-label="Normale du trou ${i + 1}"><input name="si${i}" value="${esc(h.si)}" inputmode="numeric" aria-label="Handicap du trou ${i + 1}">`).join("")}</div>
       <p class="note">Normale totale : <b id="terr-par">${parTerrain(e) || "–"}</b></p>
-      <div class="gestes"><button class="btn" type="submit">${e.repertoireCarte ? "Enregistrer la carte" : dem ? "Approuver et ajouter à la banque" : "Enregistrer le terrain"}</button>${dem ? `<button class="btn pale" type="button" data-terr="refuser" data-id="${esc(dem.id)}">Refuser la demande</button>` : ""}<button class="lien" type="button" data-terr="fermer">Annuler</button></div>
-    </form>`;
+      <div class="gestes"><button class="btn" type="submit">${e.repertoireCarte ? "Enregistrer la carte" : dem ? "Publier dans l’app" : "Enregistrer le terrain"}</button>${dem ? `<button class="btn pale" type="button" data-terr="refuser" data-id="${esc(dem.id)}">Refuser la demande</button>` : ""}<button class="btn pale" type="button" data-terr="tt-apercu">Voir la fiche</button><button class="lien" type="button" data-terr="fermer">Annuler</button></div>
+    ${apercu}</form>`;
   }
   function sectionTerrains() {
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
@@ -756,12 +756,9 @@
   // Chaque club du répertoire a un état : à préparer (Samuel n’est pas encore passé), à vérifier (carte complète),
   // à compléter (il manque des chiffres), carte introuvable, dans l’app (table terrains), écarté.
   // Samuel prépare les cartes tout seul, en arrière-plan (tâche de la base, chaque minute) : Chronogolf, puis la carte du site du club.
-  const TU = { filtre: "verifier", region: "", cherche: "", coches: new Set(), ouverts: new Set(), voirTout: false };
-  const etatClub = (c) => c.statut === "en_banque" ? "app" : c.statut === "ecarte" ? "ecarte" : !c.prep || c.prep.etat === "en_cours" ? "preparer"
-    : c.prep.etat === "complete" ? "verifier" : c.prep.etat === "introuvable" ? "introuvable" : c.prep.etat === "erreur" ? "preparer" : "completer";
-  const ETATS_TU = [["preparer", "À préparer", "neutre"], ["verifier", "À vérifier", ""], ["completer", "À compléter", "attente"], ["introuvable", "Carte introuvable", "refus"], ["app", "Dans l’app", ""], ["ecarte", "Écartés", "neutre"]];
+  const TU = { region: "", cherche: "", coches: new Set(), voirTout: false };
   const MANQUE = { normales: "normales", "handicaps des trous": "handicaps des trous", "évaluation et slope": "évaluation et slope", verges: "verges" };
-  const SOURCE_TU = { chronogolf: "Chronogolf", site: "carte du club", console: "corrigée à la main" };
+  const SOURCE_TU = { chronogolf: "Chronogolf", site: "carte du club", console: "corrigée à la main", correction: "corrigée par Samuel" };
   function carteTableau(p) {
     const n = p.holes.length, moities = n === 18 ? [[0, 9, "Aller"], [9, 18, "Retour"]] : [[0, n, "Total"]];
     const sum = (a) => a.reduce((s, v) => s + (Number(v) || 0), 0);
@@ -783,71 +780,163 @@
       ((p.manque || []).length ? `<br><span class="manque">Manque : ${esc(p.manque.map((m) => MANQUE[m] || m).join(", "))}</span>` : "") +
       `<small>Source : ${esc(src)}${k.fichier ? ` · <a href="${esc(k.fichier.vue || k.fichier.url)}" target="_blank" rel="noopener">carte originale</a>` : ""}${k.chronogolf && k.chronogolf.page ? ` · <a href="${esc(k.chronogolf.page)}" target="_blank" rel="noopener">page Chronogolf</a>` : ""}</small>`;
   }
-  function sectionTerrainsUnique() {
+  // ---------- Contenu › Terrains : le même parcours que les animations (10 décembre 2026, demande de Francois) ----------
+  // Reçus → Banque → Création (Samuel prépare) → Produits (on regarde la fiche) → Publiés, ou en attente, ou écartés.
+  // Plusieurs clubs se traitent d’un coup dans Reçus et Banque; un terrain se publie un à la fois, seulement depuis sa fiche.
+  const TT = { etape: "produit", id: null, note: "" };
+  const ETAPES_TERR = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produits"], ["publie", "5. Publiés"], ["attente", "En attente"], ["ecarte", "Écartés"]];
+  const AIDE_TERR = { recu: "Les clubs trouvés par Samuel, les demandes des organisateurs et ceux ajoutés à la main. On les écarte ou on les met dans la banque.",
+    banque: "Les clubs qu’on veut dans l’app un jour. « Envoyer à la création » : Samuel prépare aussitôt la fiche.",
+    creation: "Samuel prépare la fiche, ou il y manque encore quelque chose. Demandez-lui des corrections, ou complétez la carte à la main.",
+    produit: "La fiche est complète. Regardez-la, puis publiez-la dans l’app, demandez des corrections ou mettez-la en attente.",
+    publie: "Dans l’app : les organisateurs peuvent choisir ces terrains.", attente: "Fiches gardées pour plus tard.", ecarte: "Clubs qu’on ne veut pas dans l’app." };
+  const triNom = (a, b) => String(a.nom || a.name).localeCompare(String(b.nom || b.name), "fr");
+  const prepFinie = (c) => !!c.prep && !["en_cours", "erreur"].includes(c.prep.etat);
+  const etapeTerr = (c) => c.statut === "en_banque" ? "publie" : c.statut === "ecarte" ? "ecarte" : c.etape === "attente" ? "attente" : c.etape === "banque" || c.etape === "recu" ? c.etape
+    : c.prep && c.prep.etat === "complete" ? "produit" : !c.prep && c.etape !== "creation" ? "recu" : "creation";
+  const clubsEtape = (k) => REP.clubs.filter((c) => etapeTerr(c) === k && (!TU.region || c.region === TU.region) && (!TU.cherche || sansAccent(`${c.nom} ${c.ville}`).includes(sansAccent(TU.cherche)))).sort(triNom);
+  // La fiche comme le joueur la voit dans l’app, puis la carte de pointage
+  function ficheJoueur(f) {
+    const plusieurs = f.parcours.length > 1;
+    const une = (p) => {
+      const n = p.holes.length, par = p.holes.reduce((s, h) => s + (Number(h.par) || 0), 0), tees = (p.tees || []).filter((t) => t && t.name);
+      const nom = plusieurs && p.nom && !String(f.nom).toLowerCase().includes(p.nom.toLowerCase()) ? `${f.nom} – ${p.nom}` : f.nom;
+      const verges = (t) => (t.yards || []).length && t.yards.every((y) => y > 0) ? ` · ${t.yards.reduce((s, y) => s + y, 0).toLocaleString("fr-CA")} v` : "";
+      return `<div class="tt-fiche"><div class="tt-ecran">${f.photo ? `<img src="${esc(f.photo)}" alt="">` : ""}<h3>${esc(nom)}</h3><p class="note">${esc([f.ville, f.region].filter(Boolean).join(" · ") || "Québec")}</p>
+        ${f.descriptif ? `<p>${esc(f.descriptif)}</p>` : ""}
+        <div class="tt-chiffres"><span><b>${n || "–"}</b>trous</span><span><b>${par || "–"}</b>normale</span><span><b>${tees.length || "–"}</b>${tees.length > 1 ? "tertres" : "tertre"}</span></div>
+        <div class="tt-tees">${tees.map((t) => `<span>${esc(t.name)}${t.rating ? ` · ${esc(String(t.rating).replace(".", ","))}/${esc(t.slope || "")}` : ""}${verges(t)}</span>`).join("")}</div>
+        ${f.site ? `<span class="tt-site">Site du club</span>` : ""}</div>
+        <div class="tt-carte"><h4>Carte de pointage</h4>${carteTableau({ holes: p.holes, tees })}</div></div>`;
+    };
+    return `<p class="note">Ce que le joueur verra dans l’app${plusieurs ? ` : ce club donne ${f.parcours.length} terrains` : ""}.</p>${f.parcours.map(une).join("")}`;
+  }
+  // La fiche d’un club, avec les gestes de décision
+  function ficheTerr(c, ecrire) {
+    const k = etapeTerr(c), l = (c.carte || {}).parcours || [], encours = k === "creation" && (!c.prep || c.prep.etat === "en_cours"), complet = !!c.prep && c.prep.etat === "complete";
+    const url = c.site ? (/^https?:/i.test(c.site) ? c.site : "https://" + c.site) : "";
+    const infos = [["Ville", esc([c.ville, c.region].filter(Boolean).join(" · ")) || "–"], ["Site", url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(c.site)}</a>` : `<span class="manque">Aucun site</span>`],
+      ["Carte de pointage", encours && !l.length ? "Samuel la prépare…" : resumeCarte(c)]];
+    const g = (geste, mot, cls = "btn pale", extra = "") => `<button class="${cls}" type="button" data-terr="${geste}" data-id="${esc(c.id)}" ${extra}>${mot}</button>`;
+    const vers = (e, mot, cls) => g("tt-vers", mot, cls, `data-etape="${e}"`);
+    const peutNote = ecrire && !encours && ["creation", "produit", "attente"].includes(k);
+    const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
+      : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
+      : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
+      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") +
+        (k === "attente" ? vers("produit", "Enlever l’attente") : vers("attente", "Mettre en attente")) + g("rep-ecarter", "Écarter", "lien");
+    const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
+    return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
+      <h3 tabindex="-1">${esc(c.nom)}</h3>
+      <dl class="tt-infos">${infos.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
+      ${c.correction ? `<p class="note"><b>Dernière demande :</b> ${esc(c.correction.note)}</p>${prepFinie(c) && c.prep.note ? `<p class="note"><b>Réponse de Samuel :</b> ${esc(c.prep.note)}</p>` : ""}` : ""}
+      ${encours ? `<div class="bandeau">Samuel ${c.correction ? "fait vos corrections" : "prépare la fiche"}${REP.prep && REP.prep.pause ? " : il est en pause, lancez-le depuis la liste" : ". Quelques minutes suffisent d’habitude"}.</div>` : ""}
+      ${!encours && c.prep && !complet ? `<div class="bandeau">Pas encore publiable : ${l.length ? "la carte est incomplète" : "aucune carte de pointage trouvée"}. Demandez des corrections à Samuel ou complétez-la à la main.</div>` : ""}
+      ${l.length ? ficheJoueur({ ...c, photo: "", parcours: l }) : ""}
+      ${peutNote ? `<label class="anim-note">Corrections voulues<textarea id="tt-note" rows="3" maxlength="1500" placeholder="ex. Les handicaps manquent, regarde sur le site du club. Le slope des blancs devrait être 121.">${esc(TT.note)}</textarea></label>` : ""}
+      <div class="gestes">${gestes}${peutNote ? g("tt-corriger", "Demander des corrections") : ""}</div></article>`;
+  }
+  function vueTerrains() {
     if (!REP.charge && !REP.en) setTimeout(chargerRepertoire, 0);
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
-    // Relecture chaque minute tant que Samuel prépare (sauf pendant une correction)
-    if (!TU.minuterie) TU.minuterie = setInterval(() => { if (etat.vue === "fanion" && (etat.fanionOnglet || "") === "terrains" && !TERR.edit && !TU.coches.size && document.visibilityState === "visible" && REP.prep && !REP.prep.pause) { REP.charge = false; chargerRepertoire(); } }, 60000);
-    const titre = "Terrains", sous = "Tous les clubs du Québec, du répertoire jusqu’à l’app. Samuel prépare les cartes de pointage tout seul; vous vérifiez, cochez, puis « Mettre dans l’app ».";
-    if (!REP.charge || !TERR.charge) return section(titre, sous, `<p class="charge">Lecture des terrains…</p>`);
-    if (REP.erreur || TERR.erreur) return section(titre, sous, `<div class="bandeau"><b>Les terrains n’ont pas pu être lus.</b> ${esc(REP.erreur || TERR.erreur)} <button class="lien" type="button" data-terr="tu-relire">Réessayer</button></div>`);
+    // Relecture chaque minute tant que Samuel travaille (jamais pendant une fiche ouverte ou des cases cochées)
+    if (!TU.minuterie) TU.minuterie = setInterval(() => { if (etat.vue === "terrains" && !TERR.edit && !TT.id && !TU.coches.size && !(document.activeElement && document.activeElement.closest("#page input, #page select")) && document.visibilityState === "visible" && REP.clubs.some((c) => etapeTerr(c) === "creation" && !prepFinie(c))) { REP.charge = false; chargerRepertoire(); } }, 60000);
+    const titre = `<h2 class="detail-titre">Terrains</h2>`;
+    if (REP.erreur || TERR.erreur) return titre + `<div class="bandeau"><b>Les terrains n’ont pas pu être lus.</b> ${esc(REP.erreur || TERR.erreur)} <button class="lien" type="button" data-terr="tu-relire">Réessayer</button></div>`;
+    if ((!TERR.charge && !TERR.terrains.length) || (!REP.charge && !REP.clubs.length)) return titre + `<p class="charge">Lecture des terrains…</p>`;
     const ecrire = etat.role !== "lecture";
-    const clubs = REP.clubs.filter((c) => c.statut !== "en_banque");
-    const actifs = TERR.terrains.filter((c) => !c.retire);
-    const nb = (k) => k === "app" ? actifs.length : clubs.filter((c) => etatClub(c) === k).length;
-    const aPrep = clubs.filter((c) => c.statut === "a_verifier"), faits = aPrep.filter((c) => etatClub(c) !== "preparer").length;
-    const pause = !REP.prep || REP.prep.pause, n = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const samuel = `<div class="tu-samuel"><img src="https://app.lefanion.ai/samuel.webp" alt="" width="44" height="44"><div class="tu-prog">
-      <b>${!aPrep.length || faits === aPrep.length ? "Samuel a préparé toutes les cartes." : pause ? "Samuel est en pause." : "Samuel prépare les cartes de pointage, tout seul."}</b>
-      <small>${faits} clubs sur ${aPrep.length} · environ un club par minute · vous pouvez fermer la console</small>
-      <span class="barre-prog"><i style="width:${aPrep.length ? Math.round(faits / aPrep.length * 100) : 100}%"></i></span></div>
-      ${ecrire && REP.prep && faits < aPrep.length ? `<button class="btn pale" type="button" data-terr="tu-pause">${pause ? "Lancer Samuel" : "Mettre en pause"}</button>` : ""}</div>`;
-    const regions = [...new Set([...clubs.map((c) => c.region), ...actifs.map((c) => c.region)].filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
-    const filtres = `<div class="filtres terr-outils">${ETATS_TU.map(([k, m]) => `<button class="filtre" type="button" data-terr="tu-filtre" data-k="${k}" aria-pressed="${TU.filtre === k}">${m} (${nb(k)})</button>`).join("")}
-      <select id="tu-region" aria-label="Région"><option value="">Toutes les régions</option>${regions.map((r) => `<option ${TU.region === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
+    if (TERR.edit) return titre + formTerrain();
+    const ouvert = TT.id && REP.clubs.find((c) => c.id === TT.id && c.statut !== "en_banque");
+    if (ouvert) return titre + ficheTerr(ouvert, ecrire);
+    const actifs = TERR.terrains.filter((c) => !c.retire), retires = TERR.terrains.filter((c) => c.retire);
+    const nb = (k) => k === "publie" ? actifs.length : REP.clubs.filter((c) => etapeTerr(c) === k).length + (k === "recu" ? TERR.demandes.length : 0);
+    const regions = [...new Set([...REP.clubs, ...actifs].map((c) => c.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+    const onglets = `<div class="tt-etapes" role="group" aria-label="Étapes">${ETAPES_TERR.map(([k, m]) => `<button class="filtre" type="button" data-terr="tt-etape" data-k="${k}" aria-pressed="${TT.etape === k}">${m} (${nb(k)})</button>`).join("")}</div>`;
+    const filtres = `<div class="filtres terr-outils"><select id="tu-region" aria-label="Région"><option value="">Toutes les régions</option>${regions.map((r) => `<option ${TU.region === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
       <input type="search" id="tu-cherche" placeholder="Chercher un club" value="${esc(TU.cherche)}" aria-label="Chercher un club"></div>`;
-    const garde = (nom, ville, region) => (!TU.region || region === TU.region) && (!TU.cherche || n(`${nom} ${ville}`).includes(n(TU.cherche)));
-    const lien = (u) => u ? `<a href="${esc(/^https?:/i.test(u) ? u : "https://" + u)}" target="_blank" rel="noopener">${esc(String(u).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/.*$/, ""))}</a>` : "–";
-    let lignes;
-    if (TU.filtre === "app") {
-      lignes = actifs.filter((c) => garde(c.name, c.city, c.region)).sort((a, b) => String(a.name).localeCompare(String(b.name), "fr")).map((c) => { const tees = (c.tees || []).filter((x) => x && x.name);
-        return `<div class="tu-ligne"><span></span><span><b>${esc(c.name)}</b><small>${esc([c.city, c.region].filter(Boolean).join(" · "))}</small></span><span>${lien(c.site)}</span>
-          <span>${(c.holes || []).length} trous · normale ${parTerrain(c) || "–"} · ${pl(tees.length, "tertre", "tertres")}${tees.some((t) => t.yards) ? " · verges" : ""}${c.ficheProposee ? `<br><span class="tampon attente">Description à vérifier</span>` : ""}</span>
-          <span><span class="tampon">Dans l’app</span></span>${ecrire ? `<span class="gestes tu-gestes"><button class="lien" type="button" data-terr="modifier" data-id="${esc(c.id)}">Modifier</button><button class="lien" type="button" data-terr="retirer" data-id="${esc(c.id)}">Retirer</button></span>` : ""}</div>`; });
+    const lot = ecrire && ["recu", "banque"].includes(TT.etape);
+    let lignes, visibles = [], fin = "";
+    if (TT.etape === "publie") {
+      const ligne = (c) => `<div class="tu-ligne tt-ligne"><span><b>${esc(c.name)}</b><small>${esc([c.city, c.region].filter(Boolean).join(" · "))}</small></span>
+        <span>${(c.holes || []).length} trous · normale ${parTerrain(c) || "–"}${(c.tees || []).some((t) => t.yards) ? " · verges" : ""}${c.ficheProposee ? `<br><span class="tampon attente">Description à vérifier</span>` : ""}</span>
+        <span class="gestes">${ecrire ? (c.retire ? "" : `<button class="lien" type="button" data-terr="modifier" data-id="${esc(c.id)}">Modifier</button>`) + `<button class="lien" type="button" data-terr="${c.retire ? "remettre" : "retirer"}" data-id="${esc(c.id)}">${c.retire ? "Remettre" : "Retirer"}</button>` : ""}</span></div>`;
+      const tri = (l) => l.filter((c) => (!TU.region || c.region === TU.region) && (!TU.cherche || sansAccent(`${c.name} ${c.city}`).includes(sansAccent(TU.cherche)))).sort(triNom).map(ligne);
+      lignes = tri(actifs);
+      if (retires.length) fin = `<details class="plus"><summary>Retirés de l’app (${retires.length})</summary><div class="tu-liste">${tri(retires).join("")}</div></details>`;
     } else {
-      const vus = clubs.filter((c) => etatClub(c) === TU.filtre && garde(c.nom, c.ville, c.region)).sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr"));
-      lignes = vus.map((c) => { const k = etatClub(c), [, mot, cl] = ETATS_TU.find(([x]) => x === k), l = (c.carte || {}).parcours || [];
-        const ouvert = TU.ouverts.has(c.id) && l.length;
-        const gestes = !ecrire ? "" : k === "ecarte" ? `<button class="lien" type="button" data-terr="rep-remettre" data-id="${esc(c.id)}">Remettre</button>`
-          : `${l.length ? `<button class="lien" type="button" data-terr="tu-voir" data-id="${esc(c.id)}">${ouvert ? "Cacher la carte" : "Voir la carte"}</button>` : ""}${k !== "preparer" ? `<button class="lien" type="button" data-terr="tu-corriger" data-id="${esc(c.id)}">${l.length ? "Corriger" : "Entrer à la main"}</button>` : ""}${k === "introuvable" || k === "completer" ? `<button class="lien" type="button" data-terr="tu-web" data-id="${esc(c.id)}">Chercher sur le web</button>` : ""}${c.prep && k !== "preparer" ? `<button class="lien" type="button" data-terr="tu-refaire" data-id="${esc(c.id)}">Refaire</button>` : ""}<button class="lien" type="button" data-terr="rep-ecarter" data-id="${esc(c.id)}">Écarter</button>`;
-        return `<div class="tu-ligne">${k === "verifier" && ecrire ? `<input type="checkbox" data-tu-coche="${esc(c.id)}" ${TU.coches.has(c.id) ? "checked" : ""} aria-label="Cocher ${esc(c.nom)}">` : "<span></span>"}
-          <span><b>${esc(c.nom)}</b><small>${esc([c.ville, c.region].filter(Boolean).join(" · "))}${c.acces ? " · " + ACCES[c.acces] : ""}</small></span><span>${lien(c.site)}</span>
-          <span>${resumeCarte(c)}</span><span><span class="tampon ${cl}">${mot}</span></span>
-          ${gestes ? `<span class="gestes tu-gestes">${gestes}</span>` : ""}${ouvert ? `<div class="tu-detail">${l.map((p) => (l.length > 1 ? `<h4>${esc(p.nom || "Parcours")}</h4>` : "") + carteTableau(p)).join("")}</div>` : ""}</div>`; });
+      visibles = clubsEtape(TT.etape);
+      lignes = visibles.map((c) => `<div class="tu-ligne tt-ligne">${lot ? `<input type="checkbox" data-tu-coche="${esc(c.id)}" ${TU.coches.has(c.id) ? "checked" : ""} aria-label="Cocher ${esc(c.nom)}">` : ""}
+        <span><b>${esc(c.nom)}</b><small>${esc([c.ville, c.region].filter(Boolean).join(" · "))}</small></span><span>${TT.etape === "creation" && !prepFinie(c) ? "Samuel s’en occupe" : c.prep ? resumeCarte(c) : ""}</span>
+        <span class="gestes"><button class="${TT.etape === "produit" ? "btn" : "lien"}" type="button" data-terr="tt-ouvrir" data-id="${esc(c.id)}">Voir la fiche</button></span></div>`);
     }
     const total = lignes.length, montres = TU.voirTout ? lignes : lignes.slice(0, 40);
-    const entete = `<div class="tu-ligne tete"><span></span><span>Club</span><span>Site</span><span>Carte de pointage</span><span>État</span></div>`;
-    const coches = [...TU.coches].filter((id) => clubs.some((c) => c.id === id && etatClub(c) === "verifier"));
-    const demandes = TERR.demandes.length ? `<h3>Demandes des organisateurs</h3>${liste(TERR.demandes.map((p) => `<article class="fiche"><span class="tampon attente">${p.type === "maj" ? "Mise à jour" : "Demande"}</span>
-      <div class="tete">${puce("fanion")}<b>${esc((p.course || {}).name || "Terrain")}</b><span>${esc(p.proposePar || "un joueur")}${p.groupeNom ? `, ${esc(p.groupeNom)}` : ""}</span><span>${esc(ilYA(p.cree))}</span></div>
-      <div class="gestes"><button class="btn" type="button" data-terr="ouvrir-demande" data-id="${esc(p.id)}">Vérifier et créer le terrain</button><button class="btn pale" type="button" data-terr="refuser" data-id="${esc(p.id)}">Refuser</button></div></article>`), "")}` : "";
-    return `<section class="section" id="terrains"><h2>${titre}</h2><p class="sous">${sous}</p>
-      ${chiffres([[clubs.length + actifs.length, "clubs"], [nb("preparer"), "à préparer"], [nb("verifier"), "à vérifier"], [nb("completer") + nb("introuvable"), "à compléter"], [actifs.length, "dans l’app"]])}
-      ${samuel}${TERR.edit ? formTerrain() : ""}${demandes}${filtres}
-      <div class="tu-liste">${entete}${montres.join("") || `<p class="vide">Aucun club ici${TU.region || TU.cherche ? " avec ces filtres" : ""}.</p>`}</div>
+    const demandes = TT.etape === "recu" && TERR.demandes.length ? `<h3 class="sous-titre">Demandes des organisateurs</h3>${liste(TERR.demandes.map((p) => `<article class="fiche"><span class="tampon attente">${p.type === "maj" ? "Mise à jour" : "Demande"}</span>
+      <div class="tete"><b>${esc((p.course || {}).name || "Terrain")}</b><span>${esc(p.proposePar || "un joueur")}${p.groupeNom ? `, ${esc(p.groupeNom)}` : ""}</span><span>${esc(ilYA(p.cree))}</span></div>
+      ${ecrire ? `<div class="gestes"><button class="btn" type="button" data-terr="ouvrir-demande" data-id="${esc(p.id)}">Préparer la fiche</button><button class="btn pale" type="button" data-terr="refuser" data-id="${esc(p.id)}">Refuser</button></div>` : ""}</article>`), "")}` : "";
+    const ajout = TT.etape === "recu" && ecrire ? `<form class="invite idanim" id="f-terr-ajout"><label>Nom du club<input id="tt-nom" required minlength="3" maxlength="90" placeholder="ex. Club de golf Royal Laval"></label>
+        <label>Ville<input id="tt-ville" maxlength="60"></label><label>Région<select id="tt-region" required><option value="">À choisir</option>${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
+        <label>Site web (facultatif)<input id="tt-site" maxlength="200" inputmode="url"></label><button class="btn" type="submit">Ajouter aux reçus</button></form>
+      <details class="tu-outils"><summary>Demander à Samuel de chercher les clubs d’une région</summary><div class="gestes"><select id="rep-region-liste" aria-label="Région à chercher">${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}</select>
+        <button class="btn pale claude" type="button" data-terr="tu-region">Chercher</button></div>${REP.travail ? `<p class="note">Samuel cherche…</p>` : ""}</details>` : "";
+    const pause = REP.prep && REP.prep.pause, attend = REP.clubs.filter((c) => etapeTerr(c) === "creation" && !prepFinie(c)).length;
+    const samuel = TT.etape === "creation" && REP.prep && (attend || pause) ? `<div class="tu-samuel"><img src="https://app.lefanion.ai/samuel.webp" alt="" width="44" height="44"><div class="tu-prog"><b>${pause ? "Samuel est en pause." : `Samuel prépare ${pl(attend, "fiche", "fiches")}.`}</b></div>${ecrire ? `<button class="btn pale" type="button" data-terr="tu-pause">${pause ? "Lancer Samuel" : "Mettre en pause"}</button>` : ""}</div>` : "";
+    const coches = lot ? [...TU.coches].filter((id) => REP.clubs.some((c) => c.id === id && etapeTerr(c) === TT.etape)) : [];
+    const suite = TT.etape === "recu" ? ["banque", "Mettre dans la banque"] : ["creation", "Envoyer à la création"];
+    return titre + onglets + `<section class="section"><p class="sous">${AIDE_TERR[TT.etape]}</p>${ajout}${samuel}${demandes}${filtres}
+      ${lot && visibles.length ? `<p><button class="lien" type="button" data-terr="tt-tout">Cocher ${visibles.length > 1 ? `les ${visibles.length} clubs` : "ce club"}</button></p>` : ""}
+      <div class="tu-liste${lot ? " tt-lot" : ""}">${montres.join("") || `<p class="vide">Aucun terrain ici${TU.region || TU.cherche ? " avec ces filtres" : ""}.</p>`}</div>${fin}
       ${total > 40 ? `<p><button class="btn pale" type="button" data-terr="tu-plus">${TU.voirTout ? "Voir moins" : `Voir les ${total - 40} autres`}</button></p>` : ""}
-      ${ecrire ? `<details class="tu-outils"><summary>Ajouter des clubs</summary><p class="note">Un club manque? Ajoutez-le à la main, ou demandez à Samuel de refaire la liste d’une région (recherche web, quelques sous).</p>
-        <div class="gestes"><button class="btn pale" type="button" data-terr="nouveau">Ajouter un terrain à la main</button>
-        <select id="rep-region-liste" aria-label="Région à refaire">${REGIONS_QC.map((r) => `<option ${REP.region === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
-        <button class="btn pale claude" type="button" data-terr="tu-region">Samuel refait la liste de cette région</button></div>${REP.travail ? `<p class="note">Samuel travaille : ${REP.travail.fait} sur ${REP.travail.total}…</p>` : ""}</details>` : ""}
-      ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, "club coché", "clubs cochés")}</span><button class="btn" type="button" data-terr="tu-app">Mettre dans l’app</button><button class="lien" type="button" data-terr="tu-decocher">Décocher</button></div>` : ""}</section>`;
+      ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, "club coché", "clubs cochés")}</span><button class="btn" type="button" data-terr="tt-lot" data-etape="${suite[0]}">${suite[1]}</button><button class="lien" type="button" data-terr="tt-lot" data-etape="ecarte">Écarter</button><button class="lien" type="button" data-terr="tu-decocher">Décocher</button></div>` : ""}</section>`;
+  }
+  async function gesteTerr(b, g, id) {
+    const c = REP.clubs.find((x) => x.id === id);
+    const haut = () => setTimeout(() => { const f = document.getElementById("tt-dossier"); (f || $("#page")).scrollIntoView({ block: "start" }); if (f) f.querySelector("h3").focus({ preventScroll: true }); }, 30);
+    if (g === "tt-etape") { TT.etape = b.dataset.k; TT.id = null; TU.voirTout = false; TU.coches.clear(); return rendre(); }
+    if (g === "tt-ouvrir" || g === "tt-suivant") { TT.id = id; TT.note = ""; rendre(); return haut(); }
+    if (g === "tt-retour") { TT.id = null; TT.note = ""; REP.charge = false; chargerRepertoire(); return rendre(); }
+    if (g === "tt-apercu") { lireTerrain(); TERR.edit.apercu = true; rendre(); setTimeout(() => { const f = document.getElementById("tt-apercu"); if (f) f.scrollIntoView({ block: "start" }); }, 30); return; }
+    if (g === "tt-tout") { for (const x of clubsEtape(TT.etape)) TU.coches.add(x.id); return rendre(); }
+    if (g === "tt-lot") {
+      const ids = [...TU.coches].filter((x) => REP.clubs.some((y) => y.id === x && etapeTerr(y) === TT.etape)), etape = b.dataset.etape; if (!ids.length) return;
+      if (etape === "creation" && !(await confirmer({ titre: `Envoyer ${pl(ids.length, "club", "clubs")} à la création ?`, texte: "Samuel prépare la fiche de chacun (quelques sous par club). Rien n’arrive dans l’app sans votre « Publier ».", bouton: "Envoyer" }))) return;
+      if (etape === "ecarte" && ids.length > 1 && !(await confirmer({ titre: `Écarter ${ids.length} clubs ?`, texte: "Vous pourrez les remettre depuis « Écartés ».", bouton: "Écarter" }))) return;
+      b.disabled = true;
+      try {
+        if (etape === "ecarte") for (const x of ids) await pontApp("fanion", { action: "repertoire_statut", id: x, statut: "ecarte" });
+        else for (let i = 0; i < ids.length; i += 50) await pontApp("fanion", { action: "repertoire_etape", ids: ids.slice(i, i + 50), etape });
+        TU.coches.clear(); toast(`${pl(ids.length, "club", "clubs")} : ${etape === "ecarte" ? "mis de côté" : etape === "banque" ? "dans la banque" : "en création"}.`);
+      } catch (err) { toast(err.message, true); }
+      REP.charge = false; return chargerRepertoire();
+    }
+    if (!c) return;
+    if (g === "tt-vers") {
+      b.disabled = true;
+      try { await pontApp("fanion", { action: "repertoire_etape", ids: [id], etape: b.dataset.etape }); c.etape = b.dataset.etape; toast(`« ${c.nom} » : ${({ banque: "dans la banque", creation: "en création", attente: "en attente", produit: "de retour" })[c.etape]}.`); TT.id = null; return rendre(); }
+      catch (err) { b.disabled = false; return toast(err.message, true); }
+    }
+    if (g === "tt-corriger") {
+      const note = ((document.getElementById("tt-note") || {}).value || "").trim();
+      if (note.length < 3) { const f = document.getElementById("tt-note"); if (f) f.focus(); return toast("Écrivez d’abord ce qu’il faut corriger.", true); }
+      b.disabled = true;
+      try { await pontApp("fanion", { action: "repertoire_corriger", id, note }); c.correction = { note, le: Date.now() }; c.etape = "creation"; delete c.prep; TT.note = ""; TT.id = null; toast("Samuel s’en occupe : la fiche reviendra dans Produits si elle est complète, sinon elle reste en Création."); return rendre(); }
+      catch (err) { b.disabled = false; return toast(err.message, true); }
+    }
+    if (g === "tt-publier") {
+      const l = (c.carte || {}).parcours || [], nP = l.filter((p) => p.holes.every((h) => h.si && h.par)).length;
+      if (!(await confirmer({ titre: `Publier « ${c.nom} » dans l’app ?`, texte: `Les organisateurs pourront le choisir dans Créer une partie.${nP < l.length ? ` Attention : seulement ${nP} des ${l.length} parcours sont complets; les autres ne seront pas publiés.` : ""} Vous pourrez le modifier ou le retirer ensuite.`, bouton: "Publier" }))) return;
+      b.disabled = true;
+      try {
+        const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === id);
+        const r = await pontApp("fanion", { action: "repertoire_vers_app", ids: [id] });
+        if (!(r.faits || []).includes(id)) { b.disabled = false; return toast(`Pas publié : ${((r.refuses || [])[0] || {}).raison || "carte incomplète"}`, true); }
+        toast(`« ${c.nom} » est dans l’app.`); c.statut = "en_banque"; const suivant = file[i + 1]; TT.id = suivant ? suivant.id : null; TT.note = ""; TERR.charge = false; chargerTerrains(); rendre(); return haut();
+      } catch (err) { b.disabled = false; return toast(err.message, true); }
+    }
   }
   async function gesteUnique(b, g, id) {
     const c = REP.clubs.find((x) => x.id === id);
     if (g === "tu-relire") { REP.charge = false; TERR.charge = false; chargerTerrains(); return chargerRepertoire(); }
-    if (g === "tu-filtre") { TU.filtre = b.dataset.k; TU.voirTout = false; return rendre(); }
     if (g === "tu-plus") { TU.voirTout = !TU.voirTout; return rendre(); }
-    if (g === "tu-voir") { TU.ouverts.has(id) ? TU.ouverts.delete(id) : TU.ouverts.add(id); return rendre(); }
     if (g === "tu-decocher") { TU.coches.clear(); return rendre(); }
     if (g === "tu-pause") {
       const pause = !(REP.prep && REP.prep.pause);
@@ -859,23 +948,7 @@
       if (!(await confirmer({ titre: `Refaire la liste : ${r} ?`, texte: "Samuel cherche sur le web les clubs de cette région (environ une minute, quelques sous). Les clubs déjà connus ne changent pas.", bouton: "Lancer Samuel" }))) return;
       return repertorierRegions([r], true);
     }
-    if (g === "tu-app") {
-      const ids = [...TU.coches].filter((x) => REP.clubs.some((y) => y.id === x && etatClub(y) === "verifier"));
-      if (!ids.length) return;
-      if (!(await confirmer({ titre: `Mettre ${pl(ids.length, "club", "clubs")} dans l’app ?`, texte: "Les organisateurs pourront les choisir dans Créer une partie, avec leur carte de pointage (normales, handicaps, tertres et verges). Vous pourrez les modifier ou les retirer ensuite.", bouton: "Mettre dans l’app" }))) return;
-      b.disabled = true;
-      try {
-        const r = await pontApp("fanion", { action: "repertoire_vers_app", ids });
-        TU.coches.clear();
-        toast(`${pl((r.faits || []).length, "club ajouté", "clubs ajoutés")} à l’app.${(r.refuses || []).length ? ` ${r.refuses.length} refusé${r.refuses.length > 1 ? "s" : ""} : ${r.refuses[0].raison}` : ""}`, !!(r.refuses || []).length);
-        REP.charge = false; TERR.charge = false; chargerTerrains(); return chargerRepertoire();
-      } catch (err) { b.disabled = false; return toast(err.message, true); }
-    }
     if (!c) return;
-    if (g === "tu-refaire") {
-      try { await pontApp("fanion", { action: "repertoire_refaire", ids: [id] }); delete c.prep; delete c.carte; toast(REP.prep && !REP.prep.pause ? "Samuel refera cette carte d’ici quelques minutes." : "Remis à préparer : lancez Samuel pour qu’il la refasse."); return rendre(); }
-      catch (err) { return toast(err.message, true); }
-    }
     if (g === "tu-corriger" || g === "tu-web") {
       const l = (c.carte || {}).parcours || [], p = l[0] || null;
       ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, holes: p ? p.holes : [], tees: p ? p.tees : [] }, null);
@@ -889,6 +962,7 @@
     if (e) lireTerrain();
     const id = b.dataset.id;
     if (g === "relire") { TERR.charge = false; return chargerTerrains(); }
+    if (g.startsWith("tt-")) return gesteTerr(b, g, id);
     if (g.startsWith("tu-")) return gesteUnique(b, g, id);
     if (g.startsWith("rep-")) return gesteRepertoire(b, g, id);
     if (g === "nouveau") return ouvrirTerrain(null, null);
@@ -993,14 +1067,14 @@
     // Carte d’un club du répertoire corrigée à la main : elle reste dans le répertoire, prête à « Mettre dans l’app »
     if (e.repertoireCarte) {
       try { await pontApp("fanion", { action: "repertoire_carte", id: e.repertoireCarte.id, index: e.repertoireCarte.index, parcours: { nom: e.repertoireCarte.nom, holes: e.holes, tees: terrain.tees } });
-        toast("Carte enregistrée : le club est prêt à mettre dans l’app."); TERR.edit = null; REP.charge = false; TU.filtre = "verifier"; return chargerRepertoire(); }
+        toast("Carte enregistrée : regardez la fiche, puis publiez."); TT.id = e.repertoireCarte.id; TERR.edit = null; REP.charge = false; return chargerRepertoire(); }
       catch (err) { if (bouton) bouton.disabled = false; return toast(err.message, true); }
     }
     try {
       const r = await pontApp("fanion", { action: "terrain_enregistrer", terrain, demande: e.demande ? e.demande.id : null, sansFiche: e.sansFiche });
       // Un club du répertoire passe « dans la banque »
       if (e.repertoire) await pontApp("fanion", { action: "repertoire_statut", id: e.repertoire, statut: "en_banque", courseId: (r.terrain || {}).id || "" }).catch(() => toast("Terrain enregistré, mais le répertoire n’a pas pu être mis à jour.", true));
-      toast(e.demande ? "Terrain approuvé : il est dans la banque." : "Terrain enregistré."); TERR.edit = null; TERR.charge = false; if (e.repertoire) REP.charge = false; await chargerTerrains();
+      toast(e.demande ? "Terrain publié dans l’app." : "Terrain enregistré."); TERR.edit = null; TERR.charge = false; if (e.repertoire) REP.charge = false; await chargerTerrains();
     } catch (err) { if (bouton) bouton.disabled = false; toast(err.message, true); }
   }
   function vuePlumeau(d) {
@@ -2211,7 +2285,7 @@
   const SOUS = {
     applications: [["applications", "Liste"], ["testeurs", "Testeurs bêta"]],
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
-    contenu: [["contenu", "Animations"], ["textes", "Textes"]],
+    contenu: [["contenu", "Animations"], ["terrains", "Terrains"], ["textes", "Textes"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["problemes", "Problèmes"]],
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
@@ -2227,7 +2301,7 @@
   const DESCRIPTIONS = {
     aujourdhui: "Seulement ce qui demande un geste ou une décision : l’application, la raison et le geste à faire.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
-    contenu: "Les outils de production et de révision du contenu des applications.", textes: "Les textes des applications.",
+    contenu: "Les outils de production et de révision du contenu des applications.", terrains: "Les terrains de golf du Fanion, du club reçu jusqu’à l’app : le même parcours que les animations.", textes: "Les textes des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
@@ -2790,7 +2864,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
@@ -2984,6 +3058,13 @@
     const x = (SRC.liste || []).find((y) => y.id === b.dataset.srcRetirer); if (!x) return;
     if (!(await confirmer({ titre: `Retirer ${x.nom}?`, texte: `Samuel ne consultera plus ${x.site} en priorité. Vous pourrez le rajouter plus tard.`, bouton: "Retirer" }))) return;
     gesteSource({ p_action: "retirer", p_id: x.id }, "Source retirée."); });
+  $("#page").addEventListener("submit", async (e) => {
+    if (e.target.id !== "f-terr-ajout") return; e.preventDefault();
+    const v = (i) => document.getElementById(i).value.trim(), nom = v("tt-nom"), site = v("tt-site"), bt = e.target.querySelector("button"); bt.disabled = true;
+    try { const r = await pontApp("fanion", { action: "repertoire_ajouter", region: v("tt-region"), clubs: [{ nom, ville: v("tt-ville"), site: site && !/^https?:/i.test(site) ? "https://" + site : site, region: v("tt-region"), parcours: [] }] });
+      toast(r.ajoutes ? `« ${nom} » ajouté aux reçus.` : `« ${nom} » est déjà dans la liste.`, !r.ajoutes); REP.charge = false; return chargerRepertoire(); }
+    catch (err) { bt.disabled = false; toast(err.message, true); }
+  });
   $("#page").addEventListener("change", (e) => { if (e.target.id === "rep-acces") { REP.acces = e.target.value; rendre(); } });
   $("#page").addEventListener("change", (e) => {
     const id = e.target.dataset && e.target.dataset.tuCoche;
@@ -2991,6 +3072,7 @@
     if (e.target.id === "tu-region") { TU.region = e.target.value; rendre(); }
   });
   $("#page").addEventListener("input", (e) => {
+    if (e.target.id === "tt-note") { TT.note = e.target.value; return; }
     if (e.target.id === "tu-cherche") { TU.cherche = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("tu-cherche"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (e.target.id === "rep-cherche") { REP.cherche = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("rep-cherche"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
