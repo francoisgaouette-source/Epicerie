@@ -176,7 +176,7 @@
   // Les idées du soir : au moins un ingrédient en réserve, et pas cuisinée hier ou aujourd'hui ; jamais un plat de restes sans le reste
   function idees(maison) {
     return catalogue.map((r) => { const a = analyse(r, maison); return { r, a, ok: a.etats.filter((x) => x.e === "ok").length, sur: a.etats.filter((x) => ["ok", "verifier", "manque"].includes(x.e)).length }; })
-      .filter((x) => x.ok && !x.a.etats.some((y) => y.i.deja_cuit && y.e !== "ok") && !(x.a.h.dernier && joursDepuis(x.a.h.dernier) <= 1)).sort((x, y) => y.a.score - x.a.score);
+      .filter((x) => x.ok && !x.a.etats.some((y) => (y.i.deja_cuit || /restant/i.test(y.i.libelle)) && y.e !== "ok") && !(x.a.h.dernier && joursDepuis(x.a.h.dernier) <= 1)).sort((x, y) => y.a.score - x.a.score);
   }
   function raisonDuSoir({ a }) {
     if (a.urgent) {
