@@ -102,7 +102,7 @@
     if (i.au_gout) return "au goût";
     if (i.quantite == null) return r.perso ? "" : "au goût";
     const q = i.quantite * S.portions / portionsDe(r);
-    return (["g", "ml"].includes(i.unite) ? String(Math.round(q / 5) * 5) : fq(q)) + (i.unite ? " " + i.unite : "");
+    return (["g", "ml"].includes(i.unite) && q >= 15 ? String(Math.round(q / 5) * 5) : fq(q)) + (i.unite ? " " + i.unite : "");
   }
 
   // « environ 400 g », « environ 2 tasses » dans la préparation suivent aussi les portions
