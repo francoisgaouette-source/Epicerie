@@ -1,0 +1,27 @@
+{
+  "app": "nostalgie",
+  "maj": "2026-12-09",
+  "depot": "lanostalgie",
+  "commit": "ba6c86a86c",
+  "themes": [
+    { "titre": "Ses souvenirs", "fonctions": [
+      {"nom": "Mon univers", "quoi": "Près de 200 souvenirs du Québec et des États-Unis, selon l’année de naissance.", "etat": "ligne"},
+      {"nom": "Te souviens-tu ?", "quoi": "J’adorais, je connais ou aucun souvenir.", "etat": "ligne"},
+      {"nom": "Mon musée", "quoi": "Ses favoris.", "etat": "ligne"},
+      {"nom": "C’était quoi déjà ?", "quoi": "On décrit un souvenir flou et Louis-Éric propose des pistes.", "etat": "ligne"},
+      {"nom": "Raconte-moi", "quoi": "Une anecdote devient une histoire.", "etat": "ligne"},
+      {"nom": "Quiz", "quoi": "Sur sa génération.", "etat": "ligne"},
+      {"nom": "Combien ça coûtait ?", "quoi": "Le timbre, le salaire et l’argent de poche, en dollars d’aujourd’hui.", "etat": "ligne"}
+    ] },
+    { "titre": "À partager", "fonctions": [
+      {"nom": "Défier ses amis", "quoi": "Un lien de 10 souvenirs : « 7/10, 70 % d’enfance en commun ».", "etat": "ligne"},
+      {"nom": "Cartes à un proche", "quoi": "« Toi, t’en souviens-tu ? » ; il répond sans compte.", "etat": "ligne"},
+      {"nom": "Images à partager", "quoi": "Défi, souvenirs ou profil de génération.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Autres régions", "quoi": "France et Canada anglais.", "etat": "prevu"},
+      {"nom": "Une journée quand tu avais 10 ans", "quoi": "Le module phare annoncé dans l’app.", "etat": "prevu"},
+      {"nom": "Autres modules annoncés", "quoi": "Jukebox, samedi matin, publicités, photos de sa ville, Noël.", "etat": "prevu"}
+    ] }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "app": "reception",
+  "maj": "2026-12-09",
+  "depot": "reception-ia",
+  "commit": "827288adb3",
+  "themes": [
+    { "titre": "Réceptionniste", "fonctions": [
+      {"nom": "Clavardage sur le site du commerce", "quoi": "L’assistante répond avec les vraies informations de l’établissement.", "etat": "pret"},
+      {"nom": "Demandes de rendez-vous", "quoi": "Elle propose les heures libres et note la demande.", "etat": "pret"},
+      {"nom": "Transfert au propriétaire", "quoi": "Ce qu’elle ne sait pas, elle le transmet.", "etat": "pret"},
+      {"nom": "Trois métiers", "quoi": "Esthétique et spas, entretien de piscines, studios de danse.", "etat": "pret"}
+    ] },
+    { "titre": "Espace du propriétaire", "fonctions": [
+      {"nom": "Tableau de bord", "quoi": "Demandes, questions, conversations, services, heures et FAQ.", "etat": "pret"},
+      {"nom": "Mon assistante", "quoi": "Agenda, congés, chiffres, relances et rédaction.", "etat": "pret"},
+      {"nom": "Courriels et textos", "quoi": "Avis, confirmations et rappels ; en simulation pour l’instant.", "etat": "pret"},
+      {"nom": "Offre gratuite", "quoi": "30 conversations par mois pour une personne seule.", "etat": "pret"}
+    ] },
+    { "titre": "Place de marché", "fonctions": [
+      {"nom": "Trouver un pro", "quoi": "Par ville et par métier, avec filtres ; aucune place ne s’achète.", "etat": "pret"},
+      {"nom": "Répertoire à réclamer", "quoi": "Des fiches publiques que le commerce peut reprendre ou faire retirer.", "etat": "pret"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Envoi réel des courriels et textos", "quoi": "Les services restent à brancher.", "etat": "prevu"},
+      {"nom": "Photos et avis vérifiés", "quoi": "À décider.", "etat": "prevu"},
+      {"nom": "Référencement local et carte", "quoi": "Des pages par ville.", "etat": "prevu"}
+    ] }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "app": "tiroir",
+  "maj": "2026-12-09",
+  "depot": "le-tiroir",
+  "commit": "bf87b8d498",
+  "themes": [
+    { "titre": "Les fiches", "fonctions": [
+      {"nom": "Photo de la facture", "quoi": "La fiche se remplit : commerçant, date, prix, marque, modèle et numéro de série.", "etat": "ligne"},
+      {"nom": "Documents", "quoi": "Garantie, facture de réparation, contrat ou manuel, en photo ou en PDF.", "etat": "ligne"},
+      {"nom": "Achats reçus par courriel", "quoi": "Une adresse privée pour transférer ses factures.", "etat": "ligne"},
+      {"nom": "Pièces et manuel", "quoi": "Claude les trouve d’après le modèle.", "etat": "ligne"}
+    ] },
+    { "titre": "Rappels et entretien", "fonctions": [
+      {"nom": "Rappels", "quoi": "Date de retour, fin de garantie et entretien ; ajout au calendrier.", "etat": "ligne"},
+      {"nom": "Entretiens suggérés", "quoi": "Selon l’appareil.", "etat": "ligne"},
+      {"nom": "Historique", "quoi": "Les réparations et les entretiens.", "etat": "ligne"}
+    ] },
+    { "titre": "En cas de problème", "fonctions": [
+      {"nom": "J’ai un problème", "quoi": "Retour, bris, perte ou vol : les délais, la démarche et la demande toute prête.", "etat": "ligne"},
+      {"nom": "Suivi des démarches", "quoi": "Quatre étapes, le montant attendu et une relance.", "etat": "ligne"},
+      {"nom": "Garantie légale au Québec", "quoi": "Une note avec le lien de l’Office de la protection du consommateur.", "etat": "ligne"}
+    ] },
+    { "titre": "Partage", "fonctions": [
+      {"nom": "Passeport de l’objet", "quoi": "Un lien pour l’acheteur, sans le prix ni les coordonnées.", "etat": "ligne"},
+      {"nom": "Tiroir à deux", "quoi": "Les changements paraissent aussitôt chez l’autre.", "etat": "ligne"},
+      {"nom": "Christian", "quoi": "Visite guidée et réponses aux questions.", "etat": "ligne"},
+      {"nom": "Forfait", "quoi": "5 fiches gratuites, puis 29 $ par année par foyer.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Notifications et courriels de rappel", "quoi": "Aujourd’hui : dans l’app et au calendrier seulement.", "etat": "prevu"},
+      {"nom": "Liens avec Le Coup de main et La Voûte", "quoi": "Fin de travaux et inventaire des biens.", "etat": "prevu"}
+    ] }
+  ]
+}

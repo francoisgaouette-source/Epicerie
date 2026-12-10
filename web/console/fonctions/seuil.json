@@ -1,0 +1,26 @@
+{
+  "app": "seuil",
+  "maj": "2026-12-09",
+  "depot": "leseuil",
+  "commit": "efaae217c2",
+  "themes": [
+    { "titre": "La liste", "fonctions": [
+      {"nom": "34 questions", "quoi": "En 8 sections, pour savoir si les proches trouveraient l’essentiel.", "etat": "ligne"},
+      {"nom": "Cadran de progression", "quoi": "Le compte, au total et par section.", "etat": "ligne"},
+      {"nom": "Pourquoi ça compte", "quoi": "Maxence explique chaque question.", "etat": "ligne"},
+      {"nom": "Me rappeler", "quoi": "Un rappel au calendrier du téléphone.", "etat": "ligne"},
+      {"nom": "Copier ou imprimer ce qui reste", "quoi": "Pour le régler sur papier.", "etat": "ligne"}
+    ] },
+    { "titre": "Pour les proches", "fonctions": [
+      {"nom": "Ma fiche pour un proche", "quoi": "Qui appeler, quoi faire en premier, où sont les documents.", "etat": "ligne"},
+      {"nom": "Lien chiffré", "quoi": "Le proche ouvre la fiche sans compte et confirme qu’il l’a ; on peut retirer le lien.", "etat": "ligne"},
+      {"nom": "Pont vers La Voûte", "quoi": "Les cases vides mènent à la bonne séance de La Voûte.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Guide des premières 48 heures", "quoi": "À imprimer.", "etat": "prevu"},
+      {"nom": "Vérification annuelle", "quoi": "Revoir la fiche chaque année avec le proche.", "etat": "prevu"},
+      {"nom": "Notes vocales", "quoi": "Dans la fiche.", "etat": "prevu"},
+      {"nom": "Une fiche par proche", "quoi": "Choisir ce que chacun peut voir.", "etat": "prevu"}
+    ] }
+  ]
+}

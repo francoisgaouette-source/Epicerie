@@ -1,0 +1,19 @@
+{
+  "app": "commun",
+  "maj": "2026-12-09",
+  "depot": "holdingai-compte",
+  "commit": "2f3bf615c4",
+  "themes": [
+    { "titre": "Le compte", "fonctions": [
+      {"nom": "Un seul compte", "quoi": "Cellulaire et mot de passe, le même pour toutes les apps ; le texto sert seulement à l’inscription.", "etat": "ligne"},
+      {"nom": "Réglages communs", "quoi": "Nom, forfait, factures, annulation, téléchargement des données et déconnexion.", "etat": "ligne"},
+      {"nom": "Mode bêta", "quoi": "Un code de testeur permet d’essayer l’app comme un client gratuit ou payant.", "etat": "ligne"}
+    ] },
+    { "titre": "L’aide et le partage", "fonctions": [
+      {"nom": "Une idée ? Une question ?", "quoi": "Les icônes en haut de l’app envoient le message à la console.", "etat": "ligne"},
+      {"nom": "Inviter quelqu’un", "quoi": "Un lien personnel, avec le nom de l’app.", "etat": "ligne"},
+      {"nom": "Essai sans compte", "quoi": "Un exemple tout de suite ; le compte vient quand on veut garder quelque chose.", "etat": "ligne"},
+      {"nom": "Sur l’écran d’accueil", "quoi": "L’app s’installe sur le téléphone et se met à jour toute seule.", "etat": "ligne"}
+    ] }
+  ]
+}

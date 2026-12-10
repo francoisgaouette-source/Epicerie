@@ -1,0 +1,43 @@
+{
+  "app": "commis",
+  "maj": "2026-12-09",
+  "depot": "epicerie",
+  "commit": "66a6c9697f",
+  "themes": [
+    { "titre": "Liste d’épicerie", "fonctions": [
+      {"nom": "Liste partagée en direct", "quoi": "Toute la maison voit la même liste ; ce que l’un ajoute paraît aussitôt chez l’autre.", "etat": "ligne"},
+      {"nom": "Plusieurs listes et plusieurs lieux", "quoi": "Maison, chalet : chaque lieu a ses listes, ses rangements et ses épiceries.", "etat": "ligne"},
+      {"nom": "Liste préparée le samedi", "quoi": "Catherine ajoute toute seule ce qui va manquer dans les 7 prochains jours.", "etat": "ligne"},
+      {"nom": "Comparaison du panier", "quoi": "Le total de la liste dans chaque épicerie, et la moins chère.", "etat": "ligne"},
+      {"nom": "Prix qui ont monté", "quoi": "L’app signale les articles dont le prix régulier a augmenté.", "etat": "ligne"}
+    ] },
+    { "titre": "Produits et inventaire", "fonctions": [
+      {"nom": "Ajout par photo", "quoi": "On photographie un produit : le nom, la marque, le format et la catégorie se remplissent.", "etat": "ligne"},
+      {"nom": "Lecture de facture", "quoi": "Une photo de la facture met à jour les prix et la réserve, après approbation.", "etat": "ligne"},
+      {"nom": "Ajout à la main ou depuis le web", "quoi": "Écrire le nom, ou envoyer la page du produit depuis le site de l’épicerie.", "etat": "ligne"},
+      {"nom": "Inventaire par rangement", "quoi": "Garde-manger, frigo, congélateur : ce qui reste, le minimum à garder et les dates de péremption.", "etat": "ligne"},
+      {"nom": "Bilan du soir", "quoi": "À 21 h, Catherine propose ce qui a été mangé ; on corrige et on confirme.", "etat": "ligne"}
+    ] },
+    { "titre": "Spéciaux", "fonctions": [
+      {"nom": "Spéciaux du jeudi", "quoi": "Les circulaires d’IGA, Metro, Maxi, Super C et Provigo, lues chaque jeudi.", "etat": "ligne"},
+      {"nom": "Produits surveillés et prix cible", "quoi": "L’étoile surveille un produit, au besoin sous un prix choisi.", "etat": "ligne"},
+      {"nom": "Spécial du siècle", "quoi": "Un rabais d’au moins 30 % ressort sur l’accueil.", "etat": "ligne"},
+      {"nom": "Épiceries du coin", "quoi": "À partir du code postal, l’app propose les épiceries à surveiller.", "etat": "ligne"}
+    ] },
+    { "titre": "Cuisine", "fonctions": [
+      {"nom": "Qu’est-ce qu’on mange ce soir ?", "quoi": "Trois idées de souper avec ce qu’il y a à la maison, et ce qui manque.", "etat": "ligne"},
+      {"nom": "Bibliothèque de recettes", "quoi": "25 recettes : recherche, favoris, portions, remplacements et « Ajouter ce qui manque ».", "etat": "ligne"},
+      {"nom": "On l’a cuisiné", "quoi": "On note la recette, et Catherine propose ce qu’il faut retirer de la réserve.", "etat": "ligne"}
+    ] },
+    { "titre": "Foyer et partage", "fonctions": [
+      {"nom": "Foyer jusqu’à 4 personnes", "quoi": "On invite par texto, chacun avec son compte.", "etat": "ligne"},
+      {"nom": "Catherine, la commis", "quoi": "Visite guidée et réponses aux questions sur l’app et sur la réserve.", "etat": "ligne"},
+      {"nom": "Offrir 60 jours", "quoi": "Un cadeau à envoyer à un proche.", "etat": "ligne"},
+      {"nom": "Bilan du mois à partager", "quoi": "Le résumé du mois, prêt à envoyer.", "etat": "ligne"},
+      {"nom": "Essai gratuit de 30 jours", "quoi": "Puis un forfait de 12 mois par foyer.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Raconter sa journée de vive voix", "quoi": "Le bouton est affiché « Bientôt » dans l’app.", "etat": "prevu"}
+    ] }
+  ]
+}

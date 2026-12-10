@@ -638,3 +638,11 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
   .tu-carte td, .tu-carte th { display: table-cell; width: auto; padding: 3px 6px; text-align: center; }
   .tu-carte td::before { content: none; }
 }
+
+/* Fonctions d’une app : une liste par thème */
+.fonctions { list-style: none; margin: 8px 0 0; padding: 0; max-width: 78ch; }
+.fonctions li { padding: 9px 0; border-top: 1px solid var(--ligne); }
+.fonctions li > span:not(.tampon) { display: block; color: var(--gris); font-size: 14.5px; }
+.app-carte > .lien { align-self: flex-start; min-height: 44px; margin: -6px 0 -8px; }
+.onglets-app + .section:has(> .fonctions) { margin-top: 22px; }
+.section:has(> .fonctions) > .chiffres { margin-top: 14px; }

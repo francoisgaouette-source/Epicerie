@@ -1,0 +1,31 @@
+{
+  "app": "vestibule",
+  "maj": "2026-12-09",
+  "depot": "levestibule",
+  "commit": "a94763ea0f",
+  "themes": [
+    { "titre": "Ce soir", "fonctions": [
+      {"nom": "Déposer le travail", "quoi": "Écrire ou dicter sa journée, en privé.", "etat": "ligne"},
+      {"nom": "Demain à la maison", "quoi": "École, formulaires, paiements, achats, congés et conflits d’horaire.", "etat": "ligne"},
+      {"nom": "Un moment ce soir", "quoi": "Charlotte propose de penser à quelqu’un.", "etat": "ligne"},
+      {"nom": "Cette semaine", "quoi": "La semaine de la famille en un coup d’œil.", "etat": "ligne"}
+    ] },
+    { "titre": "École et achats", "fonctions": [
+      {"nom": "Courriels de l’école", "quoi": "Une adresse propre à la famille lit les courriels transférés.", "etat": "ligne"},
+      {"nom": "Photo ou message collé", "quoi": "Une feuille du sac à dos ou une capture devient une activité.", "etat": "ligne"},
+      {"nom": "À acheter", "quoi": "Avec une date limite.", "etat": "ligne"},
+      {"nom": "Conflits d’agenda", "quoi": "En lien avec son calendrier personnel.", "etat": "ligne"},
+      {"nom": "Calendrier de l’école", "quoi": "À ajouter à son agenda.", "etat": "ligne"}
+    ] },
+    { "titre": "Famille", "fonctions": [
+      {"nom": "Foyer jusqu’à 4 personnes", "quoi": "Enfants et coparent, invité par cellulaire.", "etat": "ligne"},
+      {"nom": "Les gens qui comptent", "quoi": "La liste des personnes à qui penser.", "etat": "ligne"},
+      {"nom": "Rappels", "quoi": "À la fin de la journée de travail et le matin, au besoin.", "etat": "ligne"},
+      {"nom": "Gardiens de confiance", "quoi": "L’écran est dans l’app ; il reste à confirmer que la base de données a été mise à jour.", "etat": "confirmer"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Paiement en ligne", "quoi": "19,99 $ par année après l’essai de 30 jours ; Stripe reste à brancher.", "etat": "prevu"},
+      {"nom": "Échange de gardiennage entre familles", "quoi": "Une idée pour plus tard.", "etat": "prevu"}
+    ] }
+  ]
+}

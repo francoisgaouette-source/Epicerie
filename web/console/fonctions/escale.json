@@ -1,0 +1,32 @@
+{
+  "app": "escale",
+  "maj": "2026-12-09",
+  "depot": "lescale",
+  "commit": "49358e70b1",
+  "themes": [
+    { "titre": "Le voyage", "fonctions": [
+      {"nom": "Import des confirmations", "quoi": "Courriel transféré, texte collé, PDF, capture ou photo ; Claude en tire les réservations.", "etat": "ligne"},
+      {"nom": "Itinéraire jour par jour", "quoi": "Modifiable, avec les journées libres.", "etat": "ligne"},
+      {"nom": "Écran Aujourd’hui", "quoi": "La prochaine étape, l’hébergement du soir et la voiture, à l’heure du voyage.", "etat": "ligne"},
+      {"nom": "Carte des lieux", "quoi": "Tous les endroits du voyage.", "etat": "ligne"},
+      {"nom": "Budget", "quoi": "Par devise et par personne.", "etat": "ligne"},
+      {"nom": "Documents", "quoi": "Une recherche dans les confirmations.", "etat": "ligne"},
+      {"nom": "Hors ligne", "quoi": "Le dernier voyage consulté reste disponible.", "etat": "ligne"}
+    ] },
+    { "titre": "Choisir avant de réserver", "fonctions": [
+      {"nom": "Options", "quoi": "À considérer, à réserver ou confirmé.", "etat": "ligne"},
+      {"nom": "Scénarios", "quoi": "Plan A, plan B : dupliquer, comparer et retenir.", "etat": "ligne"},
+      {"nom": "Comparer", "quoi": "Dates, total en dollars canadiens, coût par personne et temps de route estimé.", "etat": "ligne"},
+      {"nom": "Lien d’avis", "quoi": "Les amis donnent leur préférence sans compte.", "etat": "ligne"}
+    ] },
+    { "titre": "Partage et aide", "fonctions": [
+      {"nom": "Inviter au voyage", "quoi": "Organisateur, participant ou lecture seulement.", "etat": "ligne"},
+      {"nom": "Caroline", "quoi": "Elle répond à partir des réservations.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Notifications", "quoi": "Rappels d’enregistrement et d’annulation.", "etat": "prevu"},
+      {"nom": "Trous du plan", "quoi": "Repérer ce qui manque au voyage.", "etat": "prevu"},
+      {"nom": "Journée hors ligne complète", "quoi": "Et le partage des dépenses.", "etat": "prevu"}
+    ] }
+  ]
+}

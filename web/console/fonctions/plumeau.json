@@ -1,0 +1,27 @@
+{
+  "app": "plumeau",
+  "maj": "2026-12-09",
+  "depot": "le-plumeau",
+  "commit": "11d3a0bfbe",
+  "themes": [
+    { "titre": "Garder ses liens", "fonctions": [
+      {"nom": "Ajouter un lien", "quoi": "Le coller, avec la raison de le garder.", "etat": "ligne"},
+      {"nom": "Importer ses favoris", "quoi": "Depuis un fichier du navigateur ou une liste collée.", "etat": "ligne"},
+      {"nom": "Raccourci iPhone", "quoi": "Garder un lien depuis n’importe quelle app.", "etat": "ligne"},
+      {"nom": "Extension Chrome", "quoi": "Brouillon au Chrome Web Store ; sa publication n’est pas confirmée.", "etat": "confirmer"}
+    ] },
+    { "titre": "Ménage", "fonctions": [
+      {"nom": "Liens morts et doublons", "quoi": "Émile les trouve ; on archive d’un geste.", "etat": "ligne"},
+      {"nom": "Classement en collections", "quoi": "Émile range les liens par sujet.", "etat": "ligne"},
+      {"nom": "Télécharger ses favoris propres", "quoi": "Pour les remettre dans le navigateur.", "etat": "ligne"}
+    ] },
+    { "titre": "Retrouver et découvrir", "fonctions": [
+      {"nom": "Retrouve-moi ça", "quoi": "On décrit le lien en mots simples ; Émile en propose cinq.", "etat": "ligne"},
+      {"nom": "Découvrir", "quoi": "Des sites semblables à ceux qu’on aime.", "etat": "ligne"},
+      {"nom": "Émile", "quoi": "Visite guidée et réponses aux questions.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "La raison partout", "quoi": "Écrire pourquoi on garde un lien depuis le Raccourci, Android et l’extension.", "etat": "prevu"}
+    ] }
+  ]
+}

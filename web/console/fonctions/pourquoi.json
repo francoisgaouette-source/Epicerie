@@ -1,0 +1,21 @@
+{
+  "app": "pourquoi",
+  "maj": "2026-12-09",
+  "depot": "lepourquoi",
+  "commit": "2d9e9fdbd1",
+  "themes": [
+    { "titre": "Comprendre", "fonctions": [
+      {"nom": "Une notion en une minute", "quoi": "Emma explique en une phrase, avec un dessin qui se construit étape par étape.", "etat": "ligne"},
+      {"nom": "Prédiction", "quoi": "On devine avant de voir la réponse.", "etat": "ligne"},
+      {"nom": "Curseur « Et si… ? »", "quoi": "On change un facteur et le dessin suit.", "etat": "ligne"},
+      {"nom": "Question pour vérifier", "quoi": "Pour voir si on a compris.", "etat": "ligne"},
+      {"nom": "Écouter Emma", "quoi": "La fiche lue à voix haute.", "etat": "ligne"}
+    ] },
+    { "titre": "Découvrir", "fonctions": [
+      {"nom": "Surprise du jour", "quoi": "Une fiche toute prête chaque jour.", "etat": "ligne"},
+      {"nom": "Poser sa question", "quoi": "Emma prépare une nouvelle fiche, avec un compte.", "etat": "ligne"},
+      {"nom": "Carnet de découvertes", "quoi": "Les fiches gardées sur l’appareil.", "etat": "ligne"},
+      {"nom": "Partager une fiche", "quoi": "À un proche.", "etat": "ligne"}
+    ] }
+  ]
+}

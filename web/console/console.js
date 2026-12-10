@@ -500,12 +500,13 @@
     // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
     // Depuis le 9 décembre 2026 : un seul onglet « Terrains » (banque et répertoire réunis)
-    const O = [["resume", "Résumé"], ["terrains", "Terrains"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"]];
+    const O = [["resume", "Résumé"], ["terrains", "Terrains"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"], ["fonctions", "Fonctions"]];
     if (etat.fanionOnglet === "repertoire") etat.fanionOnglet = "terrains";
-    const o = O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
+    const o = etat.appOnglet === "fonctions" ? "fonctions" : O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
     const onglets = `<div class="onglets-app" role="tablist" aria-label="Rubriques du Fanion">${O.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-fanion-onglet="${k}" aria-selected="${o === k}">${m}</button>`).join("")}</div>`;
     if (o === "terrains") return onglets + relier + sectionTerrainsUnique();
     if (o === "sources") return onglets + sectionSources();
+    if (o === "fonctions") return onglets + sectionFonctions("fanion");
     if (o === "envois") {
       const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
       return onglets + section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
@@ -1209,6 +1210,40 @@
     if (!app_ && !beta) return "";
     return `<div class="ouvrir-app">${app_ ? lien(app_, "App") : ""}${beta ? lien(beta, "Bêta") : ""}</div>`;
   };
+  // ---------- Fonctions de chaque app (demande de Francois, 9 décembre 2026)
+  // Une fiche par app : web/console/fonctions/<app>.json, tenue à jour avec la compétence « etabli-fonctions »
+  // (vérification : node outils/fonctions.mjs). commun.json : ce que le compte commun donne à toutes les apps.
+  const FONCTIONS = {};
+  const ETATS_FONCTION = { beta: ["En bêta", " attente"], pret: ["Prête, pas en ligne", " neutre"], prevu: ["Prévue", " neutre"], confirmer: ["À confirmer", " attente"] };
+  async function chargerFonctions(k) {
+    FONCTIONS[k] = { en: true };
+    try {
+      const r = await fetch(`fonctions/${k}.json`, { cache: "no-cache" });
+      FONCTIONS[k] = r.ok ? { d: await r.json() } : { absente: r.status === 404, erreur: r.status !== 404 };
+    } catch (e) { FONCTIONS[k] = { erreur: true }; }
+    if (etat.appOnglet === "fonctions") rendre();
+  }
+  function listeFonctions(d) {
+    return d.themes.map((th) => `<h3 class="sous-titre">${esc(th.titre)}</h3><ul class="fonctions">${th.fonctions.map((f) => {
+      const e = ETATS_FONCTION[f.etat];
+      return `<li><b>${esc(f.nom)}</b>${e ? ` <span class="tampon${e[1]}">${e[0]}</span>` : ""}<span>${esc(f.quoi)}</span></li>`;
+    }).join("")}</ul>`).join("");
+  }
+  function sectionFonctions(k) {
+    const x = FONCTIONS[k], c = k === "reception" || k === "accord" ? null : FONCTIONS.commun;
+    if (!x) setTimeout(() => chargerFonctions(k), 0);
+    if (c === undefined) setTimeout(() => chargerFonctions("commun"), 0);
+    if (!x || x.en) return `<p class="charge">Lecture des fonctions…</p>`;
+    if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Touchez Actualiser pour réessayer."}</p>`);
+    const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
+    const bilan = [["ligne", "en ligne"], ["beta", "en bêta"], ["pret", n.pret > 1 ? "prêtes, pas en ligne" : "prête, pas en ligne"], ["confirmer", "à confirmer"], ["prevu", n.prevu > 1 ? "prévues" : "prévue"]]
+      .filter(([e]) => n[e]).map(([e, m]) => [n[e], m]);
+    return section("Fonctions", `Mise à jour le ${esc(jour(x.d.maj + "T12:00:00"))}.${n.ligne ? " Sans étiquette : la fonction est en ligne." : ""}`, chiffres(bilan) + listeFonctions(x.d)) +
+      (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", `<details class="plus"><summary>Voir les fonctions communes</summary>${listeFonctions(c.d)}</details>`) : "");
+  }
+  // Onglets d’une page d’app : Résumé et Fonctions (Le Fanion a les siens, avec Fonctions à la fin)
+  const ongletsApp = (k) => `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k])}">${[["", "Résumé"], ["fonctions", "Fonctions"]].map(([o, m]) =>
+    `<button class="onglet-app" role="tab" type="button" data-aller="${o ? `${k}/${o}` : k}" aria-selected="${(etat.appOnglet || "") === o}">${m}</button>`).join("")}</div>`;
   // Une app sans données propres dans la console : ses personnes (comptes HoldingAI qui l'ont ouverte) et son statut
   function vueAppCompte(d, app) {
     const c = d.compte || {}, fiche = (c.apps || []).find((a) => cleApp(a.slug) === app);
@@ -2337,6 +2372,7 @@
         <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : statut[k] === "enligne" ? `<span class="tampon">En ligne</span>` : `<span class="tampon neutre">Statut inconnu</span>`}</button>
         ${vals}
         <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
+        <button class="lien" data-aller="${k}/fonctions">Voir ses fonctions</button>
       </article>`;
     };
     const vus = toutes.filter(f[2]);
@@ -2754,7 +2790,9 @@
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
-    const contenu = vues[v] ? vues[v](d) : vueAppCompte(d, v);
+    if (!estApp) etat.appOnglet = "";
+    const contenu = estApp && v !== "fanion" ? ongletsApp(v) + (etat.appOnglet === "fonctions" ? sectionFonctions(v) : vues[v] ? vues[v](d) : vueAppCompte(d, v))
+      : vues[v] ? vues[v](d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
@@ -2763,7 +2801,7 @@
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
-    const adresse = "#" + v + (v === "crm" && etat.crmOnglet && etat.crmOnglet !== "utilisateurs" ? "/" + etat.crmOnglet : "");
+    const adresse = "#" + v + (v === "crm" && etat.crmOnglet && etat.crmOnglet !== "utilisateurs" ? "/" + etat.crmOnglet : estApp && etat.appOnglet ? "/" + etat.appOnglet : "");
     if (location.hash !== adresse) history[etat.ajouterHistorique ? "pushState" : "replaceState"](null, "", adresse);
     etat.ajouterHistorique = false;
     etat.frais = null;
@@ -2773,6 +2811,7 @@
     const [vue, sous] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
     if (!vue) return false;
     etat.vue = ANCIENNES[vue] || vue;
+    etat.appOnglet = sous === "fonctions" ? sous : "";
     if (etat.vue === "crm") { etat.crmOnglet = CRM_ONGLETS.some(([k]) => k === sous) ? sous : "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; }
     return true;
   }
@@ -2874,6 +2913,9 @@
   const aller = (vue) => {
     if (vue === "actualiser") return $("#actualiser").click();
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
+    // Page d’une app : « commis/fonctions » ouvre son onglet Fonctions
+    etat.appOnglet = vue.endsWith("/fonctions") ? "fonctions" : "";
+    if (etat.appOnglet) vue = vue.slice(0, -"/fonctions".length);
     vue = ANCIENNES[vue] || vue;
     // Changer de rubrique par le menu remet les filtres à zéro; un sous-onglet garde le filtre d'application
     if (PARENT[vue] !== PARENT[etat.vue] || !PARENT[vue]) etat.app = "";
@@ -2925,7 +2967,7 @@
     if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
-    if (b.dataset.fanionOnglet) { etat.fanionOnglet = b.dataset.fanionOnglet; rendre(); }
+    if (b.dataset.fanionOnglet) { const f = b.dataset.fanionOnglet === "fonctions"; etat.appOnglet = f ? "fonctions" : ""; if (!f) etat.fanionOnglet = b.dataset.fanionOnglet; rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
@@ -2949,7 +2991,7 @@
     else if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (/^par\d+$/.test(e.target.name || "") && TERR.edit) { lireTerrain(); const el = document.getElementById("terr-par"); if (el) el.textContent = parTerrain(TERR.edit) || "–"; }
   });
-  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.crmInv = null; etat.trouv = undefined; etat.avisTesteurEchec = false; await charger(true); toast("Données à jour."); });
+  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.crmInv = null; etat.trouv = undefined; etat.avisTesteurEchec = false; for (const k in FONCTIONS) delete FONCTIONS[k]; await charger(true); toast("Données à jour."); });
   $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;

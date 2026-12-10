@@ -1,0 +1,33 @@
+{
+  "app": "voute",
+  "maj": "2026-12-09",
+  "depot": "la-voute",
+  "commit": "0faff8bf1b",
+  "themes": [
+    { "titre": "Bâtir sa voûte", "fonctions": [
+      {"nom": "Cinq séances guidées", "quoi": "Famille, papiers, argent, maison et numérique, volontés.", "etat": "ligne"},
+      {"nom": "Bilan de 3 minutes", "quoi": "Pour savoir où on en est.", "etat": "ligne"},
+      {"nom": "Photo d’un document", "quoi": "Le guide la lit et la classe ; la photo n’est pas gardée.", "etat": "ligne"},
+      {"nom": "Dictée", "quoi": "Répondre de vive voix.", "etat": "ligne"},
+      {"nom": "Liste rapide", "quoi": "Les institutions du Québec, à cocher.", "etat": "ligne"},
+      {"nom": "Ce qui manque et à surveiller", "quoi": "Échéances, éléments à compléter, feuille à réimprimer.", "etat": "ligne"}
+    ] },
+    { "titre": "Sécurité", "fonctions": [
+      {"nom": "Voûte chiffrée sur l’appareil", "quoi": "Phrase secrète, verrouillage après 10 minutes, Face ID ou Touch ID.", "etat": "ligne"},
+      {"nom": "Feuille de secours", "quoi": "À imprimer, si on oublie sa phrase.", "etat": "ligne"},
+      {"nom": "Copie chiffrée dans le compte", "quoi": "Pour un nouvel appareil ; L’Établi ne peut pas l’ouvrir.", "etat": "ligne"}
+    ] },
+    { "titre": "Pour les proches", "fonctions": [
+      {"nom": "Fichier pour le liquidateur", "quoi": "À partager, avec un message tout prêt.", "etat": "ligne"},
+      {"nom": "Un code par proche", "quoi": "Chacun ouvre seulement ce qui lui est destiné.", "etat": "ligne"},
+      {"nom": "Le jour venu, ça marchera ?", "quoi": "Vérifier son fichier et sa feuille, puis répéter avec le liquidateur.", "etat": "ligne"},
+      {"nom": "Démarches au Québec", "quoi": "La liste du liquidateur, remplie avec les institutions de la voûte.", "etat": "ligne"},
+      {"nom": "Ouverture sans l’app", "quoi": "La voûte reste lisible si La Voûte n’existait plus.", "etat": "ligne"},
+      {"nom": "Rappels au calendrier", "quoi": "Échéances, bilan aux 6 mois et testament aux 5 ans.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Vente en ligne", "quoi": "79,99 $ par année.", "etat": "prevu"},
+      {"nom": "Audit de sécurité externe", "quoi": "Par une firme indépendante.", "etat": "prevu"}
+    ] }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "app": "donne",
+  "maj": "2026-12-09",
+  "depot": "la-donne",
+  "commit": "0d46e6d225",
+  "themes": [
+    { "titre": "Les jeux", "fonctions": [
+      {"nom": "Règles en deux minutes", "quoi": "27 jeux, avec une animation pas à pas.", "etat": "ligne"},
+      {"nom": "Mireille, tranche ça", "quoi": "La règle officielle pour les disputes (Uno, Dame de pique, Yahtzee, Azul).", "etat": "ligne"},
+      {"nom": "Banque de jeux", "quoi": "Ajouter les règles d’un jeu ou demander qu’on l’ajoute.", "etat": "ligne"},
+      {"nom": "Carnet de points", "quoi": "Le pointage et les manches, gardés sur l’appareil.", "etat": "ligne"}
+    ] },
+    { "titre": "Les amis", "fonctions": [
+      {"nom": "Groupes", "quoi": "Inviter par texto, plusieurs groupes, des organisateurs.", "etat": "ligne"},
+      {"nom": "Banque de joueurs", "quoi": "Importer d’Excel, anciens joueurs.", "etat": "ligne"}
+    ] },
+    { "titre": "Les soirées", "fonctions": [
+      {"nom": "Proposer une soirée", "quoi": "Plusieurs dates, un lieu et les jeux ; chacun répond.", "etat": "ligne"},
+      {"nom": "Date limite et rappels", "quoi": "Relancer ceux qui n’ont pas répondu.", "etat": "ligne"},
+      {"nom": "Former les tables", "quoi": "Les joueurs répartis au hasard.", "etat": "ligne"},
+      {"nom": "Ajout au calendrier", "quoi": "Pour chacun.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Notifications", "quoi": "Quand une soirée est proposée ou qu’une date est choisie.", "etat": "prevu"},
+      {"nom": "Plus de questions tranchées", "quoi": "Pour d’autres jeux.", "etat": "prevu"}
+    ] }
+  ]
+}

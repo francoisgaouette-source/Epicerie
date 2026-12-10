@@ -1,0 +1,32 @@
+{
+  "app": "gousset",
+  "maj": "2026-12-09",
+  "depot": "le-gousset",
+  "commit": "477baa9944",
+  "themes": [
+    { "titre": "Promotions", "fonctions": [
+      {"nom": "Lecture de l’onglet Promotions de Gmail", "quoi": "Raphaëlle garde les vrais rabais et les codes.", "etat": "ligne"},
+      {"nom": "Mes offres", "quoi": "Triées, avec la date de fin et une mention « Rare » ou « Fréquent » selon l’historique.", "etat": "ligne"},
+      {"nom": "Portefeuille de codes promo", "quoi": "Copier, marquer « Utilisé », ajouter un code à la main, rappel avant l’expiration.", "etat": "ligne"},
+      {"nom": "Alertes de magasin", "quoi": "Par exemple : « Aritzia, au moins 10 % ».", "etat": "ligne"},
+      {"nom": "Promos renvoyées par courriel", "quoi": "Une adresse personnelle reçoit aussi les promos, sans Gmail.", "etat": "ligne"}
+    ] },
+    { "titre": "Achats", "fonctions": [
+      {"nom": "Ma liste et mon budget", "quoi": "Ce qu’on veut, le budget total et ce qui reste.", "etat": "ligne"},
+      {"nom": "Mandat à Raphaëlle", "quoi": "Elle cherche en neuf et en usagé chaque matin, et avertit quand le prix est bon.", "etat": "ligne"},
+      {"nom": "Idées cadeaux", "quoi": "On décrit la personne et le budget.", "etat": "ligne"},
+      {"nom": "Retours et ajustements de prix", "quoi": "Achats lus dans les reçus : date limite de retour, baisse de prix à réclamer.", "etat": "ligne"},
+      {"nom": "Économisé avec Raphaëlle", "quoi": "Le total des économies, à partager.", "etat": "ligne"}
+    ] },
+    { "titre": "Abonnements et courriels", "fonctions": [
+      {"nom": "Essais gratuits", "quoi": "Compte à rebours, rappel trois jours avant et la veille.", "etat": "ligne"},
+      {"nom": "Abonnements payants", "quoi": "Coût par mois et par année, renouvellement et lien pour annuler.", "etat": "ligne"},
+      {"nom": "Ménage de la boîte", "quoi": "Archiver les promos et se désabonner.", "etat": "ligne"},
+      {"nom": "Points de fidélité", "quoi": "Rappel avant l’expiration.", "etat": "ligne"}
+    ] },
+    { "titre": "Aide", "fonctions": [
+      {"nom": "Raphaëlle", "quoi": "Elle répond aux questions et fait la visite.", "etat": "ligne"},
+      {"nom": "Notifications et résumé du dimanche", "quoi": "Sur le téléphone.", "etat": "ligne"}
+    ] }
+  ]
+}

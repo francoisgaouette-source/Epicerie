@@ -1,0 +1,14 @@
+{
+  "app": "accord",
+  "maj": "2026-12-09",
+  "depot": "laccord",
+  "commit": "452ad76bd5",
+  "themes": [
+    { "titre": "Prévu pour la première version", "fonctions": [
+      {"nom": "Signature de PDF", "quoi": "Placer les champs, envoyer un lien, suivre, relancer et garder la preuve.", "etat": "prevu"},
+      {"nom": "Approbation rapide", "quoi": "Une proposition avec photos et prix ; on accepte, on refuse ou on demande un changement.", "etat": "prevu"},
+      {"nom": "Avenant", "quoi": "Un extra rattaché au contrat d’origine.", "etat": "prevu"},
+      {"nom": "Lien avec Le Coup de main", "quoi": "Le statut et le PDF signé dans le dossier.", "etat": "prevu"}
+    ] }
+  ]
+}

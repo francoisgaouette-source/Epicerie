@@ -1,0 +1,25 @@
+{
+  "app": "coupdemain",
+  "maj": "2026-12-09",
+  "depot": "le-coup-de-main",
+  "commit": "11b848338b",
+  "themes": [
+    { "titre": "Le dossier partagé", "fonctions": [
+      {"nom": "Dossier", "quoi": "Tâches, documents, questions, décisions et personnes au même endroit.", "etat": "ligne"},
+      {"nom": "Prochaine action", "quoi": "La tâche la plus pressée, en haut.", "etat": "ligne"},
+      {"nom": "Qui fait quoi", "quoi": "Le dossier en un coup d’œil.", "etat": "ligne"},
+      {"nom": "À faire", "quoi": "Toutes les tâches de tous les dossiers.", "etat": "ligne"}
+    ] },
+    { "titre": "Le Relais", "fonctions": [
+      {"nom": "Tâche par texto", "quoi": "Un proche l’accepte, la termine ou se désiste sans compte.", "etat": "ligne"},
+      {"nom": "Inviter quelqu’un", "quoi": "Par son cellulaire.", "etat": "ligne"}
+    ] },
+    { "titre": "Documents", "fonctions": [
+      {"nom": "Lire une lettre ou un PDF", "quoi": "Résumé, action et échéance à confirmer.", "etat": "ligne"},
+      {"nom": "Comparer deux soumissions", "quoi": "Prix, inclusions, délais, garanties et questions à poser.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Boîte d’entrée, « Organise ça », tours de rôle", "quoi": "Après le pilote.", "etat": "prevu"}
+    ] }
+  ]
+}

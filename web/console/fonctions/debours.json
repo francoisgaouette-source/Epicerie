@@ -1,0 +1,35 @@
+{
+  "app": "debours",
+  "maj": "2026-12-09",
+  "depot": "le-debours",
+  "commit": "9e9aaa49dd",
+  "themes": [
+    { "titre": "Les reçus", "fonctions": [
+      {"nom": "Photo du reçu", "quoi": "Claude lit les lignes, les taxes et le pourboire ; on confirme.", "etat": "ligne"},
+      {"nom": "Reçus par courriel", "quoi": "Une adresse pour transférer, et un guide pour le faire tout seul.", "etat": "ligne"},
+      {"nom": "Alertes de carte", "quoi": "L’alerte d’achat de la banque devient une dépense.", "etat": "ligne"},
+      {"nom": "Import Excel, CSV ou relevé de carte", "quoi": "Avec un aperçu ; on peut annuler un import.", "etat": "ligne"},
+      {"nom": "Catégories automatiques", "quoi": "L’app retient la catégorie de chaque marchand.", "etat": "ligne"}
+    ] },
+    { "titre": "Partager", "fonctions": [
+      {"nom": "Quatre façons de partager", "quoi": "Parts égales, par article, par montants fixés ou par foyer.", "etat": "ligne"},
+      {"nom": "Plusieurs devises", "quoi": "Au taux de la Banque du Canada.", "etat": "ligne"},
+      {"nom": "Soldes", "quoi": "Le moins de virements possible pour tout régler.", "etat": "ligne"},
+      {"nom": "Le prévu, puis le réel", "quoi": "Chacun voit sa part estimée et ses avances.", "etat": "ligne"},
+      {"nom": "Membres et foyers", "quoi": "Inviter par lien, ou ajouter quelqu’un sans compte.", "etat": "ligne"}
+    ] },
+    { "titre": "Récupérer son argent", "fonctions": [
+      {"nom": "À récupérer", "quoi": "Qui doit combien, par groupe et par personne.", "etat": "ligne"},
+      {"nom": "Lien privé", "quoi": "La personne voit sa part sans compte et dit « J’ai payé ».", "etat": "ligne"},
+      {"nom": "Paiements partiels", "quoi": "On note et on confirme.", "etat": "ligne"}
+    ] },
+    { "titre": "Pour soi", "fonctions": [
+      {"nom": "Carnet personnel", "quoi": "Ses dépenses, par mois.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Rapprochement avec le relevé", "quoi": "Associer les dépenses au relevé de banque.", "etat": "prevu"},
+      {"nom": "Export PDF avec justificatifs", "quoi": "Pour un remboursement.", "etat": "prevu"},
+      {"nom": "Notifications", "quoi": "Dans l’app.", "etat": "prevu"}
+    ] }
+  ]
+}

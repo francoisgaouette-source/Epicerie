@@ -1,0 +1,25 @@
+{
+  "app": "echange",
+  "maj": "2026-12-09",
+  "depot": "le-fanion",
+  "commit": "c1a36cb7e4",
+  "themes": [
+    { "titre": "Organiser une soirée", "fonctions": [
+      {"nom": "Six sports", "quoi": "Pickleball, tennis, badminton, padel, squash et tennis de table.", "etat": "ligne"},
+      {"nom": "Inviter le groupe", "quoi": "Nom et cellulaire ; l’invitation part par texto.", "etat": "ligne"},
+      {"nom": "Offrir une soirée", "quoi": "Date, lieu, terrains et places ; chacun répond « je viens ».", "etat": "ligne"},
+      {"nom": "Liste d’attente", "quoi": "Si quelqu’un se désiste, le premier de la liste prend sa place.", "etat": "ligne"},
+      {"nom": "Lieux et terrains", "quoi": "Les endroits où le groupe joue, et le nombre de terrains.", "etat": "ligne"}
+    ] },
+    { "titre": "Jouer", "fonctions": [
+      {"nom": "Rotations automatiques", "quoi": "Qui joue avec qui, contre qui et sur quel terrain, en simple ou en double.", "etat": "ligne"},
+      {"nom": "Banc équitable", "quoi": "On se repose à tour de rôle et on change de partenaire.", "etat": "ligne"},
+      {"nom": "Pointage par terrain", "quoi": "Un joueur entre le pointage, selon les règles du sport.", "etat": "ligne"},
+      {"nom": "Classement de la soirée", "quoi": "Matchs gagnés et écart de points.", "etat": "ligne"}
+    ] },
+    { "titre": "Compte et groupe", "fonctions": [
+      {"nom": "Samuel, le guide", "quoi": "Visite guidée et réponses aux questions.", "etat": "ligne"},
+      {"nom": "Essai sans compte", "quoi": "Un exemple de rotations, tout de suite.", "etat": "ligne"}
+    ] }
+  ]
+}

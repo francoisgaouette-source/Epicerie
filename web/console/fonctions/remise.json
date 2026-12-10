@@ -1,0 +1,26 @@
+{
+  "app": "remise",
+  "maj": "2026-12-09",
+  "depot": "la-remise",
+  "commit": "48c3b32c9a",
+  "themes": [
+    { "titre": "Les cercles", "fonctions": [
+      {"nom": "Cercles privés", "quoi": "Famille, voisins ou collègues, invités par lien.", "etat": "ligne"},
+      {"nom": "Aperçu de l’invitation", "quoi": "Sans compte.", "etat": "ligne"}
+    ] },
+    { "titre": "Les prêts", "fonctions": [
+      {"nom": "Demander un objet", "quoi": "« Je cherche une scie pour samedi. »", "etat": "ligne"},
+      {"nom": "Je peux te le prêter", "quoi": "On choisit parmi les réponses.", "etat": "ligne"},
+      {"nom": "Entente à deux", "quoi": "Lieu, heures, accessoires et consignes, confirmés par les deux.", "etat": "ligne"},
+      {"nom": "Suivi du prêt", "quoi": "Remise, prolongation, retour, signalement et merci.", "etat": "ligne"},
+      {"nom": "Rappels", "quoi": "Dans l’app, au calendrier et par texto depuis son téléphone.", "etat": "ligne"},
+      {"nom": "Mes prêts", "quoi": "En cours et passés.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Catalogue d’objets", "quoi": "Avec les disponibilités.", "etat": "prevu"},
+      {"nom": "Photos de l’état de l’objet", "quoi": "Avant et après.", "etat": "prevu"},
+      {"nom": "Suggestions de Jean-Charles", "quoi": "Objets compatibles et solutions de rechange.", "etat": "prevu"},
+      {"nom": "Rappels automatiques", "quoi": "Textos ou notifications.", "etat": "prevu"}
+    ] }
+  ]
+}

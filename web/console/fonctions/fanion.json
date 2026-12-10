@@ -1,0 +1,54 @@
+{
+  "app": "fanion",
+  "maj": "2026-12-09",
+  "depot": "le-fanion",
+  "commit": "c1a36cb7e4",
+  "themes": [
+    { "titre": "Organiser une ronde", "fonctions": [
+      {"nom": "Banque de joueurs", "quoi": "Ajouter, importer d’Excel, étiquettes, joueurs actifs, inactifs et anciens, textos d’invitation.", "etat": "ligne"},
+      {"nom": "Invitations avec plusieurs dates", "quoi": "Chacun dit oui ou non avant la date butoir ; relance de ceux qui n’ont pas répondu.", "etat": "ligne"},
+      {"nom": "Dossier de la ronde", "quoi": "Invités, jeu et conditions, quatuors et départs, au même endroit.", "etat": "ligne"},
+      {"nom": "Quatuors automatiques", "quoi": "L’app varie les partenaires, ou tire au hasard, ou on choisit à la main.", "etat": "ligne"},
+      {"nom": "Voyages de golf", "quoi": "Plusieurs jours et terrains, avec le classement du voyage.", "etat": "ligne"},
+      {"nom": "Banque de terrains", "quoi": "Les terrains du Québec avec leur carte ; on peut en demander un nouveau.", "etat": "ligne"}
+    ] },
+    { "titre": "Pendant la partie", "fonctions": [
+      {"nom": "Pointage en direct", "quoi": "Un joueur par quatuor entre les scores ; les autres suivent, même quand le réseau coupe.", "etat": "ligne"},
+      {"nom": "Pointage à la voix", "quoi": "On dicte les scores ; l’app les relit avant d’enregistrer.", "etat": "ligne"},
+      {"nom": "Les jeux", "quoi": "La game à Pelland, le 9 points, Best Ball, match play, Nassau, Vegas, Wolf, Sixes et skins.", "etat": "ligne"},
+      {"nom": "Jeux maison", "quoi": "Le groupe invente et enregistre son propre jeu.", "etat": "ligne"},
+      {"nom": "Extras", "quoi": "Snake, junk et Bingo Bango Bongo, en plus de n’importe quel jeu.", "etat": "ligne"},
+      {"nom": "Handicap calculé", "quoi": "Le handicap de parcours et les coups reçus se calculent tout seuls.", "etat": "ligne"},
+      {"nom": "Photos et notes de la partie", "quoi": "Des souvenirs qui restent avec les résultats.", "etat": "ligne"},
+      {"nom": "Rejoindre avec un code", "quoi": "Quatre lettres pour ouvrir la partie ; on peut changer le responsable.", "etat": "ligne"}
+    ] },
+    { "titre": "Argent et résultats", "fonctions": [
+      {"nom": "Qui doit quoi", "quoi": "Le compte par joueur au 19e trou ; l’app ne touche jamais à l’argent.", "etat": "ligne"},
+      {"nom": "Paris", "quoi": "Sur la saison, une compétition, une partie ou un trou d’un coup.", "etat": "ligne"},
+      {"nom": "Historique", "quoi": "Les parties jouées, leurs cartes de pointage et la revanche.", "etat": "ligne"},
+      {"nom": "Profil de golfeur", "quoi": "Index, statistiques, gains et numéro de membre Golf Canada.", "etat": "ligne"}
+    ] },
+    { "titre": "Compétitions", "fonctions": [
+      {"nom": "Huit formats", "quoi": "Match play, membre-membre (Stableford ou en coups), membre-invité, Texas scramble, scramble à 4, Coupe Ryder et tableau à élimination.", "etat": "ligne"},
+      {"nom": "Équipes et classes", "quoi": "Équipes équilibrées ou au hasard, sur une ou plusieurs rondes.", "etat": "ligne"},
+      {"nom": "Classement en direct et écran télé", "quoi": "Le classement en plein écran, pour le chalet.", "etat": "ligne"},
+      {"nom": "Impressions", "quoi": "Cartes de pointage et affiches de voiturette.", "etat": "ligne"}
+    ] },
+    { "titre": "Apprendre", "fonctions": [
+      {"nom": "Règles animées", "quoi": "Les règles en vigueur au Canada, avec des animations pas à pas.", "etat": "ligne"},
+      {"nom": "Étiquette et Académie", "quoi": "Les bonnes manières, la posture, l’élan, les approches et les roulés.", "etat": "ligne"},
+      {"nom": "Laboratoire : mes parties", "quoi": "Tendances, trous coûteux et conseils de Samuel.", "etat": "ligne"},
+      {"nom": "Laboratoire : mon élan", "quoi": "On se filme, on regarde au ralenti, on trace des lignes ; Samuel commente quatre images.", "etat": "ligne"},
+      {"nom": "Laboratoire : mes notes", "quoi": "Des notes privées, avec étiquettes et carnet de terrain.", "etat": "ligne"}
+    ] },
+    { "titre": "Compte et groupe", "fonctions": [
+      {"nom": "Samuel, le caddie", "quoi": "Il répond aux questions sur l’app et sur les règles.", "etat": "ligne"},
+      {"nom": "Plusieurs groupes", "quoi": "Créer, archiver et gérer ses groupes ; nommer des aides.", "etat": "ligne"},
+      {"nom": "Trois forfaits", "quoi": "Joueur (gratuit), Joueur Plus et Capitaine.", "etat": "ligne"},
+      {"nom": "Notifications et parrainage", "quoi": "Notifications du groupe ; rabais pour chaque groupe parrainé qui s’abonne.", "etat": "ligne"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Paiement du forfait en ligne", "quoi": "L’app dit « arrive bientôt » ; en attendant, on écrit pour l’activer.", "etat": "prevu"}
+    ] }
+  ]
+}
