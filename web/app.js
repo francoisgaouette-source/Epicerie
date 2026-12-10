@@ -44,7 +44,7 @@
     }
     return "Autre";
   }
-  const state = { liste: [], listes: [], lieux: [], inv: [], spec: [], prod: [], espaces: [], panier: [], eco: [], config: null, membres: [], email: null };
+  const state = { liste: [], listes: [], lieux: [], inv: [], spec: [], offres: [], offresMasquees: new Set(), prod: [], espaces: [], panier: [], eco: [], config: null, membres: [], email: null };
   let openProd = null, search = "", channel = null, filtre = "tous";
   let editListe = null, brouillonListe = null; // article de la liste en cours de correction
   const surveilles = () => state.prod.filter((p) => p.surveiller && dansLieu(p));
@@ -502,6 +502,20 @@
     if (view === "accueil") renderAccueil();
   }
   const quandManque = (j) => j <= 0 ? "maintenant" : j === 1 ? "demain" : j < 7 ? "dans " + j + " jours" : "la semaine prochaine";
+  // Les offres des épiceries du lieu, sans ce que le foyer a masqué ni ce qui paraît déjà dans ses spéciaux
+  const motsProduit = (t) => norm(t).split(/[^a-z0-9%]+/).filter((m) => m.length > 1).map((m) => m.replace(/[sx]$/, ""));
+  const memeProduit = (court, long) => { const c = motsProduit(court), l = new Set(motsProduit(long)); return c.length > 0 && c.every((m) => l.has(m)); };
+  function offresDuLieu() {
+    const mags = new Set(stores().map(norm)), auj = today();
+    const masques = [...state.offresMasquees, ...state.spec.filter((s) => s.ignore).map((s) => norm(s.item))];
+    const montres = [...state.spec.filter((s) => !s.ignore && mags.has(norm(s.magasin)) && (!s.fin || s.fin >= auj)).map((s) => ({ nom: s.item, magasin: s.magasin })),
+      ...state.prod.filter((p) => dansLieu(p)).flatMap((p) => Object.entries(p.prix || {}).filter(([, e]) => e && num(e.special) != null && (!e.finSpecial || e.finSpecial >= auj)).map(([magasin]) => ({ nom: p.nom, magasin })))];
+    return (state.offres || []).filter((o) => mags.has(norm(o.magasin)) && o.fin >= auj && num(o.prix) > 0 && num(o.prix_reg) > num(o.prix))
+      .filter((o) => !masques.some((m) => m === norm(o.produit) || memeProduit(m, o.produit)))
+      .filter((o) => !montres.some((s) => norm(s.magasin) === norm(o.magasin) && memeProduit(s.nom, o.produit)))
+      .sort((a, b) => num(a.prix) / num(a.prix_reg) - num(b.prix) / num(b.prix_reg));
+  }
+  const offreConnue = (o) => state.prod.some((p) => dansLieu(p) && memeProduit(p.nom, o.produit));
   // Le spécial du siècle : au moins 30 % sous le prix régulier, avec une date de fin, dans une épicerie du lieu. On choisit parmi les
   // spéciaux des produits ★ (table speciaux) et les rabais des autres produits (produits.prix). Même règle pour l'Accueil et l'onglet Spéciaux.
   // Jamais de faux rabais : il faut que le prix courant et le spécial visent le même article. C'est sûr quand l'agent l'a confirmé
@@ -524,6 +538,9 @@
       const prix = num(e.special), o = offreDe(e, prix);
       if (o || sur(p, "")) cands.push({ id: "p:" + p.id + ":" + mag, nom: p.nom, magasin: mag, prix, reg: o ? num(o.reg) : num(e.reg), fin: e.finSpecial, detail: (o && o.detail) || "", p, spec: null });
     }));
+    // Les offres hors de ses produits : l'agent a vérifié le prix courant du même format, sinon elles ne sont pas enregistrées
+    offresDuLieu().forEach((o) => cands.push({ id: "o:" + o.id, nom: o.produit, magasin: o.magasin, prix: num(o.prix), reg: num(o.prix_reg), fin: o.fin,
+      detail: [o.format, o.detail].filter(Boolean).join(", "), p: null, spec: null, offre: o, raison: offreConnue(o) ? "Gros rabais de la circulaire." : "Pas dans vos produits, mais gros rabais." }));
     return cands.filter((c) => c.fin && c.fin >= auj && c.prix > 0 && c.reg > 0 && (c.reg - c.prix) / c.reg >= 0.30)
       .filter((c) => !prixVus(c).some((x) => x.courant && x.prix < c.prix))
       .sort((a, b) => a.prix / a.reg - b.prix / b.reg);
@@ -543,13 +560,15 @@
     return vus;
   }
   // « Le meilleur prix que j'ai vu » : seulement si on a vu d'autres prix que le prix barré, et aucun plus bas
-  const meilleurPrixVu = (c) => { const v = prixVus(c).filter((x) => x.prix !== c.reg); return v.length > 0 && v.every((x) => x.prix >= c.prix); };
+  const meilleurPrixVu = (c) => { if (c.offre) return false; const v = prixVus(c).filter((x) => x.prix !== c.reg); return v.length > 0 && v.every((x) => x.prix >= c.prix); };
   const sieclesFermes = () => { try { return (sessionStorage.getItem("siecle-ferme") || "").split("|").filter(Boolean); } catch (e) { return []; } };
   // Un spécial à partager, qu'il vienne de la table speciaux (id) ou d'un produit sans ★ (« p:<produit>:<magasin> »)
   function specAPartager(id) {
     const s = state.spec.find((x) => String(x.id) === id); if (s) return s;
     const c = candidatsSiecle().find((x) => x.id === id);
     if (c) return { item: c.nom, magasin: c.magasin, prix: c.prix, prix_reg: c.reg, fin: c.fin };
+    const of = id.startsWith("o:") && state.offres.find((x) => "o:" + x.id === id);
+    if (of) return { item: of.produit, magasin: of.magasin, prix: of.prix, prix_reg: of.prix_reg, fin: of.fin };
     const m = /^p:([^:]+):(.+)$/.exec(id), p = m && state.prod.find((x) => x.id === m[1]), e = p && p.prix && p.prix[m[2]];
     return e && num(e.special) != null ? { item: p.nom, magasin: m[2], prix: num(e.special), prix_reg: null, fin: e.finSpecial || null } : null;
   }
@@ -637,7 +656,7 @@
     const rienSiecle = tous.length ? "" : `<section class="acc-siecle-vide"><span aria-hidden="true">🔥</span><p>${aDesMagasins ? `Pas de spécial du siècle cette semaine.${litCirculaires ? " Je relis les circulaires chaque jeudi." : ""}` : "Choisissez vos épiceries dans Réglages : je chercherai le spécial du siècle."}</p></section>`;
     const siecle = ds ? `<section class="acc-siecle"><div class="acc-siecle-tete">🔥 Le spécial du siècle</div>
       <p class="acc-siecle-gros">${esc(ds.nom)} à ${money(ds.prix)} chez ${esc(ds.magasin)}</p>
-      <p class="acc-siecle-detail">${ds.detail ? esc(ds.detail.replace(/\.\s*$/, "")) + ". " : ""}Au lieu de ${money(ds.reg)} : −${Math.round((1 - ds.prix / ds.reg) * 100)} %.${meilleurPrixVu(ds) ? " Le meilleur prix que j'ai vu pour ce produit." : ""}${ds.fin ? " Jusqu'au " + new Date(ds.fin + "T12:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" }) + "." : ""}</p>
+      <p class="acc-siecle-detail">${ds.offre ? `${ds.offre.exemple ? "[Exemple] " : ""}${ds.raison} ` : ""}${ds.detail ? esc(ds.detail.replace(/\.\s*$/, "")) + ". " : ""}Au lieu de ${money(ds.reg)} : −${Math.round((1 - ds.prix / ds.reg) * 100)} %.${meilleurPrixVu(ds) ? " Le meilleur prix que j'ai vu pour ce produit." : ""}${ds.fin ? " Jusqu'au " + new Date(ds.fin + "T12:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" }) + "." : ""}</p>
       <div class="acc-siecle-actions">${dansListe(ds.nom, lid) ? '<span class="acc-siecle-ok">✓ Dans la liste</span>' : `<button class="btn" type="button" data-siecle-ajout="${esc(ds.id)}">Ajouter à la liste</button>`}
         <button class="btn ghost" type="button" data-acc-vue="speciaux">Voir les spéciaux</button>
         <button class="btn ghost" type="button" data-spshare="${esc(ds.id)}">↗ Partager</button>
@@ -887,10 +906,28 @@
           ${c.spec ? `<button class="btn ghost" data-spshare="${c.spec.id}" type="button">↗ Partager</button><button class="link muted" data-ignore="${c.spec.id}" type="button">Masquer</button>` : c.siecle ? `<button class="btn ghost" data-spshare="${esc(c.id)}" type="button">↗ Partager</button>` : ""}
           ${c.spec && /^https?:\/\//.test(c.spec.lien || "") ? `<a href="${esc(c.spec.lien)}" target="_blank" rel="noopener">Voir la circulaire</a>` : ""}
         </div></div>`;
+    const sectionOffres = (s) => {
+      const of = offresDuLieu().slice(0, 5); if (!of.length) return "";
+      const lid = idListeActive();
+      return `<section class="sp-offres"><h2 class="sp-titre">Gros rabais à découvrir</h2><p class="hint">Les meilleurs rabais de vos circulaires, même hors de vos produits.</p><div class="deals">${of.map((o) => {
+        const feu = s && s.id === "o:" + o.id, dans = dansListe(o.produit, lid), prix = num(o.prix), reg = num(o.prix_reg);
+        return `<div class="deal sp-carte${feu ? " du-siecle" : ""}">
+          <div class="sp-raisons">${feu ? '<span class="sp-raison feu">🔥 Le spécial du siècle</span>' : ""}<span class="sp-raison">${offreConnue(o) ? "Gros rabais de la circulaire" : "Pas dans vos produits"}</span>${o.exemple ? '<span class="sp-raison exemple">Exemple</span>' : ""}</div>
+          <div><div class="store">${esc(o.magasin)} · jusqu'au ${fmtDate(o.fin)}</div><div class="name">${esc(o.produit)}</div></div>
+          <div><div class="price">${money(prix)}</div><div class="reg">${money(reg)}</div><div class="sp-eco">−${Math.round((1 - prix / reg) * 100)} %</div></div>
+          <div class="detail">${esc([o.format, o.detail].filter(Boolean).join(", "))}</div>
+          <div class="deal-actions">
+            ${dans ? '<span class="sp-dans">✓ Dans la liste</span>' : `<button class="btn" data-offre-ajout="${esc(o.id)}" type="button">Ajouter à la liste</button>`}
+            <button class="btn ghost" data-spshare="o:${esc(o.id)}" type="button">↗ Partager</button><button class="link muted" data-offre-masquer="${esc(o.id)}" type="button">Masquer</button>
+            ${/^https:\/\//.test(o.lien || "") && !o.exemple ? `<a href="${esc(o.lien)}" target="_blank" rel="noopener">Voir la circulaire</a>` : ""}
+          </div></div>`;
+      }).join("")}</div></section>`;
+    };
     $("#c-speciaux").textContent = cartes.length;
     $("#c-speciaux").classList.toggle("hot", cartes.length > 0);
     $("#list-spec").innerHTML = `<div class="sp-entete"><h2 class="sp-titre">Spéciaux de la semaine</h2><p class="hint">Ce que Catherine a trouvé dans les circulaires du jeudi pour vos produits.</p></div>`
       + (cartes.length ? `<div class="deals">${cartes.map(carte).join("")}</div>` : `<p class="sp-vide">Rien pour vous cette semaine. Catherine regarde de nouveau jeudi prochain.</p>`)
+      + sectionOffres(siecle)
       + (spec.length > 1 ? `<div class="sp-tous"><button class="btn ghost" type="button" data-spshare="tous">↗ Partager les ${spec.length} spéciaux de la semaine</button><span class="hint">Avec votre lien, vos proches essaient Le Commis 60 jours gratuitement.</span></div>` : "")
       + `<p class="sp-rappel">Pour surveiller un autre produit : touchez ☆ dans <button class="link" type="button" data-acc-vue="produits">Produits</button>.</p>`;
 
@@ -1861,9 +1898,17 @@
     if (!error) state[TABLES[table]] = data || [];
     if (table === "produits" || table === "lieux") appliquerLieu();
   }
+  // Les gros rabais de la semaine, hors des produits du foyer (agent du jeudi, communs à tous). Table absente : pas d'offres.
+  async function chargerOffres() {
+    try {
+      const [o, m] = await Promise.all([sb.from("offres_semaine").select("*").gte("fin", today()).limit(300), sb.from("offres_masquees").select("produit").limit(2000)]);
+      state.offres = o.error ? [] : o.data || [];
+      state.offresMasquees = new Set(m.error ? [] : (m.data || []).map((x) => x.produit));
+    } catch (e) { state.offres = []; }
+  }
   async function loadAll() {
     await Promise.all(["epicerie", "produits", "espaces", "panier", "listes", "lieux", "inventaire", "config", "economies"].map(load).concat(
-      sb.from("speciaux").select("*").limit(2000).then(({ data }) => { state.spec = data || []; })));
+      sb.from("speciaux").select("*").limit(2000).then(({ data }) => { state.spec = data || []; }), chargerOffres()));
     render();
   }
   // Bibliothèque de recettes (recettes.js) : ce qu'elle peut faire dans l'app
@@ -3030,6 +3075,20 @@
     if (st) {
       const cur = [...stores()]; cur.splice(+st.dataset.store, 1);
       await majMagasins(cur); return;
+    }
+    // Une offre hors de ses produits : on l'ajoute à la liste par son nom, sans créer de produit
+    const oa = e.target.closest("[data-offre-ajout]");
+    if (oa) {
+      const o = state.offres.find((x) => x.id === oa.dataset.offreAjout), l = idListeActive(); if (!o || !l) return;
+      oa.disabled = true;
+      if (await run(sb.from("epicerie").insert({ nom: o.produit, liste_id: l }), `« ${o.produit} » ajouté à « ${nomListe(l)} ».`)) scheduleReload("epicerie"); else oa.disabled = false;
+      return;
+    }
+    const om = e.target.closest("[data-offre-masquer]");
+    if (om) {
+      const o = state.offres.find((x) => x.id === om.dataset.offreMasquer); if (!o) return;
+      if (await run(sb.from("offres_masquees").upsert({ produit: norm(o.produit) }, { onConflict: "foyer_id,produit", ignoreDuplicates: true }), `Je ne vous montrerai plus « ${o.produit} ».`)) { state.offresMasquees.add(norm(o.produit)); render(); }
+      return;
     }
     const a = e.target.closest("[data-addfrom]");
     if (a) { const s = state.spec.find((x) => x.id === a.dataset.addfrom); if (s) { const p = state.prod.find((x) => norm(x.nom) === norm(s.item)); const l = listeDe(p); if (await run(sb.from("epicerie").insert({ nom: s.item, liste_id: l }), `« ${s.item} » ajouté à « ${nomListe(l)} ».`)) scheduleReload("epicerie"); } return; }

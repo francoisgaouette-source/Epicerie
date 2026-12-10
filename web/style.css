@@ -1027,6 +1027,9 @@ button.rond{cursor:pointer;font:inherit}
 .sp-raison{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--best);color:var(--best-ink);font:700 .76rem var(--f-body)}
 .sp-raison.feu{background:linear-gradient(135deg,#C8501E,#E07A2E);color:#fff}
 .sp-carte.du-siecle{border:2px solid #D9662F;box-shadow:0 6px 18px rgb(200 80 30 / .18)}
+.sp-raison.exemple{background:#1D1B18;color:#fff}
+.sp-offres{margin-top:26px}
+.sp-dans{font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .sp-eco{color:#3C6B2A;font:700 .8rem var(--f-body);text-align:right}
 .sp-carte .deal-actions .btn{min-height:44px}
 .btn.dans-liste{background:var(--best);color:var(--best-ink);box-shadow:inset 0 0 0 1.5px var(--best-ink)}
