@@ -782,18 +782,18 @@
       `<small>Source : ${esc(src)}${k.fichier ? ` · <a href="${esc(k.fichier.vue || k.fichier.url)}" target="_blank" rel="noopener">carte originale</a>` : ""}${k.chronogolf && k.chronogolf.page ? ` · <a href="${esc(k.chronogolf.page)}" target="_blank" rel="noopener">page Chronogolf</a>` : ""}</small>`;
   }
   // ---------- Contenu › Terrains : le même parcours que les animations (10 décembre 2026, demande de Francois) ----------
-  // Reçus → Banque → Création (Samuel prépare) → Produits (on regarde la fiche) → Publiés, ou en attente, ou écartés.
+  // Reçus → Banque → Création (Samuel prépare) → Produits (on regarde la fiche) → Publiés, ou écartés.
   // Plusieurs clubs se déplacent d’un coup (sauf vers l’app); un terrain se publie un à la fois, seulement depuis sa fiche.
   const TT = { etape: "produit", id: null, note: "" };
-  const ETAPES_TERR = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produits"], ["publie", "5. Publiés"], ["attente", "En attente"], ["ecarte", "Écartés"]];
+  const ETAPES_TERR = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produits"], ["publie", "5. Publiés"], ["ecarte", "Écartés"]];
   const AIDE_TERR = { recu: "Les clubs trouvés par Samuel, les demandes des organisateurs et ceux ajoutés à la main. On les écarte ou on les met dans la banque.",
     banque: "Les clubs qu’on veut dans l’app un jour. « Envoyer à la création » : Samuel prépare aussitôt la fiche.",
     creation: "Samuel prépare la fiche, ou il y manque encore quelque chose. Demandez-lui des corrections, ou complétez la carte à la main.",
-    produit: "La fiche est complète. Regardez-la, puis publiez-la dans l’app, demandez des corrections ou mettez-la en attente.",
-    publie: "Dans l’app : les organisateurs peuvent choisir ces terrains.", attente: "Fiches gardées pour plus tard.", ecarte: "Clubs qu’on ne veut pas dans l’app." };
+    produit: "La fiche est complète. Regardez-la, puis publiez-la dans l’app ou demandez des corrections. Elle reste ici jusqu’à votre décision.",
+    publie: "Dans l’app : les organisateurs peuvent choisir ces terrains.", ecarte: "Clubs qu’on ne veut pas dans l’app." };
   const triNom = (a, b) => String(a.nom || a.name).localeCompare(String(b.nom || b.name), "fr");
   const prepFinie = (c) => !!c.prep && !["en_cours", "erreur"].includes(c.prep.etat);
-  const etapeTerr = (c) => c.statut === "en_banque" ? "publie" : c.statut === "ecarte" ? "ecarte" : c.etape === "attente" ? "attente" : c.etape === "banque" || c.etape === "recu" ? c.etape
+  const etapeTerr = (c) => c.statut === "en_banque" ? "publie" : c.statut === "ecarte" ? "ecarte" : c.etape === "banque" || c.etape === "recu" ? c.etape
     : c.prep && c.prep.etat === "complete" ? "produit" : !c.prep && c.etape !== "creation" ? "recu" : "creation";
   const clubsEtape = (k) => REP.clubs.filter((c) => etapeTerr(c) === k && (!TU.region || c.region === TU.region) && (!TU.cherche || sansAccent(`${c.nom} ${c.ville}`).includes(sansAccent(TU.cherche)))).sort(triNom);
   // La fiche comme le joueur la voit dans l’app, puis la carte de pointage
@@ -820,12 +820,11 @@
       ["Carte de pointage", encours && !l.length ? "Samuel la prépare…" : resumeCarte(c)]];
     const g = (geste, mot, cls = "btn pale", extra = "") => `<button class="${cls}" type="button" data-terr="${geste}" data-id="${esc(c.id)}" ${extra}>${mot}</button>`;
     const vers = (e, mot, cls) => g("tt-vers", mot, cls, `data-etape="${e}"`);
-    const peutNote = ecrire && !encours && (["creation", "produit", "attente"].includes(k) || TT.corriger === c.id);
+    const peutNote = ecrire && !encours && (["creation", "produit"].includes(k) || TT.corriger === c.id);
     const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
       : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
       : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
-      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") +
-        (k === "attente" ? vers("produit", "Enlever l’attente") : vers("attente", "Mettre en attente")) + g("rep-ecarter", "Écarter", "lien");
+      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
     const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
     return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
       <h3 tabindex="-1">${esc(c.nom)}</h3>
@@ -884,7 +883,7 @@
     const samuel = TT.etape === "creation" && REP.prep && (attend || pause) ? `<div class="tu-samuel"><img src="https://app.lefanion.ai/samuel.webp" alt="" width="44" height="44"><div class="tu-prog"><b>${pause ? "Samuel est en pause." : `Samuel prépare ${pl(attend, "fiche", "fiches")}.`}</b></div>${ecrire ? `<button class="btn pale" type="button" data-terr="tu-pause">${pause ? "Lancer Samuel" : "Mettre en pause"}</button>` : ""}</div>` : "";
     const coches = lot ? [...TU.coches].filter((id) => REP.clubs.some((c) => c.id === id && etapeTerr(c) === TT.etape)) : [];
     const suite = TT.etape === "recu" ? ["banque", "Mettre dans la banque"] : TT.etape === "banque" ? ["creation", "Envoyer à la création"] : null;
-    const versLot = [["recu", "Reçus"], ["banque", "Banque"], ...(TT.etape === "attente" ? [["produit", "Reprendre (Création ou Produits)"]] : []), ["attente", "En attente"], ["ecarte", "Écartés"]].filter(([k]) => k !== TT.etape);
+    const versLot = [["recu", "Reçus"], ["banque", "Banque"], ["ecarte", "Écartés"]].filter(([k]) => k !== TT.etape);
     return titre + onglets + `<section class="section"><p class="sous">${AIDE_TERR[TT.etape]}</p>${ajout}${samuel}${demandes}${filtres}
       ${lot && visibles.length ? `<p><button class="lien" type="button" data-terr="tt-tout">Cocher ${visibles.length > 1 ? `les ${visibles.length} clubs` : "ce club"}</button></p>` : ""}
       <div class="tu-liste${lot ? " tt-lot" : ""}">${montres.join("") || `<p class="vide">Aucun terrain ici${TU.region || TU.cherche ? " avec ces filtres" : ""}.</p>`}</div>${fin}
@@ -2508,7 +2507,7 @@
   const SECTIONS_ANIM = ["Règles", "Académie", "Étiquette", "Laboratoire"];
   // Parcours d’une animation, app par app (Francois, 9 décembre 2026) :
   // Idées reçues (trouvailles, idées des membres, ajout à la main) → Banque d’idées → Création (l’IA écrit le texte dès l’arrivée)
-  // → À produire (fabriquée par une session Claude dans le code de l’app, ajoutée cachée) → Produite → Publiée, ou En attente.
+  // → À produire (fabriquée par une session Claude dans le code de l’app, ajoutée cachée) → Produite → Publiée (ou Écartée).
   // Rien ne paraît dans l’app sans « Publier dans l’app ».
   const SOURCES_ANIM = { trouvaille: "Trouvaille", membre: "Idée d’un membre", equipe: "Ajoutée par l’équipe" };
   const ETAPES_ANIM = { recue: "reçue", idee: "dans la banque depuis le", creation: "en création depuis le", a_produire: "à produire depuis le", produite: "produite le", en_attente: "en attente depuis le", publiee: "publiée le", ecartee: "écartée le" };
@@ -2531,9 +2530,9 @@
       gestes = (libres.length ? `<button class="btn" data-ia-produite="${esc(x.id)}">Marquer produite</button>` : "") + btnIa(x, "creation", "Revenir au texte", true); }
     // Sans animation rattachée, rien à regarder : pas de « Publier » (demande de Francois, 9 décembre 2026 : on accepte après avoir vu l’animation)
     else if ((x.etape === "produite" || x.etape === "en_attente") && !(an && an.apercu_url)) { champ = `<p class="note">Aucune animation n’est rattachée à cette idée : il n’y a rien à regarder, donc rien à publier. Renvoyez-la à produire; une fois l’animation fabriquée, choisissez-la et « Marquer produite ».</p>`;
-      gestes = btnIa(x, "a_produire", "Renvoyer à produire"); }
+      gestes = btnIa(x, "a_produire", "Renvoyer à produire") + btnIa(x, "ecartee", "Écarter", true); }
     else if (x.etape === "produite" || x.etape === "en_attente") gestes = (champ = noteIa(x, "Modifications voulues", "ex. Plus lent au début, le texte est trop petit"), "") +
-        `<button class="btn pale" data-ia-modifier="${esc(x.id)}">Demander d’autres modifications</button>` + btnIa(x, "publiee", "Accepter et publier dans l’app") + (x.etape === "produite" ? btnIa(x, "en_attente", "Mettre en attente", true) : "");
+        `<button class="btn pale" data-ia-modifier="${esc(x.id)}">Demander d’autres modifications</button>` + btnIa(x, "publiee", "Accepter et publier dans l’app") + btnIa(x, "ecartee", "Écarter", true);
     else if (x.etape === "publiee") gestes = btnIa(x, "produite", "Retirer de l’app", true);
     else gestes = btnIa(x, "recue", "Remettre dans les idées reçues", true);
     return `<article class="fiche" id="ia-${esc(x.id)}">
@@ -2624,13 +2623,13 @@
     const f = document.getElementById(`ee-cherche-${cle}`); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
   });
   // ---------- Contenu › Animations
-  const ONGLETS_ANIM = [["recue", "1. Idées reçues"], ["idee", "2. Banque"], ["creation", "3. Création"], ["a_produire", "4. À produire"], ["produite", "5. Produites"], ["publiee", "6. Publiées"], ["en_attente", "En attente"], ["ecartee", "Écartées"]];
+  const ONGLETS_ANIM = [["recue", "1. Idées reçues"], ["idee", "2. Banque"], ["creation", "3. Création"], ["a_produire", "4. À produire"], ["produite", "5. Produites"], ["publiee", "6. Publiées"], ["ecartee", "Écartées"]];
   const AIDE_ANIM = { recue: "Les trouvailles, les idées des membres (Messages › Idées, « Vers les animations ») et celles ajoutées à la main. On les écarte ou on les met dans la banque.",
     idee: "Les animations qu’on veut faire un jour. « Envoyer à la création » : l’IA écrit aussitôt le texte.",
     creation: "Le texte : ce qu’on veut dire et ce qu’on veut voir. Demandez des changements (l’IA réécrit) ou « Produire ».",
     a_produire: "En fabrication. Une fois l’animation ajoutée cachée dans l’app, choisissez-la dans la fiche et « Marquer produite ».",
-    produite: "Regardez l’aperçu : publiez dans l’app, demandez des modifications ou mettez en attente.",
-    publiee: "Dans l’app : les membres les voient.", en_attente: "Animations gardées pour plus tard.", ecartee: "Idées qu’on ne veut pas faire." };
+    produite: "Regardez l’aperçu : publiez dans l’app ou demandez des modifications. Une animation reste ici jusqu’à votre décision.",
+    publiee: "Dans l’app : les membres les voient.", ecartee: "Idées qu’on ne veut pas faire." };
   const animDe = (x) => ((etat.d.compte || {}).animations || []).find((a) => a.id === x.animation_id);
   // Où cette animation peut aller : « À produire » demande un texte, « Produites » une animation rattachée, « Publiées » un aperçu à regarder
   const versAnim = (x) => ONGLETS_ANIM.filter(([k]) => k !== x.etape && (k !== "a_produire" || x.scenario || x.animation_id) && (k !== "produite" || x.animation_id) && (k !== "publiee" || (animDe(x) || {}).apercu_url));
@@ -2651,7 +2650,7 @@
   function vueContenu(d) {
     const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture", titre = `<h2 class="detail-titre">Animations</h2>`;
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
-    const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => x.etape === k);
+    const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => (x.etape === "en_attente" ? "produite" : x.etape) === k); // « En attente » retirée le 10 décembre 2026
     const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id));
     if (!AN.etape) AN.etape = ["produite", "creation", "a_produire", "idee"].find((k) => de(k).length) || "recue";
     const items = de(AN.etape), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
@@ -2665,7 +2664,7 @@
     const milieu = (x) => { const an = animDe(x);
       return x.etape === "creation" ? ((etat.iaTexte || {})[x.id] ? "L’IA écrit le texte…" : x.scenario ? "Texte écrit" : `<span class="manque">Texte à écrire</span>`)
         : x.etape === "a_produire" ? (x.note ? "Modifications demandées" : "À fabriquer") : ["produite", "en_attente"].includes(x.etape) ? (an && an.apercu_url ? "Aperçu prêt" : `<span class="manque">Aucune animation rattachée</span>`) : ""; };
-    const lot = AN.etape === "publiee" ? null : [["recue", "Idées reçues"], ["idee", "Banque"], ["creation", "Création"], ["en_attente", "En attente"], ["ecartee", "Écartées"]].filter(([k]) => k !== AN.etape);
+    const lot = AN.etape === "publiee" ? null : [["recue", "Idées reçues"], ["idee", "Banque"], ["creation", "Création"], ["ecartee", "Écartées"]].filter(([k]) => k !== AN.etape);
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "recue" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
