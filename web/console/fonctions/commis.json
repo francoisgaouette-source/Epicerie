@@ -1,8 +1,8 @@
 {
   "app": "commis",
-  "maj": "2026-12-09",
+  "maj": "2026-12-10",
   "depot": "epicerie",
-  "commit": "412d6866e1",
+  "commit": "301b87c734",
   "themes": [
     { "titre": "Liste d’épicerie", "fonctions": [
       {"nom": "Liste partagée en direct", "quoi": "Toute la maison voit la même liste ; ce que l’un ajoute paraît aussitôt chez l’autre.", "etat": "ligne"},
@@ -27,6 +27,7 @@
     { "titre": "Cuisine", "fonctions": [
       {"nom": "Qu’est-ce qu’on mange ce soir ?", "quoi": "Trois idées de souper avec ce qu’il y a à la maison, et ce qui manque.", "etat": "ligne"},
       {"nom": "Bibliothèque de recettes", "quoi": "25 recettes : recherche, favoris, portions, remplacements et « Ajouter ce qui manque ».", "etat": "ligne"},
+      {"nom": "Ajouter ses recettes", "quoi": "D’une page web, de photos ou à la main ; tout le foyer les voit et peut les corriger.", "etat": "ligne"},
       {"nom": "On l’a cuisiné", "quoi": "On note la recette, et Catherine propose ce qu’il faut retirer de la réserve.", "etat": "ligne"}
     ] },
     { "titre": "Foyer et partage", "fonctions": [
@@ -37,12 +38,9 @@
       {"nom": "Essai gratuit de 30 jours", "quoi": "Puis un forfait de 12 mois par foyer.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
-      {"nom": "Écrire ma recette", "quoi": "Le bouton est marqué « Bientôt » dans l’app.", "etat": "prevu"},
-      {"nom": "Importer une recette d’un lien", "quoi": "Marqué « Bientôt » dans l’app.", "etat": "prevu"},
       {"nom": "Raconter sa journée de vive voix", "quoi": "Marqué « Bientôt » dans l’app.", "etat": "prevu"},
       {"nom": "Ajouter à la voix", "quoi": "« Catherine, ajoute du lait. »", "etat": "prevu"},
       {"nom": "Le meilleur trajet", "quoi": "Une épicerie ou deux : combien on épargne, pour un arrêt de plus.", "etat": "prevu"},
-      {"nom": "L’inventaire après le repas", "quoi": "Après « On l’a cuisiné », le Commis retire ce qui a été utilisé.", "etat": "prevu"},
       {"nom": "Un remplacement en cours de route", "quoi": "Il manque un ingrédient : il propose autre chose et ajuste la recette.", "etat": "prevu"},
       {"nom": "La cuisine à la voix", "quoi": "Une étape à la fois, les mains libres.", "etat": "prevu"},
       {"nom": "Les restes prévus", "quoi": "Cuire un peu plus pour le lendemain ; les restes comptent dans les suggestions.", "etat": "prevu"}
