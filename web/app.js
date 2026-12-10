@@ -825,9 +825,9 @@
         const p = prodDe(s), pr = num(s.prix), rg = num(s.prix_reg);
         const raison = p && p.prix_cible != null ? `★ Sous votre prix cible (${money(num(p.prix_cible))})` : p && p.surveiller ? "★ Vous le surveillez" : p ? "Vous l'achetez souvent" : "Trouvé dans la circulaire";
         const rang = siecle && siecle.id === s.id ? 0 : p && p.prix_cible != null ? 1 : p && p.surveiller ? 2 : 3;
-        return { rang, nom: s.item, magasin: s.magasin, prix: pr, reg: rg, fin: s.fin, detail: s.detail, raison, siecle: rang === 0, spec: s, inList: state.liste.some((i) => !i.fait && norm(i.nom) === norm(s.item)) };
+        return { rang, nom: s.item, magasin: s.magasin, prix: pr, reg: rg, fin: s.fin, detail: s.detail, raison, siecle: rang === 0, spec: s, inList: state.liste.find((i) => !i.fait && norm(i.nom) === norm(s.item)) };
       }),
-      ...habituels.map((h) => ({ rang: 3, nom: h.p.nom, magasin: h.magasin, prix: h.prix, reg: h.reg, fin: h.fin, raison: "Vous l'achetez souvent", p: h.p, inList: !!dansListeLieu(h.p) })),
+      ...habituels.map((h) => ({ rang: 3, nom: h.p.nom, magasin: h.magasin, prix: h.prix, reg: h.reg, fin: h.fin, raison: "Vous l'achetez souvent", p: h.p, inList: dansListeLieu(h.p) })),
     ].sort((a, b) => a.rang - b.rang || norm(a.nom).localeCompare(norm(b.nom)) || (a.prix || 0) - (b.prix || 0));
     const carte = (c) => `<div class="deal sp-carte${c.siecle ? " du-siecle" : ""}">
         <div class="sp-raisons">${c.siecle ? '<span class="sp-raison feu">🔥 Le spécial du siècle</span>' : ""}<span class="sp-raison">${esc(c.raison)}</span></div>
@@ -835,7 +835,7 @@
         <div><div class="price">${c.prix != null ? money(c.prix) : ""}</div>${c.reg != null && c.prix != null && c.reg > c.prix ? `<div class="reg">${money(c.reg)}</div><div class="sp-eco">−${money(c.reg - c.prix)}</div>` : ""}</div>
         ${c.detail ? `<div class="detail">${esc(c.detail)}</div>` : ""}
         <div class="deal-actions">
-          ${c.inList ? '<span class="meta">Déjà dans la liste</span>' : c.spec ? `<button class="btn" data-addfrom="${c.spec.id}" type="button">Ajouter à la liste</button>` : `<button class="btn" data-tolist="${c.p.id}" type="button">Ajouter à la liste</button>`}
+          ${c.inList ? `<button class="btn dans-liste" data-horsliste="${c.inList.id}" type="button" aria-pressed="true" aria-label="${esc(c.nom)} est dans « ${esc(nomListe(c.inList.liste_id))} ». Toucher pour retirer" title="Dans « ${esc(nomListe(c.inList.liste_id))} » · toucher pour retirer">✓ Dans la liste</button>` : c.spec ? `<button class="btn" data-addfrom="${c.spec.id}" type="button">Ajouter à la liste</button>` : `<button class="btn" data-tolist="${c.p.id}" type="button">Ajouter à la liste</button>`}
           ${c.spec ? `<button class="btn ghost" data-spshare="${c.spec.id}" type="button">↗ Partager</button><button class="link muted" data-ignore="${c.spec.id}" type="button">Masquer</button>` : ""}
           ${c.spec && /^https?:\/\//.test(c.spec.lien || "") ? `<a href="${esc(c.spec.lien)}" target="_blank" rel="noopener">Voir la circulaire</a>` : ""}
         </div></div>`;
@@ -2987,6 +2987,15 @@
     if (a) { const s = state.spec.find((x) => x.id === a.dataset.addfrom); if (s) { const p = state.prod.find((x) => norm(x.nom) === norm(s.item)); const l = listeDe(p); if (await run(sb.from("epicerie").insert({ nom: s.item, liste_id: l }), `« ${s.item} » ajouté à « ${nomListe(l)} ».`)) scheduleReload("epicerie"); } return; }
     const ig = e.target.closest("[data-ignore]");
     if (ig) { local("speciaux", () => (state.spec = state.spec.filter((x) => x.id !== ig.dataset.ignore))); await run(sb.from("speciaux").update({ ignore: true }).eq("id", ig.dataset.ignore)); return; }
+    // Spéciaux : « ✓ Dans la liste » retire l'article, comme le bouton ✓ de l'onglet Produits
+    const hl = e.target.closest("[data-horsliste]");
+    if (hl) {
+      const art = state.liste.find((i) => String(i.id) === hl.dataset.horsliste); if (!art) return;
+      local("epicerie", () => (state.liste = state.liste.filter((i) => i.id !== art.id)));
+      const req = String(art.id).startsWith("tmp-") ? sb.from("epicerie").delete().eq("liste_id", art.liste_id).eq("nom", art.nom).eq("fait", false) : sb.from("epicerie").delete().eq("id", art.id);
+      if (await run(req, `« ${art.nom} » retiré de « ${nomListe(art.liste_id)} ».`)) scheduleReload("epicerie");
+      return;
+    }
     const tl = e.target.closest("[data-tolist]");
     if (tl) {
       e.stopPropagation();

@@ -1026,7 +1026,8 @@ button.rond{cursor:pointer;font:inherit}
 .sp-raison.feu{background:linear-gradient(135deg,#C8501E,#E07A2E);color:#fff}
 .sp-carte.du-siecle{border:2px solid #D9662F;box-shadow:0 6px 18px rgb(200 80 30 / .18)}
 .sp-eco{color:#3C6B2A;font:700 .8rem var(--f-body);text-align:right}
-.sp-carte .deal-actions .btn{min-height:40px}
+.sp-carte .deal-actions .btn{min-height:44px}
+.btn.dans-liste{background:var(--best);color:var(--best-ink);box-shadow:inset 0 0 0 1.5px var(--best-ink)}
 .sp-rappel{margin:14px 0 0;color:var(--muted)}
 .sp-rappel .link{font:inherit;color:var(--accent);text-decoration:underline;min-height:0;padding:0}
 
