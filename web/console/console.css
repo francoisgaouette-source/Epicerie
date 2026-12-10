@@ -671,3 +671,13 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
   .tt-lot .tu-ligne.tt-ligne { grid-template-columns: 30px minmax(0, 1fr); } .tt-lot .tu-ligne.tt-ligne > * { grid-column: 2; } .tt-lot .tu-ligne.tt-ligne > input { grid-column: 1; }
   .tt-infos { grid-template-columns: 1fr; gap: 0; } .tt-infos dd { margin-bottom: 8px; } .tt-ecran { flex-basis: 100%; } .tt-carte { flex-basis: 100%; }
 }
+/* Contenu : « Déplacer vers… » (terrains, animations, textes) */
+.tt-deplacer { font: inherit; font-size: 14px; color: var(--encre); background: var(--papier); border: 1.5px solid var(--ligne); border-radius: 8px; padding: 6px 10px; min-height: 44px; max-width: 100%; width: 178px; }
+.tt-ligne .gestes { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: flex-end; }
+.ee-fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; scroll-margin-top: 80px; }
+.ee-fiche .anim-note { max-width: 720px; }
+.tt-ligne .manque { color: #B3302A; }
+@media (max-width: 720px) { .tt-ligne .gestes { justify-content: flex-start; } }
+.terr-outils select { font: inherit; font-size: 16px; color: var(--encre); background: var(--papier); border: 1.5px solid var(--ligne); border-radius: 8px; padding: 9px 10px; min-height: 44px; max-width: 100%; }
+/* Au téléphone, la barre des lignes cochées reste au-dessus du menu du bas */
+@media (max-width: 820px) { .tu-barre { bottom: calc(76px + env(safe-area-inset-bottom)); } }

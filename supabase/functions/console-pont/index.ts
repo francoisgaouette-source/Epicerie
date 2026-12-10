@@ -442,7 +442,19 @@ Deno.serve(async (req: Request) => {
         }
         if (!terrains.length) { refuses.push({ id: x.id, raison: raison || "Carte incomplète." }); continue; }
         const maintenant = Date.now(), courseIds: string[] = [];
+        // Un club retiré de l'app puis publié de nouveau reprend ses terrains (même identifiant), au lieu d'en créer des doubles
+        const { data: anciens, error: e3 } = await db.from("terrains").select("id, data").eq("data->carteSource->>repertoire", x.id);
+        if (e3) { refuses.push({ id: x.id, raison: e3.message }); continue; }
         for (const t of terrains) {
+          const vieux = (anciens || []).find((o) => (o.data as Record<string, unknown>)?.retire && (o.data as Record<string, unknown>).name === t.name);
+          if (vieux) {
+            const neuf: Record<string, unknown> = { ...(vieux.data as Record<string, unknown>), ...Object.fromEntries(Object.entries(t).filter(([, v]) => v !== "" && v != null)), id: vieux.id, updatedAt: maintenant, verifieLe: maintenant };
+            delete neuf.retire;
+            const { error: e4 } = await db.from("terrains").update({ data: neuf }).eq("id", vieux.id);
+            if (e4) { raison = e4.message; continue; }
+            courseIds.push(String(vieux.id));
+            continue;
+          }
           t.id = `${slugTerrain(String(t.name))}-${Math.random().toString(36).slice(2, 6)}`;
           const source = { repertoire: x.id, sources: carte.sources || [], ...(carte.chronogolf ? { chronogolf: carte.chronogolf } : {}), ...(carte.fichier ? { fichier: carte.fichier } : {}) };
           const { error: e2 } = await db.from("terrains").insert({ id: t.id, data: { ...t, createdAt: maintenant, updatedAt: maintenant, verifieLe: maintenant, carteSource: source } });
