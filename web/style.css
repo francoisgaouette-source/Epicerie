@@ -1148,3 +1148,42 @@ h4{font-family:var(--f-body);font-weight:600;font-size:.8125rem;text-transform:u
 .rc-retrait .name small{display:block}
 .rc-retrait .row-actions{margin-top:10px;align-items:center}
 .rc-retrait-ok{margin:12px 0;color:var(--accent);font-weight:600}
+
+/* Le tour du garde-manger (décembre 2026) : page d'essai et onglet Liste */
+.essai-texte h1,.ex-tete h2{color:var(--accent)}
+.essai-nom,.ex-rayon{background:var(--best);color:var(--ink)}
+.essai-connexion{min-height:44px;padding:0}
+.essai-tour{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.essai-tour h2{scroll-margin-top:16px;outline:none}
+.essai-tour .tour-col .ex-tete{margin:12px 0 6px}
+.essai-tour .essai-exemple{margin:0;max-width:none;box-sizing:border-box}
+.ex-art .meta{margin-left:auto}
+.tour-rayon h3{margin:20px 0 4px}
+.tour-art{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.tour-nom{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere;line-height:1.2}
+.tour-nom small{display:block;font-weight:400;color:var(--muted)}
+.tour-choix{display:flex;gap:4px;flex:none}
+.tour-choix button{min-height:46px;min-width:56px;padding:0 9px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.82rem;font-weight:600;cursor:pointer}
+.tour-choix button[data-tour="ok"][aria-pressed="true"]{background:var(--best);border-color:var(--accent);color:var(--best-ink)}
+.tour-choix button[data-tour="bas"][aria-pressed="true"]{background:var(--soft);border-color:var(--orange);box-shadow:inset 0 0 0 1.5px var(--orange)}
+.tour-choix button[data-tour="plus"][aria-pressed="true"]{background:var(--bouton);border-color:var(--bouton);color:#fff}
+.tour button:focus-visible,.tour-barre:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.login .tour-ajout,.tour-ajout{display:flex;flex-direction:row;align-items:flex-end;gap:8px;margin-top:20px}
+.tour-ajout label{flex:1;min-width:0;font-weight:600}
+.tour-ajout input{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:48px;padding:0 12px;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.tour-ajout .btn{min-height:48px}
+.tour-barre{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;min-height:54px;border:0;border-radius:12px;background:var(--bouton);color:#fff;font:700 1.15rem var(--f-display);box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.tour-barre[hidden],.tour-barre.range{display:none}
+.liste-tour{width:100%;min-height:48px}
+.tour-feuille{border:0;border-radius:18px;padding:0 20px;width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.25);box-sizing:border-box}
+.tour-feuille::backdrop{background:rgba(34,35,26,.45)}
+.tf-tete{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:16px}
+.tf-tete h2{margin:0;color:var(--accent)}
+.tf-tete .icon{min-width:44px;min-height:44px}
+.tf-bas{position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.tf-bas .btn-essai{max-width:none}
+@media (min-width:900px){
+  .essai-tour{grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:36px;align-items:start}
+  .essai-tour .essai-exemple{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
+  .tour-barre{display:none}
+}

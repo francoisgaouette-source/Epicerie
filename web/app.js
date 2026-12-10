@@ -168,9 +168,11 @@
 
   // ---------- tabs
   let view = "accueil"; // l'app s'ouvre toujours sur l'Accueil
+  let arriveTour = false; // vient de faire le tour sans compte : on lui montre sa liste avant de demander ses épiceries
   let remettreId = null; // voir questionRemettre (onglet Lieu)
   function showView(v) {
     remettreId = null;
+    if (arriveTour && v !== "liste") { arriveTour = false; setTimeout(verifierEpiceries, 300); }
     // « Gérer les lieux » et « Gérer les rangements » restent cachés, sauf quand on vient d'« Ajouter un rangement »
     document.querySelectorAll("#gerer-lieux, #gerer-espaces").forEach((d) => d.classList.remove("montrer"));
     view = v;
@@ -1042,7 +1044,7 @@
   let epLieu = null, epChoisis = [], epProposees = [], epCherche = false;
   const proposeesCache = new Map();
   function verifierEpiceries() {
-    const d = $("#ep-lieu"); if (!d || d.open || !state.userId || ($("#lieu-demande") && $("#lieu-demande").open)) return;
+    const d = $("#ep-lieu"); if (!d || d.open || arriveTour || !state.userId || ($("#lieu-demande") && $("#lieu-demande").open)) return;
     const l = lieuxTries().find((x) => !x.code_postal || !Array.isArray(x.magasins) || !x.magasins.length);
     if (l) ouvrirEpiceries(l.id);
   }
@@ -3232,42 +3234,123 @@
   // « Se connecter » sur le site (?connexion=1) : droit au compte (sur téléphone, d'abord l'écran d'installation), sans l'essai
   const veutConnexion = entree.has("connexion");
   if (entree.has("essai") || entree.has("acheter") || entree.has("ref") || entree.has("installer") || veutConnexion) history.replaceState(null, "", location.pathname + location.hash);
-  // ---------- Démo de la première visite : la liste tapée se range par rayon, sans compte et sans IA
-  const demoArticles = () => $("#ex-saisie").value.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean).slice(0, 40)
-    .map((x) => x.charAt(0).toUpperCase() + x.slice(1));
-  function renderDemo() {
-    const box = $("#ex-liste"); if (!box) return;
-    const arts = demoArticles(), groupes = {};
-    arts.forEach((n) => { const c = devinerCategorie(n) || "Autre"; (groupes[c] = groupes[c] || []).push(n); });
-    const ordre = [...CATS, ...Object.keys(groupes).filter((c) => !CATS.includes(c))].filter((c) => groupes[c]);
-    box.innerHTML = ordre.map((c) => `<div class="ex-rayon">${esc(c)} (${groupes[c].length})</div>` + groupes[c].map((n) => `<div class="ex-art"><i class="cc"></i>${esc(n)}</div>`).join("")).join("");
-    $("#ex-meta").textContent = arts.length ? `${arts.length} article${arts.length > 1 ? "s" : ""}, rangé${arts.length > 1 ? "s" : ""} par rayon` : "Écrivez quelques articles pour les voir se ranger.";
-  }
-  if ($("#ex-saisie")) { $("#ex-saisie").addEventListener("input", renderDemo); renderDemo(); }
-  // « Garder ma liste » : la liste attend sur l'appareil, puis s'ajoute à la liste d'épicerie une fois le compte et le foyer prêts
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest("[data-demo-garder]")) return;
-    const arts = demoArticles();
-    try { if (arts.length) localStorage.setItem("demo-liste", JSON.stringify(arts)); } catch (err) {}
-    $("#hai").click();
+  // ---------- Le tour du garde-manger (tour.js) : sans compte, on touche ce qui manque et la liste se fait tout de suite.
+  const INSTALL = { nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp", marque: "#575E21", douce: "#E5E0CC", tu: false };
+  const tourGarde = Tour.lire();
+  Tour.monter($("#tour-essai"), {
+    articles: Tour.ESSENTIELS, etats: tourGarde.etats, ajouts: tourGarde.ajouts, cats: CATS, deviner: devinerCategorie,
+    surChange({ etats, ajouts, articles, parRayon }) {
+      if (!state.userId && (etats.size || ajouts.length || Tour.lire().etats.size)) Tour.ecrire({ etats, ajouts, garder: Tour.lire().garder });
+      const arts = Tour.aAcheter(articles, etats), n = arts.length, s = n > 1 ? "s" : "";
+      $("#ex-liste").innerHTML = parRayon(arts).map(([c, l]) => `<div class="ex-rayon">${esc(c)} (${l.length})</div>` + l.map((a) => `<div class="ex-art"><i class="cc"></i>${esc(a.nom)}${etats.get(a.nom) === "bas" ? '<span class="meta">presque plus</span>' : ""}</div>`).join("")).join("");
+      $("#ex-meta").textContent = n ? `${n} article${s}, rangé${s} par rayon` : "Elle se remplit à mesure que vous touchez ce qui manque.";
+      document.querySelector("[data-demo-garder]").hidden = $("#ex-note").hidden = !n;
+      $("#tour-barre").hidden = !n; $("#tour-barre").textContent = `Voir ma liste (${n})`;
+    },
   });
-  async function traiterDemoListe() {
-    let arts = null; try { arts = JSON.parse(localStorage.getItem("demo-liste") || "null"); } catch (err) {}
-    if (!Array.isArray(arts) || !arts.length) return;
-    try { localStorage.removeItem("demo-liste"); } catch (err) {}
-    const lid = idListeActive(); if (!lid) return;
-    const deja = new Set(state.liste.filter((i) => !i.fait && i.liste_id === lid).map((i) => norm(i.nom)));
-    const lignes = arts.filter((n) => !deja.has(norm(n))).map((nom) => ({ nom, liste_id: lid }));
-    if (!lignes.length) return;
-    if (await run(sb.from("epicerie").insert(lignes), `Votre liste de la démo est gardée : ${lignes.length} article${lignes.length > 1 ? "s" : ""} dans « ${nomListe(lid)} ».`)) scheduleReload("epicerie");
+  const versTour = (titre) => { $(titre).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); $(titre).focus({ preventScroll: true }); };
+  $("#hai").addEventListener("click", () => versTour("#tour-titre"));
+  $("#tour-barre").addEventListener("click", () => versTour("#ex-titre"));
+  // La barre du bas s'efface quand la liste est à l'écran
+  if ("IntersectionObserver" in window) new IntersectionObserver((v) => $("#tour-barre").classList.toggle("range", v[0].isIntersecting), { rootMargin: "0px 0px -120px 0px" }).observe($("#essai-liste"));
+  async function allerAuCompte(bouton) {
+    bouton.disabled = true; loginStatus("");
+    try { await HoldingAI.connecter(); } catch (err) { loginStatus("La connexion L’Établi n'a pas pu démarrer. Réessayez."); }
+    setTimeout(() => { bouton.disabled = false; }, 4000);
   }
-  $("#hai").addEventListener("click", async (e) => {
-    // Sur téléphone : d'abord l'écran d'accueil, puis le compte depuis l'icône (l'iPhone ne partage pas la connexion de Safari).
-    if (!Installer.demander({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
-      marque: "#575E21", douce: "#E5E0CC", tu: false,
-      raison: "Pour commencer votre essai, mettez d'abord Le Commis sur votre écran d'accueil; vous créerez votre compte en l'ouvrant." })) return;
-    e.target.disabled = true; loginStatus("");
-    try { await HoldingAI.connecter(); } catch (err) { loginStatus("La connexion L’Établi n'a pas pu démarrer. Réessayez."); e.target.disabled = false; }
+  // « Garder ma liste » : le compte d'abord, l'écran d'accueil ensuite. L'iPhone ne partage pas la mémoire de Safari avec l'icône :
+  // la liste doit donc être dans le compte avant l'installation (voir recevoirTour).
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-demo-garder]"); if (!b) return;
+    const t = Tour.lire(); Tour.ecrire({ ...t, garder: true });
+    allerAuCompte(b);
+  });
+  // « Déjà client? » : sur téléphone, d'abord l'écran d'accueil, puis le compte depuis l'icône
+  $("#hai-connexion").addEventListener("click", (e) => {
+    if (!Installer.demander({ ...INSTALL, raison: "Pour vous connecter, mettez d'abord Le Commis sur votre écran d'accueil; vous retrouverez votre compte en l'ouvrant." })) return;
+    allerAuCompte(e.target);
+  });
+
+  // Enregistre un tour dans le lieu ouvert : produits, inventaire et liste. Renvoie le nombre d'articles ajoutés à la liste, ou null si ça n'a pas marché.
+  // On peut le relancer sans danger : rien n'est ajouté deux fois. « refait » : la personne vient de regarder ses armoires, l'inventaire la suit.
+  // Sinon (tour fait avant le compte), un inventaire déjà noté n'est jamais écrasé.
+  async function appliquerTour(choix, refait) {
+    const lid = idLieu(), liste = idListeActive(); if (!lid || !liste) return null;
+    const trouver = (nom) => state.prod.find((p) => Tour.norm(p.nom) === Tour.norm(nom));
+    const nouveaux = choix.filter((c) => !trouver(c.nom));
+    if (nouveaux.length) {
+      const { data, error } = await sb.from("produits").insert(nouveaux.map((c) => ({ nom: c.nom, categorie: c.cat, lieux: [lid] }))).select("*");
+      if (error && error.code !== "23505") { console.error(error); return null; }
+      if (data) state.prod.push(...data); else await load("produits"); // ajoutés entre-temps par un proche
+    }
+    for (const c of choix) { const p = trouver(c.nom); if (!p) return null; if (!dansLieu(p) && !(await ajouterAuLieu(p, lid))) return null; }
+    const places = state.espaces.filter((x) => x.lieu_id === lid).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+    const MOTS = { f: /frig/, c: /cong/, g: /garde|armoire|placard/ };
+    const place = (c) => (places.find((x) => MOTS[c.rang].test(norm(x.nom))) || places[0] || {}).id || null;
+    // « Presque plus » = la moitié d'un; le minimum est là aussi. Un achat coché remonte le produit au-dessus : il ne revient pas chaque samedi.
+    // Sans rangement, cocher n'ajuste pas l'inventaire (voir « .check ») : on ne met donc pas de minimum.
+    const lignes = choix.map((c) => {
+      const p = trouver(c.nom), r = state.inv.find((x) => x.produit_id === p.id && x.lieu_id === lid);
+      const qte = { ok: 1, bas: 0.5, plus: 0 }[c.etat];
+      if (!r) { const espace_id = place(c); return { produit_id: p.id, lieu_id: lid, espace_id, stock: qte, minimum: espace_id ? 0.5 : null, peremption: null }; }
+      if (!refait) return null;
+      const a = Number(r.stock || 0), min = Number(r.minimum || 0);
+      const stock = c.etat === "plus" ? 0 : c.etat === "bas" ? (min > 0 ? min : 0.5) : a > min ? a : min + 1;
+      return { produit_id: p.id, lieu_id: lid, espace_id: r.espace_id, stock, minimum: r.minimum, peremption: stock ? r.peremption : null };
+    }).filter(Boolean);
+    if (lignes.length) {
+      const maj = new Date().toISOString();
+      const { error } = await sb.from("inventaire").upsert(lignes.map((l) => ({ ...l, maj })), { onConflict: "produit_id,lieu_id", ignoreDuplicates: !refait });
+      if (error) { console.error(error); return null; }
+    }
+    const manque = choix.filter((c) => c.etat !== "ok" && !dansListeLieu(trouver(c.nom))).map((c) => ({ nom: trouver(c.nom).nom, liste_id: liste }));
+    if (manque.length) {
+      const { error } = await sb.from("epicerie").insert(manque);
+      if (error) { console.error(error); return null; }
+    }
+    await Promise.all(["epicerie", "inventaire"].map(load)); render();
+    return manque.length;
+  }
+  // Au retour du compte : la liste faite sans compte entre dans le foyer. Elle reste sur l'appareil tant que ce n'est pas fait.
+  let tourEnCours = false;
+  async function recevoirTour() {
+    const choix = Tour.choixGardes();
+    if (tourEnCours || !choix.length || !(Tour.lire().garder || !state.prod.length)) return false;
+    tourEnCours = true;
+    let n = null; try { n = await appliquerTour(choix, false); } catch (e) { console.error(e); }
+    tourEnCours = false;
+    if (n === null) { status("Votre liste n'a pas encore pu être enregistrée. Elle est gardée sur cet appareil : on réessaiera à la prochaine ouverture."); return false; }
+    Tour.oublier();
+    showView("liste"); scrollTo(0, 0);
+    status(n ? `Votre liste est gardée : ${n} article${n > 1 ? "s" : ""} dans « ${nomListe(idListeActive())} ».` : "Votre tour est gardé dans votre inventaire.");
+    Installer.demander({ ...INSTALL, raison: "Votre liste est gardée dans votre compte.", fermer: "Voir ma liste" });
+    return true;
+  }
+  // Refaire le tour, depuis la Liste : les produits du foyer, et les essentiels s'il y en a peu
+  let tourRefait = null;
+  function ouvrirTour() {
+    const arts = prodLieu().map((p) => ({ nom: p.nom, cat: p.categorie && p.categorie !== "Autre" && CATS.includes(p.categorie) ? p.categorie : devinerCategorie(p.nom), p }));
+    if (arts.length < 15) Tour.ESSENTIELS.forEach((x) => { if (!arts.some((a) => Tour.norm(a.nom) === Tour.norm(x.nom))) arts.push(x); });
+    Tour.monter($("#tf-corps"), {
+      articles: arts, cats: CATS, deviner: devinerCategorie, note: (a) => (a.p && dansListeLieu(a.p) ? "déjà sur la liste" : ""),
+      surChange(t) {
+        tourRefait = Tour.choix(t.articles, t.etats);
+        const n = Tour.aAcheter(t.articles, t.etats).length;
+        $("#tf-ok").disabled = !tourRefait.length;
+        $("#tf-ok").textContent = n ? `Mettre sur la liste (${n})` : tourRefait.length ? "Terminer mon tour" : "Touchez ce que vous voyez";
+      },
+    });
+    const d = $("#tour-feuille"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+    d.scrollTop = 0;
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-tour-ouvrir]")) ouvrirTour(); });
+  $("#tf-fermer").addEventListener("click", () => $("#tour-feuille").close());
+  $("#tf-ok").addEventListener("click", async () => {
+    const b = $("#tf-ok"); b.disabled = true; b.textContent = "Un instant…";
+    let n = null; try { n = await appliquerTour(tourRefait, true); } catch (e) { console.error(e); }
+    if (n === null) { b.disabled = false; b.textContent = "Réessayer"; status(""); $("#tf-titre").textContent = "L'enregistrement n'a pas marché"; return; }
+    $("#tf-titre").textContent = "Le tour du garde-manger"; $("#tour-feuille").close();
+    status(n ? `${n} article${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""} à « ${nomListe(idListeActive())} ».` : "C'est noté : rien de nouveau sur la liste.");
   });
   $("#logout").addEventListener("click", () => deconnecter());
 
@@ -3446,7 +3529,7 @@
       $("#login").hidden = false; $("#app").hidden = true; loginView("#f-foyer");
       if (!$("#in-foyer-prenom").value && session.user.nom) $("#in-foyer-prenom").value = session.user.nom;
       if (refGet()) { $("#in-code-cadeau").value = refGet(); $("#code-cadeau").open = true; }
-      $("#foyer-intro").textContent = `${state.userPhone ? "Le " + fmtTel(state.userPhone) : "L'adresse " + state.userEmail} n'appartient à aucun foyer. Créez le vôtre : c'est gratuit pour l'instant. Si quelqu'un vous a invité, demandez-lui de vérifier le cellulaire inscrit dans « Membres ».`;
+      $("#foyer-intro").textContent = Tour.lire().garder ? "Votre liste vous attend : il reste à nommer votre foyer. Si quelqu'un vous a déjà invité, demandez-lui plutôt de vérifier le cellulaire inscrit dans « Membres »." : `${state.userPhone ? "Le " + fmtTel(state.userPhone) : "L'adresse " + state.userEmail} n'appartient à aucun foyer. Créez le vôtre : c'est gratuit pour l'instant. Si quelqu'un vous a invité, demandez-lui de vérifier le cellulaire inscrit dans « Membres ».`;
       return;
     }
     const { data: foyer } = await sb.from("foyers").select("*").maybeSingle();
@@ -3459,7 +3542,9 @@
     state.userId = session.user.id;
     state.userCreated = (me && me.cree) || session.user.created_at || null;
     renderForfait();
+    arriveTour = Tour.lire().garder && Tour.choixGardes().length > 0;
     await loadAll();
+    const tourRecu = await recevoirTour(); // avant le reste : rien (notifications, réseau lent) ne doit retarder la liste
     await etatRappel().catch(() => {});
     if (ssGet("apres") === "acheter") {
       ssSet("apres", null);
@@ -3468,8 +3553,9 @@
       else status(`Seul le propriétaire du foyer peut acheter l'app. Demandez à ${prenom(((state.membres || []).find((m) => m.role === "proprio") || {}).nom || "lui")}.`);
     }
     traiterAjoutWeb();
-    traiterDemoListe();
-    maybeBienvenue(); renderDemarrer(); renderAvis(); renderOffrirCarte(); chargerRetour();
+    // Arrivé par le tour : sa liste d'abord. La visite de Catherine attend la prochaine ouverture, les épiceries attendent qu'on quitte la Liste.
+    if (!tourRecu) { if (arriveTour) { arriveTour = false; verifierEpiceries(); } maybeBienvenue(); }
+    renderDemarrer(); renderAvis(); renderOffrirCarte(); chargerRetour();
     accueilCatherine();
     if (location.hash === "#bilan") ouvrirBilan(); else ouvrirAncre();
     subscribe();
@@ -3491,7 +3577,9 @@
     const erreur = dep.erreur ? (dep.erreur.message || "La connexion L’Établi n'a pas fonctionné.") : "";
     const session = await sessionHAI();
     // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (le retour de connexion passe toujours).
-    if (session && !verifierInstallation()) return;
+    // Sauf si une liste faite sans compte attend d'être enregistrée : d'abord la mettre dans le compte, puis proposer l'installation.
+    const listeAttend = Tour.lire().garder && Tour.choixGardes().length > 0;
+    if (session && !listeAttend && !verifierInstallation()) return;
     window.HOLDINGAI_PORTE = { app: "le-commis", nomApp: "Le Commis", prenom: session ? session.user.nom : "",
       liens: [{ texte: "Réglages", action: () => { const b = $("#open-compte"); if (b && $("#compte").hidden) b.click(); } }],
       surDeconnexion: () => deconnecter() };

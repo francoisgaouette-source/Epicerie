@@ -31,25 +31,32 @@
       <img class="essai-portrait" src="https://compte.letabli.ai/personnages/catherine.webp" alt="Catherine" width="320" height="320">
       <div class="essai-texte">
         <span class="essai-nom">Catherine, votre commis</span>
-        <h1>Votre épicerie, organisée par rayon.</h1>
-        <button class="btn-essai" type="button" id="hai">Essayer une liste <span aria-hidden="true">→</span></button>
-        <p class="hint">Gratuit pour l'instant, sans carte de crédit. Vous créerez votre compte en un instant ; un seul compte pour toutes les apps de L’Établi. Déjà client? Le même bouton vous connecte.</p>
+        <h1>Touchez ce qui manque. Votre liste est faite.</h1>
+        <button class="btn-essai" type="button" id="hai">Faire le tour <span aria-hidden="true">↓</span></button>
+        <p class="hint">Deux minutes devant le garde-manger, sans créer de compte.</p>
+        <button class="link essai-connexion" type="button" id="hai-connexion">Déjà client? Me connecter</button>
       </div>
       <div class="carte-resultat">
         <b>Résultat en un clin d'œil</b>
-        <ul class="coches"><li>Liste triée par rayon</li><li>Moins d'allers-retours</li><li>Un panier plus simple</li></ul>
+        <ul class="coches"><li>Une liste triée par rayon</li><li>Moins d'oublis</li><li>Moins d'allers-retours</li></ul>
       </div>
     </div>
     <p class="login-cadeau" id="login-cadeau" hidden></p>
     <button class="btn ghost login-installer" type="button" data-installer hidden>📲 Installer l'app sur ce téléphone</button>
-    <div class="essai-exemple" aria-label="Essayez : votre liste rangée par rayon">
-      <div class="ex-tete"><h2>Essayez avec votre liste</h2><span class="essai-puce">Démo</span></div>
-      <label class="ex-label" for="ex-saisie">Écrivez ce qui vous manque, séparé par des virgules :</label>
-      <textarea id="ex-saisie" class="ex-saisie" rows="2" autocomplete="off" spellcheck="false">café, lait, bananes, bagels, pâtes, yogourt, pommes, poulet</textarea>
-      <p class="ex-meta" id="ex-meta" aria-live="polite"></p>
-      <div id="ex-liste"></div>
-      <button class="btn-essai ex-garder" type="button" data-demo-garder>Garder ma liste <span aria-hidden="true">→</span></button>
-      <p class="ex-note">Toute la maison voit la même liste, en direct. Les spéciaux du jeudi et le garde-manger sont dans l'app aussi.</p>
+    <div class="essai-tour" id="essai-tour">
+      <section class="tour-col" aria-labelledby="tour-titre">
+        <div class="ex-tete"><h2 id="tour-titre" tabindex="-1">Le tour du garde-manger</h2></div>
+        <p class="hint">Touchez seulement ce que vous voulez noter. «&nbsp;Presque plus&nbsp;» et «&nbsp;Plus&nbsp;» vont sur la liste.</p>
+        <div id="tour-essai"></div>
+      </section>
+      <section class="essai-exemple" id="essai-liste" aria-labelledby="ex-titre">
+        <div class="ex-tete"><h2 id="ex-titre" tabindex="-1">Votre liste</h2></div>
+        <p class="ex-meta" id="ex-meta" aria-live="polite"></p>
+        <div id="ex-liste"></div>
+        <button class="btn-essai ex-garder" type="button" data-demo-garder hidden>Garder ma liste <span aria-hidden="true">→</span></button>
+        <p class="ex-note" id="ex-note" hidden>Créez votre compte en un instant. Gratuit pour l'instant, sans carte de crédit. Toute la maison verra la même liste.</p>
+      </section>
+      <button class="tour-barre" type="button" id="tour-barre" hidden></button>
     </div>
     <p class="fait-etabli">Fait à L’Établi</p>
   </form>
@@ -336,6 +343,14 @@
     <div class="lt-menu" id="lt-menu" hidden role="menu" aria-label="Changer de lieu"></div>
   </div>
   <!-- À l'ouverture de l'app, s'il y a plusieurs lieux : « Où êtes-vous? » -->
+  <!-- Refaire le tour du garde-manger (bouton de l'onglet Liste) -->
+  <dialog class="tour-feuille" id="tour-feuille" aria-labelledby="tf-titre">
+    <div class="tf-tete"><h2 id="tf-titre">Le tour du garde-manger</h2><button class="icon" type="button" id="tf-fermer" aria-label="Fermer">✕</button></div>
+    <p class="hint">Touchez ce que vous voyez. «&nbsp;Presque plus&nbsp;» et «&nbsp;Plus&nbsp;» vont sur la liste ; l'inventaire se met à jour.</p>
+    <div id="tf-corps"></div>
+    <div class="tf-bas"><button class="btn-essai" type="button" id="tf-ok" disabled>Faites votre tour</button></div>
+  </dialog>
+
   <dialog class="lieu-demande" id="lieu-demande" aria-labelledby="ld-titre">
     <h2 id="ld-titre">Où êtes-vous?</h2>
     <p>Choisissez le lieu à afficher. Pour changer plus tard, touchez son nom en haut de la page.</p>
@@ -408,6 +423,7 @@
         </div>
         <button class="btn pending-add" type="button" id="pending-add" disabled>Identification…</button>
       </div>
+      <button class="btn ghost liste-tour" type="button" data-tour-ouvrir>Faire le tour du garde-manger</button>
       <div id="list-liste"></div>
       <button class="btn ghost liste-partager" type="button" data-liste-partager>📤 Envoyer cette liste à quelqu'un</button>
       <div class="row-actions" id="liste-actions" hidden>
@@ -630,6 +646,7 @@
 <script src="https://compte.letabli.ai/porte.js" charset="utf-8" defer></script>
 <script src="/commun/commis-guide.js"></script>
 <script src="recettes.js"></script>
+<script src="tour.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

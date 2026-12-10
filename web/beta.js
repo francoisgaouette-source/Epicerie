@@ -7,6 +7,9 @@
 // - Tout est bidon : le bêta a sa propre base (« Le Commis bêta », config.js), où chaque testeur a son foyer d'essai
 //   (« Foyer de <prénom> », avec Julie, deux lieux, des produits, des spéciaux et une liste), créé à sa première visite
 //   par beta_accueillir() et remis à neuf par « Recommencer ».
+// - « Comme une nouvelle personne » (décembre 2026) : l'app fait comme si le testeur n'avait pas de compte (le tour du garde-manger),
+//   puis il crée un foyer vide, sans le monde d'essai. Le code de testeur reste exigé. Retenu sur l'appareil (beta.depart) :
+//   "essai" (sans compte), puis "vide" (vrai compte, foyer vide à créer ou créé) ; "plein" : refaire la maison remplie.
 (function () {
   "use strict";
   if (!/^beta\.|\.workers\.dev$|^localhost$/.test(location.hostname)) return;
@@ -31,6 +34,21 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
 #beta-menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;font:inherit;color:inherit}
 #beta-menu button:hover{background:#F6F1E4}#beta-menu b{display:block}#beta-menu small{color:#6b665e}
 #beta-menu .n{margin:6px 8px 4px;font-size:12px;color:#6b665e}`;
+  // Le vrai compte, pour la porte : pendant l'essai « nouvelle personne », l'app, elle, ne voit pas de compte (avant que app.js démarre)
+  const DEPART = "beta.depart";
+  const depart = () => { try { return localStorage.getItem(DEPART); } catch (e) { return null; } };
+  const noterDepart = (v) => { try { v ? localStorage.setItem(DEPART, v) : localStorage.removeItem(DEPART); } catch (e) { /* rien */ } };
+  const H = window.HoldingAI || null, vraiJeton = H && H.jeton.bind(H), vraieSession = H && H.session.bind(H), vraiTesteur = H && H.testeur.bind(H);
+  const enEssai = !!H && depart() === "essai" && !H.estRetour();
+  if (enEssai) {
+    H.session = async () => null;
+    H.jeton = async () => null;
+    H.demarrer = async () => ({ session: null, erreur: null, redirection: false });
+    H.connecter = async () => { // « Garder ma liste » : ici, une vraie personne créerait son compte
+      const d = porte(`<div class="carte"><p><b>Bêta :</b> ici, une nouvelle personne créerait son compte avec son cellulaire. Vous en avez déjà un : on continue avec.</p></div><button type="button" id="beta-suite">Continuer</button>`);
+      d.querySelector("#beta-suite").addEventListener("click", () => { noterDepart("vide"); location.reload(); });
+    };
+  }
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -48,7 +66,7 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
   // Renvoie true si la page se recharge (foyer tout juste créé ou effacé).
   async function monde(fonction, args) {
     try {
-      const C = window.EPICERIE_CONFIG || {}, tok = await HoldingAI.jeton();
+      const C = window.EPICERIE_CONFIG || {}, tok = await vraiJeton();
       if (!tok || !/ziexohcbdaisjosfqxwi/.test(C.supabaseUrl || "")) return false;
       const r = await fetchVrai(C.supabaseUrl + "/rest/v1/rpc/" + fonction, { method: "POST",
         headers: { "Content-Type": "application/json", apikey: C.supabaseAnonKey, Authorization: "Bearer " + tok }, body: JSON.stringify(args || {}) });
@@ -56,6 +74,30 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
       if (r.ok && (d.nouveau || fonction === "beta_recommencer")) { location.reload(); return true; }
     } catch (e) { /* rien : l'app reste utilisable */ }
     return false;
+  }
+  // Le testeur a-t-il déjà un foyer d'essai ? (en cas de doute : oui, on ne change rien)
+  async function aUnFoyer() {
+    try {
+      const C = window.EPICERIE_CONFIG || {}, tok = await vraiJeton();
+      if (!tok || !/ziexohcbdaisjosfqxwi/.test(C.supabaseUrl || "")) return true;
+      const r = await fetchVrai(C.supabaseUrl + "/rest/v1/membres?select=id&limit=1", { headers: { apikey: C.supabaseAnonKey, Authorization: "Bearer " + tok } });
+      const d = await r.json();
+      return !r.ok || !Array.isArray(d) || d.length > 0;
+    } catch (e) { return true; }
+  }
+  // Recommencer : efface le foyer d'essai et ce que l'appareil a retenu. nouveau : comme une nouvelle personne, sinon la maison déjà remplie.
+  async function recommencer(nouveau) {
+    try { Object.keys(localStorage).filter((k) => /^(commis\.tour$|accueil\.|prep\.|demarrer\.|liste-active$|lieu-actif$)/.test(k)).forEach((k) => localStorage.removeItem(k)); sessionStorage.removeItem("lieu-demande"); } catch (e) { /* rien */ }
+    const avant = depart(); noterDepart(nouveau ? "essai" : "plein");
+    if (await monde("beta_recommencer")) return true;
+    noterDepart(avant); return false;
+  }
+  function choisirDepart(prenom) {
+    const d = porte(`<div class="carte"><p>Comment voulez-vous essayer Le Commis?</p></div>
+<button type="button" data-d="neuf">Comme une nouvelle personne</button><p>Vous partez de zéro : le tour du garde-manger, puis votre propre foyer.</p>
+<button type="button" data-d="plein">Avec une maison déjà remplie</button><p>Un foyer inventé, avec des produits, une liste et des spéciaux.</p>`);
+    d.querySelector("[data-d=neuf]").addEventListener("click", () => { noterDepart("essai"); location.reload(); });
+    d.querySelector("[data-d=plein]").addEventListener("click", async () => { noterDepart(null); if (!(await monde("beta_accueillir", { p_prenom: prenom }))) ouvrir(); });
   }
   function ouvrir() {
     const d = document.getElementById("beta-porte"); if (d) d.remove();
@@ -68,13 +110,18 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     const menu = document.createElement("div");
     menu.id = "beta-menu"; menu.hidden = true;
     menu.innerHTML = `<button type="button" data-recommencer><b>↺ Recommencer le foyer d'essai</b><small>Efface tout et remet le foyer fictif à neuf</small></button>
+<button type="button" data-recommencer="neuf"><b>Essayer comme une nouvelle personne</b><small>Efface tout : le tour du garde-manger, puis un foyer vide</small></button>
 <button type="button" data-avis><b>🎙️ Donner mon avis</b><small>Dites ce qui accroche, l'équipe le lit</small></button>
 <p class="n">Bêta : tout est bidon. Le foyer, Julie, les produits et les spéciaux sont fictifs, et textos, courriels et partages sont simulés. Rien ne touche aux vrais foyers.</p>`;
     b.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute("aria-expanded", String(!menu.hidden)); });
     document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; b.setAttribute("aria-expanded", "false"); } });
     menu.addEventListener("click", async (e) => {
       const a = e.target.closest("[data-avis]"), r = e.target.closest("[data-recommencer]");
-      if (r && confirm("Effacer votre foyer d'essai et repartir à neuf ? (Seulement sur le bêta.)")) { r.querySelector("b").textContent = "Un instant…"; await monde("beta_recommencer"); return; }
+      if (r && confirm("Effacer votre foyer d'essai et repartir à neuf ? (Seulement sur le bêta.)")) {
+        const b2 = r.querySelector("b"), mot = b2.textContent; b2.textContent = "Un instant…";
+        if (!(await recommencer(r.dataset.recommencer === "neuf"))) { b2.textContent = mot; alert("Ça n'a pas marché. Réessayez dans un moment."); }
+        return;
+      }
       if (a) {
         menu.hidden = true;
         if (window.HoldingAIPorte && HoldingAIPorte.avisVocal) HoldingAIPorte.avisVocal({ app: "le-commis", nomApp: "Le Commis (bêta)" });
@@ -126,13 +173,17 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     if (!window.HoldingAI) { porte(`<div class="carte"><p>Le compte ne répond pas. Réessayez dans un moment.</p></div>${lienVraie}`); return; }
     let session = null;
     for (let i = 0; i < (revient ? 60 : 1); i++) {
-      try { session = await HoldingAI.session(); } catch (e) { /* rien */ }
+      try { session = await vraieSession(); } catch (e) { /* rien */ }
       if (session) break;
       await new Promise((r) => setTimeout(r, 200));
     }
-    if (!session) return demanderConnexion();
-    const t = await HoldingAI.testeur();
-    if (t && t.testeur) { if (await monde("beta_accueillir", { p_prenom: session.nom || "" })) return; ouvrir(); } else demanderCode();
+    if (!session) { if (enEssai) { noterDepart(null); location.reload(); return; } return demanderConnexion(); }
+    // testeur() demande le jeton de HoldingAI à l'intérieur de son fichier : il marche aussi pendant l'essai « nouvelle personne »
+    const t = await vraiTesteur();
+    if (!t || !t.testeur) return demanderCode();
+    if (depart() === "plein") { noterDepart(null); if (!(await monde("beta_accueillir", { p_prenom: session.nom || "" }))) ouvrir(); return; }
+    if (depart() || await aUnFoyer()) return ouvrir();
+    choisirDepart(session.nom || "");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifier); else verifier();
 })();
