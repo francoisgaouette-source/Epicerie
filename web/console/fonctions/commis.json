@@ -46,6 +46,14 @@
       {"nom": "Un remplacement en cours de route", "quoi": "Il manque un ingrédient : il propose autre chose et ajuste la recette.", "etat": "prevu"},
       {"nom": "La cuisine à la voix", "quoi": "Une étape à la fois, les mains libres.", "etat": "prevu"},
       {"nom": "Les restes prévus", "quoi": "Cuire un peu plus pour le lendemain ; les restes comptent dans les suggestions.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Invité au chalet", "quoi": "Un lien de 48 heures pour ajouter à la liste, sans compte de plus.", "etat": "idee"},
+      {"nom": "Trois soupers planifiés", "quoi": "Un petit plan de la semaine qui réutilise les ingrédients.", "etat": "idee"},
+      {"nom": "Préférences du foyer", "quoi": "Aliments à éviter, portions et équipement.", "etat": "idee"},
+      {"nom": "Prix à l’unité", "quoi": "Comparer les formats au 100 g ou au 100 ml.", "etat": "idee"},
+      {"nom": "Prévoir ce qui va manquer", "quoi": "D’après les habitudes du foyer.", "etat": "idee"},
+      {"nom": "Lien avec Le Débours", "quoi": "La facture du chalet partagée entre les invités.", "etat": "idee"}
     ] }
   ]
 }

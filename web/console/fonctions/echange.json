@@ -23,6 +23,13 @@
     ] },
     { "titre": "À venir", "fonctions": [
       {"nom": "Forfait Groupe", "quoi": "Le prix sera annoncé avant la fin de l’essai.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Remplacements de dernière minute", "quoi": "La place libre est offerte au prochain remplaçant.", "etat": "idee"},
+      {"nom": "Rotations recalculées", "quoi": "Un retard ou un départ : les manches qui restent s’ajustent.", "etat": "idee"},
+      {"nom": "Soirées qui reviennent", "quoi": "Le pickleball du mardi se recrée tout seul.", "etat": "idee"},
+      {"nom": "Style de rotation", "quoi": "Varier les partenaires, équilibrer les niveaux ou garder les équipes.", "etat": "idee"},
+      {"nom": "Prêt de raquette", "quoi": "Un joueur prête la sienne à un invité.", "etat": "idee"}
     ] }
   ]
 }

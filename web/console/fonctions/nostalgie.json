@@ -32,6 +32,10 @@
       {"nom": "Enfance en commun", "quoi": "Comparer ses souvenirs avec ceux de ses amis.", "etat": "prevu"},
       {"nom": "Raconter à voix haute", "quoi": "Enregistrer son anecdote.", "etat": "prevu"},
       {"nom": "Souvenir du jour", "quoi": "Un souvenir personnalisé chaque jour.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "La carte des endroits disparus", "quoi": "L’arcade, le club vidéo, avec les photos des gens du coin.", "etat": "idee"},
+      {"nom": "Quiz de famille", "quoi": "Pour un souper, avec un album des réponses.", "etat": "idee"}
     ] }
   ]
 }

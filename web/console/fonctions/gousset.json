@@ -27,6 +27,13 @@
     { "titre": "Aide", "fonctions": [
       {"nom": "Raphaëlle", "quoi": "Elle répond aux questions et fait la visite.", "etat": "ligne"},
       {"nom": "Notifications et résumé du dimanche", "quoi": "Sur le téléphone.", "etat": "ligne"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Alerte de prix cible", "quoi": "Être averti quand un produit descend au prix voulu.", "etat": "idee"},
+      {"nom": "Promotions regroupées", "quoi": "Les courriels d’une même vente, réunis.", "etat": "idee"},
+      {"nom": "Avantages disponibles", "quoi": "Points bonis, offres de membre et livraison gratuite à ne pas manquer.", "etat": "idee"},
+      {"nom": "Envoyer au Tiroir", "quoi": "La confirmation d’achat devient une fiche de garantie.", "etat": "idee"},
+      {"nom": "Offre envoyée au Commis", "quoi": "Un rabais d’épicerie reçu par courriel va sur la liste.", "etat": "idee"}
     ] }
   ]
 }

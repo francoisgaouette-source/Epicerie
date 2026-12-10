@@ -11,6 +11,10 @@
       {"nom": "Lien avec Le Coup de main", "quoi": "Le statut et le PDF signé dans le dossier.", "etat": "prevu"},
       {"nom": "Suivi et relances", "quoi": "Qui a signé, qui il faut relancer.", "etat": "prevu"},
       {"nom": "Copie finale et journal", "quoi": "Le PDF signé à chacun : qui, quand, quelle version.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Entente de prêt", "quoi": "Signée ou confirmée depuis une autre app.", "etat": "idee"},
+      {"nom": "Autorisation de diffusion", "quoi": "Pour des photos ou un témoignage, dans La Nostalgie.", "etat": "idee"}
     ] }
   ]
 }

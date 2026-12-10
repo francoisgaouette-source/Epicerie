@@ -33,6 +33,15 @@
       {"nom": "Avances professionnelles", "quoi": "Les dépenses faites pour le travail.", "etat": "prevu"},
       {"nom": "Dossiers qui reviennent", "quoi": "Les dépenses récurrentes.", "etat": "prevu"},
       {"nom": "Notifications", "quoi": "Dans l’app.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Code QR au restaurant", "quoi": "Chacun coche ses plats à la table.", "etat": "idee"},
+      {"nom": "Exclusions rapides", "quoi": "« Sans alcool », « absent le vendredi ».", "etat": "idee"},
+      {"nom": "Règles gardées pour la prochaine fois", "quoi": "Les foyers et le partage du dernier chalet.", "etat": "idee"},
+      {"nom": "Virement reconnu", "quoi": "L’avis de dépôt Interac ferme la dette, après vérification.", "etat": "idee"},
+      {"nom": "Pourquoi ma part a changé", "quoi": "L’écart entre le prévu et le réel, expliqué.", "etat": "idee"},
+      {"nom": "Régler au 19e", "quoi": "Les joueurs du Fanion déjà inscrits après la ronde.", "etat": "idee"},
+      {"nom": "Budget du ménage", "quoi": "Objectifs et dépenses courantes.", "etat": "idee"}
     ] }
   ]
 }

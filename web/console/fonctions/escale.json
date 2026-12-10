@@ -30,6 +30,11 @@
       {"nom": "Journée hors ligne complète", "quoi": "Horaires, adresses et confirmations, sans connexion.", "etat": "prevu"},
       {"nom": "Partage des dépenses", "quoi": "Payé, à payer et qui doit quoi.", "etat": "prevu"},
       {"nom": "Carnet de souvenirs", "quoi": "Annoncé dans l’app pour une prochaine version.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Heure de départ conseillée", "quoi": "Selon l’horaire et le trajet.", "etat": "idee"},
+      {"nom": "Reprendre un voyage", "quoi": "Un itinéraire que des amis peuvent adapter.", "etat": "idee"},
+      {"nom": "Lien avec Le Débours", "quoi": "Les reçus du voyage, partagés dans le groupe.", "etat": "idee"}
     ] }
   ]
 }

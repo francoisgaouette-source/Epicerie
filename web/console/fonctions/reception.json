@@ -27,6 +27,11 @@
       {"nom": "Saisons et forfaits", "quoi": "Ouverture et fermeture de piscine à dates choisies.", "etat": "prevu"},
       {"nom": "Temps de déplacement", "quoi": "Entre deux clients.", "etat": "prevu"},
       {"nom": "Lien d’inscription du studio", "quoi": "Sur la fiche et dans l’assistante.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Publier sur Facebook et Instagram", "quoi": "Directement par l’assistante.", "etat": "idee"},
+      {"nom": "Répondre aux avis Google", "quoi": "Comptes à relier.", "etat": "idee"},
+      {"nom": "Relances par l’assistante", "quoi": "À décider, selon la loi antipourriel.", "etat": "idee"}
     ] }
   ]
 }

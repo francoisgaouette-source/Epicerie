@@ -33,6 +33,10 @@
       {"nom": "Relances des démarches par courriel", "quoi": "Aujourd’hui : un rappel dans l’app.", "etat": "prevu"},
       {"nom": "Lien avec Le Coup de main", "quoi": "Facture et garantie des travaux dans la fiche de l’équipement.", "etat": "prevu"},
       {"nom": "Lien avec La Voûte", "quoi": "L’inventaire des biens, pour les héritiers et l’assureur.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Achats privés", "quoi": "Choisir ce que le foyer partage.", "etat": "idee"},
+      {"nom": "Lien avec Le Gousset", "quoi": "La confirmation d’achat devient une fiche.", "etat": "idee"}
     ] }
   ]
 }

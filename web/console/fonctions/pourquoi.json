@@ -16,6 +16,14 @@
       {"nom": "Poser sa question", "quoi": "Emma prépare une nouvelle fiche, avec un compte.", "etat": "ligne"},
       {"nom": "Carnet de découvertes", "quoi": "Les fiches gardées sur l’appareil.", "etat": "ligne"},
       {"nom": "Partager une fiche", "quoi": "À un proche.", "etat": "ligne"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Montre à Emma", "quoi": "Une photo de ce qui intrigue ; Emma en explique le mécanisme.", "etat": "idee"},
+      {"nom": "Un pourquoi en défi", "quoi": "Un ami choisit sa réponse, puis découvre le dessin.", "etat": "idee"},
+      {"nom": "Je bloque ici", "quoi": "On touche un détail ; Emma le reprend autrement.", "etat": "idee"},
+      {"nom": "D’où vient l’explication ?", "quoi": "Une source, et un moyen de signaler une erreur.", "etat": "idee"},
+      {"nom": "Garde ce pourquoi", "quoi": "Une question mise de côté pour plus tard.", "etat": "idee"},
+      {"nom": "Essaie-le en vrai", "quoi": "Une petite expérience à faire chez soi.", "etat": "idee"}
     ] }
   ]
 }

@@ -26,6 +26,11 @@
     { "titre": "À venir", "fonctions": [
       {"nom": "Paiement en ligne", "quoi": "19,99 $ par année après l’essai de 30 jours ; Stripe reste à brancher.", "etat": "prevu"},
       {"nom": "Échange de gardiennage entre familles", "quoi": "Pour plus tard.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Impact d’un changement", "quoi": "Une date bouge : qui est touché et qui doit reconfirmer.", "etat": "idee"},
+      {"nom": "Passer le relais à un proche", "quoi": "Avant un voyage, lui confier ce qui est à surveiller.", "etat": "idee"},
+      {"nom": "Ce qui bloque", "quoi": "Les réponses en retard et les décisions à prendre, au même endroit.", "etat": "idee"}
     ] }
   ]
 }

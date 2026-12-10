@@ -56,6 +56,13 @@
       {"nom": "Mini-Coupe de la saison", "quoi": "Classement, duels et cinq meilleures rondes de l’été.", "etat": "prevu"},
       {"nom": "J’ai le goût de jouer", "quoi": "Un moment, une distance, un budget ; l’app propose une partie entre amis compatibles.", "etat": "prevu"},
       {"nom": "Démos d’une minute", "quoi": "Ce que donnent Joueur Plus et Capitaine ; quand l’app sera finie.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Le site du voyage", "quoi": "Une page à partager : programme, départs, coupe et photos.", "etat": "idee"},
+      {"nom": "Le journal du voyage", "quoi": "Anecdotes, trophées et souvenirs, gardés après le retour.", "etat": "idee"},
+      {"nom": "Records personnels", "quoi": "Suivre ses progrès et ses duels d’une ronde à l’autre.", "etat": "idee"},
+      {"nom": "Lien avec L’Escale", "quoi": "Vols et hébergement du voyage de golf.", "etat": "idee"},
+      {"nom": "Régler au 19e", "quoi": "Les dépenses de la ronde dans Le Débours.", "etat": "idee"}
     ] }
   ]
 }

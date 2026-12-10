@@ -22,6 +22,10 @@
       {"nom": "Notes vocales", "quoi": "Dans la fiche.", "etat": "prevu"},
       {"nom": "Une fiche par proche", "quoi": "Choisir ce que chacun peut voir.", "etat": "prevu"},
       {"nom": "Lettres et audios privés", "quoi": "Pour une personne précise, avec une vérification humaine avant toute remise.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "L’essai avec un proche", "quoi": "Il vérifie qu’il saurait quoi faire et dit où il bloque.", "etat": "idee"},
+      {"nom": "Le sens derrière un souhait", "quoi": "Expliquer un choix dans ses mots.", "etat": "idee"}
     ] }
   ]
 }

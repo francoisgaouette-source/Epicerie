@@ -23,6 +23,13 @@
       {"nom": "Organise ça", "quoi": "Une note ou des messages collés deviennent un plan à valider.", "etat": "prevu"},
       {"nom": "Tours de rôle", "quoi": "Les tâches qui reviennent, réparties entre les proches.", "etat": "prevu"},
       {"nom": "Conditions du groupe", "quoi": "Confirmer quand assez de gens ont dit oui.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Reprendre un dossier", "quoi": "Le chalet de l’an dernier, avec de nouvelles dates.", "etat": "idee"},
+      {"nom": "Comparer deux versions d’un devis", "quoi": "Ce qui a changé, et les questions réglées.", "etat": "idee"},
+      {"nom": "Grilles par type de travaux", "quoi": "Fenêtres et thermopompes.", "etat": "idee"},
+      {"nom": "Signature avec L’Accord", "quoi": "Soumissions, contrats et extras.", "etat": "idee"},
+      {"nom": "Factures et garanties au Tiroir", "quoi": "À la fin des travaux.", "etat": "idee"}
     ] }
   ]
 }
