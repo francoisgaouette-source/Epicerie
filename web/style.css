@@ -948,6 +948,8 @@ button.rond{cursor:pointer;font:inherit}
 .acc-siecle-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .acc-siecle .btn{min-height:44px;background:#fff;color:#A8401A;border-color:#fff}
 .acc-siecle .btn.ghost{background:rgb(255 255 255 / .15);color:#fff;border-color:rgb(255 255 255 / .55)}
+.acc-siecle-vide{display:flex;gap:10px;align-items:center;margin-top:14px;padding:10px 14px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+.acc-siecle-vide p{margin:0;font-size:.92rem}
 .acc-siecle-ok{font-weight:700}
 .acc-siecle-x{margin-left:auto;min-width:44px;min-height:44px;border:0;background:none;color:#fff;font-size:1.1rem;cursor:pointer;opacity:.85}
 .acc-prevoit{margin-top:14px;background:var(--surface);border:2px solid var(--accent);border-radius:18px;padding:16px 18px}

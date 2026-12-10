@@ -131,13 +131,14 @@ Pour chaque produit et chaque épicerie, trouve avec la recherche web :
 Règles :
 - N'inscris un prix que s'il est confirmé par une source de la semaine; sinon mets null. Ne devine jamais.
 - Le produit doit correspondre (marque et format semblables si précisés). Si le format diffère, indique-le dans "detail".
+- "regMemeArticle" : le prix régulier de L'ARTICLE EXACT en spécial (même marque, même format), seulement si tu l'as vu dans une source; sinon null. Ne compare jamais deux formats ou deux variétés. Quand tu le donnes, "detail" nomme l'article (ex. « Coors Light, 24 canettes »).
 - Un prix « 2 pour 7 $ » donne special = 3.50 avec l'explication dans "detail". Note les conditions (carte de membre, limite, achat minimum).
 - "categorie" : la catégorie la plus juste parmi ${CATS.join(", ")}.
 - Fais au plus une dizaine de recherches au total, en ciblant les circulaires.
 
 Réponds uniquement avec un bloc \`\`\`json contenant :
 {"semaine":"du 5 au 11 novembre","debut":"AAAA-MM-JJ","fin":"AAAA-MM-JJ",
- "resultats":[{"id":"<id>","categorie":"...","magasins":{"<Épicerie>":{"reg":4.99,"special":3.49,"debut":"AAAA-MM-JJ","fin":"AAAA-MM-JJ","detail":"...","source":"https://..."}}}]}
+ "resultats":[{"id":"<id>","categorie":"...","magasins":{"<Épicerie>":{"reg":4.99,"special":3.49,"regMemeArticle":4.99,"debut":"AAAA-MM-JJ","fin":"AAAA-MM-JJ","detail":"...","source":"https://..."}}}]}
 N'inclus une épicerie que si tu as trouvé au moins un prix pour elle.`;
 }
 
@@ -268,7 +269,7 @@ async function appliquerFoyer({ FOYER, magasins, epicerie, surveiller, choisis }
     let change = false;
     // Retirer les spéciaux expirés
     for (const m of Object.keys(prix)) {
-      if (prix[m].finSpecial && prix[m].finSpecial < TODAY) { delete prix[m].special; delete prix[m].finSpecial; change = true; }
+      if (prix[m].finSpecial && prix[m].finSpecial < TODAY) { delete prix[m].special; delete prix[m].finSpecial; delete prix[m].offre; change = true; }
     }
     if (r) {
       for (const [m, v] of Object.entries(r.magasins || {})) {
@@ -286,7 +287,10 @@ async function appliquerFoyer({ FOYER, magasins, epicerie, surveiller, choisis }
         if (special != null) {
           entree.special = special;
           entree.finSpecial = isDate(v.fin) ? v.fin : finSem;
-          trouves.push({ p, magasin: m, prix: special, reg: reg ?? num(ancien.reg), debut: isDate(v.debut) ? v.debut : debutSem, fin: entree.finSpecial, detail: v.detail || "", lien: source || "" });
+          // Le rabais confirmé sur le même article : seul celui-ci peut devenir le spécial du siècle quand le produit a un nom vague
+          const regOffre = num(v.regMemeArticle);
+          if (regOffre != null && regOffre > special) entree.offre = { prix: special, reg: regOffre, detail: String(v.detail || "").slice(0, 120) }; else delete entree.offre;
+          trouves.push({ p, magasin: m, prix: special, reg: regOffre ?? reg ?? num(ancien.reg), debut: isDate(v.debut) ? v.debut : debutSem, fin: entree.finSpecial, detail: v.detail || "", lien: source || "" });
         }
         if (JSON.stringify(entree) !== JSON.stringify(ancien)) { prix[m] = entree; change = true; }
       }

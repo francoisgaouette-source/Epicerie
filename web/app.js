@@ -502,13 +502,56 @@
     if (view === "accueil") renderAccueil();
   }
   const quandManque = (j) => j <= 0 ? "maintenant" : j === 1 ? "demain" : j < 7 ? "dans " + j + " jours" : "la semaine prochaine";
-  // Le spécial du siècle : au moins 30 % sous le prix régulier, et aucun prix plus bas vu pour ce produit dans les spéciaux gardés
-  function specDuSiecle(spec) {
-    let ferme = ""; try { ferme = sessionStorage.getItem("siecle-ferme") || ""; } catch (e) {}
-    const cands = spec.filter((s) => num(s.prix) > 0 && num(s.prix_reg) > 0 && (num(s.prix_reg) - num(s.prix)) / num(s.prix_reg) >= 0.30 && String(s.id) !== ferme)
-      .filter((s) => !state.spec.some((x) => x.id !== s.id && norm(x.item) === norm(s.item) && num(x.prix) > 0 && num(x.prix) < num(s.prix)))
-      .sort((a, b) => (num(b.prix_reg) - num(b.prix)) / num(b.prix_reg) - (num(a.prix_reg) - num(a.prix)) / num(a.prix_reg));
-    return cands[0] || null;
+  // Le spécial du siècle : au moins 30 % sous le prix régulier, avec une date de fin, dans une épicerie du lieu. On choisit parmi les
+  // spéciaux des produits ★ (table speciaux) et les rabais des autres produits (produits.prix). Même règle pour l'Accueil et l'onglet Spéciaux.
+  // Jamais de faux rabais : il faut que le prix courant et le spécial visent le même article. C'est sûr quand l'agent l'a confirmé
+  // (prix[magasin].offre, au même prix que le spécial) ou quand le produit a un format; un nom vague (« Salade ») ne suffit pas.
+  function candidatsSiecle() {
+    const mags = new Set(stores().map(norm)), auj = today(), pm = prodMap();
+    const entree = (p, mag) => { const k = p && Object.keys(p.prix || {}).find((m) => norm(m) === norm(mag)); return k ? p.prix[k] : null; };
+    const offreDe = (e, prix) => e && e.offre && num(e.offre.prix) === prix && num(e.offre.reg) > 0 ? e.offre : null;
+    const autreFormat = (t) => /format|diff[ée]r|équivalent|au kilo|par kg/i.test(t || "");
+    const sur = (p, detail) => p ? !!String(p.format || "").trim() && !autreFormat(detail) : !!String(detail || "").trim() && !autreFormat(detail);
+    const cands = [];
+    state.spec.filter((s) => !s.ignore && mags.has(norm(s.magasin))).forEach((s) => {
+      const p = pm.get(norm(s.item)); if (p && !dansLieu(p)) return;
+      const prix = num(s.prix), o = offreDe(entree(p, s.magasin), prix);
+      if (o || sur(p, s.detail)) cands.push({ id: String(s.id), nom: s.item, magasin: s.magasin, prix, reg: o ? num(o.reg) : num(s.prix_reg), fin: s.fin, detail: s.detail, p, spec: s });
+    });
+    const nomsSpec = new Set(state.spec.filter((s) => mags.has(norm(s.magasin)) && (!s.fin || s.fin >= auj)).map((s) => norm(s.item))); // masqué : on ne le ramène pas par l'autre porte
+    state.prod.filter((p) => dansLieu(p) && !p.surveiller && !nomsSpec.has(norm(p.nom))).forEach((p) => Object.entries(p.prix || {}).forEach(([mag, e]) => {
+      if (!e || num(e.special) == null || !mags.has(norm(mag))) return;
+      const prix = num(e.special), o = offreDe(e, prix);
+      if (o || sur(p, "")) cands.push({ id: "p:" + p.id + ":" + mag, nom: p.nom, magasin: mag, prix, reg: o ? num(o.reg) : num(e.reg), fin: e.finSpecial, detail: (o && o.detail) || "", p, spec: null });
+    }));
+    return cands.filter((c) => c.fin && c.fin >= auj && c.prix > 0 && c.reg > 0 && (c.reg - c.prix) / c.reg >= 0.30)
+      .filter((c) => !prixVus(c).some((x) => x.courant && x.prix < c.prix))
+      .sort((a, b) => a.prix / a.reg - b.prix / b.reg);
+  }
+  // Les autres prix connus du même produit : spéciaux gardés, prix par épicerie et prix payés sur les factures
+  function prixVus(c) {
+    const vus = [], auj = today(), mags = new Set(stores().map(norm)), meme = (t) => norm(t) === norm(c.nom);
+    const ajoute = (prix, mag, courant) => { if (num(prix) > 0) vus.push({ prix: num(prix), courant: !!courant && mags.has(norm(mag)) }); };
+    state.spec.forEach((s) => { if (meme(s.item) && !(norm(s.magasin) === norm(c.magasin) && num(s.prix) === c.prix)) ajoute(s.prix, s.magasin, !s.fin || s.fin >= auj); });
+    state.prod.filter((p) => meme(p.nom)).forEach((p) => Object.entries(p.prix || {}).forEach(([m, e]) => {
+      if (!e) return;
+      const ici = norm(m) === norm(c.magasin), valide = !e.finSpecial || e.finSpecial >= auj;
+      ajoute(e.reg, m, !ici && !(valide && num(e.special) != null)); ajoute(e.regAvant, m, false);
+      if (!ici) ajoute(e.special, m, valide);
+    }));
+    (state.eco || []).forEach((x) => { if (meme(x.nom) || (c.p && x.produit_id === c.p.id)) ajoute(x.prix_paye, x.magasin, false); });
+    return vus;
+  }
+  // « Le meilleur prix que j'ai vu » : seulement si on a vu d'autres prix que le prix barré, et aucun plus bas
+  const meilleurPrixVu = (c) => { const v = prixVus(c).filter((x) => x.prix !== c.reg); return v.length > 0 && v.every((x) => x.prix >= c.prix); };
+  const sieclesFermes = () => { try { return (sessionStorage.getItem("siecle-ferme") || "").split("|").filter(Boolean); } catch (e) { return []; } };
+  // Un spécial à partager, qu'il vienne de la table speciaux (id) ou d'un produit sans ★ (« p:<produit>:<magasin> »)
+  function specAPartager(id) {
+    const s = state.spec.find((x) => String(x.id) === id); if (s) return s;
+    const c = candidatsSiecle().find((x) => x.id === id);
+    if (c) return { item: c.nom, magasin: c.magasin, prix: c.prix, prix_reg: c.reg, fin: c.fin };
+    const m = /^p:([^:]+):(.+)$/.exec(id), p = m && state.prod.find((x) => x.id === m[1]), e = p && p.prix && p.prix[m[2]];
+    return e && num(e.special) != null ? { item: p.nom, magasin: m[2], prix: num(e.special), prix_reg: null, fin: e.finSpecial || null } : null;
   }
   // ---------- Bilan du mois (maquettes de déc. 2026) : du 1er au 7, une bande sur l'Accueil; la fenêtre compare le mois passé
   // au mois d'avant, avec ce que l'app garde déjà (economies, mouvements). Rien de calculé par l'IA, aucune table de plus.
@@ -575,12 +618,6 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#bilan-mois").hidden) $("#bilan-mois").hidden = true; });
 
-  // Le spécial du siècle pour l'onglet Spéciaux (sans tenir compte du ✕ de l'Accueil)
-  function specDuSiecleTous(spec) {
-    return spec.filter((s) => num(s.prix) > 0 && num(s.prix_reg) > 0 && (num(s.prix_reg) - num(s.prix)) / num(s.prix_reg) >= 0.30)
-      .filter((s) => !state.spec.some((x) => x.id !== s.id && norm(x.item) === norm(s.item) && num(x.prix) > 0 && num(x.prix) < num(s.prix)))
-      .sort((a, b) => num(a.prix) / num(a.prix_reg) - num(b.prix) / num(b.prix_reg))[0] || null;
-  }
   function renderAccueil() {
     const box = $("#accueil-corps"); if (!box) return;
     const h = new Date().getHours(), salut = h < 5 || h >= 18 ? "Bonsoir" : "Bonjour";
@@ -595,13 +632,16 @@
     const quand = (p) => { const j = joursAvant(p.peremption); return j < 0 ? "est déjà passé date" : j === 0 ? "passe date aujourd'hui" : j === 1 ? "passe date demain" : "passe date dans " + j + " jours"; };
     const pluriel = (n, un, plus) => n > 1 ? plus : un;
     // 1. Le spécial du siècle
-    const ds = specDuSiecle(spec);
+    const tous = candidatsSiecle(), fermes = sieclesFermes(), ds = tous.find((c) => !fermes.includes(c.id)) || null;
+    const aDesMagasins = stores().length > 0, litCirculaires = !state.foyer || state.foyer.circulaires !== false;
+    const rienSiecle = tous.length ? "" : `<section class="acc-siecle-vide"><span aria-hidden="true">🔥</span><p>${aDesMagasins ? `Pas de spécial du siècle cette semaine.${litCirculaires ? " Je relis les circulaires chaque jeudi." : ""}` : "Choisissez vos épiceries dans Réglages : je chercherai le spécial du siècle."}</p></section>`;
     const siecle = ds ? `<section class="acc-siecle"><div class="acc-siecle-tete">🔥 Le spécial du siècle</div>
-      <p class="acc-siecle-gros">${esc(ds.item)} à ${money(num(ds.prix))} chez ${esc(ds.magasin)}</p>
-      <p class="acc-siecle-detail">Au lieu de ${money(num(ds.prix_reg))} : −${Math.round((1 - num(ds.prix) / num(ds.prix_reg)) * 100)} %. Le meilleur prix que j'ai vu pour ce produit.${ds.fin ? " Jusqu'au " + new Date(ds.fin + "T12:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" }) + "." : ""}</p>
-      <div class="acc-siecle-actions">${dansListe(ds.item, lid) ? '<span class="acc-siecle-ok">✓ Dans la liste</span>' : `<button class="btn" type="button" data-siecle-ajout="${esc(ds.id)}">Ajouter à la liste</button>`}
+      <p class="acc-siecle-gros">${esc(ds.nom)} à ${money(ds.prix)} chez ${esc(ds.magasin)}</p>
+      <p class="acc-siecle-detail">${ds.detail ? esc(ds.detail.replace(/\.\s*$/, "")) + ". " : ""}Au lieu de ${money(ds.reg)} : −${Math.round((1 - ds.prix / ds.reg) * 100)} %.${meilleurPrixVu(ds) ? " Le meilleur prix que j'ai vu pour ce produit." : ""}${ds.fin ? " Jusqu'au " + new Date(ds.fin + "T12:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" }) + "." : ""}</p>
+      <div class="acc-siecle-actions">${dansListe(ds.nom, lid) ? '<span class="acc-siecle-ok">✓ Dans la liste</span>' : `<button class="btn" type="button" data-siecle-ajout="${esc(ds.id)}">Ajouter à la liste</button>`}
         <button class="btn ghost" type="button" data-acc-vue="speciaux">Voir les spéciaux</button>
-        <button class="acc-siecle-x" type="button" data-siecle-fermer="${esc(ds.id)}" aria-label="Cacher ce spécial">✕</button></div></section>` : "";
+        <button class="btn ghost" type="button" data-spshare="${esc(ds.id)}">↗ Partager</button>
+        <button class="acc-siecle-x" type="button" data-siecle-fermer="${esc(ds.id)}" aria-label="Cacher ce spécial">✕</button></div></section>` : rienSiecle;
     // 2. Catherine prévoit pour vous
     const vues = previsions.liste.filter((x) => !dansListeLieu(x.p)).slice(0, 4);
     const pc = Math.round(Math.min(4, previsions.semaines) / 4 * 100);
@@ -693,13 +733,13 @@
     }
     const sa = e.target.closest("[data-siecle-ajout]");
     if (sa) {
-      const sp = state.spec.find((x) => String(x.id) === sa.dataset.siecleAjout), lid = idListeActive(); if (!sp || !lid) return;
+      const sp = specAPartager(sa.dataset.siecleAjout), lid = idListeActive(); if (!sp || !lid) return;
       sa.disabled = true;
       if (await run(sb.from("epicerie").insert({ nom: sp.item, liste_id: lid }), `« ${sp.item} » ajouté à « ${nomListe(lid)} ».`)) scheduleReload("epicerie");
       else sa.disabled = false;
       return;
     }
-    const sf = e.target.closest("[data-siecle-fermer]"); if (sf) { try { sessionStorage.setItem("siecle-ferme", sf.dataset.siecleFermer); } catch (err) {} renderAccueil(); return; }
+    const sf = e.target.closest("[data-siecle-fermer]"); if (sf) { try { sessionStorage.setItem("siecle-ferme", [...sieclesFermes(), sf.dataset.siecleFermer].join("|")); } catch (err) {} renderAccueil(); return; }
     if (e.target.closest("[data-acc-eco]")) { const d = $("#economies details"); if (d) d.open = true; $("#economies").scrollIntoView({ block: "start", behavior: "smooth" }); return; }
     if (e.target.closest("[data-acc-ajouter]")) { showView("liste"); const i = $("#in-liste"); i.scrollIntoView({ block: "center" }); i.focus(); }
   });
@@ -827,15 +867,15 @@
     const habituels = state.prod.filter((p) => dansLieu(p) && !p.surveiller && !nomsSpec.has(norm(p.nom))).flatMap((p) =>
       Object.entries(p.prix || {}).filter(([mag, e]) => e && e.special != null && magsLieu.has(norm(mag)) && (!e.finSpecial || e.finSpecial >= auj))
         .map(([mag, e]) => ({ p, magasin: mag, prix: Number(e.special), reg: e.reg != null ? Number(e.reg) : null, fin: e.finSpecial || null })));
-    const siecle = specDuSiecleTous(spec);
+    const siecle = candidatsSiecle()[0] || null, estSiecle = (id) => !!siecle && siecle.id === id;
     const cartes = [
       ...spec.map((s) => {
         const p = prodDe(s), pr = num(s.prix), rg = num(s.prix_reg);
         const raison = p && p.prix_cible != null ? `★ Sous votre prix cible (${money(num(p.prix_cible))})` : p && p.surveiller ? "★ Vous le surveillez" : p ? "Vous l'achetez souvent" : "Trouvé dans la circulaire";
-        const rang = siecle && siecle.id === s.id ? 0 : p && p.prix_cible != null ? 1 : p && p.surveiller ? 2 : 3;
-        return { rang, nom: s.item, magasin: s.magasin, prix: pr, reg: rg, fin: s.fin, detail: s.detail, raison, siecle: rang === 0, spec: s, inList: state.liste.find((i) => !i.fait && norm(i.nom) === norm(s.item)) };
+        const rang = estSiecle(String(s.id)) ? 0 : p && p.prix_cible != null ? 1 : p && p.surveiller ? 2 : 3;
+        return { rang, nom: s.item, magasin: s.magasin, prix: pr, reg: rang === 0 ? siecle.reg : rg, fin: s.fin, detail: s.detail, raison, siecle: rang === 0, spec: s, inList: state.liste.find((i) => !i.fait && norm(i.nom) === norm(s.item)) };
       }),
-      ...habituels.map((h) => ({ rang: 3, nom: h.p.nom, magasin: h.magasin, prix: h.prix, reg: h.reg, fin: h.fin, raison: "Vous l'achetez souvent", p: h.p, inList: dansListeLieu(h.p) })),
+      ...habituels.map((h) => { const id = "p:" + h.p.id + ":" + h.magasin, s = estSiecle(id); return { rang: s ? 0 : 3, siecle: s, id, nom: h.p.nom, magasin: h.magasin, prix: h.prix, reg: s ? siecle.reg : h.reg, fin: h.fin, detail: s ? siecle.detail : "", raison: "Vous l'achetez souvent", p: h.p, inList: dansListeLieu(h.p) }; }),
     ].sort((a, b) => a.rang - b.rang || norm(a.nom).localeCompare(norm(b.nom)) || (a.prix || 0) - (b.prix || 0));
     const carte = (c) => `<div class="deal sp-carte${c.siecle ? " du-siecle" : ""}">
         <div class="sp-raisons">${c.siecle ? '<span class="sp-raison feu">🔥 Le spécial du siècle</span>' : ""}<span class="sp-raison">${esc(c.raison)}</span></div>
@@ -844,7 +884,7 @@
         ${c.detail ? `<div class="detail">${esc(c.detail)}</div>` : ""}
         <div class="deal-actions">
           ${c.inList ? `<button class="btn dans-liste" data-horsliste="${c.inList.id}" type="button" aria-pressed="true" aria-label="${esc(c.nom)} est dans « ${esc(nomListe(c.inList.liste_id))} ». Toucher pour retirer" title="Dans « ${esc(nomListe(c.inList.liste_id))} » · toucher pour retirer">✓ Dans la liste</button>` : c.spec ? `<button class="btn" data-addfrom="${c.spec.id}" type="button">Ajouter à la liste</button>` : `<button class="btn" data-tolist="${c.p.id}" type="button">Ajouter à la liste</button>`}
-          ${c.spec ? `<button class="btn ghost" data-spshare="${c.spec.id}" type="button">↗ Partager</button><button class="link muted" data-ignore="${c.spec.id}" type="button">Masquer</button>` : ""}
+          ${c.spec ? `<button class="btn ghost" data-spshare="${c.spec.id}" type="button">↗ Partager</button><button class="link muted" data-ignore="${c.spec.id}" type="button">Masquer</button>` : c.siecle ? `<button class="btn ghost" data-spshare="${esc(c.id)}" type="button">↗ Partager</button>` : ""}
           ${c.spec && /^https?:\/\//.test(c.spec.lien || "") ? `<a href="${esc(c.spec.lien)}" target="_blank" rel="noopener">Voir la circulaire</a>` : ""}
         </div></div>`;
     $("#c-speciaux").textContent = cartes.length;
@@ -2339,7 +2379,7 @@
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-spshare]"); if (!b) return;
     const vis = state.spec.filter((x) => !x.ignore);
-    const specs = b.dataset.spshare === "tous" ? vis : vis.filter((x) => x.id === b.dataset.spshare);
+    const specs = b.dataset.spshare === "tous" ? vis : [specAPartager(b.dataset.spshare)].filter(Boolean);
     if (!specs.length) return;
     if (!parrain) await chargerParrain();
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
