@@ -724,3 +724,22 @@ create policy foyer_ecriture on public.recettes_journal for all to authenticated
   using (foyer_id = (select private.mon_foyer()) and (select private.foyer_actif()))
   with check (foyer_id = (select private.mon_foyer()) and (select private.foyer_actif())
     and (membre_id is null or exists (select 1 from public.membres m where m.id = membre_id and m.foyer_id = (select private.mon_foyer()))));
+
+-- Ajouté le 10 décembre 2026 (migration 20261210_recettes_foyer.sql, qui remplace aussi mes_donnees)
+create table if not exists public.recettes_foyer (
+  id        uuid primary key default gen_random_uuid(),
+  foyer_id  uuid not null default private.mon_foyer() references public.foyers(id) on delete cascade,
+  fiche     jsonb not null check (jsonb_typeof(fiche) = 'object' and length(fiche::text) <= 40000),
+  source    text check (length(source) <= 2000),   -- l'adresse de la page, ou null (photo, recette écrite à la main)
+  cree      timestamptz not null default now()
+);
+create index if not exists recettes_foyer_foyer on public.recettes_foyer (foyer_id);
+
+alter table public.recettes_foyer enable row level security;
+drop policy if exists foyer_lecture on public.recettes_foyer;
+create policy foyer_lecture on public.recettes_foyer for select to authenticated
+  using (foyer_id = (select private.mon_foyer()));
+drop policy if exists foyer_ecriture on public.recettes_foyer;
+create policy foyer_ecriture on public.recettes_foyer for all to authenticated
+  using (foyer_id = (select private.mon_foyer()) and (select private.foyer_actif()))
+  with check (foyer_id = (select private.mon_foyer()) and (select private.foyer_actif()));

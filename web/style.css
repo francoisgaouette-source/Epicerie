@@ -1190,3 +1190,40 @@ h4{font-family:var(--f-body);font-weight:600;font-size:.8125rem;text-transform:u
   .essai-tour .essai-exemple{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
   .tour-barre{display:none}
 }
+
+/* Message bref en haut : rouge seulement quand quelque chose a échoué */
+.status.ok{color:var(--accent)}
+/* Réglages : une vraie page, pas un panneau au-dessus d'une autre (10 décembre 2026) */
+body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body.en-reglages #retour-carte{display:none!important}
+#compte{background:none;border:0;padding:0}
+#close-compte[hidden]{display:none}
+/* Le bloc commun du compte (reglages.js) prend le lettrage, les cartes et les boutons de l'app */
+#rg-communs,#rg-communs.rg{max-width:none;margin:0;gap:14px}
+#rg-communs .rg-bloc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+#rg-communs .rg-bloc h2{font:800 1.125rem/1.2 var(--f-display);color:var(--accent);margin:0 0 6px}
+#rg-communs p{font-size:.92rem}
+#rg-communs .rg-doux{color:var(--muted);opacity:1;font-size:.92rem}
+#rg-communs .rg-btn{font:700 .95rem var(--f-body);border:1.5px solid var(--accent);border-radius:12px;color:var(--accent);min-height:44px}
+#rg-communs .rg-btn.rg-plein{background:var(--accent);color:var(--accent-ink)}
+#rg-communs .rg-lien{color:var(--accent);font-weight:700}
+/* Ajouter une recette : page web, photos ou à la main */
+.rc-ajout{display:grid;gap:12px;margin-top:12px}
+.rc-ajout section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+#v-recettes .rc-ajout h3{color:var(--accent);margin:0 0 6px}
+.rc-ajout .hint{margin:0 0 8px}
+.rc-lien{display:flex;gap:8px;flex-wrap:wrap}
+.rc-lien input{flex:1 1 220px}
+.rc-lien input,.rc-ed input:not([type=checkbox]),.rc-ed textarea{min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:16px var(--f-body);background:#fff;color:var(--ink);box-sizing:border-box;width:100%;min-width:0}
+.rc-ed textarea{padding:10px 12px;line-height:1.45;resize:vertical}
+.rc-ed{display:grid;gap:14px;margin-top:12px}
+.rc-ed label>span,.rc-ed .rc-et{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.rc-ed-nb{align-items:end;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rc-ed-ing{display:grid;grid-template-columns:64px 92px minmax(0,1fr) 40px;gap:6px;margin-bottom:6px;align-items:center}
+.rc-ed-ing input:not([type=checkbox]){padding:0 8px}
+.rc-ed-vege{display:flex;gap:10px;align-items:center;min-height:44px}
+.rc-ed-vege input{width:24px;height:24px;accent-color:var(--accent)}
+.rc-ed-vege>span{margin:0!important;font-size:1rem!important;color:var(--ink)!important}
+.rc-erreur{color:var(--danger);margin:8px 0 0;font-weight:600}
+.rc-tete .btn{flex:none}
+@media (max-width:520px){.rc-ed-ing{grid-template-columns:50px 66px minmax(0,1fr) 34px}.rc-ed-ing .rc-x{width:34px}}
+.rc-source a{color:var(--accent)}
