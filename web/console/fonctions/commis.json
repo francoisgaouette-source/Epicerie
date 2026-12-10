@@ -2,7 +2,7 @@
   "app": "commis",
   "maj": "2026-12-10",
   "depot": "epicerie",
-  "commit": "301b87c734",
+  "commit": "ada88d9dc1",
   "themes": [
     { "titre": "Liste d’épicerie", "fonctions": [
       {"nom": "Liste partagée en direct", "quoi": "Toute la maison voit la même liste ; ce que l’un ajoute paraît aussitôt chez l’autre.", "etat": "ligne"},
@@ -26,6 +26,7 @@
     ] },
     { "titre": "Cuisine", "fonctions": [
       {"nom": "Qu’est-ce qu’on mange ce soir ?", "quoi": "Trois idées de souper avec ce qu’il y a à la maison, et ce qui manque.", "etat": "ligne"},
+      {"nom": "Ce soir, Catherine a trouvé", "quoi": "Un souper proposé d’après l’inventaire, surtout ce qui passe date bientôt.", "etat": "ligne"},
       {"nom": "Bibliothèque de recettes", "quoi": "25 recettes : recherche, favoris, portions, remplacements et « Ajouter ce qui manque ».", "etat": "ligne"},
       {"nom": "Ajouter ses recettes", "quoi": "D’une page web, de photos ou à la main ; tout le foyer les voit et peut les corriger.", "etat": "ligne"},
       {"nom": "On l’a cuisiné", "quoi": "On note la recette, et Catherine propose ce qu’il faut retirer de la réserve.", "etat": "ligne"}
