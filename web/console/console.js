@@ -230,7 +230,7 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (["idees", "contenu", "textes"].includes(etat.vue)) rendre();
+    if (["trouvailles", "idees", "contenu", "textes"].includes(etat.vue)) rendre();
   }
   // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
   const DEST_TROUV = [["", "Trouvailles"], ["animation", "Contenu › Animations"], ["texte", "Contenu › Textes"]];
