@@ -1198,18 +1198,18 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 #compte{background:none;border:0;padding:0}
 #close-compte[hidden]{display:none}
 /* Le bloc commun du compte (reglages.js) prend le lettrage, les cartes et les boutons de l'app */
-#rg-communs .rg{max-width:none;gap:14px}
+#rg-communs,#rg-communs.rg{max-width:none;margin:0;gap:14px}
 #rg-communs .rg-bloc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 #rg-communs .rg-bloc h2{font:800 1.125rem/1.2 var(--f-display);color:var(--accent);margin:0 0 6px}
-#rg-communs .rg p{font-size:.92rem}
-#rg-communs .rg .rg-doux{color:var(--muted);opacity:1;font-size:.92rem}
+#rg-communs p{font-size:.92rem}
+#rg-communs .rg-doux{color:var(--muted);opacity:1;font-size:.92rem}
 #rg-communs .rg-btn{font:700 .95rem var(--f-body);border:1.5px solid var(--accent);border-radius:12px;color:var(--accent);min-height:44px}
 #rg-communs .rg-btn.rg-plein{background:var(--accent);color:var(--accent-ink)}
 #rg-communs .rg-lien{color:var(--accent);font-weight:700}
 /* Ajouter une recette : page web, photos ou à la main */
 .rc-ajout{display:grid;gap:12px;margin-top:12px}
 .rc-ajout section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.rc-ajout h3{color:var(--accent);margin:0 0 6px}
+#v-recettes .rc-ajout h3{color:var(--accent);margin:0 0 6px}
 .rc-ajout .hint{margin:0 0 8px}
 .rc-lien{display:flex;gap:8px;flex-wrap:wrap}
 .rc-lien input{flex:1 1 220px}
