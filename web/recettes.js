@@ -173,10 +173,10 @@
   // Illustrations dessinées une fois (recettes/illustrations.js); les autres recettes prennent la marmite (« generique »)
   const ILLUS = ["omelette-champignons-cheddar", "riz-saute-oeufs-legumes", "pates-tomates-epinards", "poulet-brocoli-plaque", "tacos-dinde-poivrons", "saumon-poele-haricots", "potage-legumes", "chili-haricots-rouges"];
   const illus = (r) => `recettes-img/${ILLUS.includes(r.id) ? r.id : "generique"}.svg`;
-  // Les idées du soir : au moins un ingrédient en réserve, et pas cuisinée hier ou aujourd'hui
+  // Les idées du soir : au moins un ingrédient en réserve, et pas cuisinée hier ou aujourd'hui ; jamais un plat de restes sans le reste
   function idees(maison) {
     return catalogue.map((r) => { const a = analyse(r, maison); return { r, a, ok: a.etats.filter((x) => x.e === "ok").length, sur: a.etats.filter((x) => ["ok", "verifier", "manque"].includes(x.e)).length }; })
-      .filter((x) => x.ok && !(x.a.h.dernier && joursDepuis(x.a.h.dernier) <= 1)).sort((x, y) => y.a.score - x.a.score);
+      .filter((x) => x.ok && !x.a.etats.some((y) => y.i.deja_cuit && y.e !== "ok") && !(x.a.h.dernier && joursDepuis(x.a.h.dernier) <= 1)).sort((x, y) => y.a.score - x.a.score);
   }
   function raisonDuSoir({ a }) {
     if (a.urgent) {
