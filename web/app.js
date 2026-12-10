@@ -55,7 +55,13 @@
   const num = (v) => { if (v == null || v === "") return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
   const money = (n) => (typeof n === "number" && isFinite(n)) ? n.toFixed(2).replace(".", ",") + " $" : "";
   const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-  const status = (m) => { $("#status").textContent = m || ""; };
+  // Message bref en haut de la page : il part tout seul, et quand on change de page. Rouge seulement si quelque chose a échoué.
+  let statusLe = 0, statusFin = 0;
+  const status = (m) => {
+    const el = $("#status"); el.textContent = m || ""; statusLe = Date.now(); clearTimeout(statusFin);
+    el.classList.toggle("ok", !/pas été|n'a pas|n'ont pas|Réessayez|impossible|erreur/i.test(m || ""));
+    if (m && !/…$/.test(m)) statusFin = setTimeout(() => { el.textContent = ""; }, 8000);
+  };
   // Épiceries du lieu ouvert (chaque lieu a les siennes) ; à défaut, celles du foyer
   const lieuCourant = () => state.lieux.find((x) => x.id === idLieu());
   const stores = () => { const l = lieuCourant(); if (l && Array.isArray(l.magasins)) return l.magasins;
@@ -172,6 +178,8 @@
   let remettreId = null; // voir questionRemettre (onglet Lieu)
   function showView(v) {
     remettreId = null;
+    $("#compte").hidden = true; // Réglages est une page : en choisir une autre le ferme
+    if (v !== view && Date.now() - statusLe > 1000) status("");
     if (arriveTour && v !== "liste") { arriveTour = false; setTimeout(verifierEpiceries, 300); }
     // « Gérer les lieux » et « Gérer les rangements » restent cachés, sauf quand on vient d'« Ajouter un rangement »
     document.querySelectorAll("#gerer-lieux, #gerer-espaces").forEach((d) => d.classList.remove("montrer"));
@@ -1820,7 +1828,7 @@
   }
   // Bibliothèque de recettes (recettes.js) : ce qu'elle peut faire dans l'app
   if (window.Recettes) Recettes.monter({
-    sb, state, norm, esc, status, showView,
+    sb, state, norm, esc, status, showView, shrink,
     moi: () => moiMembre(),
     fmtQ,
     // Une recette cuisinée : retirer de la réserve du lieu ouvert et le noter comme consommé (pour Catherine et le bilan)
@@ -3448,10 +3456,10 @@
       : et.type === "termine" ? `<p class="compte-forfait fini">L'essai est terminé.${proprio ? ` <a class="btn small" href="${lienAchat()}" target="_blank" rel="noopener">Acheter · ${PRIX}</a>` : ""}</p>` : "";
   }
   $("#open-compte").addEventListener("click", () => {
-    const ouvrir = $("#compte").hidden; fermerPanneaux(ouvrir ? "#compte" : null);
-    $("#compte").hidden = !ouvrir;
+    const ouvrir = $("#compte").hidden; fermerPanneaux("#compte");
+    $("#compte").hidden = false; scrollTo(0, 0);
     if (ouvrir) {
-      majCompte(); $("#compte").scrollIntoView({ block: "start", behavior: "smooth" });
+      majCompte(); status("");
       // Le bloc commun des Réglages (reglages.js, etabli-reglages) : profil, forfait, factures, données, déconnexion
       if (window.Reglages) Reglages.monter($("#rg-communs"), { app: "le-commis", nom: "Le Commis", tu: false,
         base: { url: cfg.supabaseUrl, cle: cfg.supabaseAnonKey }, surDeconnexion: () => deconnecter() });
@@ -3483,6 +3491,13 @@
     if (error) { b.checked = !b.checked; status("Le choix n'a pas pu être enregistré. Réessayez."); }
   });
   $("#close-compte").addEventListener("click", () => { $("#compte").hidden = true; });
+  // Réglages ouvert : la page en dessous est cachée et le menu montre « Réglages »
+  new MutationObserver(() => {
+    const ici = !$("#compte").hidden;
+    document.body.classList.toggle("en-reglages", ici);
+    document.querySelectorAll("[data-ouvrir-foyer]").forEach((b) => { b.classList.toggle("actif", ici); if (ici) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    document.querySelectorAll("[data-nav-view]").forEach((b) => { const on = !ici && b.dataset.navView === view; b.classList.toggle("actif", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  }).observe($("#compte"), { attributes: true, attributeFilter: ["hidden"] });
   // Le rond en haut à droite ouvre ou ferme « Mon profil »
   document.querySelectorAll("[data-ouvrir-foyer]").forEach((b) => b.addEventListener("click", () => $("#open-compte").click()));
   // ---------- Catherine toujours présente : son visage dans le coin ouvre l'aide; elle salue à chaque arrivée
