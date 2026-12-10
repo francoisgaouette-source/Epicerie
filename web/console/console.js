@@ -2311,7 +2311,7 @@
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
     contenu: [["contenu", "Animations"], ["terrains", "Terrains"], ["textes", "Textes"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
-    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["problemes", "Problèmes"]],
+    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["problemes", "Problèmes"], ["aiguillage", "Aiguillage"]],
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
@@ -2333,6 +2333,7 @@
     crm: "Utilisateurs, entreprises, ventes et partenariats, suivis.",
     courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
     problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
+    aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
@@ -2807,6 +2808,39 @@
     const r = d.retour || { idees: [], sondages: [], nouveautes: [] };
     return vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question") } });
   }
+  // L'aiguillage des courriels (recus+<code>@letabli.ai), lu dans HoldingAI Compte (console_aiguillage) à l'ouverture de la rubrique.
+  // Le journal ne garde que l'expéditeur, l'objet, les apps et le résultat, pendant 90 jours : jamais le contenu du courriel.
+  async function chargerAiguillage() {
+    if (etat.aiguillageEnCours) return;
+    etat.aiguillageEnCours = true;
+    try { etat.aiguillage = await pontApp("compte", { action: "aiguillage" }); } catch (e) { etat.aiguillage = { erreur: e.message }; }
+    etat.aiguillageEnCours = false;
+    if (etat.vue === "aiguillage") rendre();
+  }
+  const RESULTATS_AIG = { remis: ["", "Remis"], rien: ["neutre", "Rien à faire"], gmail: ["neutre", "Confirmation Gmail"], inconnue: ["attente", "Adresse inconnue"], aucune_app: ["attente", "Aucune app"], echec: ["refus", "Échec"] };
+  function vueAiguillage() {
+    const a = etat.aiguillage, gris = (s) => `<span class="gris">${esc(s)}</span>`;
+    if (!a) { setTimeout(chargerAiguillage, 0); return `<p class="charge">Lecture de l’aiguillage…</p>`; }
+    if (a.erreur) return `<div class="bandeau">L’aiguillage n’a pas pu être lu : ${esc(a.erreur)}</div>`;
+    const apps = (l) => ((l || []).length ? l.map(puce).join(" ") : gris("—"));
+    const rate = (j) => j.resultat === "echec" || (j.echecs || []).length > 0;
+    const tampon = (j) => { const [c, mot] = j.resultat === "remis" && rate(j) ? ["attente", "Remis en partie"] : RESULTATS_AIG[j.resultat] || ["neutre", j.resultat]; return `<span class="tampon ${c}">${esc(mot)}</span>`; };
+    const journal = a.journal || [], adresses = a.adresses || [], rates = journal.filter(rate), parApp = a.par_app_7j || {};
+    const f = etat.filtreAiguillage === "echecs" ? "echecs" : "tous", vus = f === "echecs" ? rates : journal;
+    const sept = chiffres([[a.total_7j || 0, (a.total_7j || 0) > 1 ? "courriels en 7 jours" : "courriel en 7 jours"], ...["debours", "escale", "gousset"].map((k) => [parApp[k] || 0, `vers ${esc(nomApp[k])}`]), [a.echecs_7j || 0, "en échec"]]);
+    return section("7 derniers jours", "Un courriel peut aller à plusieurs apps : Le Débours reçoit tout, L’Escale les voyages, Le Gousset les promos. Le journal commence le 10 décembre 2026.", sept) +
+      section("Adresses", "Une adresse par personne. « Confirmation reçue » veut dire que Gmail a envoyé son message de confirmation; la console ne peut pas voir si le renvoi a ensuite été activé.",
+        table([{ t: "Personne" }, { t: "Adresse" }, { t: "Apps" }, { t: "Renvoi Gmail" }, { t: "Dernier courriel" }, { t: "7 jours", n: true }],
+          adresses.map((x) => [`<span class="nom">${esc(x.nom || x.courriel || "Sans nom")}</span>${x.nom && x.courriel ? `<small>${esc(x.courriel)}</small>` : ""}`, esc(`recus+${x.code}@letabli.ai`), apps(x.apps),
+            x.gmail_recu_le ? `Confirmation reçue<small>${esc(moment(x.gmail_recu_le))}</small>` : gris("aucune confirmation"), x.dernier_courriel ? esc(moment(x.dernier_courriel)) : gris("jamais"), x.n_7j || 0]),
+          "Personne n’a encore d’adresse.")) +
+      section("Derniers courriels", "Les 300 derniers, gardés 90 jours. Le contenu des courriels n’est jamais gardé.",
+        `<div class="filtres">${[["tous", `Tous (${journal.length})`], ["echecs", `Échecs (${rates.length})`]].map(([k, m]) => `<button class="filtre" data-filtre-aiguillage="${k}" aria-pressed="${f === k}">${m}</button>`).join("")}</div>` +
+        table([{ t: "Courriel" }, { t: "Reçu" }, { t: "Compte" }, { t: "Apps visées" }, { t: "Reçu par" }, { t: "Résultat" }],
+          vus.map((j) => [`${esc(j.objet || "(sans objet)")}<small>${esc(j.expediteur || "")}</small>`, esc(moment(j.recu_le)), j.personne ? esc(j.personne) : gris("inconnu"), apps(j.visees), apps(j.remis),
+            tampon(j) + ((j.echecs || []).length ? `<small>${esc(j.echecs.join(" · "))}</small>` : "")]),
+          f === "echecs" ? "Aucun échec." : "Aucun courriel noté pour l’instant."));
+  }
   function vueProblemes(d) {
     const qs = ((d.retour || {}).idees || []).filter((x) => x.type === "question");
     const F = [["recue", "À traiter"], ["etudiee", "À l’étude"], ["prevue", "Prévus"], ["faite", "Réglés"], ["non", "Non retenus"], ["tous", "Tous"]];
@@ -3090,7 +3124,7 @@
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
-      crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, aiguillage: vueAiguillage, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
@@ -3262,12 +3296,13 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-apps],[data-fanion-onglet]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-onglet]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.crmOrg) { etat.crmRecherche = b.dataset.crmOrg; etat.crmOnglet = "utilisateurs"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
+    if (b.dataset.filtreAiguillage) { etat.filtreAiguillage = b.dataset.filtreAiguillage; rendre(); }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
     if (b.dataset.fanionOnglet) { const f = b.dataset.fanionOnglet === "fonctions"; etat.appOnglet = f ? "fonctions" : ""; if (!f) etat.fanionOnglet = b.dataset.fanionOnglet; rendre(); }
@@ -3303,7 +3338,7 @@
     else if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (/^par\d+$/.test(e.target.name || "") && TERR.edit) { lireTerrain(); const el = document.getElementById("terr-par"); if (el) el.textContent = parTerrain(TERR.edit) || "–"; }
   });
-  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.crmInv = null; etat.trouv = undefined; etat.avisTesteurEchec = false; for (const k in FONCTIONS) delete FONCTIONS[k]; await charger(true); toast("Données à jour."); });
+  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.aiguillage = null; etat.crmInv = null; etat.trouv = undefined; etat.avisTesteurEchec = false; for (const k in FONCTIONS) delete FONCTIONS[k]; await charger(true); toast("Données à jour."); });
   $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;

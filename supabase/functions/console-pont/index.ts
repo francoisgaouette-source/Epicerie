@@ -22,6 +22,8 @@
 //     avec la clé de service : la table reste en dépôt seulement pour le public);
 //     { action: "idee_statut", id, statut: "recue" | "etudiee" | "prevue" | "faite" | "non" } (gestion) → statut traduit pour la table
 //   { action: "viralite" }                               → console_viralite() du projet (Commis, Gousset, Tiroir, HoldingAI Compte)
+//   HoldingAI Compte, aiguillage des courriels (10 décembre 2026) : { action: "aiguillage" }
+//     → console_aiguillage() : adresses, journal, résumé de 7 jours (proprio et gestion seulement : des objets de courriels)
 //   Le Fanion, banque de terrains (sortie de l'app le 6 décembre 2026, gérée ici) :
 //     { action: "terrains" } → { terrains, demandes } (lecture); { action: "terrain_photos", demande? | terrain? } → { photos }
 //     { action: "terrain_enregistrer", terrain, demande? } → crée ou corrige un terrain; avec demande : l'approuve (gestion)
@@ -147,6 +149,11 @@ Deno.serve(async (req: Request) => {
     }
     if (role !== "proprio" && role !== "gestion") return json({ erreur: "Votre accès permet seulement de consulter." }, 403);
 
+    if (APP === "compte" && action === "aiguillage") {
+      const { data, error } = await db.rpc("console_aiguillage");
+      if (error) return json({ erreur: error.message }, 500);
+      return json(data);
+    }
     if (APP === "tiroir" && action === "foyer") {
       const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Foyer invalide." }, 400);
       const { data: f } = await db.from("carnet_foyers").select("nom, paye_jusqua").eq("id", id).maybeSingle();
