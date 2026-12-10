@@ -3285,7 +3285,7 @@
     loginStatus("");
     current = null; await onSession(await sessionHAI());
     refSet(null);
-    status(`Votre foyer est créé. L'essai gratuit dure ${ref ? "60" : "30"} jours : tout est ouvert.`);
+    status("Votre foyer est créé. C'est gratuit pour l'instant : tout est ouvert.");
   });
   $("#foyer-annuler").addEventListener("click", () => deconnecter());
 
@@ -3296,6 +3296,8 @@
     const f = state.foyer; if (!f) return { actif: true, type: "inconnu" };
     const now = Date.now(), essai = new Date(f.essai_fin).getTime(), paye = f.paye_jusqua ? new Date(f.paye_jusqua).getTime() : 0;
     if (paye > now) return { actif: true, type: "paye", jusqua: f.paye_jusqua, fondateur: new Date(f.paye_jusqua).getFullYear() >= 2090 };
+    // Période d'ouverture (10 décembre 2026) : la base met essai_fin en 2099 (migration tout_ouvert) ; tout est gratuit, rien à acheter
+    if (new Date(essai).getFullYear() >= 2090) return { actif: true, type: "ouvert" };
     if (essai > now) return { actif: true, type: "essai", jours: Math.max(1, Math.ceil((essai - now) / 864e5)) };
     return { actif: false, type: "termine" };
   }
@@ -3304,7 +3306,7 @@
     const box = $("#forfait"), et = etatForfait(), proprio = estProprio();
     const nomProprio = (state.membres.find((m) => m.role === "proprio") || {}).nom || "le propriétaire";
     document.body.classList.toggle("lecture-seule", !et.actif);
-    if (et.type === "paye" && et.fondateur) { box.innerHTML = ""; return; }
+    if (et.type === "ouvert" || (et.type === "paye" && et.fondateur)) { box.innerHTML = ""; return; }
     if (et.type === "paye") { box.innerHTML = `<p class="hint forfait-ok">Forfait actif jusqu'au ${fmtDate(String(et.jusqua).slice(0, 10))}.${proprio ? ` <a class="link" href="${lienAchat()}" target="_blank" rel="noopener">Renouveler</a>` : ""}</p>`; return; }
     if (et.type === "essai") {
       box.innerHTML = `<div class="forfait essai"><span><b>Essai gratuit</b> : ${et.jours} jour${et.jours > 1 ? "s" : ""} restant${et.jours > 1 ? "s" : ""}.</span>
@@ -3324,7 +3326,7 @@
     if (typeof majNotifsReglages === "function") majNotifsReglages();
     const me = moiMembre() || {}, et = etatForfait();
     $("#rg-nom").textContent = me.nom || state.userEmail || "";
-    $("#rg-forfait-court").textContent = et.type === "paye" ? " · Forfait actif" : et.type === "essai" ? " · Essai gratuit" : et.type === "termine" ? " · Essai terminé" : "";
+    $("#rg-forfait-court").textContent = et.type === "ouvert" ? " · Gratuit" : et.type === "paye" ? " · Forfait actif" : et.type === "essai" ? " · Essai gratuit" : et.type === "termine" ? " · Essai terminé" : "";
     const lib = (x) => x.nom || (x.telephone ? fmtTel(x.telephone) : x.email) || "Membre";
     $("#rg-membres").innerHTML = [...state.membres].sort((a, b) => (b.role === "proprio") - (a.role === "proprio") || lib(a).localeCompare(lib(b)))
       .map((x) => `<li><span>${esc(lib(x))}${estMoi(x) ? ' <span class="meta">(vous)</span>' : ""}</span><span class="role-tag${x.role === "proprio" ? "" : " membre"}">${x.role === "proprio" ? "Propriétaire du foyer" : "Membre"}</span></li>`).join("")
@@ -3349,7 +3351,7 @@
     const n = state.membres.length; $("#compte-nmembres").textContent = n ? `${n} sur 4` : "";
     renderReglagesCommis();
     const et = etatForfait(), proprio = estProprio();
-    $("#compte-forfait").innerHTML = et.type === "paye" ? `<p class="compte-forfait ok">Forfait actif${et.fondateur ? " · membre fondateur" : ` jusqu'au ${fmtDate(String(et.jusqua).slice(0, 10))}`}.${proprio && !et.fondateur ? ` <a class="link" href="${lienAchat()}" target="_blank" rel="noopener">Renouveler</a>` : ""}</p>`
+    $("#compte-forfait").innerHTML = et.type === "ouvert" ? `<p class="compte-forfait ok">Gratuit pour l'instant : tout est ouvert. Nous vous préviendrons avant que ça change.</p>` : et.type === "paye" ? `<p class="compte-forfait ok">Forfait actif${et.fondateur ? " · membre fondateur" : ` jusqu'au ${fmtDate(String(et.jusqua).slice(0, 10))}`}.${proprio && !et.fondateur ? ` <a class="link" href="${lienAchat()}" target="_blank" rel="noopener">Renouveler</a>` : ""}</p>`
       : et.type === "essai" ? `<p class="compte-forfait">Essai gratuit : <b>${et.jours} jour${et.jours > 1 ? "s" : ""}</b> restant${et.jours > 1 ? "s" : ""}.${proprio ? ` <a class="btn small" href="${lienAchat()}" target="_blank" rel="noopener">Acheter · ${PRIX}</a>` : ""}</p>`
       : et.type === "termine" ? `<p class="compte-forfait fini">L'essai est terminé.${proprio ? ` <a class="btn small" href="${lienAchat()}" target="_blank" rel="noopener">Acheter · ${PRIX}</a>` : ""}</p>` : "";
   }
@@ -3444,7 +3446,7 @@
       $("#login").hidden = false; $("#app").hidden = true; loginView("#f-foyer");
       if (!$("#in-foyer-prenom").value && session.user.nom) $("#in-foyer-prenom").value = session.user.nom;
       if (refGet()) { $("#in-code-cadeau").value = refGet(); $("#code-cadeau").open = true; }
-      $("#foyer-intro").textContent = `${state.userPhone ? "Le " + fmtTel(state.userPhone) : "L'adresse " + state.userEmail} n'appartient à aucun foyer. Créez le vôtre : l'essai est gratuit pendant 30 jours. Si quelqu'un vous a invité, demandez-lui de vérifier le cellulaire inscrit dans « Membres ».`;
+      $("#foyer-intro").textContent = `${state.userPhone ? "Le " + fmtTel(state.userPhone) : "L'adresse " + state.userEmail} n'appartient à aucun foyer. Créez le vôtre : c'est gratuit pour l'instant. Si quelqu'un vous a invité, demandez-lui de vérifier le cellulaire inscrit dans « Membres ».`;
       return;
     }
     const { data: foyer } = await sb.from("foyers").select("*").maybeSingle();
@@ -3461,8 +3463,9 @@
     await etatRappel().catch(() => {});
     if (ssGet("apres") === "acheter") {
       ssSet("apres", null);
-      if (estProprio()) { location.href = lienAchat(); return; }
-      status(`Seul le propriétaire du foyer peut acheter l'app. Demandez à ${prenom(((state.membres || []).find((m) => m.role === "proprio") || {}).nom || "lui")}.`);
+      if (etatForfait().type === "ouvert") status("Rien à acheter pour l'instant : Le Commis est gratuit.");
+      else if (estProprio()) { location.href = lienAchat(); return; }
+      else status(`Seul le propriétaire du foyer peut acheter l'app. Demandez à ${prenom(((state.membres || []).find((m) => m.role === "proprio") || {}).nom || "lui")}.`);
     }
     traiterAjoutWeb();
     traiterDemoListe();
