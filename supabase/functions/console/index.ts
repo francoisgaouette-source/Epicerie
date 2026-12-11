@@ -16,6 +16,7 @@ const cors = (o: string) => ({
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOUR = 864e5;
 import { actionCourriel, listeBloques, listeCourriels, Refus } from "./courriels.ts";
+import { listeBetas } from "./betas.ts";
 import { actionTrouvaille, listeTrouvailles } from "./trouvailles.ts";
 
 // ---------- Firebase (Fanion) ----------
@@ -169,6 +170,8 @@ Deno.serve(async (req: Request) => {
     }
     // Trouvailles (trouvailles@letabli.ai) : lues seulement à l'ouverture de l'onglet
     if (action === "trouvailles") return json({ trouvailles: await listeTrouvailles(admin) });
+    // Versions bêta en ligne : chaque adresse de la liste est essayée au chargement de la console
+    if (action === "betas") return json({ betas: await listeBetas() });
     if (role !== "proprio" && role !== "gestion") throw new Refus("Votre accès permet seulement de consulter.", 403);
 
     // ---------- Trouvailles ----------
