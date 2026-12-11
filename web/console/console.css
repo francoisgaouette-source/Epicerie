@@ -699,6 +699,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .brief ul, .brief ol { padding-left: 22px; }
 .brief li + li { margin-top: 5px; }
 .brief a { color: var(--marque); }
+.brief h3.brief-partie { margin-top: 34px; padding-top: 22px; border-top: 2px solid var(--ligne); font-size: 22px; }
 .brief code { font-family: var(--mono); font-size: .9em; }
 .brief-table { margin: 12px 0; }
 .brief-col { display: none; }

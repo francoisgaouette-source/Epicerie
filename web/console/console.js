@@ -1399,6 +1399,7 @@
       return `<li><b>${esc(f.nom)}</b>${e ? ` <span class="tampon${e[1]}">${e[0]}</span>` : ""}<span>${esc(f.quoi)}</span></li>`;
     }).join("")}</ul>`).join("");
   }
+  // La liste des fonctions (fonctions/<app>.json) : seulement quand le brief n’est pas là, sans compteurs
   function sectionFonctions(k) {
     const x = FONCTIONS[k], c = k === "reception" || k === "accord" ? null : FONCTIONS.commun;
     if (!x) setTimeout(() => chargerFonctions(k), 0);
@@ -1406,9 +1407,7 @@
     if (!x || x.en) return `<p class="charge">Lecture des fonctions…</p>`;
     if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Touchez Actualiser pour réessayer."}</p>`);
     const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
-    const bilan = [["ligne", "en ligne"], ["beta", "en bêta"], ["pret", n.pret > 1 ? "prêtes, pas en ligne" : "prête, pas en ligne"], ["confirmer", "à confirmer"], ["prevu", n.prevu > 1 ? "prévues" : "prévue"], ["idee", n.idee > 1 ? "idées à décider" : "idée à décider"]]
-      .filter(([e]) => n[e]).map(([e, m]) => [n[e], m]);
-    return section("Fonctions", `Mise à jour le ${esc(jour(x.d.maj + "T12:00:00"))}.${n.ligne ? " Sans étiquette : la fonction est en ligne." : ""}`, chiffres(bilan) + listeFonctions(x.d)) +
+    return section("Fonctions", `En attendant le brief : la liste tenue à jour le ${esc(jour(x.d.maj + "T12:00:00"))}.${n.ligne ? " Sans étiquette : la fonction est en ligne." : ""}`, listeFonctions(x.d)) +
       (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", `<details class="plus"><summary>Voir les fonctions communes</summary>${listeFonctions(c.d)}</details>`) : "");
   }
   // ---------- « Brief » de chaque app (11 décembre 2026, demande de Francois) : brief et feuille de route, pour le propriétaire seulement, et les fonctions de l’app
@@ -1450,16 +1449,19 @@
     return out.join("");
   }
   function sectionBrief(k) {
-    const fonctions = sectionFonctions(k); // pour tous les comptes de la console; le brief, pour le propriétaire seulement
-    if (etat.role !== "proprio") return fonctions;
+    // Un seul document : le brief (sa section 7 dit déjà ce que fait l’app), puis la feuille de route.
+    // Sans brief (pas encore envoyé, illisible, ou compte autre que le propriétaire) : la liste des fonctions, en attendant.
+    const fonctions = () => sectionFonctions(k);
+    if (etat.role !== "proprio") return fonctions();
     const x = BRIEFS[k]; if (!x) setTimeout(() => chargerBrief(k), 0);
-    if (!x || x.en) return `<p class="charge">Lecture du brief…</p>` + fonctions;
-    if (x.erreur) return section("Brief", "", `<p class="vide alerte">Le brief n’a pas pu être lu : ${esc(x.erreur)} Touchez Actualiser pour réessayer.</p>`) + fonctions;
-    const f = x.fiche || {}, doc = (d) => `<article class="brief">${mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""))}</article>`;
-    return `<p class="note">Le brief et la feuille de route sont internes, visibles par vous seulement.</p>` +
-      (f.brief ? section("Brief", `Écrit le ${esc(jour(f.brief.modifie))}.`, doc(f.brief)) : "") +
-      (f.brief || f.feuille ? "" : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console.</p>`)) + fonctions +
-      (f.feuille ? section("Feuille de route", `Écrite le ${esc(jour(f.feuille.modifie))}.`, doc(f.feuille)) : "") +
+    if (!x || x.en) return `<p class="charge">Lecture du brief…</p>`;
+    if (x.erreur) return section("Brief", "", `<p class="vide alerte">Le brief n’a pas pu être lu : ${esc(x.erreur)} Touchez Actualiser pour réessayer.</p>`) + fonctions();
+    const f = x.fiche || {}, md = (d) => mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""));
+    const dates = [f.brief && `brief écrit le ${jour(f.brief.modifie)}`, f.feuille && `feuille de route le ${jour(f.feuille.modifie)}`].filter(Boolean).join(", ");
+    return `<p class="note">Document interne, visible par vous seulement.</p>` +
+      (f.brief ? "" : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Envoyez-le ci-dessous.</p>`) + fonctions()) +
+      (f.brief || f.feuille ? section(f.brief ? "Brief" : "Feuille de route", esc(dates.charAt(0).toUpperCase() + dates.slice(1)) + ".",
+        `<article class="brief">${f.brief ? md(f.brief) : ""}${f.brief && f.feuille ? `<h3 class="brief-partie">Feuille de route</h3>` : ""}${f.feuille ? md(f.feuille) : ""}</article>`) : "") +
       section("Mettre à jour le brief", "De votre ordinateur : choisissez le dossier « equipe-produit » (dans C:\\Users\\franc\\code). Seuls les briefs et les feuilles de route de chaque app sont envoyés.",
         `<div class="gestes"><button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${briefEnvoi ? esc(briefEnvoi) : "Envoyer les briefs"}</button>${f.brief || f.feuille ? `<button class="lien" type="button" data-brief="retirer" data-k="${esc(k)}">Retirer ce brief de la console</button>` : ""}</div>`);
   }
