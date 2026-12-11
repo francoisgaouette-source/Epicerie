@@ -357,9 +357,9 @@
     <p>Choisissez le lieu à afficher. Pour changer plus tard, touchez son nom en haut de la page.</p>
     <div class="ld-choix" id="ld-choix"></div>
   </dialog>
-  <!-- Obligatoire pour chaque lieu : son code postal et les épiceries à surveiller (demande de Francois, 9 décembre 2026) -->
+  <!-- Pour le lieu ouvert : son code postal et les épiceries à surveiller (demande de Francois, 9 décembre 2026) -->
   <dialog class="lieu-demande ep-lieu" id="ep-lieu" aria-labelledby="ep-titre">
-    <h2 id="ep-titre">Vos épiceries</h2>
+    <div class="tf-tete"><h2 id="ep-titre">Vos épiceries</h2><button class="icon" type="button" id="ep-fermer" aria-label="Fermer">✕</button></div>
     <p>Chaque jeudi, Catherine lit les circulaires des épiceries que vous choisissez et vous montre les spéciaux. Donnez le code postal du lieu : elle vous propose celles du coin.</p>
     <form class="ep-cp" id="f-ep-cp">
       <label for="in-ep-cp">Code postal</label>
@@ -374,6 +374,7 @@
     </form>
     <p class="ep-gousset">Pour le reste (électronique, meubles, outils…), <a href="https://legousset.ai" target="_blank" rel="noopener">Le Gousset</a> surveille les prix pour vous, de la même façon.</p>
     <button class="btn ep-ok" type="button" id="ep-enregistrer" disabled>Enregistrer</button>
+    <button class="link tf-passer" type="button" id="ep-plus-tard">Plus tard</button>
   </dialog>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="false" data-view="accueil">Accueil</button>

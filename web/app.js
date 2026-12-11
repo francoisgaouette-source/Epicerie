@@ -1172,17 +1172,19 @@
   $("#lieu-demande").addEventListener("cancel", () => {});
   $("#lieu-demande").addEventListener("close", () => setTimeout(verifierEpiceries, 50));
 
-  // ---------- Épiceries d'un lieu, obligatoires (demande de Francois, 9 décembre 2026) : le code postal, puis au moins une épicerie.
+  // ---------- Épiceries d'un lieu (demande de Francois, 9 décembre 2026) : le code postal, puis au moins une épicerie.
+  // Demandées pour le lieu ouvert seulement, jamais pour un autre; « Plus tard » ferme, et on redemande à la prochaine ouverture (11 décembre 2026).
   // Catherine propose celles du coin (fonction epiceries-proches, recherche web, environ 2 ¢ par code postal) et les grandes chaînes.
   const CHAINES = ["Metro", "IGA", "Maxi", "Super C", "Provigo", "Walmart", "Costco"];
   const cpValide = (v) => /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(String(v || "").trim());
   const cpFormat = (v) => { const c = String(v || "").toUpperCase().replace(/\s+/g, ""); return c.slice(0, 3) + " " + c.slice(3); };
   let epLieu = null, epChoisis = [], epProposees = [], epCherche = false;
   const proposeesCache = new Map();
+  const epPlusTard = new Set();
   function verifierEpiceries() {
     const d = $("#ep-lieu"); if (!d || d.open || arriveTour || !state.userId || ($("#lieu-demande") && $("#lieu-demande").open)) return;
-    const l = lieuxTries().find((x) => !x.code_postal || !Array.isArray(x.magasins) || !x.magasins.length);
-    if (l) ouvrirEpiceries(l.id);
+    const l = state.lieux.find((x) => x.id === idLieu());
+    if (l && !epPlusTard.has(l.id) && (!l.code_postal || !Array.isArray(l.magasins) || !l.magasins.length)) ouvrirEpiceries(l.id);
   }
   function ouvrirEpiceries(id, changer) {
     const l = state.lieux.find((x) => x.id === id); if (!l) return;
@@ -1190,7 +1192,7 @@
     $("#ep-titre").textContent = state.lieux.length > 1 ? `Les épiceries de « ${l.nom} »` : "Vos épiceries";
     $("#in-ep-cp").value = l.code_postal || ""; $("#ep-etat").textContent = "";
     renderEpChoix();
-    const d = $("#ep-lieu"); d.dataset.changer = changer ? "1" : "";
+    const d = $("#ep-lieu"); $("#ep-plus-tard").textContent = changer ? "Annuler" : "Plus tard";
     try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
   }
   function renderEpChoix() {
@@ -1204,7 +1206,8 @@
     $("#ep-enregistrer").disabled = !ok || epCherche;
     $("#ep-enregistrer").textContent = epChoisis.length ? `Enregistrer (${epChoisis.length} épicerie${epChoisis.length > 1 ? "s" : ""})` : "Choisissez au moins une épicerie";
   }
-  $("#ep-lieu").addEventListener("cancel", (e) => { if (!$("#ep-lieu").dataset.changer) e.preventDefault(); });
+  ["#ep-fermer", "#ep-plus-tard"].forEach((x) => $(x).addEventListener("click", () => $("#ep-lieu").close()));
+  $("#ep-lieu").addEventListener("close", () => epPlusTard.add(epLieu));
   $("#in-ep-cp").addEventListener("input", renderEpChoix);
   $("#f-ep-cp").addEventListener("submit", async (e) => {
     e.preventDefault();
