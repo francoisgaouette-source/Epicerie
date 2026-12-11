@@ -224,7 +224,7 @@
   }
 
   // ---------- Trouvailles : ce que vous envoyez à trouvailles@letabli.ai, rangé sous une app (lu seulement à l'ouverture de l'onglet)
-  const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "bobine", "accord", "album", "chef", "holdingai"];
+  const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "bobine", "accord", "album", "chef", "reception", "holdingai"];
   const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], utilisee: ["Utilisée", ""], ecartee: ["Écartée", "neutre"] };
   async function chargerTrouvailles() {
     if (etat.trouvEnCours) return;
@@ -260,7 +260,7 @@
     ].join("");
     return `<article class="fiche trouvaille">
       <span class="tampon ${habit ? "neutre" : cls}">${habit ? esc(habit.tampon) : mot}</span>
-      <div class="tete">${puce(x.app === "aclasser" ? "aclasser" : x.app)}<span>${esc(moment(x.cree))}</span>${comment ? `<span>${esc(comment)}</span>` : ""}</div>
+      <div class="tete">${puce(x.app === "aclasser" ? "aclasser" : x.app)}<span>${esc(moment(x.cree))}</span>${comment ? `<span>${esc(comment)}</span>` : ""}${x.origine ? `<span>Vient de Nouvelles apps</span>` : ""}</div>
       <h3 class="objet">${esc(x.titre || "Trouvaille")}</h3>
       ${lien}
       ${images.length ? `<div class="images">${images.map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.url)}" alt="${esc(p.nom)}" loading="lazy"></a>`).join("")}</div>` : ""}
@@ -2941,24 +2941,37 @@
   });
   // ---------- Contenu › Nouvelles apps (11 décembre 2026, demande de Francois) : noter une idée d’app et suivre son étape.
   // Rangées avec les trouvailles (app « nouvelle »). Une fois liée à une vraie app, son état se lit dans Applications : jamais deux vérités.
-  const NA = { etape: "" };
+  const NA = { etape: "", ouvert: "", app: {}, enCours: "", dernier: "" };
   const ETAPES_NOUV = [["recu", "Idée"], ["banque", "À l’étude"], ["creation", "En construction"], ["produit", "En bêta"], ["ecarte", "Écartée"]];
-  const ONGLETS_NOUV = [...ETAPES_NOUV, ["app", "Devenues des apps"]];
+  const ONGLETS_NOUV = [...ETAPES_NOUV, ["envoyee", "Envoyées à une app"], ["app", "Devenues des apps"]];
+  const envoiNouv = (x) => { const m = /^envoye:(idee|texte|animation):([a-z]+)$/.exec(x.contenu || ""); return m && { sorte: m[1], app: m[2] }; };
+  const refNouv = (x) => `Vient de Nouvelles apps · réf. ${String(x.id).slice(0, 8)}`;
+  const copieNouv = (x) => { const v = envoiNouv(x); return !v ? null : v.sorte === "animation" ? ((etat.d.compte || {}).idees_animation || []).find((y) => y.source_detail === refNouv(x) && y.etape !== "ecartee") : (etat.trouv || []).find((y) => y.origine === x.id); };
+  const chezApp = (k) => { const n = nomApp[k] || k; return n.startsWith("Le ") ? `au ${n.slice(3)}` : `à ${n}`; };
   const lienNouv = (x) => { const k = (/^app:([a-z]+)$/.exec(x.contenu || "") || [])[1]; return k && APPS.some(([a]) => a === k) ? k : ""; };
-  const ongletNouv = (x) => ONGLETS_NOUV.find(([k]) => k === (lienNouv(x) ? "app" : x.etape)) || ONGLETS_NOUV[0];
+  const ongletNouv = (x) => ONGLETS_NOUV.find(([k]) => k === (lienNouv(x) ? "app" : envoiNouv(x) ? "envoyee" : x.etape)) || ONGLETS_NOUV[0];
   function vueNouvelles(d) {
     const titre = `<h2 class="detail-titre">Nouvelles apps</h2>`, ecrire = etat.role !== "lecture";
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return titre + `<p class="charge">Lecture des idées…</p>`; }
     if (etat.trouvErreur) return titre + `<div class="bandeau">Les idées n’ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>`;
     const tous = etat.trouv.filter((x) => x.app === "nouvelle"), de = (k) => tous.filter((x) => ongletNouv(x)[0] === k), statut = statutsApps(d);
-    const onglets = ONGLETS_NOUV.filter(([k]) => k !== "app" || de("app").length);
-    if (!onglets.some(([k]) => k === NA.etape)) NA.etape = (onglets.find(([k]) => k !== "ecarte" && de(k).length) || onglets[0])[0];
-    const fiche = (x) => { const k = lienNouv(x), l = (x.liens || [])[0];
+    const onglets = ONGLETS_NOUV.filter(([k]) => !["app", "envoyee"].includes(k) || de(k).length);
+    if (!onglets.some(([k]) => k === NA.etape)) NA.etape = (onglets.find(([k]) => !["ecarte", "envoyee"].includes(k) && de(k).length) || onglets[0])[0];
+    const btn = (x, geste, mot, cls, plus = "") => `<button class="${cls}" type="button" data-nouv="${geste}" data-id="${esc(x.id)}"${plus} ${NA.enCours ? "disabled" : ""}>${mot}</button>`;
+    const envoi = (x) => { const app = NA.app[x.id] || "";
+      return `<div class="preuve vg-suite"><p><b>Envoyer à une app qui existe déjà</b></p><p class="note">L’idée devient une idée pour cette app. Elle reste ici, dans « Envoyées à une app ».</p>
+        <label class="choix-app">App <select data-nouv-app="${esc(x.id)}"><option value="">Choisir l’app</option>${APPS_TROUV.map((a) => [a, nomApp[a] || a]).sort((a, b) => a[1].localeCompare(b[1], "fr")).map(([a, m]) => `<option value="${a}" ${a === app ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+        ${app ? `<p class="note">L’envoyer comme :</p>` : ""}<div class="gestes">${app ? btn(x, "envoyer", "Une idée pour l’app", "btn", ` data-sorte="idee"`) + btn(x, "envoyer", "Un texte", "btn pale", ` data-sorte="texte"`) + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? btn(x, "envoyer", "Une animation", "btn pale", ` data-sorte="animation"`) : "") : ""}${btn(x, "fermer", "Fermer", "lien")}</div></div>`; };
+    const partie = (x) => { const v = envoiNouv(x), y = copieNouv(x), lieu = { idee: "Messages › Trouvailles", texte: "Contenu › Textes", animation: "Contenu › Animations" }[v.sorte];
+      return `<article class="fiche"><div class="tete"><span class="tampon neutre">Envoyée ${esc(chezApp(v.app))}</span><span>${esc(moment(x.cree))}</span></div><h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}
+        <p class="note">${y ? `Dans ${lieu}.` : `Elle n’est plus dans ${lieu}.`}</p><div class="gestes">${y ? btn(x, "voir", "Voir", "btn") : ""}${ecrire ? btn(x, "annuler", "Annuler l’envoi", "lien") : ""}</div></article>`; };
+    const dernier = tous.find((x) => x.id === NA.dernier && envoiNouv(x));
+    const fiche = (x) => { if (envoiNouv(x)) return partie(x); const k = lienNouv(x), l = (x.liens || [])[0];
       return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? { beta: "En bêta", enligne: "En ligne", dev: "En cours" }[statut[k]] : esc(ongletNouv(x)[1])}</span>${x.vigie ? `<span>La Vigie</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
         <h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}${l && /^https?:/.test(l.url) ? `<p class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80))}</a></p>` : ""}
-        <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire ? "" : (k ? "" : `<label class="choix-app">Étape <select data-nouv-etape="${esc(x.id)}">${ETAPES_NOUV.map(([e, m]) => `<option value="${e}" ${x.etape === e ? "selected" : ""}>${m}</option>`).join("")}</select></label>`) +
-          (k || ["creation", "produit"].includes(x.etape) ? `<label class="choix-app">App <select data-nouv-lien="${esc(x.id)}"><option value="">Pas encore une app</option>${APPS.map(([a, m]) => `<option value="${a}" ${k === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>` : "") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`}</div></article>`; };
-    return titre + (ecrire ? `<form class="invite idanim" id="f-nouvelle"><label class="large">Votre idée d’app, en une phrase<input id="in-nouvelle" required maxlength="200" autocomplete="off"></label><button class="btn" type="submit">Noter l’idée</button></form>` : "") +
+        <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire ? "" : (k ? "" : (NA.ouvert === x.id ? "" : btn(x, "ouvrir", "Envoyer à une app", "btn pale")) + `<label class="choix-app">Étape <select data-nouv-etape="${esc(x.id)}">${ETAPES_NOUV.map(([e, m]) => `<option value="${e}" ${x.etape === e ? "selected" : ""}>${m}</option>`).join("")}</select></label>`) +
+          (k || ["creation", "produit"].includes(x.etape) ? `<label class="choix-app">Devenue l’app <select data-nouv-lien="${esc(x.id)}"><option value="">Pas encore une app</option>${APPS.map(([a, m]) => `<option value="${a}" ${k === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>` : "") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`}</div>${ecrire && !k && NA.ouvert === x.id ? envoi(x) : ""}</article>`; };
+    return titre + (dernier ? `<div class="bandeau" role="status">« ${esc(dernier.titre)} » : envoyée ${esc(chezApp(envoiNouv(dernier).app))}. ${btn(dernier, "voir", "Voir", "lien")} ${btn(dernier, "annuler", "Annuler", "lien")}</div>` : "") + (ecrire ? `<form class="invite idanim" id="f-nouvelle"><label class="large">Votre idée d’app, en une phrase<input id="in-nouvelle" required maxlength="200" autocomplete="off"></label><button class="btn" type="submit">Noter l’idée</button></form>` : "") +
       `<div class="tt-etapes" role="group" aria-label="Étapes">${onglets.map(([k, m]) => `<button class="filtre" type="button" data-nouv-onglet="${k}" aria-pressed="${NA.etape === k}">${k === "ecarte" ? "Écartées" : m} (${de(k).length})</button>`).join("")}</div>` +
       `<section class="section">${NA.etape === "app" ? `<p class="sous">Leur état vient de la page Applications.</p>` : ""}${liste(de(NA.etape).map(fiche), tous.length ? "Aucune idée à cette étape." : "Aucune idée notée pour l’instant.")}</section>`;
   }
@@ -2980,12 +2993,57 @@
   });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-nouv-onglet],[data-nouv-effacer]"); if (!b) return;
-    if (b.dataset.nouvOnglet) { NA.etape = b.dataset.nouvOnglet; return rendre(); }
+    if (b.dataset.nouvOnglet) { NA.dernier = ""; NA.etape = b.dataset.nouvOnglet; return rendre(); }
     const x = (etat.trouv || []).find((y) => y.id === b.dataset.nouvEffacer); if (!x) return;
     if (!(await confirmer({ titre: "Effacer cette idée ?", texte: `« ${x.titre} » sera effacée. On ne peut pas revenir en arrière. Pour la garder sans la faire, choisissez l’étape « Écartée ».`, bouton: "Effacer" }))) return;
     try { await appel({ action: "trouvaille.supprimer", id: x.id }); etat.trouv = etat.trouv.filter((y) => y.id !== x.id); toast("Idée effacée."); }
     catch (err) { toast(err.message, true); }
     rendre();
+  });
+  // « Envoyer à une app » : c’est une idée pour une app qui existe déjà (à ne pas confondre avec « Devenue l’app »)
+  async function envoyerNouv(x, sorte) {
+    const app = NA.app[x.id]; if (!app || NA.enCours) return;
+    NA.enCours = x.id; rendre();
+    try {
+      const r = await appel({ action: "trouvaille.nouvelle_envoyer", id: x.id, sorte, app });
+      x.contenu = r.contenu;
+      const v = envoiNouv(x);
+      if (v && v.sorte === "animation") {
+        try {
+          const y = await animationDepuis(v.app, refNouv(x), x.titre, ["Vient de Nouvelles apps.", x.texte, ((x.liens || [])[0] || {}).url]);
+          if (y.etape === "ecartee") Object.assign(y, (await pontApp("compte", { action: "idee_animation_etape", id: y.id, etape: "recue" })).idee);
+        } catch (err) { x.contenu = (await appel({ action: "trouvaille.nouvelle_annuler", id: x.id })).contenu; throw err; }
+      }
+      if (r.copie) etat.trouv = [r.copie, ...etat.trouv.filter((y) => y.id !== r.copie.id)];
+      if (v) { NA.ouvert = ""; NA.dernier = x.id; toast(`${r.deja ? "Déjà envoyée" : "Envoyée"} ${chezApp(v.app)}.`); window.scrollTo({ top: 0 }); }
+    } catch (err) { toast(err.message, true); }
+    finally { NA.enCours = ""; rendre(); }
+  }
+  async function annulerNouv(x) {
+    const v = envoiNouv(x); if (!v || NA.enCours) return;
+    NA.enCours = x.id; rendre();
+    try {
+      if (v.sorte === "animation") {
+        const frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) etat.d.compte.idees_animation = frais.idees_animation;
+        const y = copieNouv(x);
+        if (y && y.etape !== "recue") throw new Error("L’app a déjà commencé à traiter cette idée : elle y reste.");
+        if (y) Object.assign(y, (await pontApp("compte", { action: "idee_animation_etape", id: y.id, etape: "ecartee" })).idee);
+      }
+      x.contenu = (await appel({ action: "trouvaille.nouvelle_annuler", id: x.id })).contenu;
+      etat.trouv = etat.trouv.filter((y) => y.origine !== x.id);
+      NA.dernier = ""; NA.etape = ongletNouv(x)[0]; toast("Envoi annulé : l’idée est revenue dans la liste.");
+    } catch (err) { toast(err.message, true); }
+    finally { NA.enCours = ""; rendre(); }
+  }
+  $("#page").addEventListener("change", (e) => { const id = e.target.dataset && e.target.dataset.nouvApp; if (id) { NA.app[id] = e.target.value; rendre(); } });
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nouv]"); if (!b) return;
+    const x = (etat.trouv || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const g = b.dataset.nouv;
+    if (g === "envoyer") return envoyerNouv(x, b.dataset.sorte);
+    if (g === "annuler") return annulerNouv(x);
+    if (g === "voir") { const y = copieNouv(x); return y && allerSuite(y, envoiNouv(x).sorte); }
+    NA.dernier = ""; NA.ouvert = g === "ouvrir" ? x.id : ""; rendre();
   });
   // ---------- Soutien : Courriels, Idées, Problèmes
   function vueSoutienCourriels(d) {
@@ -3152,7 +3210,9 @@
       ${app !== x.app && !s.annonce ? `<p class="note">Une annonce se fait pour ${esc(nomApp[x.app] || x.app)}, l’app de la découverte.</p>` : ""}</div>`;
   }
   function voirSuite(x, sorte) {
-    const y = suitesVigie(etat.d, x)[sorte]; if (!y) return;
+    const y = suitesVigie(etat.d, x)[sorte]; if (y) allerSuite(y, sorte);
+  }
+  function allerSuite(y, sorte) {
     if (sorte === "annonce") return ouvrirBrouillon(y.id);
     etat.app = "";
     if (sorte === "animation") { AN.etape = y.etape === "en_attente" ? "produite" : y.etape; AN.id = y.id; return aller("contenu"); }
@@ -3161,19 +3221,22 @@
     if (y.destination === "animation") { AN.etape = "recue"; AN.id = null; return aller("contenu"); }
     etat.filtreTrouv = "tous"; etat.statutTrouv = y.statut; aller("trouvailles");
   }
+  // Une animation de plus dans « Idées reçues », au plus une par référence (relu juste avant : une autre fenêtre a pu la créer)
+  async function animationDepuis(app, ref, titre, parties) {
+    const c = etat.d.compte, frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) c.idees_animation = frais.idees_animation;
+    const la = c.idees_animation.find((y) => y.source_detail === ref);
+    if (la) return la;
+    const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: titre.slice(0, 200), section: "", description: parties.filter(Boolean).join("\n\n").slice(0, 4000), source: "trouvaille", source_detail: ref, etape: "recue" });
+    c.idees_animation = [r.idee, ...c.idees_animation];
+    return r.idee;
+  }
   async function faireSuite(x, sorte) {
     if (VG.enCours.has(x.id)) return;
     if (sorte === "annonce") return creerBrouillon(x.id);
     const app = appVigie(x); VG.enCours.add(x.id); rendre();
     try {
       if (sorte === "animation") {
-        // Relu juste avant : une autre fenêtre a pu la créer
-        const c = etat.d.compte, frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) c.idees_animation = frais.idees_animation;
-        if (!suitesVigie(etat.d, x).animation) {
-          const desc = [x.resume, x.raison && `Pourquoi : ${x.raison}`, x.url, x.extrait && `Extrait : ${x.extrait}`].filter(Boolean).join("\n\n").slice(0, 4000);
-          const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: ((x.demo ? "Démonstration : " : "") + x.titre).slice(0, 200), section: "", description: desc, source: "trouvaille", source_detail: refVigie(x), etape: "recue" });
-          c.idees_animation = [r.idee, ...c.idees_animation];
-        }
+        await animationDepuis(app, refVigie(x), (x.demo ? "Démonstration : " : "") + x.titre, [x.resume, x.raison && `Pourquoi : ${x.raison}`, x.url, x.extrait && `Extrait : ${x.extrait}`]);
       } else {
         const r = await appel({ action: "trouvaille.vigie", decouverte: x.id, sorte, app });
         etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];

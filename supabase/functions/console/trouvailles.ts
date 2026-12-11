@@ -9,6 +9,9 @@ const ETAPES_TEXTE = ["recu", "banque", "creation", "produit", "publie", "attent
 const DESTINATIONS = ["animation", "texte", "amelioration"];
 // Une découverte donne au plus une idée et un texte : message_id est unique dans la table, donc un double clic n'en crée pas deux
 const VIGIE = /^vigie:([0-9a-f-]{36}):(idee|texte|nouvelle)$/;
+// Une idée de Nouvelles apps envoyée à une app existante : au plus une copie
+const NOUVELLE = /^nouvelle:([0-9a-f-]{36})$/;
+const COLS = "id, cree, app, aiguillage, raison, titre, texte, liens, pieces, statut, de, destination, etape, contenu";
 type Noter = (app: string, cible: string, detail?: Record<string, unknown>) => unknown;
 type Piece = { nom: string; type: string; taille: number; chemin: string; apercu?: boolean; url?: string };
 
@@ -18,7 +21,7 @@ export async function listeTrouvailles(admin: SupabaseClient) {
     .order("cree", { ascending: false }).limit(300);
   if (error) throw new Refus(error.message, 500);
   // « vigie » : la découverte de La Vigie d'où vient cette ligne (le message_id d'un courriel ne sort jamais d'ici)
-  const lignes = (data || []).map(({ message_id, ...t }) => ({ ...t, vigie: VIGIE.exec(message_id || "")?.[1] || undefined, vigie_sorte: VIGIE.exec(message_id || "")?.[2] }));
+  const lignes = (data || []).map(({ message_id, ...t }) => ({ ...t, vigie: VIGIE.exec(message_id || "")?.[1] || undefined, vigie_sorte: VIGIE.exec(message_id || "")?.[2], origine: NOUVELLE.exec(message_id || "")?.[1] }));
   const chemins = lignes.flatMap((t) => ((t.pieces || []) as Piece[]).map((p) => p.chemin)).filter(Boolean);
   if (chemins.length) {
     const { data: signes } = await admin.storage.from("trouvailles").createSignedUrls(chemins, 3600);
@@ -54,7 +57,65 @@ async function depuisVigie(b: Record<string, unknown>, admin: SupabaseClient, no
   return { ok: true, cree: !!data, trouvaille: { ...ligne, vigie: decouverte, vigie_sorte: sorte } };
 }
 
+// Contenu › Nouvelles apps › « Envoyer à une app » : l'idée (gardée) est marquée « envoye:<sorte>:<app> » dans « contenu », et une copie va chez l'app.
+// Pour une animation, la copie est dans L'Établi – Compte : la console la crée elle-même, ici on réserve seulement l'envoi.
+async function envoyerNouvelle(b: Record<string, unknown>, admin: SupabaseClient, noter: Noter) {
+  const id = String(b.id || "").toLowerCase(), sorte = String(b.sorte || ""), app = String(b.app || ""), cle = `nouvelle:${id}`;
+  if (!UUID.test(id)) throw new Refus("Idée invalide.");
+  if (!["idee", "texte", "animation"].includes(sorte)) throw new Refus("Choix invalide.");
+  if (!/^[a-z]{2,20}$/.test(app) || ["nouvelle", "aclasser"].includes(app)) throw new Refus("Choisissez une app.");
+  const lire = async () => (await admin.from("console_trouvailles").select(COLS).eq("id", id).eq("app", "nouvelle").maybeSingle()).data;
+  let x = await lire();
+  if (!x) throw new Refus("Idée introuvable.", 404);
+  if (/^app:/.test(x.contenu)) throw new Refus("Cette idée est déjà devenue une app.");
+  // Réservé d'un seul coup : deux fenêtres ou deux clics ne l'envoient pas deux fois
+  const { data: pris, error: e0 } = await admin.from("console_trouvailles").update({ contenu: `envoye:${sorte}:${app}`, maj: new Date().toISOString() })
+    .eq("id", id).eq("app", "nouvelle").eq("contenu", x.contenu).not("contenu", "like", "envoye:%").select("id");
+  if (e0) throw new Refus(e0.message, 500);
+  if (!pris?.length) {
+    x = await lire();
+    const { data: deja } = await admin.from("console_trouvailles").select(COLS).eq("message_id", cle).maybeSingle();
+    return { ok: true, deja: true, contenu: x?.contenu || "", copie: deja ? { ...deja, origine: id } : null };
+  }
+  let copie = null;
+  if (sorte !== "animation") {
+    const { data, error } = await admin.from("console_trouvailles").insert({ app, aiguillage: "manuel", titre: x.titre, texte: ["Vient de Nouvelles apps.", x.texte].filter(Boolean).join("\n\n"), raison: x.raison, liens: x.liens,
+      de: "Nouvelles apps", message_id: cle, ...(sorte === "texte" ? { destination: "texte", etape: "recu" } : {}) }).select(COLS).single();
+    if (error) {
+      await admin.from("console_trouvailles").update({ contenu: x.contenu }).eq("id", id);
+      throw new Refus(error.code === "23505" ? "Cette idée a déjà une copie chez une app. Effacez d'abord cette copie." : error.message, error.code === "23505" ? 409 : 500);
+    }
+    copie = { ...data, origine: id };
+  }
+  await noter(app, x.titre.slice(0, 200), { geste: "nouvelle_envoyee", sorte });
+  return { ok: true, contenu: `envoye:${sorte}:${app}`, copie };
+}
+
+// « Annuler l'envoi » : la copie est retirée seulement si personne n'y a touché, puis l'idée revient dans la liste
+async function annulerNouvelle(b: Record<string, unknown>, admin: SupabaseClient, noter: Noter) {
+  const id = String(b.id || "").toLowerCase(), cle = `nouvelle:${id}`;
+  if (!UUID.test(id)) throw new Refus("Idée invalide.");
+  const { data: x } = await admin.from("console_trouvailles").select("titre, contenu").eq("id", id).eq("app", "nouvelle").maybeSingle();
+  if (!x) throw new Refus("Idée introuvable.", 404);
+  const m = /^envoye:(idee|texte|animation):([a-z]+)$/.exec(x.contenu);
+  if (!m) return { ok: true, contenu: x.contenu };
+  if (m[1] !== "animation") {
+    let q = admin.from("console_trouvailles").delete().eq("message_id", cle).eq("app", m[2]).eq("statut", "nouvelle").eq("contenu", "");
+    q = m[1] === "texte" ? q.eq("destination", "texte").eq("etape", "recu") : q.is("destination", null);
+    const { error } = await q;
+    if (error) throw new Refus(error.message, 500);
+    const { data: reste } = await admin.from("console_trouvailles").select("id").eq("message_id", cle).maybeSingle();
+    if (reste) throw new Refus("L'app a déjà commencé à traiter cette idée : elle y reste.", 409);
+  }
+  const { error } = await admin.from("console_trouvailles").update({ contenu: "", maj: new Date().toISOString() }).eq("id", id).eq("contenu", x.contenu);
+  if (error) throw new Refus(error.message, 500);
+  await noter(m[2], x.titre.slice(0, 200), { geste: "nouvelle_envoi_annule" });
+  return { ok: true, contenu: "" };
+}
+
 export async function actionTrouvaille(action: string, b: Record<string, unknown>, admin: SupabaseClient, noter: Noter, jeton: string) {
+  if (action === "trouvaille.nouvelle_envoyer") return envoyerNouvelle(b, admin, noter);
+  if (action === "trouvaille.nouvelle_annuler") return annulerNouvelle(b, admin, noter);
   if (action === "trouvaille.vigie") return depuisVigie(b, admin, noter, jeton);
   // Contenu › Textes : une idée ajoutée à la main dans la console
   if (action === "trouvaille.texte_ajouter") {
@@ -84,9 +145,9 @@ export async function actionTrouvaille(action: string, b: Record<string, unknown
     const maj: Record<string, unknown> = { maj: new Date().toISOString() };
     if (b.etape !== undefined) { if (!["recu", "banque", "creation", "produit", "ecarte"].includes(String(b.etape))) throw new Refus("Étape invalide."); maj.etape = String(b.etape); }
     if (b.lien !== undefined) { const lien = String(b.lien || ""); if (lien && !/^[a-z]{2,20}$/.test(lien)) throw new Refus("App invalide."); maj.contenu = lien ? `app:${lien}` : ""; }
-    const { data, error } = await admin.from("console_trouvailles").update(maj).eq("id", id).eq("app", "nouvelle").select("titre, etape, contenu").maybeSingle();
+    const { data, error } = await admin.from("console_trouvailles").update(maj).eq("id", id).eq("app", "nouvelle").not("contenu", "like", "envoye:%").select("titre, etape, contenu").maybeSingle();
     if (error) throw new Refus(error.message, 500);
-    if (!data) throw new Refus("Idée introuvable.", 404);
+    if (!data) throw new Refus("Cette idée n'est plus dans la liste. Actualisez la page.", 404);
     await noter("holdingai", data.titre.slice(0, 200), { geste: "nouvelle_app", etape: data.etape, lien: data.contenu || undefined });
     return { ok: true, idee: { etape: data.etape, contenu: data.contenu } };
   }
