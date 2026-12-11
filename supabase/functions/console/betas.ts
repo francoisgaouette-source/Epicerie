@@ -1,7 +1,8 @@
 // Les versions bêta en ligne : la console n'affiche « Bêta » que pour une adresse qui répond (Francois, 10 décembre 2026).
 // Liste FIXE d'adresses : le navigateur n'en envoie jamais. La première qui répond est la bonne.
+// Le Worker (worker/index.js, /api/etat-sites) lit la même liste pour la colonne « Bêta » de la page Infrastructure.
 // Nouvelle app : ajouter sa ligne ici; son bouton paraîtra tout seul dès que son bêta sera en ligne.
-const ADRESSES: Record<string, string[]> = {
+export const ADRESSES: Record<string, string[]> = {
   echange: ["https://beta.lechange.ai/"], gousset: ["https://beta.legousset.ai/"], pourquoi: ["https://beta.lepourquoi.ai/"],
   commis: ["https://beta.lecommis.ai/"], fanion: ["https://beta.lefanion.ai/"], seuil: ["https://beta.leseuil.ai/"],
   plumeau: ["https://beta.leplumeau.ai/"], vestibule: ["https://beta.levestibule.ai/"], tiroir: ["https://beta.letiroir.ai/"],

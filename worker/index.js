@@ -1,3 +1,4 @@
+import { ADRESSES } from "../supabase/functions/console/betas.ts";
 // Le Commis sur Cloudflare : sert web/ selon l'adresse (app, site, console).
 // Chaque adresse reçoit son dossier, ses en-têtes et son cache.
 
@@ -17,10 +18,11 @@ const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.
 // de temps, et quelle version est en ligne (le ?v= du script principal). La liste est fixe ici : on ne visite jamais une
 // adresse donnée par la page. Le résultat est gardé 2 minutes, pour que les visites restent rares.
 // À tenir à jour avec INFRA dans web/console/console.js.
+// Les bêtas viennent de la même liste que le bouton « Bêta » de la console; ceux qui ne répondent pas ne comptent pas comme une panne.
 const HOTES = [
   "lecommis.ai", "app.lecommis.ai", "console.letabli.ai", "letabli.ai", "compte.letabli.ai",
   "lavoute.ai", "app.lavoute.ai/app", "leseuil.ai", "app.leseuil.ai", "lanostalgie.ai", "app.lanostalgie.ai",
-  "ledebours.ai", "app.ledebours.ai", "lefanion.ai", "app.lefanion.ai", "beta.lefanion.ai", "lechange.ai", "app.lechange.ai",
+  "ledebours.ai", "app.ledebours.ai", "lefanion.ai", "app.lefanion.ai", "lechange.ai", "app.lechange.ai",
   "legousset.ai", "app.legousset.ai", "leplumeau.ai", "app.leplumeau.ai", "ladonne.ai", "app.ladonne.ai",
   "letiroir.ai", "app.letiroir.ai", "lepourquoi.ai", "app.lepourquoi.ai", "lescale.ai", "app.lescale.ai",
   "levestibule.ai", "app.levestibule.ai", "lecoupdemain.ai", "app.lecoupdemain.ai", "laremise.ai", "app.laremise.ai",
@@ -55,8 +57,12 @@ async function etatSites(request, ctx) {
   // « Vérifier de nouveau » refait la tournée, mais pas plus d'une fois par 30 secondes
   const c = await cache.match(cle);
   if (c) { if (!forcer) return c; try { if (Date.now() - Date.parse((await c.clone().json()).quand) < 30000) return c; } catch {} }
-  const sites = await Promise.all(HOTES.map(visiter));
-  const rep = json({ quand: new Date().toISOString(), sites });
+  const visiterBeta = async ([app, urls]) => {
+    const v = await Promise.all(urls.map((u) => visiter(u.replace(/^https:\/\//, "").replace(/\/$/, ""))));
+    return [app, v.find((x) => x.ok)];
+  };
+  const [sites, betas] = await Promise.all([Promise.all(HOTES.map(visiter)), Promise.all(Object.entries(ADRESSES).map(visiterBeta))]);
+  const rep = json({ quand: new Date().toISOString(), sites, betas: Object.fromEntries(betas.filter(([, x]) => x)) });
   ctx.waitUntil(cache.put(cle, rep.clone()));
   return rep;
 }

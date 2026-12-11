@@ -2208,6 +2208,7 @@
     ["vestibule", "levestibule.ai", "app.levestibule.ai", "Cloudflare Pages + Worker levestibule-courriel", "Le Vestibule", "pret", ""],
     ["coupdemain", "lecoupdemain.ai", "app.lecoupdemain.ai", "Workers lecoupdemain-app et lecoupdemain-site", "Le Coup de main", "pret", ""],
     ["remise", "laremise.ai", "app.laremise.ai", "Workers laremise-app et laremise-site", "La Remise", "pret", ""],
+    ["bobine", "", "", "Worker bobine-beta (bêta); app pas encore publiée", "La Bobine", "horsligne", "Bêta seulement, réservé aux testeurs."],
     ["accord", "", "", "Worker laccord-app (app.laccord.ai), pas encore publié", "L’Accord", "horsligne", "Créée le 1er décembre 2026 : reliée au compte commun, base vide, site et app pas encore en ligne. Couleur provisoire."],
     ["reception", "", "", "Cloudflare Workers (OpenNext), pas encore publié", "Réception IA", "horsligne", "Pas encore en ligne : carte « bientôt en ligne » sur letabli.ai. Comptes propres à l'app, sans compte L’Établi."],
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
@@ -2241,19 +2242,22 @@
     if (j.erreur) return section("En direct", "", `<p class="note">La vérification n'a pas pu se faire (${esc(j.erreur)}).</p>${bouton}`);
     const par = Object.fromEntries(j.sites.map((x) => [x.h, x]));
     const sec = (ms) => (ms / 1000).toLocaleString("fr-CA", { maximumFractionDigits: 1 }) + " s";
-    const pastille = (h) => {
-      const x = par[h]; if (!h) return `<span class="gris">—</span>`; if (!x) return `<span class="gris">non vérifié</span>`;
+    const pastille = (h, releve) => {
+      const x = releve || par[h]; if (!h) return `<span class="gris">—</span>`; if (!x) return `<span class="gris">non vérifié</span>`;
       const t = x.ici ? `<span class="tampon">En ligne</span> <small>sert la console</small>`
         : !x.ok ? `<span class="tampon refus">En panne</span> <small>${esc(x.code ? "code " + x.code : x.erreur || "")}</small>`
         : x.ms > 3000 ? `<span class="tampon attente">Lent · ${sec(x.ms)}</span>` : `<span class="tampon">En ligne · ${sec(x.ms)}</span>`;
-      return `${t}${x.version ? `<br><small class="gris">version ${esc(x.version)}</small>` : ""}`;
+      return `<span>${t}${x.version ? `<small>version ${esc(x.version)}</small>` : ""}</span>`; // un seul bloc : sur téléphone, la version reste sous l’état
     };
-    const lignes = INFRA.filter(([, site, app]) => site || app).map(([k, site, app]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), pastille(site), pastille(app)]);
-    lignes.splice(lignes.findIndex((l, i) => INFRA.filter(([, s1, a1]) => s1 || a1)[i][0] === "fanion") + 1, 0, [`${puce("fanion")} <small>bêta</small>`, `<span class="gris">—</span>`, pastille("beta.lefanion.ai")]);
+    // Colonne « Bêta » : les adresses bêta qui répondent (BETAS, comme le bouton « Bêta »); délai et version viennent de la visite du Worker.
+    // Le Worker ne peut pas visiter une adresse workers.dev du même compte : sans son relevé, on dit seulement « En ligne ».
+    const beta = (k) => { const x = (j.betas || {})[k];
+      return BETAS[k] ? (x ? pastille(x.h, x) : `<span class="tampon">En ligne</span>`) : (etat.d || {}).betasErreur ? `<span class="gris">non vérifié</span>` : `<span class="gris">—</span>`; };
+    const lignes = INFRA.filter(([k, site, app]) => site || app || BETAS[k]).map(([k, site, app]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), pastille(site), pastille(app), beta(k)]);
     const en = j.sites.filter((x) => !x.ok), quand = new Date(j.quand).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" });
     return section("En direct", `${j.sites.length - en.length} adresses sur ${j.sites.length} répondent. Vérifié à ${quand} (gardé 2 minutes).`,
       (en.length ? `<p class="note"><b>En panne :</b> ${en.map((x) => esc(x.h)).join(", ")}</p>` : "") +
-      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
+      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }, { t: "Bêta" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
   }
   function vueInfra() {
     const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>`, horsligne: `<span class="tampon neutre">Pas en ligne</span>` };

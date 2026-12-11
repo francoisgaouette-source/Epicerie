@@ -333,7 +333,7 @@ details.plus > summary { cursor: pointer; font-weight: 600; color: var(--gris); 
 .carte-vente { gap: 4px; padding: 12px 14px; }
 .carte-vente small { color: var(--gris); font-size: 13px; }
 .carte-vente .note small { display: block; }
-.principal { min-width: 0; display: flex; flex-direction: column; }
+.principal:not(td) { min-width: 0; display: flex; flex-direction: column; }
 .entete { position: sticky; top: 0; z-index: 5; background: var(--feuille); border-bottom: 1px solid var(--ligne); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px clamp(18px, 3vw, 36px); }
 .entete label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--gris); }
 .entete select { border: 1.5px solid var(--ligne); background: var(--feuille); border-radius: 8px; padding: 7px 10px; font-weight: 650; color: var(--encre); min-height: 40px; max-width: 62vw; }
@@ -485,7 +485,7 @@ p.note.alerte { color: var(--refus); font-weight: 600; }
   .barre-bas button svg { width: 22px; height: 22px; }
   .barre-bas button[aria-current="page"] { color: var(--marque); background: var(--tampon-pale); }
   .barre-bas .compte { position: absolute; top: 2px; right: calc(50% - 24px); background: var(--orange); color: #fff; font: 500 10px var(--mono); border-radius: 99px; padding: 0 5px; }
-  .principal { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .principal:not(td) { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   .cote { max-height: calc(100dvh - 62px - 64px - env(safe-area-inset-bottom, 0px)); }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
