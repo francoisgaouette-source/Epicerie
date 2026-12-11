@@ -1,13 +1,13 @@
 {
   "app": "commis",
-  "maj": "2026-12-10",
+  "maj": "2026-12-11",
   "depot": "epicerie",
-  "commit": "ada88d9dc1",
+  "commit": "83718fc44c",
   "themes": [
     { "titre": "Liste d’épicerie", "fonctions": [
       {"nom": "Liste partagée en direct", "quoi": "Toute la maison voit la même liste ; ce que l’un ajoute paraît aussitôt chez l’autre.", "etat": "ligne"},
       {"nom": "Plusieurs listes et plusieurs lieux", "quoi": "Maison, chalet : chaque lieu a ses listes, ses rangements et ses épiceries.", "etat": "ligne"},
-      {"nom": "Liste préparée le samedi", "quoi": "Catherine ajoute toute seule ce qui va manquer dans les 7 prochains jours.", "etat": "ligne"},
+      {"nom": "Liste préparée le samedi", "quoi": "Le samedi à 8 h, Catherine ajoute ce qui va probablement manquer bientôt.", "etat": "ligne"},
       {"nom": "Comparaison du panier", "quoi": "Le total de la liste dans chaque épicerie, et la moins chère.", "etat": "ligne"},
       {"nom": "Prix qui ont monté", "quoi": "L’app signale les articles dont le prix régulier a augmenté.", "etat": "ligne"}
     ] },
@@ -36,10 +36,10 @@
       {"nom": "Catherine, la commis", "quoi": "Visite guidée et réponses aux questions sur l’app et sur la réserve.", "etat": "ligne"},
       {"nom": "Offrir 60 jours", "quoi": "Un cadeau à envoyer à un proche.", "etat": "ligne"},
       {"nom": "Bilan du mois à partager", "quoi": "Le résumé du mois, prêt à envoyer.", "etat": "ligne"},
-      {"nom": "Essai gratuit de 30 jours", "quoi": "Puis un forfait de 12 mois par foyer.", "etat": "ligne"}
+      {"nom": "Gratuit pour l’instant", "quoi": "Rien à acheter ; on préviendra avant que ça devienne payant.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
-      {"nom": "Prévoir ce qui va manquer", "quoi": "D’après les habitudes du foyer.", "etat": "prevu"},
+      {"nom": "Catherine prévoit sans repas notés", "quoi": "Elle estime ce qui va probablement manquer par le rythme des achats.", "etat": "beta"},
       {"nom": "Raconter sa journée de vive voix", "quoi": "Marqué « Bientôt » dans l’app.", "etat": "prevu"},
       {"nom": "Ajouter à la voix", "quoi": "« Catherine, ajoute du lait. »", "etat": "prevu"},
       {"nom": "Le meilleur trajet", "quoi": "Une épicerie ou deux : combien on épargne, pour un arrêt de plus.", "etat": "prevu"},

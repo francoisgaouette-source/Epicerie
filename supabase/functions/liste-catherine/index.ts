@@ -1,7 +1,7 @@
 // La liste préparée par Catherine, le samedi matin.
 //  - POST {action:"preparer"} + en-tête x-cron : appelé par pg_cron le samedi (12 h et 13 h UTC; seul l'appel de 8 h à Montréal agit).
 //    Pour chaque foyer actif qui n'a pas coupé « liste_samedi » (table config), chaque lieu : ajoute à la première liste du lieu
-//    ce qui va manquer d'ici 7 jours ou ce qui est sous le minimum, avec par = "catherine". Ne retire rien, n'ajoute pas un
+//    ce qui va probablement manquer bientôt ou ce qui est sous le minimum, avec par = "catherine". Ne retire rien, n'ajoute pas un
 //    article déjà sur la liste. Puis une notification « Catherine a préparé votre liste ».
 //  - {essai:true} : n'ajoute rien et n'envoie rien; renvoie ce qui serait ajouté (option foyer: id pour un seul foyer).
 // Même calcul que « Catherine prévoit pour vous » sur l'Accueil (web/app.js, chargerPrevisions). Aucun appel à l'IA.
@@ -16,36 +16,62 @@ const norm = (s: unknown) => String(s || "").toLowerCase().normalize("NFD").repl
 const jourMtl = (decalage = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(new Date(Date.now() - decalage * 86400000));
 const heureMtl = () => Number(new Intl.DateTimeFormat("en-CA", { hour: "numeric", hourCycle: "h23", timeZone: "America/Toronto" }).format(new Date()));
 const jourSemaineMtl = () => new Intl.DateTimeFormat("en-CA", { weekday: "short", timeZone: "America/Toronto" }).format(new Date()); // « Sat »
-const ecartJours = (a: string, b: string) => (new Date(a).getTime() - new Date(b).getTime()) / 86400000;
 
-type Mvt = { produit_id: string; lieu_id: string; type: string; quantite: number | null; jour: string };
+type Mvt = { produit_id: string; lieu_id: string; type: string; quantite: number | null; jour: string; source: string | null; cree: string | null };
 type Prod = { id: string; nom: string; lieux: string[] | null };
 type Inv = { produit_id: string; lieu_id: string; stock: number | null; minimum: number | null };
 
-// Ce qui va manquer dans un lieu (même règle que l'Accueil)
+// >>> PRÉVISION — bloc identique dans web/app.js et supabase/functions/liste-catherine/index.ts (vérifié par outils/tester-prevoir.mjs)
+// p : { stock, minimum } dans un lieu; mvts : les mouvements de ce produit dans ce lieu (60 jours); auj : « AAAA-MM-JJ ».
+// Rend { connu, jours, genre, rythme, depuis } : connu = on en sait assez pour se prononcer; jours = null quand rien à annoncer.
+// Ce que la personne vient de dire (tour du garde-manger, + / −, soirées notées, minimum) passe avant l'estimation par les achats.
+function prevoirProduit(p: any, mvts: any, auj: any) {
+  const ecart = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
+  const q = (r) => Number(r.quantite || 0);
+  const stock = Number(p.stock || 0), minimum = p.minimum == null ? null : Number(p.minimum);
+  const dits = mvts.filter((r) => r.type === "correction").sort((a, b) => (a.jour + (a.cree || "")).localeCompare(b.jour + (b.cree || "")));
+  const dit = dits[dits.length - 1] || null;
+  const bas = minimum != null && stock <= minimum;
+  // « J'en ai » ou + / − depuis hier : on le croit, rien à annoncer
+  const vientDeDire = (dit && q(dit) > 0 && ecart(auj, dit.jour) < 2) || mvts.some((r) => r.source === "plus" && q(r) > 0 && ecart(auj, r.jour) < 2);
+  if (vientDeDire && stock > 0 && !bas) return { connu: true, jours: null };
+  if (bas) return { connu: true, jours: stock > 0 ? 3 : 0, genre: "minimum" };
+  // Les soirées notées : au moins trois, dont une récente
+  const conso = mvts.filter((r) => r.type === "conso").sort((a, b) => a.jour.localeCompare(b.jour));
+  if (conso.length >= 3 && ecart(auj, conso[conso.length - 1].jour) <= 21) {
+    const parJour = conso.reduce((t, r) => t + q(r), 0) / Math.max(7, ecart(auj, conso[0].jour));
+    if (parJour > 0) { const jours = Math.floor(stock / parJour + 1e-9); return { connu: true, jours: jours <= 7 ? jours : null, genre: "soirs" }; }
+  }
+  // Sinon, le rythme d'achat : la famille rachète quand il n'en reste plus. L'inventaire monte à chaque achat sans redescendre,
+  // alors on compte le temps passé depuis le dernier achat (ou depuis ce que la personne a dit).
+  const parJourAchat = new Map();
+  mvts.filter((r) => r.type === "achat").forEach((r) => parJourAchat.set(r.jour, (parJourAchat.get(r.jour) || 0) + q(r)));
+  const achats = [...parJourAchat].filter((x) => x[1] > 0).sort((a, b) => a[0].localeCompare(b[0]));
+  if (achats.length < 2) return { connu: false, jours: null };
+  const n = achats.length, dernier = achats[n - 1][0], qDernier = achats[n - 1][1], duree = ecart(dernier, achats[0][0]);
+  if (duree < 2) return { connu: false, jours: null }; // deux achats de suite : ce n'est pas un rythme
+  const parJour = achats.slice(0, n - 1).reduce((t, x) => t + x[1], 0) / duree, cycle = qDernier / parJour;
+  let repere = dernier, base = qDernier;
+  if (dit && dit.jour >= dernier) { repere = dit.jour; base = dit.source === "tour" ? Math.min(q(dit), qDernier) : q(dit); }
+  const depuis = ecart(auj, repere), reste = Math.min(stock, base - parJour * depuis);
+  if (stock > 0 && depuis > Math.max(21, 3 * Math.max(cycle, base / parJour))) return { connu: false, jours: null }; // plus acheté depuis longtemps : on ne sait plus
+  const jours = Math.max(0, Math.floor(reste / parJour + 1e-9));
+  const seuil = Math.min(7, Math.max(1, Math.round(cycle * 0.3))); // un achat de la semaine s'annonce deux jours d'avance
+  return { connu: true, jours: jours <= seuil ? jours : null, genre: "achats", rythme: Math.max(1, Math.round(duree / (n - 1))), depuis: ecart(auj, dernier) };
+}
+// <<< PRÉVISION
+
+// Ce qui va probablement manquer dans un lieu (même règle que l'Accueil)
 function prevoir(prods: Prod[], inv: Inv[], mvts: Mvt[], lid: string, auj: string) {
-  const parProd = new Map<string, { conso: Mvt[]; achat: Mvt[] }>();
-  mvts.filter((r) => r.lieu_id === lid).forEach((r) => {
-    const m = parProd.get(r.produit_id) || { conso: [], achat: [] };
-    (r.type === "conso" ? m.conso : m.achat).push(r); parProd.set(r.produit_id, m);
-  });
+  const parProd = new Map<string, Mvt[]>();
+  mvts.filter((r) => r.lieu_id === lid).forEach((r) => { const m = parProd.get(r.produit_id) || []; m.push(r); parProd.set(r.produit_id, m); });
   const invDe = new Map(inv.filter((r) => r.lieu_id === lid).map((r) => [r.produit_id, r]));
   const out: { nom: string; jours: number }[] = [];
   for (const p of prods) {
     if (Array.isArray(p.lieux) && p.lieux.length && !p.lieux.includes(lid)) continue;
-    const r = invDe.get(p.id); const stock = Number(r?.stock || 0); const minimum = r?.minimum;
-    const m = parProd.get(p.id);
-    let parJour = 0;
-    if (m && m.conso.length >= 3) {
-      const js = m.conso.map((x) => x.jour).sort(); const duree = Math.max(7, ecartJours(auj, js[0]));
-      parJour = m.conso.reduce((t, x) => t + Number(x.quantite || 0), 0) / duree;
-    } else if (m && m.achat.length >= 2) {
-      const js = [...new Set(m.achat.map((x) => x.jour))].sort(); const duree = ecartJours(js[js.length - 1], js[0]);
-      const tot = m.achat.filter((x) => x.jour !== js[js.length - 1]).reduce((t, x) => t + Math.max(0, Number(x.quantite || 0)), 0);
-      if (duree >= 2 && tot > 0) parJour = tot / duree;
-    }
-    if (parJour > 0) { const jours = Math.floor(stock / parJour); if (jours <= 7) out.push({ nom: p.nom, jours }); }
-    else if (minimum != null && stock <= Number(minimum)) out.push({ nom: p.nom, jours: stock > 0 ? 3 : 0 });
+    const r = invDe.get(p.id);
+    const v = prevoirProduit({ stock: r?.stock ?? 0, minimum: r?.minimum ?? null }, parProd.get(p.id) || [], auj);
+    if (v.jours !== null) out.push({ nom: p.nom, jours: v.jours });
   }
   return out.sort((a, b) => a.jours - b.jours);
 }
@@ -89,7 +115,7 @@ Deno.serve(async (req: Request) => {
       admin.from("listes").select("id, nom, ordre, lieu_id").eq("foyer_id", f.id).order("ordre"),
       admin.from("produits").select("id, nom, lieux").eq("foyer_id", f.id),
       admin.from("inventaire").select("produit_id, lieu_id, stock, minimum").eq("foyer_id", f.id),
-      admin.from("mouvements").select("produit_id, lieu_id, type, quantite, jour").eq("foyer_id", f.id).in("type", ["conso", "achat"]).gte("jour", depuis),
+      admin.from("mouvements").select("produit_id, lieu_id, type, quantite, jour, source, cree").eq("foyer_id", f.id).in("type", ["conso", "achat", "correction"]).gte("jour", depuis).limit(10000),
       admin.from("epicerie").select("nom, liste_id").eq("foyer_id", f.id).eq("fait", false),
     ]);
     const ajouts: { foyer_id: string; nom: string; liste_id: string; par: string; qte: string }[] = [];
@@ -97,7 +123,9 @@ Deno.serve(async (req: Request) => {
     for (const l of lieux.data || []) {
       const liste = (listes.data || []).find((x) => x.lieu_id === l.id);
       if (!liste) continue;
-      const deja = new Set((enCours.data || []).filter((e) => e.liste_id === liste.id).map((e) => norm(e.nom)));
+      // Déjà dans une liste de ce lieu (pas seulement la première) : on ne le double pas
+      const duLieu = new Set((listes.data || []).filter((x) => x.lieu_id === l.id).map((x) => x.id));
+      const deja = new Set((enCours.data || []).filter((e) => duLieu.has(e.liste_id)).map((e) => norm(e.nom)));
       const manque = prevoir((prods.data || []) as Prod[], (inv.data || []) as Inv[], (mvts.data || []) as Mvt[], l.id, auj)
         .filter((x) => !deja.has(norm(x.nom)));
       manque.forEach((x) => { deja.add(norm(x.nom)); ajouts.push({ foyer_id: f.id, nom: x.nom, liste_id: liste.id, par: "catherine", qte: "" }); });

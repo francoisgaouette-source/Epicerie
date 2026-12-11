@@ -462,7 +462,46 @@
   // ---------- Accueil (maquettes de décembre 2026) : Bonjour, le spécial du siècle, « Catherine prévoit pour vous »,
   // trois tuiles (À acheter, À la maison, Ce soir) et trois petites cartes (spéciaux, économies, « Qu'avez-vous mangé? »).
   // Les prévisions viennent du registre des mouvements (ce qu'on mange et ce qu'on achète) : rien n'est calculé par l'IA.
-  let previsions = { cle: "", quand: 0, liste: [], semaines: 0 };
+  let previsions = { cle: "", quand: 0, liste: [], semaines: 0, suivis: 0, connus: 0 };
+  // >>> PRÉVISION — bloc identique dans web/app.js et supabase/functions/liste-catherine/index.ts (vérifié par outils/tester-prevoir.mjs)
+  // p : { stock, minimum } dans un lieu; mvts : les mouvements de ce produit dans ce lieu (60 jours); auj : « AAAA-MM-JJ ».
+  // Rend { connu, jours, genre, rythme, depuis } : connu = on en sait assez pour se prononcer; jours = null quand rien à annoncer.
+  // Ce que la personne vient de dire (tour du garde-manger, + / −, soirées notées, minimum) passe avant l'estimation par les achats.
+  function prevoirProduit(p, mvts, auj) {
+    const ecart = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
+    const q = (r) => Number(r.quantite || 0);
+    const stock = Number(p.stock || 0), minimum = p.minimum == null ? null : Number(p.minimum);
+    const dits = mvts.filter((r) => r.type === "correction").sort((a, b) => (a.jour + (a.cree || "")).localeCompare(b.jour + (b.cree || "")));
+    const dit = dits[dits.length - 1] || null;
+    const bas = minimum != null && stock <= minimum;
+    // « J'en ai » ou + / − depuis hier : on le croit, rien à annoncer
+    const vientDeDire = (dit && q(dit) > 0 && ecart(auj, dit.jour) < 2) || mvts.some((r) => r.source === "plus" && q(r) > 0 && ecart(auj, r.jour) < 2);
+    if (vientDeDire && stock > 0 && !bas) return { connu: true, jours: null };
+    if (bas) return { connu: true, jours: stock > 0 ? 3 : 0, genre: "minimum" };
+    // Les soirées notées : au moins trois, dont une récente
+    const conso = mvts.filter((r) => r.type === "conso").sort((a, b) => a.jour.localeCompare(b.jour));
+    if (conso.length >= 3 && ecart(auj, conso[conso.length - 1].jour) <= 21) {
+      const parJour = conso.reduce((t, r) => t + q(r), 0) / Math.max(7, ecart(auj, conso[0].jour));
+      if (parJour > 0) { const jours = Math.floor(stock / parJour + 1e-9); return { connu: true, jours: jours <= 7 ? jours : null, genre: "soirs" }; }
+    }
+    // Sinon, le rythme d'achat : la famille rachète quand il n'en reste plus. L'inventaire monte à chaque achat sans redescendre,
+    // alors on compte le temps passé depuis le dernier achat (ou depuis ce que la personne a dit).
+    const parJourAchat = new Map();
+    mvts.filter((r) => r.type === "achat").forEach((r) => parJourAchat.set(r.jour, (parJourAchat.get(r.jour) || 0) + q(r)));
+    const achats = [...parJourAchat].filter((x) => x[1] > 0).sort((a, b) => a[0].localeCompare(b[0]));
+    if (achats.length < 2) return { connu: false, jours: null };
+    const n = achats.length, dernier = achats[n - 1][0], qDernier = achats[n - 1][1], duree = ecart(dernier, achats[0][0]);
+    if (duree < 2) return { connu: false, jours: null }; // deux achats de suite : ce n'est pas un rythme
+    const parJour = achats.slice(0, n - 1).reduce((t, x) => t + x[1], 0) / duree, cycle = qDernier / parJour;
+    let repere = dernier, base = qDernier;
+    if (dit && dit.jour >= dernier) { repere = dit.jour; base = dit.source === "tour" ? Math.min(q(dit), qDernier) : q(dit); }
+    const depuis = ecart(auj, repere), reste = Math.min(stock, base - parJour * depuis);
+    if (stock > 0 && depuis > Math.max(21, 3 * Math.max(cycle, base / parJour))) return { connu: false, jours: null }; // plus acheté depuis longtemps : on ne sait plus
+    const jours = Math.max(0, Math.floor(reste / parJour + 1e-9));
+    const seuil = Math.min(7, Math.max(1, Math.round(cycle * 0.3))); // un achat de la semaine s'annonce deux jours d'avance
+    return { connu: true, jours: jours <= seuil ? jours : null, genre: "achats", rythme: Math.max(1, Math.round(duree / (n - 1))), depuis: ecart(auj, dernier) };
+  }
+  // <<< PRÉVISION
   async function chargerPrevisions() {
     const lid = idLieu(); if (!lid || !state.userId) return;
     const cle = lid + "|" + state.prod.length;
@@ -471,35 +510,40 @@
     const jour = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
     let rows = [];
     try {
-      const { data, error } = await sb.from("mouvements").select("produit_id, type, quantite, jour").in("type", ["conso", "achat"]).eq("lieu_id", lid).gte("jour", jour(60));
+      const { data, error } = await sb.from("mouvements").select("produit_id, type, quantite, jour, source, cree").in("type", ["conso", "achat", "correction"]).eq("lieu_id", lid).gte("jour", jour(60)).limit(5000);
       if (!error && Array.isArray(data)) rows = data;
     } catch (e) { /* pas de registre : Catherine apprend encore */ }
     // Combien de semaines, sur les 4 dernières, ont des soirées notées ou des achats : c'est ce que Catherine a appris
-    const semaines = new Set(rows.filter((r) => r.jour >= jour(28)).map((r) => Math.floor((Date.now() - new Date(r.jour)) / (7 * 86400000)))).size;
+    const semaines = new Set(rows.filter((r) => r.type !== "correction" && r.jour >= jour(28)).map((r) => Math.floor((Date.now() - new Date(r.jour)) / (7 * 86400000)))).size;
     // L'avis se demande seulement après un vrai usage (comme Le Fanion après une partie) : des achats ou des soirées notés deux semaines différentes
     if (semaines >= 2 && !lsGet("avis.utilise." + state.userId)) { lsSet("avis.utilise." + state.userId, "1"); try { renderAvis(); } catch (e) {} }
     const parProd = new Map();
-    rows.forEach((r) => { const m = parProd.get(r.produit_id) || { conso: [], achat: [] }; (r.type === "conso" ? m.conso : m.achat).push(r); parProd.set(r.produit_id, m); });
-    const liste = [];
+    rows.forEach((r) => { const m = parProd.get(r.produit_id) || []; m.push(r); parProd.set(r.produit_id, m); });
+    const liste = [], auj = today(); let suivis = 0, connus = 0;
     state.prod.filter((p) => dansLieu(p)).forEach((p) => {
-      const m = parProd.get(p.id); const stock = Number(p.stock || 0);
-      let parJour = 0, pourquoi = "";
-      if (m && m.conso.length >= 3) {
-        const js = m.conso.map((r) => r.jour).sort(), duree = Math.max(7, (new Date(today()) - new Date(js[0])) / 86400000);
-        parJour = m.conso.reduce((t, r) => t + Number(r.quantite || 0), 0) / duree; pourquoi = "selon ce que vous notez le soir";
-      } else if (m && m.achat.length >= 2) {
-        const js = [...new Set(m.achat.map((r) => r.jour))].sort(), duree = (new Date(js[js.length - 1]) - new Date(js[0])) / 86400000;
-        const tot = m.achat.filter((r) => r.jour !== js[js.length - 1]).reduce((t, r) => t + Math.max(0, Number(r.quantite || 0)), 0);
-        if (duree >= 2 && tot > 0) { parJour = tot / duree; pourquoi = "selon le rythme de vos achats"; }
-      }
-      if (parJour > 0) {
-        const jours = Math.floor(stock / parJour);
-        if (jours <= 7) liste.push({ p, jours, pourquoi });
-      } else if (estBas(p)) liste.push({ p, jours: stock > 0 ? 3 : 0, pourquoi: `il en reste ${stock}, sous votre minimum` });
+      suivis++;
+      const v = prevoirProduit({ stock: p.stock, minimum: p.minimum }, parProd.get(p.id) || [], auj);
+      if (v.connu) connus++;
+      if (v.jours === null) return;
+      const ilYA = v.depuis === 0 ? "aujourd'hui" : v.depuis === 1 ? "hier" : `il y a ${v.depuis} jours`;
+      const pourquoi = v.genre === "minimum" ? `sous votre minimum de ${fmtQ(p.minimum)}` : v.genre === "soirs" ? "selon ce que vous notez le soir"
+        : `vous en achetez ${v.rythme === 1 ? "presque chaque jour" : `environ aux ${v.rythme} jours`}; dernier achat ${ilYA}`;
+      liste.push({ p, jours: v.jours, genre: v.genre, pourquoi });
     });
     liste.sort((a, b) => a.jours - b.jours);
-    previsions = { cle, quand: Date.now(), liste, semaines };
+    previsions = { cle, quand: Date.now(), liste, semaines, suivis, connus };
     if (view === "accueil") renderAccueil();
+  }
+  // « probablement » : ce sont des estimations. Sous le minimum, c'est l'inventaire qui le dit.
+  const phraseManque = (x) => x.genre === "minimum" ? (x.jours > 0 ? "il en reste <b>peu</b>" : "il n'en reste <b>plus</b>")
+    : x.jours <= 0 ? "vous n'en avez <b>probablement plus</b>" : `vous en manquerez <b>probablement ${quandManque(x.jours)}</b>`;
+  // Rien à annoncer : on dit pourquoi, sans jamais promettre que rien ne va manquer quand on manque de données
+  function rienAPrevoir() {
+    const { liste, connus, suivis } = previsions, autres = suivis - connus;
+    if (liste.length) return "Ce qui va probablement manquer est déjà dans votre liste.";
+    if (!connus) return "Je n'ai pas encore assez vu vos habitudes pour prévoir. Lisez vos factures, cochez vos achats ou notez ce que vous mangez : je vous dirai ce qui va manquer.";
+    if (autres > 0) return `Rien à signaler pour ${connus === 1 ? "le seul produit que je connais" : `les ${connus} produits que je connais`} assez. Pour ${autres === 1 ? "l'autre" : `les ${autres} autres`}, je n'ai pas encore vu assez d'achats.`;
+    return "Rien ne devrait manquer dans les prochains jours, d'après vos habitudes.";
   }
   const quandManque = (j) => j <= 0 ? "maintenant" : j === 1 ? "demain" : j < 7 ? "dans " + j + " jours" : "la semaine prochaine";
   // Les offres des épiceries du lieu, sans ce que le foyer a masqué ni ce qui paraît déjà dans ses spéciaux
@@ -665,9 +709,9 @@
     const vues = previsions.liste.filter((x) => !dansListeLieu(x.p)).slice(0, 4);
     const pc = Math.round(Math.min(4, previsions.semaines) / 4 * 100);
     const prevoit = `<section class="acc-prevoit"><div class="acc-prevoit-tete"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="48" height="48"><div><b>Catherine prévoit pour vous</b><small>Ce qui va manquer, avant que ça manque.</small></div></div>
-      ${vues.length ? `<ul class="acc-prevoit-liste">${vues.map((x) => `<li><div><b>${esc(x.p.nom)}</b> : vous en manquerez <b>${quandManque(x.jours)}</b><small>${esc(x.pourquoi)}</small></div><button class="btn ghost" type="button" data-prevoit-ajout="${x.p.id}">🛒 Ajouter</button></li>`).join("")}</ul>
+      ${vues.length ? `<ul class="acc-prevoit-liste">${vues.map((x) => `<li><div><b>${esc(x.p.nom)}</b> : ${phraseManque(x)}<small>${esc(x.pourquoi)}</small></div><button class="btn ghost" type="button" data-prevoit-ajout="${x.p.id}">🛒 Ajouter</button></li>`).join("")}</ul>
         ${vues.length > 1 ? '<button class="btn" type="button" data-prevoit-tout>Tout ajouter à la liste</button>' : ""}`
-        : `<p class="hint">${previsions.semaines ? "Rien ne va manquer cette semaine, ou c'est déjà dans la liste." : "Je n'ai pas encore assez vu vos habitudes pour prévoir. Lisez vos factures et notez ce que vous mangez : je vous dirai ce qui va manquer."}</p>`}
+        : `<p class="hint">${rienAPrevoir()}</p>`}
       <div class="acc-apprend"><div class="acc-apprend-barre"><span style="width:${pc}%"></span></div><small>Catherine apprend vos habitudes : ${Math.min(4, previsions.semaines)} semaine${previsions.semaines > 1 ? "s" : ""} sur 4. Plus vous vous servez du Commis (factures, listes, « Qu'avez-vous mangé? »), plus ses prévisions sont justes.</small></div></section>`;
     // 3. Les trois tuiles
     const tuile = (ic, titre, gros, detail, bouton, attr, vedette) => `<section class="acc-tuile${vedette ? " vedette" : ""}"><div class="acc-tuile-tete"><span aria-hidden="true">${ic}</span>${titre}</div>
@@ -1050,7 +1094,7 @@
     const pp = state.prod.find((x) => x.id === pid); if (pp && !dansLieu(pp, lid)) ajouterAuLieu(pp, lid);
     let r = state.inv.find((x) => x.produit_id === pid && x.lieu_id === lid);
     if (!r) { r = { produit_id: pid, lieu_id: lid, stock: 0, espace_id: null, minimum: null, peremption: null }; state.inv.push(r); }
-    Object.assign(r, champs);
+    Object.assign(r, champs); previsions.quand = 0;
     const { error } = await sb.from("inventaire").upsert({ produit_id: pid, lieu_id: lid, ...champs, maj: new Date().toISOString() }, { onConflict: "produit_id,lieu_id" });
     if (error) { status("La modification n'a pas été enregistrée. Vérifiez votre connexion et réessayez."); console.error(error); scheduleReload("inventaire"); return false; }
     return true;
@@ -1417,10 +1461,12 @@
     else { const tf = tailleFormat(p.format); taille = tf && tf.base === t[2] ? tf.qte : 0; }
     return taille > 0 ? (t[1] * nbPersonnes()) / taille : 0;
   }
-  // Le registre des mouvements : achats (facture, liste cochée, + dans Lieu) et consommations (Ma journée)
+  // Le registre des mouvements : achats (facture, liste cochée, + dans Inventaire), consommations (Ma journée) et corrections
+  // (tour du garde-manger, − dans Inventaire; la quantité est alors ce qu'il reste)
   async function noterMouvement(pid, type, quantite, source) {
-    const lid = idLieu(); if (!lid || !quantite) return;
+    const lid = idLieu(); if (!lid || (!quantite && type !== "correction")) return;
     try { await sb.from("mouvements").insert({ produit_id: pid, lieu_id: lid, type, quantite, source, jour: today() }); } catch (e) { /* jamais bloquant */ }
+    previsions.quand = 0; // Catherine recalcule à la prochaine ouverture de l'Accueil
   }
   async function preparerJournee() {
     propose = new Map();
@@ -2105,7 +2151,7 @@
       : "Voici comment je travaille, en six petites étapes.";
     CommisGuide.ouvrir({
       etapes: [{ puce: "Bonjour!", icone: "bonjour", titre: `Bienvenue${nom ? ", " + nom : ""}! Moi, c'est Catherine, votre commis.`, texte: intro }].concat(CommisGuide.CONCEPTS),
-      fin: { titre: "À vous de jouer!", texte: "Commencez par photographier trois ou quatre produits que vous achetez souvent. La carte « Bien démarrer » vous guide ensuite. Une question? Touchez « Aide » en haut : je réponds.", bouton: "Commencer" },
+      fin: { titre: "À vous de jouer!", texte: "Commencez par photographier trois ou quatre produits que vous achetez souvent. Une question? Touchez mon visage, en bas à droite : je réponds.", bouton: "Commencer" },
       onFermer: () => { lsSet(cleAccueil(), String(Date.now())); renderDemarrer(); window.scrollTo({ top: 0, behavior: "smooth" }); },
     });
     return true;
@@ -2126,7 +2172,7 @@
         <li><b>Liste épicerie</b><span>Ce qu'il faut acheter. Cochez en magasin.</span></li>
         <li><b>Spéciaux</b><span>Chaque jeudi, les rabais sur vos produits ★.</span></li>
       </ol>
-      <p class="bv-commis"><span class="commis-av" aria-hidden="true">C</span> Une question ? Touchez <b>Aide</b> en haut : Catherine, votre commis, vous répond.</p>
+      <p class="bv-commis"><span class="commis-av" aria-hidden="true">C</span> Une question ? Touchez le visage de Catherine, en bas à droite : elle vous répond.</p>
       <button class="btn bv-go" type="button" id="bv-go">Commencer</button>
     </div>`;
     box.hidden = false;
@@ -2606,11 +2652,11 @@
   });
 
   // ---------- le Commis : l'agent qui répond aux questions
-  const ECRANS = { accueil: "Accueil", produits: "Produits", maison: "Lieu", liste: "Liste épicerie", speciaux: "Spéciaux", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
+  const ECRANS = { accueil: "Accueil", produits: "Produits", maison: "Inventaire", liste: "Liste", speciaux: "Spéciaux", recettes: "Recettes", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
   const commis = { msgs: [], busy: false };
   function allerA(k) {
     $("#commis").hidden = true;
-    if (["produits", "maison", "liste", "speciaux"].includes(k)) { showView(k); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (["produits", "maison", "liste", "speciaux", "recettes"].includes(k)) { showView(k); window.scrollTo({ top: 0, behavior: "smooth" }); }
     else if (k === "membres") showMembres(true);
     else if (k === "rappel") showRappel(true);
     else if (k === "bilan") ouvrirBilan();
@@ -3046,7 +3092,7 @@
       return;
     }
     const sbt = e.target.closest("[data-stock]");
-    if (sbt) { const n = Number(sbt.dataset.stock); await ajusterStock(sbt.dataset.id, n); if (n > 0) noterMouvement(sbt.dataset.id, "achat", n, "plus"); return; }
+    if (sbt) { const n = Number(sbt.dataset.stock); await ajusterStock(sbt.dataset.id, n); if (n > 0) noterMouvement(sbt.dataset.id, "achat", n, "plus"); else { const p = state.prod.find((x) => x.id === sbt.dataset.id); if (p) noterMouvement(p.id, "correction", Number(p.stock || 0), "moins"); } return; }
     const mv = e.target.closest("[data-espmove]");
     if (mv) {
       const esp = espacesTries(); const i = esp.findIndex((x) => x.id === mv.dataset.id); const j = i + Number(mv.dataset.espmove);
@@ -3418,6 +3464,11 @@
       const maj = new Date().toISOString();
       const { error } = await sb.from("inventaire").upsert(lignes.map((l) => ({ ...l, maj })), { onConflict: "produit_id,lieu_id", ignoreDuplicates: !refait });
       if (error) { console.error(error); return null; }
+      // Ce que la personne vient de voir dans ses armoires passe avant l'estimation de Catherine
+      if (refait) {
+        try { await sb.from("mouvements").insert(lignes.map((l) => ({ produit_id: l.produit_id, lieu_id: lid, type: "correction", quantite: l.stock, source: "tour", jour: today() }))); } catch (e) { /* jamais bloquant */ }
+      }
+      previsions.quand = 0;
     }
     const manque = choix.filter((c) => c.etat !== "ok" && !dansListeLieu(trouver(c.nom))).map((c) => ({ nom: trouver(c.nom).nom, liste_id: liste }));
     if (manque.length) {
