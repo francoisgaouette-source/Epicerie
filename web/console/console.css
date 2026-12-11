@@ -688,3 +688,27 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .dem-cote { border: 1px solid var(--ligne); border-radius: 12px; padding: 12px; min-width: 0; overflow-wrap: anywhere; }
 .dem-nom small { display: block; }
 .dem-cote .anim-apercu { max-width: 260px; }
+
+/* Brief d’une app : texte long, tableaux empilés au téléphone */
+.brief { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 12px; padding: 6px 20px 18px; line-height: 1.6; overflow-wrap: anywhere; }
+.brief > * { max-width: 72ch; }
+.brief > .brief-table { max-width: none; }
+.brief h3 { margin: 24px 0 8px; font-size: 19px; }
+.brief h4 { margin: 18px 0 6px; font-size: 16px; }
+.brief p, .brief ul, .brief ol { margin: 8px 0; }
+.brief ul, .brief ol { padding-left: 22px; }
+.brief li + li { margin-top: 5px; }
+.brief a { color: var(--marque); }
+.brief code { font-family: var(--mono); font-size: .9em; }
+.brief-table { margin: 12px 0; }
+.brief-col { display: none; }
+@media (max-width: 720px) {
+  .brief { padding: 4px 14px 14px; }
+  .brief-table thead { display: none; }
+  .brief-table table, .brief-table tbody, .brief-table tr, .brief-table td { display: block; width: auto; min-width: 0; }
+  .brief .brief-table tr { margin: 0; padding: 10px 0; border: 1px solid var(--ligne); border-radius: 10px; background: none; }
+  .brief .brief-table tr + tr { margin-top: 8px; }
+  .brief .brief-table td, .brief .brief-table td:first-child { border: 0; padding: 4px 12px; text-align: left; justify-content: flex-start; }
+  .brief .brief-table td::before { content: none; }
+  .brief-col { display: block; font-size: 12px; font-weight: 650; color: var(--gris); }
+}
