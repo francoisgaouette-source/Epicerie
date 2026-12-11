@@ -44,7 +44,7 @@
   };
   // Les apps de L'Établi, avec leur nom exact (clé courte = slug de L’Établi – Compte sans « le- », « la- » ou « l »)
   const nomApp = { echange: "L'Échange", gousset: "Le Gousset", pourquoi: "Le Pourquoi", commis: "Le Commis", fanion: "Le Fanion", seuil: "Le Seuil", plumeau: "Le Plumeau",
-    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
+    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", bobine: "La Bobine", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
   // Petit symbole officiel de l’app (L’Établi pour « holdingai »); sans symbole : la pastille de couleur
   const mini = (app) => { const k = app === "holdingai" ? "etabli" : app;
     return SYMBOLES.includes(k) ? `<img class="sym-mini" src="symboles/${k}-symbole.svg" alt="" width="18" height="18">` : `<i class="pastille ${esc(app)}"></i>`; };
@@ -222,7 +222,7 @@
   }
 
   // ---------- Trouvailles : ce que vous envoyez à trouvailles@letabli.ai, rangé sous une app (lu seulement à l'ouverture de l'onglet)
-  const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "accord", "album", "chef", "holdingai"];
+  const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "bobine", "accord", "album", "chef", "holdingai"];
   const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], utilisee: ["Utilisée", ""], ecartee: ["Écartée", "neutre"] };
   async function chargerTrouvailles() {
     if (etat.trouvEnCours) return;
@@ -373,7 +373,7 @@
   const SOURCES = { app: "", beta: "🧪 envoyée du bêta", sondage: "réponse au sondage", rosalie: "proposée par Catherine", fenetre: "petite fenêtre commune", boite: "boîte à idées de letabli.ai" };
   // Idées et questions envoyées avec 💡 et ? par la petite fenêtre commune des apps (table idees du compte commun)
   const ETATS_IDEE_COMPTE = { recue: "recue", a_explorer: "etudiee", en_validation: "etudiee", en_developpement: "prevue", disponible: "faite", non_retenue: "non" };
-  const APP_DOMAINE = { lecoupdemain: "coupdemain", laremise: "remise", ledebours: "debours", lescale: "escale", lechange: "echange", legousset: "gousset", lepourquoi: "pourquoi",
+  const APP_DOMAINE = { lecoupdemain: "coupdemain", laremise: "remise", labobine: "bobine", ledebours: "debours", lescale: "escale", lechange: "echange", legousset: "gousset", lepourquoi: "pourquoi",
     lanostalgie: "nostalgie", levestibule: "vestibule", ladonne: "donne", lavoute: "voute", leseuil: "seuil", letiroir: "tiroir", leplumeau: "plumeau", lefanion: "fanion",
     fanion: "fanion", laccord: "accord", lecommis: "commis", letabli: "holdingai" };
   const appDeSource = (source) => { const d = String(source || "").toLowerCase().replace(/^https?:\/\//, "").replace(/^(app|www)\./, "").split(/[./]/)[0]; return APP_DOMAINE[d] || "holdingai"; };
@@ -1299,8 +1299,9 @@
     fanion: "https://lefanion.ai/", seuil: "https://leseuil.ai/", plumeau: "https://leplumeau.ai/", vestibule: "https://levestibule.ai/", tiroir: "https://letiroir.ai/",
     voute: "https://lavoute.ai/", donne: "https://ladonne.ai/", nostalgie: "https://lanostalgie.ai/", escale: "https://lescale.ai/", debours: "https://ledebours.ai/", coupdemain: "https://lecoupdemain.ai/", remise: "https://laremise.ai/" }; // L’Accord : ajouter https://laccord.ai/ quand son site sera en ligne
   // Boutons « App » et « Bêta » en tête des pages d’app (noms courts demandés par Francois, 8 décembre 2026)
-  // Chaque app qui a une version bêta en ligne y a son bouton « Bêta » (règle de Francois, 9 décembre 2026 : ajouter ici dès qu’une bêta est publiée)
-  const BETAS = { fanion: "https://beta.lefanion.ai/", commis: "https://beta.lecommis.ai/" };
+  // Le bouton « Bêta » paraît tout seul dès que l’adresse bêta de l’app répond (Francois, 10 décembre 2026) : la fonction « console »
+  // essaie les adresses de supabase/functions/console/betas.ts à chaque chargement. Rien à ajouter ici.
+  let BETAS = {};
   const ouvrirApp = (d, app) => {
     const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === app);
     const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
@@ -1406,7 +1407,7 @@
   const usd = cadUsd; // les autres onglets (Plumeau, Tiroir) affichent aussi en $ CA
   const MOIS = 365 / 12 / 30; // ramène 30 jours à un mois moyen
   const NOMS_FONCTIONS = { rosalie: "Catherine (questions)", "photo-produit": "Photo d'un produit", facture: "Lecture de facture", circulaires: "Circulaires (lecture commune)", colette: "Edda (questions)", ajouter: "Le Plumeau : lecture d'un lien", classer: "Le Plumeau : classement des liens", suggerer: "Le Plumeau : sites semblables" };
-  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception", "holdingai"];
+  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception", "holdingai"];
   const NOM_FRAIS = { holdingai: "Compte L’Établi", nostalgie: "La Nostalgie" };
   function sectionFrais() {
     const f = etat.factures;
@@ -1529,7 +1530,7 @@
         `<span class="mono">•••${esc(e.dest)}</span>`, tamponEnvoi(e.statut), esc(e.raison || (e.statut === "livre" && e.maj ? `confirmé ${moment(e.maj)}` : ""))]),
       vide);
   }
-  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"];
+  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"];
   const EXPEDITEURS_CRM = ["bonjour@letabli.ai", "bonjour@lecommis.ai", "bonjour@fanion.ai"];
   const cellCrm = (v) => { const b = String(v || "").trim(), x = b.replace(/\D/g, ""); if (!x) return null;
     return b.startsWith("+") && x.length >= 8 ? "+" + x : x.length === 10 ? "+1" + x : x.length === 11 && x[0] === "1" ? "+" + x : null; };
@@ -2115,7 +2116,7 @@
     h.partages.filter((p) => t(p.cree) >= depuis).forEach((p) => plus(app + "h" + p.profil, nomDe(p.profil), "partages"));
     return [...score.values()];
   }
-  const APPS_VIRALES = [["commis", "foyers"], ["fanion", "groupes"], ["gousset", "comptes"], ["tiroir", "foyers"], ["plumeau", "comptes"], ["seuil", "comptes"], ["voute", "comptes"], ["pourquoi", "comptes"], ["nostalgie", "comptes"], ["echange", "comptes"], ["vestibule", "comptes"], ["donne", "comptes"], ["escale", "comptes"], ["debours", "comptes"], ["coupdemain", "comptes"], ["remise", "comptes"], ["accord", "comptes"]];
+  const APPS_VIRALES = [["commis", "foyers"], ["fanion", "groupes"], ["gousset", "comptes"], ["tiroir", "foyers"], ["plumeau", "comptes"], ["seuil", "comptes"], ["voute", "comptes"], ["pourquoi", "comptes"], ["nostalgie", "comptes"], ["echange", "comptes"], ["vestibule", "comptes"], ["donne", "comptes"], ["escale", "comptes"], ["debours", "comptes"], ["coupdemain", "comptes"], ["remise", "comptes"], ["bobine", "comptes"], ["accord", "comptes"]];
   // Sondage de recommandation (NPS) : déplacé de Messages › Idées vers GTM › Viralité (Francois, 8 décembre 2026)
   function sectionSondage(d) {
     const so = ((d.retour || {}).sondages || []).slice().sort((a, b) => t(b.cree) - t(a.cree));
@@ -2321,7 +2322,7 @@
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
   const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels" };
-  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "accord", "reception"].map((k) => [k, nomApp[k]]);
+  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     aujourdhui: "Seulement ce qui demande un geste ou une décision : l’application, la raison et le geste à faire.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
@@ -2481,6 +2482,7 @@
     };
     const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
+      (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Touchez Actualiser pour réessayer.</p>` : "") +
       section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
         (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) +
@@ -2515,12 +2517,21 @@
   const ETAPES_ANIM = { recue: "reçue", idee: "dans la banque depuis le", creation: "en création depuis le", a_produire: "à produire depuis le", produite: "produite le", en_attente: "en attente depuis le", publiee: "publiée le", ecartee: "écartée le" };
   const btnIa = (x, etape, mot, pale) => `<button class="btn${pale ? " pale" : ""}" data-idanim="${esc(x.id)}" data-etape="${etape}">${mot}</button>`;
   const noteIa = (x, etiquette, exemple) => `<label class="anim-note">${etiquette}<textarea id="ia-note-${esc(x.id)}" rows="2" maxlength="2000" placeholder="${esc(exemple)}"></textarea></label>`;
+  // Nouvelle version d’une animation publiée (Francois, 11 décembre 2026) : l’idée publiée ne bouge pas; la demande est une autre idée, reconnue
+  // par son « source_detail ». L’animation fabriquée porte la clé « <cle>-v2 » (ou v3…) et remplace l’ancienne une fois publiée.
+  const NOUV_VERSION = "Nouvelle version de ";
+  const cleNouvelleVersion = (x) => String(x.source_detail || "").startsWith(NOUV_VERSION) ? x.source_detail.slice(NOUV_VERSION.length) : "";
+  const demandeOuverte = (c, cle) => ((c || {}).idees_animation || []).find((y) => cleNouvelleVersion(y) === cle && !["publiee", "ecartee"].includes(y.etape));
+  // Les jeux et les tournois : l’app du Fanion les montre encore sans regarder le statut, donc la console ne peut pas les retirer
+  const CLES_FIXES = /^(jeu|comp)-/;
+  const nonRetirable = (x) => x.etape === "publiee" && CLES_FIXES.test((animDe(x) || {}).cle || "");
   function ficheIdeeAnim(x, c, deplacer) {
     const an = ((c || {}).animations || []).find((a) => a.id === x.animation_id);
     const ecrit = (etat.iaTexte || {})[x.id];
     const texte = x.scenario ? `<div class="scenario">${esc(x.scenario).replace(/\n/g, "<br>")}</div>`
       : x.etape === "creation" ? `<p class="note">${ecrit ? "Écriture du texte…" : "Le texte n’est pas encore écrit."}</p>` : "";
-    const libres = ((c || {}).animations || []).filter((a) => a.app === x.app && !((c || {}).idees_animation || []).some((i) => i.animation_id === a.id));
+    const version = cleNouvelleVersion(x), bonneCle = (a) => !version || (String(a.cle || "").startsWith(`${version}-v`) && /^\d+$/.test(a.cle.slice(version.length + 2)));
+    const libres = ((c || {}).animations || []).filter((a) => a.app === x.app && bonneCle(a) && !((c || {}).idees_animation || []).some((i) => i.animation_id === a.id));
     let gestes = "", champ = "";
     if (x.etape === "recue") gestes = btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "ecartee", "Écarter", true);
     else if (x.etape === "idee") gestes = btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
@@ -2535,7 +2546,12 @@
       gestes = btnIa(x, "a_produire", "Renvoyer à produire") + btnIa(x, "ecartee", "Écarter", true); }
     else if (x.etape === "produite" || x.etape === "en_attente") gestes = (champ = noteIa(x, "Modifications voulues", "ex. Plus lent au début, le texte est trop petit"), "") +
         `<button class="btn pale" data-ia-modifier="${esc(x.id)}">Demander d’autres modifications</button>` + btnIa(x, "publiee", "Accepter et publier dans l’app") + btnIa(x, "ecartee", "Écarter", true);
-    else if (x.etape === "publiee") gestes = btnIa(x, "produite", "Retirer de l’app", true);
+    else if (x.etape === "publiee") {
+      const ouverte = an && an.cle ? demandeOuverte(c, an.cle) : null;
+      if (ouverte) champ = `<p class="note"><b>Nouvelle version en préparation.</b> <button class="lien" type="button" data-ee="anim" data-geste="ouvrir" data-id="${esc(ouverte.id)}">Voir la demande</button></p>`;
+      else if (an && an.cle) { champ = noteIa(x, "Modifications voulues", "ex. Plus lent au début, le texte est trop petit");
+        gestes = `<button class="btn" data-ia-version="${esc(x.id)}">Demander des modifications</button>`; }
+      if (!nonRetirable(x)) gestes += btnIa(x, "produite", "Retirer de l’app", true); }
     else gestes = btnIa(x, "recue", "Remettre dans les idées reçues", true);
     return `<article class="fiche" id="ia-${esc(x.id)}">
       <div class="tete"><span class="tampon neutre">${esc(SOURCES_ANIM[x.source] || SOURCES_ANIM.equipe)}</span>${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(ETAPES_ANIM[x.etape] || "")} ${esc(x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
@@ -2685,13 +2701,16 @@
     creation: "Le texte : ce qu’on veut dire et ce qu’on veut voir. Demandez des changements (l’IA réécrit) ou « Produire ».",
     a_produire: "En fabrication. Une fois l’animation ajoutée cachée dans l’app, choisissez-la dans la fiche et « Marquer produite ».",
     produite: "Regardez l’aperçu : publiez dans l’app ou demandez des modifications. Une animation reste ici jusqu’à votre décision.",
-    publiee: "Dans l’app : les membres les voient.", ecartee: "Idées qu’on ne veut pas faire." };
+    publiee: "Dans l’app : les membres les voient. Une modification demandée prépare une nouvelle version; l’actuelle reste en place.", ecartee: "Idées qu’on ne veut pas faire." };
   const animDe = (x) => ((etat.d.compte || {}).animations || []).find((a) => a.id === x.animation_id);
   // Où cette animation peut aller : « À produire » demande un texte, « Produites » une animation rattachée, « Publiées » un aperçu à regarder
-  const versAnim = (x) => ONGLETS_ANIM.filter(([k]) => k !== x.etape && (k !== "a_produire" || x.scenario || x.animation_id) && (k !== "produite" || x.animation_id) && (k !== "publiee" || (animDe(x) || {}).apercu_url));
+  // Une animation publiée ne peut aller que vers « Produites » ou « Écartées » : la déplacer la retire de l’app (confirmation demandée)
+  const versAnim = (x) => nonRetirable(x) ? [] : ONGLETS_ANIM.filter(([k]) => x.etape !== "publiee" || ["produite", "ecartee"].includes(k)).filter(([k]) => k !== x.etape && (k !== "a_produire" || x.scenario || x.animation_id) && (k !== "produite" || x.animation_id) && (k !== "publiee" || (animDe(x) || {}).apercu_url));
   async function deplacerAnims(ids, etape) {
     const tous = (etat.d.compte || {}).idees_animation || [], xs = ids.map((id) => tous.find((y) => y.id === id)).filter((x) => x && x.etape !== etape), un = xs.length === 1 ? xs[0] : null;
     if (!xs.length) return false;
+    if (xs.some(nonRetirable)) { toast("Cette animation ne peut pas encore être retirée de l’app.", true); return false; }
+    if (!un && xs.some((x) => x.etape === "publiee")) { toast("Retirez les animations publiées une à la fois.", true); return false; }
     if (etape === "publiee" && !(un && await confirmer({ titre: `Publier « ${un.titre} » ?`, texte: "Les membres de l’app la verront au prochain chargement.", bouton: "Publier" }))) return false;
     if (un && un.etape === "publiee" && !(await confirmer({ titre: `Retirer « ${un.titre} » de l’app ?`, texte: "Les membres ne la verront plus. Vous pourrez la publier de nouveau.", bouton: "Retirer" }))) return false;
     const aEcrire = etape === "creation" ? xs.filter((x) => !x.scenario) : [];
@@ -2721,7 +2740,7 @@
       <button class="btn" type="submit">Ajouter aux idées reçues</button></form>` : "";
     const milieu = (x) => { const an = animDe(x);
       return x.etape === "creation" ? ((etat.iaTexte || {})[x.id] ? "L’IA écrit le texte…" : x.scenario ? "Texte écrit" : `<span class="manque">Texte à écrire</span>`)
-        : x.etape === "a_produire" ? (x.note ? "Modifications demandées" : "À fabriquer") : ["produite", "en_attente"].includes(x.etape) ? (an && an.apercu_url ? "Aperçu prêt" : `<span class="manque">Aucune animation rattachée</span>`) : ""; };
+        : x.etape === "publiee" ? (an && an.cle && demandeOuverte(c, an.cle) ? "Nouvelle version en préparation" : "") : x.etape === "a_produire" ? (x.note ? "Modifications demandées" : "À fabriquer") : ["produite", "en_attente"].includes(x.etape) ? (an && an.apercu_url ? "Aperçu prêt" : `<span class="manque">Aucune animation rattachée</span>`) : ""; };
     const lot = AN.etape === "publiee" ? null : [["recue", "Idées reçues"], ["idee", "Banque"], ["creation", "Création"], ["ecartee", "Écartées"]].filter(([k]) => k !== AN.etape);
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
@@ -3135,7 +3154,7 @@
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-ia-texte],[data-ia-changer],[data-ia-modifier],[data-ia-produite],[data-idee-anim],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source,[data-deplacer],[data-ee-coche],[data-geste^=texte-],#f-texte").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-ia-texte],[data-ia-changer],[data-ia-modifier],[data-ia-version],[data-ia-produite],[data-idee-anim],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source,[data-deplacer],[data-ee-coche],[data-geste^=texte-],#f-texte").forEach((b) => b.remove());
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
@@ -3168,7 +3187,9 @@
         d.couts = [...(d.couts || []), ...(p.couts || [])];
       } catch (e) { d.plumeau = { comptes: [], erreur: e.message }; }
       // Le Tiroir et Le Gousset (projets à part), lus en parallèle
-      const [ti, go, se, co, fa] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" }), pontApp("fanion", { action: "fanion" })]);
+      const [ti, go, se, co, fa, be] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" }), pontApp("fanion", { action: "fanion" }), appel({ action: "betas" })]);
+      // Adresses bêta qui répondent; si la vérification échoue, la page Applications le dit
+      d.betasErreur = be.status !== "fulfilled"; BETAS = d.betasErreur ? {} : be.value.betas || {};
       // Le Fanion : groupes, avis et demandes de jeux lus dans sa base Supabase (plus Firebase, 6 décembre 2026)
       d.fanion = fa.status === "fulfilled" ? fa.value : { pret: false, erreur: fa.reason.message, groupes: [], avis: [], demandes: [] };
       d.seuilvoute = se.status === "fulfilled" ? se.value : { seuil: [], voute: [], erreur: se.reason.message };
@@ -3387,6 +3408,28 @@
       b.disabled = true;
       try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "a_produire", note }); Object.assign(x, r.idee); noterReaction(x, "modification", note); rendre(); toast(`« ${x.titre} » renvoyée à la production avec vos modifications.`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
+      return;
+    }
+    if (b.dataset.iaVersion) {
+      const c = d.compte || {}, x = (c.idees_animation || []).find((y) => y.id === b.dataset.iaVersion), an = x && animDe(x); if (!an || !an.cle) return;
+      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
+      if (!note) { toast("Écrivez d’abord les modifications voulues.", true); champ && champ.focus(); return; }
+      if (demandeOuverte(c, an.cle)) return rendre();
+      b.disabled = true;
+      const detail = NOUV_VERSION + an.cle; let n = null;
+      try {
+        // Relu juste avant : une autre fenêtre a pu faire la même demande
+        const frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) c.idees_animation = frais.idees_animation;
+        if (demandeOuverte(c, an.cle)) { toast("Une nouvelle version est déjà en préparation."); return rendre(); }
+        // Les modifications sont aussi gardées dans la description : rien n’est perdu si une étape échoue
+        n = (await pontApp("compte", { action: "idee_animation_ecrire", app: x.app, titre: `${x.titre.slice(0, 180)} : nouvelle version`, section: SECTIONS_ANIM.includes(x.section) ? x.section : "",
+          description: `Modifications voulues : ${note}`, source: "equipe", source_detail: detail, etape: "creation" })).idee;
+        c.idees_animation = [n, ...c.idees_animation];
+        if (x.scenario) Object.assign(n, (await pontApp("compte", { action: "idee_animation_scenario", id: n.id, scenario: x.scenario })).idee);
+        Object.assign(n, (await pontApp("compte", { action: "idee_animation_etape", id: n.id, etape: "a_produire", note })).idee);
+        noterReaction(x, "modification", note); rendre();
+        toast(`Demande envoyée dans « À produire ». « ${x.titre} » reste dans l’app en attendant.`);
+      } catch (err) { if (n) { rendre(); toast(`La demande est créée, mais elle est restée dans « Création » : ${err.message}`, true); } else { b.disabled = false; toast(err.message, true); } }
       return;
     }
     if (b.dataset.iaProduite) {
