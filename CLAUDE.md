@@ -11,6 +11,7 @@ Lis le README avant tout changement important.
 - **Fonctions Supabase** : `supabase/functions/`. Elles ne se déploient pas toutes seules : il faut les redéployer dans Supabase après un changement.
 - **Console commune** : `console`, `console-pont` et les autres fonctions `console-*` servent à **toutes** les apps de L'Établi, pas seulement au Commis. Avant de les changer, pense aux autres apps.
 - **Agent du jeudi** (`agent/`) : il tourne avec GitHub Actions et cherche les spéciaux dans les circulaires avec l'API d'Anthropic. Il coûte un peu à chaque exécution.
+- **L'inventaire de départ est préférable, jamais essentiel** (règle de Francois, 11 décembre 2026) : c'est un frein à l'adoption. Aucun écran ne doit l'exiger ni présenter son absence comme un problème. Le tour du garde-manger reste offert, avec une façon évidente de le passer.
 
 ## Le bêta (beta.lecommis.ai)
 
