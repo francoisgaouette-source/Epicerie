@@ -124,7 +124,8 @@
     const urgent = etats.filter((x) => x.e === "ok" && x.p.peremption && resteJours(x.p) <= 3).sort((x, y) => resteJours(x.p) - resteJours(y.p))[0];
     const raisons = [];
     if (urgent) raisons.push(["ok", "À utiliser vite : " + urgent.p.nom.toLowerCase()]);
-    raisons.push(manque.length ? ["aver", manque.length === 1 ? "Il vous manque 1 ingrédient" : `Il vous manque ${manque.length} ingrédients`] : verif.length ? ["aver", verif.length === 1 ? "1 ingrédient à vérifier" : `${verif.length} ingrédients à vérifier`] : ["ok", "Vous avez tout"]);
+    // Rien de noté dans l'inventaire : on ne présente pas chaque ingrédient comme un manque
+    raisons.push(!maison.length ? ["", `${etats.length} ingrédients`] : manque.length ? ["aver", manque.length === 1 ? "Il vous manque 1 ingrédient" : `Il vous manque ${manque.length} ingrédients`] : verif.length ? ["aver", verif.length === 1 ? "1 ingrédient à vérifier" : `${verif.length} ingrédients à vérifier`] : ["ok", "Vous avez tout"]);
     // Les recettes que le foyer a aimées remontent, surtout si ça fait un moment qu'on ne les a pas faites
     const h = historique(r.id), aimee = h.moy != null ? (h.moy - 3) * 1.5 : 0, oubliee = h.moy != null && h.moy >= 4 && joursDepuis(h.dernier) >= 21 ? 1.5 : 0;
     const score = -manque.length * 3 - verif.length + (urgent ? 3 : 0) + (favoris.has(r.id) || r.perso ? 2 : 0) + aimee + oubliee - r.temps.total / 30;
@@ -187,6 +188,12 @@
     return catalogue.map((r) => { const a = analyse(r, maison); return { r, a, ok: a.etats.filter((x) => x.e === "ok").length, sur: a.etats.filter((x) => ["ok", "verifier", "manque"].includes(x.e)).length }; })
       .filter((x) => x.ok && !x.a.etats.some((y) => (y.i.deja_cuit || /restant/i.test(y.i.libelle)) && y.e !== "ok") && !(x.a.h.dernier && joursDepuis(x.a.h.dernier) <= 1)).sort((x, y) => y.a.score - x.a.score);
   }
+  // Sans rien en réserve : les dix soupers les plus simples, jamais un plat de restes ni ce qu'on vient de manger
+  function ideesSimples(maison) {
+    return catalogue.map((r) => ({ r, a: analyse(r, maison) }))
+      .filter(({ r, a }) => r.collection !== "restants" && !r.ingredients.some((i) => i.deja_cuit || /restant/i.test(i.libelle)) && !(a.h.dernier && joursDepuis(a.h.dernier) <= 1))
+      .sort((x, y) => y.a.score - x.a.score).slice(0, 10).map((x) => x.r);
+  }
   function raisonDuSoir({ a }) {
     if (a.urgent) {
       const nom = a.urgent.p.nom.charAt(0).toLowerCase() + a.urgent.p.nom.slice(1), j = resteJours(a.urgent.p), tete = n(nom).split(/[^a-z]+/)[0];
@@ -201,9 +208,18 @@
   function vueCeSoir(maison) {
     const esc = ctx.esc, L = idees(maison);
     const boite = (c) => `<section class="rc-soir" aria-labelledby="rc-soir-h">${c}</section>`;
-    if (!L.length) return boite(`<img src="recettes-img/generique.svg" alt="" width="800" height="500"><div class="rc-soir-txt"><h3 id="rc-soir-h">${maison.length ? "Ce soir, pas d'idée toute prête" : "Ce soir, Catherine cherche encore"}</h3>
-      <p>${maison.length ? "Aucune recette ne va avec ce qui est dans votre inventaire." : "Dites-lui ce qu'il y a chez vous, et elle vous proposera un souper."} Sinon, choisissez une recette plus bas.</p>
-      <div class="rc-soir-btns"><button class="btn" type="button" data-rc-inventaire>Remplir mon inventaire</button></div></div>`);
+    if (!L.length) {
+      // Sans inventaire (il est préférable, jamais essentiel) : un souper simple, différent chaque jour
+      const S0 = ideesSimples(maison); if (!S0.length) return "";
+      const libres = S0.filter((r) => !S.vues.includes(r.id)); if (!libres.length) S.vues = [];
+      const choix = libres.length ? libres : S0, r = choix[Math.floor(Date.now() / 86400000) % choix.length];
+      return boite(`<img src="${illus(r)}" alt="Illustration" width="800" height="500"><div class="rc-soir-txt" aria-live="polite"><h3 id="rc-soir-h">Ce soir, Catherine propose</h3>
+      <p class="rc-soir-titre">${esc(r.titre)}</p>
+      ${r.temps.total ? `<p class="hint">⏱ ${r.temps.total} min · ${r.ingredients.length} ingrédients</p>` : ""}
+      <p class="rc-soir-raison">Un souper simple, pour vous donner une idée.</p>
+      <div class="rc-soir-btns"><button class="btn" type="button" data-rc-onfait="${esc(r.id)}">On fait ça</button>${S0.length > 1 ? `<button class="btn ghost" type="button" data-rc-autre="${esc(r.id)}">Une autre idée</button>` : ""}</div>
+      <p class="hint"><button class="link" type="button" data-rc-inventaire>Noter ce que j'ai chez moi</button> (facultatif) : elle choisira selon vos ingrédients.</p></div>`);
+    }
     let x = L.find((i) => !S.vues.includes(i.r.id)); if (!x) { S.vues = []; x = L[0]; }
     const r = x.r, base = x.a.etats.filter((i) => i.e === "base").map((i) => i.i.libelle.toLowerCase());
     return boite(`<img src="${illus(r)}" alt="Illustration" width="800" height="500"><div class="rc-soir-txt" aria-live="polite"><h3 id="rc-soir-h">Ce soir, Catherine a trouvé</h3>

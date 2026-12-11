@@ -1161,6 +1161,8 @@ h4{font-family:var(--f-body);font-weight:600;font-size:.8125rem;text-transform:u
 .essai-texte h1,.ex-tete h2{color:var(--accent)}
 .essai-nom,.ex-rayon{background:var(--best);color:var(--ink)}
 .essai-connexion{min-height:44px;padding:0}
+.essai-sans{width:100%;max-width:440px;min-height:48px}
+@media (max-width:640px){.essai-sans{max-width:none}}
 .essai-tour{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
 .essai-tour h2{scroll-margin-top:16px;outline:none}
 .essai-tour .tour-col .ex-tete{margin:12px 0 6px}
@@ -1190,6 +1192,7 @@ h4{font-family:var(--f-body);font-weight:600;font-size:.8125rem;text-transform:u
 .tf-tete .icon{min-width:44px;min-height:44px}
 .tf-bas{position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .tf-bas .btn-essai{max-width:none}
+.tf-passer{display:block;width:100%;min-height:44px;margin-top:4px;text-align:center}
 @media (min-width:900px){
   .essai-tour{grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:36px;align-items:start}
   .essai-tour .essai-exemple{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}

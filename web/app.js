@@ -694,6 +694,8 @@
     const aAcheter = state.liste.filter((i) => !i.fait && (i.liste_id === lid || (!i.liste_id && lid === (listesTriees()[0] || {}).id)));
     const exp = bientot();
     const epuises = state.prod.filter((p) => dansLieu(p) && p.minimum != null && Number(p.stock || 0) === 0).length;
+    // L'inventaire est préférable, jamais essentiel : son absence n'est pas un problème
+    const sansInventaire = !epuises && !state.inv.some((r) => r.lieu_id === idLieu() && Number(r.stock || 0) > 0);
     const magsLieu = new Set(stores().map(norm));
     const spec = state.spec.filter((s) => !s.ignore && magsLieu.has(norm(s.magasin)) && (!s.fin || s.fin >= today()));
     const quand = (p) => { const j = joursAvant(p.peremption); return j < 0 ? "est déjà passé date" : j === 0 ? "passe date aujourd'hui" : j === 1 ? "passe date demain" : "passe date dans " + j + " jours"; };
@@ -722,9 +724,9 @@
       <p class="acc-tuile-gros">${gros}</p><p class="acc-tuile-detail">${detail}</p><button class="btn${vedette ? "" : " ghost"} acc-tuile-btn" type="button" ${attr}>${bouton}</button></section>`;
     const t1 = tuile("🛒", "À acheter", aAcheter.length ? `${aAcheter.length} ${pluriel(aAcheter.length, "article", "articles")}` : "La liste est vide",
       aAcheter.length ? `« ${esc(nomListe(lid))} » : ${aAcheter.slice(0, 3).map((i) => esc(i.nom)).join(", ")}${aAcheter.length > 3 ? "…" : ""}` : "Ajoutez ce qui manque depuis vos produits.", "Ouvrir la liste", 'data-acc-vue="liste"', true);
-    const t2 = tuile("🏠", "À la maison", exp.length ? esc(exp[0].nom) : "Tout est frais",
-      (exp.length ? `À manger en premier : ${quand(exp[0])}.${exp.length > 1 ? ` Et ${exp.length - 1} autre${exp.length > 2 ? "s" : ""}.` : ""}` : "Rien ne passe date d'ici 3 jours.") + (epuises ? ` ${epuises} ${pluriel(epuises, "produit épuisé", "produits épuisés")}.` : ""),
-      "Voir ce qu'on a", 'data-acc-vue="maison"');
+    const t2 = tuile("🏠", "À la maison", exp.length ? esc(exp[0].nom) : sansInventaire ? "Rien de noté" : "Tout est frais",
+      (exp.length ? `À manger en premier : ${quand(exp[0])}.${exp.length > 1 ? ` Et ${exp.length - 1} autre${exp.length > 2 ? "s" : ""}.` : ""}` : sansInventaire ? "Et c'est correct : tout le reste marche sans ça." : "Rien ne passe date d'ici 3 jours.") + (epuises ? ` ${epuises} ${pluriel(epuises, "produit épuisé", "produits épuisés")}.` : ""),
+      sansInventaire ? "Ouvrir l'inventaire" : "Voir ce qu'on a", 'data-acc-vue="maison"');
     const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Trois soupers avec ce qui passe date bientôt (${exp.length}).` : "Trois soupers avec ce que vous avez à la maison.", "Trouver un souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Voir les recettes</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
     // 4. Les trois petites cartes
     const mois = today().slice(0, 7), ecoMois = state.eco.filter((e) => String(e.date_achat || "").startsWith(mois)).reduce((t, e) => t + (num(e.montant) || 0), 0);
@@ -1780,9 +1782,10 @@
     const q = norm($("#in-msearch").value);
     const match = (p) => !q || norm([p.nom, p.marque, p.format].join(" ")).includes(q);
     if (!esp.length) {
-      $("#list-maison").innerHTML = emptyBox("Aucun rangement", "Ajoutez vos rangements : garde-manger, frigo, congélateur…") + `<button class="btn" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button>`;
+      $("#list-maison").innerHTML = emptyBox("Aucun rangement", "Facultatif : tout le reste de l'app marche sans ça. Si vous voulez savoir où sont vos produits, ajoutez un frigo, un garde-manger…") + `<button class="btn ghost" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button>`;
     } else {
-      $("#list-maison").innerHTML = esp.map((e) => {
+      const rienNote = !q && !state.prod.some((p) => dansLieu(p) && Number(p.stock || 0) > 0);
+      $("#list-maison").innerHTML = (rienNote ? '<p class="hint">Rien de noté ici, et c\'est correct. Remplir l\'inventaire est facultatif : tout le reste de l\'app marche sans ça.</p>' : "") + esp.map((e) => {
         const items = state.prod.filter((p) => p.espace_id === e.id && (Number(p.stock || 0) > 0 || p.id === remettreId) && match(p)).sort((a, b) => norm(a.nom).localeCompare(norm(b.nom)));
         if (q && !items.length) return "";
         return `<div class="espace">
@@ -3418,6 +3421,8 @@
   const versTour = (titre) => { $(titre).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); $(titre).focus({ preventScroll: true }); };
   $("#hai").addEventListener("click", () => versTour("#tour-titre"));
   $("#tour-barre").addEventListener("click", () => versTour("#ex-titre"));
+  // Le tour est facultatif : on peut créer son compte sans le faire (règle de Francois, déc. 2026)
+  $("#hai-sans-tour").addEventListener("click", (e) => allerAuCompte(e.currentTarget));
   // La barre du bas s'efface quand la liste est à l'écran
   if ("IntersectionObserver" in window) new IntersectionObserver((v) => $("#tour-barre").classList.toggle("range", v[0].isIntersecting), { rootMargin: "0px 0px -120px 0px" }).observe($("#essai-liste"));
   async function allerAuCompte(bouton) {
@@ -3516,7 +3521,7 @@
     d.scrollTop = 0;
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-tour-ouvrir]")) ouvrirTour(); });
-  $("#tf-fermer").addEventListener("click", () => $("#tour-feuille").close());
+  ["#tf-fermer", "#tf-passer"].forEach((x) => $(x).addEventListener("click", () => $("#tour-feuille").close()));
   $("#tf-ok").addEventListener("click", async () => {
     const b = $("#tf-ok"); b.disabled = true; b.textContent = "Un instant…";
     let n = null; try { n = await appliquerTour(tourRefait, true); } catch (e) { console.error(e); }

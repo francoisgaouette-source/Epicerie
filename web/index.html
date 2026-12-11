@@ -33,7 +33,8 @@
         <span class="essai-nom">Catherine, votre commis</span>
         <h1>Touchez ce qui manque. Votre liste est faite.</h1>
         <button class="btn-essai" type="button" id="hai">Faire le tour <span aria-hidden="true">↓</span></button>
-        <p class="hint">Deux minutes devant le garde-manger, sans créer de compte.</p>
+        <button class="btn ghost essai-sans" type="button" id="hai-sans-tour">Commencer sans faire le tour</button>
+        <p class="hint">Le tour prend deux minutes, sans créer de compte. Il est facultatif : vous pourrez le faire plus tard, ou jamais.</p>
         <button class="link essai-connexion" type="button" id="hai-connexion">Déjà client? Me connecter</button>
       </div>
       <div class="carte-resultat">
@@ -346,9 +347,9 @@
   <!-- Refaire le tour du garde-manger (bouton de l'onglet Liste) -->
   <dialog class="tour-feuille" id="tour-feuille" aria-labelledby="tf-titre">
     <div class="tf-tete"><h2 id="tf-titre">Le tour du garde-manger</h2><button class="icon" type="button" id="tf-fermer" aria-label="Fermer">✕</button></div>
-    <p class="hint">Touchez ce que vous voyez. «&nbsp;Presque plus&nbsp;» et «&nbsp;Plus&nbsp;» vont sur la liste ; l'inventaire se met à jour.</p>
+    <p class="hint">Touchez ce que vous voyez. «&nbsp;Presque plus&nbsp;» et «&nbsp;Plus&nbsp;» vont sur la liste. C'est facultatif : vous pouvez le faire plus tard, ou jamais.</p>
     <div id="tf-corps"></div>
-    <div class="tf-bas"><button class="btn-essai" type="button" id="tf-ok" disabled>Faites votre tour</button></div>
+    <div class="tf-bas"><button class="btn-essai" type="button" id="tf-ok" disabled>Faites votre tour</button><button class="link tf-passer" type="button" id="tf-passer">Passer pour l'instant</button></div>
   </dialog>
 
   <dialog class="lieu-demande" id="lieu-demande" aria-labelledby="ld-titre">

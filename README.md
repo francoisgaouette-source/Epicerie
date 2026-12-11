@@ -111,7 +111,7 @@ et rien ne touche aux vrais foyers. Les changements vont d'abord sur la branche 
 - Serveur : Worker `commis-beta` (`wrangler.beta.jsonc`, `worker/beta.js`), mis en ligne avec `npx wrangler deploy -c wrangler.beta.jsonc`.
 - Porte des testeurs et pastille « BÊTA » : `web/beta.js` (ajouté à la page par le serveur du bêta seulement).
   Un testeur choisit « comme une nouvelle personne » (foyer vide) ou « une maison déjà remplie ».
-- Tour du garde-manger : `web/tour.js` (écran et essentiels) et `appliquerTour` dans `web/app.js` (enregistrement dans le foyer).
+- Tour du garde-manger : `web/tour.js` (écran et essentiels) et `appliquerTour` dans `web/app.js` (enregistrement dans le foyer). Le tour et l'inventaire sont facultatifs partout : « Commencer sans faire le tour » (page d'essai), « Passer pour l'instant » (Liste), et un souper est proposé même sans inventaire.
 - Base d'essai : `supabase/beta/schema-beta.sql` (structure) et `supabase/beta/monde-essai.sql` (le foyer fictif de chaque testeur).
 
 ## Bon à savoir
