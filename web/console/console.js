@@ -93,6 +93,8 @@
     const r = await fetch(`${PROJETS[app]}/functions/v1/console-pont`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.erreur || d.message || `Erreur ${r.status}`), { code: r.status === 401 || r.status === 403 ? 400 : r.status });
+    // Une nouvelle idée d’animation du Fanion : Samuel regarde tout de suite si elle ressemble à une autre
+    if (corps.action === "idee_animation_ecrire" && !corps.id && d.idee && d.idee.app === "fanion") setTimeout(() => demelerArrivee(d.idee), 1500);
     return d;
   }
   const appDe = (liste, id) => ((((etat.d || {}).retour || {})[liste] || []).find((x) => x.id === id) || {}).app;
@@ -2570,11 +2572,11 @@
       <div class="gestes">${gestes}${an && an.apercu_url ? `<a class="lien" href="${esc(an.apercu_url)}" target="_blank" rel="noopener">Ouvrir l’aperçu</a>` : ""}${deplacer || ""}</div></article>`;
   }
   // L’IA écrit (ou réécrit selon la note) le texte d’une animation, puis il est gardé dans L’Établi – Compte
-  async function ecrireTexteAnim(x, note) {
+  async function ecrireTexteAnim(x, note, quandMeme) {
     etat.iaTexte = etat.iaTexte || {}; if (etat.iaTexte[x.id]) return;
     etat.iaTexte[x.id] = true; rendre();
     try {
-      const corps = { action: "animation", idee: { id: x.id, app: x.app, titre: x.titre, section: x.section, description: x.description, source_detail: x.source_detail }, ancien: note ? x.scenario : undefined, note: note || undefined,
+      const corps = { action: "animation", idee: { id: x.id, app: x.app, titre: x.titre, section: x.section, description: x.description, source_detail: x.source_detail }, ancien: note ? x.scenario : undefined, note: note || undefined, quand_meme: quandMeme || undefined,
         autres: x.app === "fanion" ? ((etat.d.compte || {}).idees_animation || []).filter((y) => y.app === "fanion" && y.id !== x.id).map((y) => ({ titre: y.titre, section: y.section, etape: y.etape, description: y.description, scenario: y.scenario })) : undefined };
       let r = await appelAvis(corps);
       // L’animateur pense que ça existe déjà : on demande avant d’écrire
@@ -2712,29 +2714,143 @@
   // Où cette animation peut aller : « À produire » demande un texte, « Produites » une animation rattachée, « Publiées » un aperçu à regarder
   // Une animation publiée ne peut aller que vers « Produites » ou « Écartées » : la déplacer la retire de l’app (confirmation demandée)
   const versAnim = (x) => nonRetirable(x) ? [] : ONGLETS_ANIM.filter(([k]) => x.etape !== "publiee" || ["produite", "ecartee"].includes(k)).filter(([k]) => k !== x.etape && (k !== "a_produire" || x.scenario || x.animation_id) && (k !== "produite" || x.animation_id) && (k !== "publiee" || (animDe(x) || {}).apercu_url));
-  async function deplacerAnims(ids, etape) {
+  async function deplacerAnims(ids, etape, raison) {
     const tous = (etat.d.compte || {}).idees_animation || [], xs = ids.map((id) => tous.find((y) => y.id === id)).filter((x) => x && x.etape !== etape), un = xs.length === 1 ? xs[0] : null;
     if (!xs.length) return false;
     if (xs.some(nonRetirable)) { toast("Cette animation ne peut pas encore être retirée de l’app.", true); return false; }
     if (!un && xs.some((x) => x.etape === "publiee")) { toast("Retirez les animations publiées une à la fois.", true); return false; }
     if (etape === "publiee" && !(un && await confirmer({ titre: `Publier « ${un.titre} » ?`, texte: "Les membres de l’app la verront au prochain chargement.", bouton: "Publier" }))) return false;
     if (un && un.etape === "publiee" && !(await confirmer({ titre: `Retirer « ${un.titre} » de l’app ?`, texte: "Les membres ne la verront plus. Vous pourrez la publier de nouveau.", bouton: "Retirer" }))) return false;
+    if (etape === "a_produire" && un && un.etape === "creation" && !(await avantProduire(un))) return false;
     const aEcrire = etape === "creation" ? xs.filter((x) => !x.scenario) : [];
     if (aEcrire.length > 1 && !(await confirmer({ titre: `Envoyer ${xs.length} animations à la création ?`, texte: `L’IA écrit le texte de ${aEcrire.length} animations (quelques sous chacune).`, bouton: "Envoyer" }))) return false;
     if (etape === "ecartee" && xs.length > 1 && !(await confirmer({ titre: `Écarter ${xs.length} animations ?`, texte: "Vous pourrez les remettre depuis « Écartées ».", bouton: "Écarter" }))) return false;
     try { for (const x of xs) { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape }); const d0 = x.etape; Object.assign(x, r.idee); majAnimationLiee(x);
-      if (x.scenario || x.animation_id) { if (etape === "ecartee") noterReaction(x, "refus"); else if (etape === "publiee" || (etape === "a_produire" && d0 === "creation")) noterReaction(x, "acceptation"); } } }
+      if (x.scenario || x.animation_id) { if (etape === "ecartee") noterReaction(x, "refus", raison); else if (etape === "publiee" || (etape === "a_produire" && d0 === "creation")) noterReaction(x, "acceptation"); } } }
     catch (err) { toast(err.message, true); return false; }
     toast(etape === "publiee" ? `« ${un.titre} » publiée : elle paraît dans l’app au prochain chargement.` : un ? `« ${un.titre} » est dans « ${nomOnglet(ONGLETS_ANIM, etape)} ».` : `${xs.length} animations déplacées dans « ${nomOnglet(ONGLETS_ANIM, etape)} ».`);
     (async () => { for (const x of aEcrire) await ecrireTexteAnim(x); })();
     return true;
   }
+  // ---------- « À démêler » (11 décembre 2026, demande de Francois) : Samuel repère les animations pareilles, qui se recoupent, se complètent
+  // ou se contredisent. Il propose, Francois décide. Rien n’est effacé : une animation écartée se reprend dans « Écartées ».
+  const DEM = { charge: false, en: false, erreur: "", groupes: [], enCours: false, faitLe: null, ouvert: "", agit: false };
+  const TYPES_DEM = { contredisent: ["Se contredisent", " refus"], pareilles: ["Pareilles", " attente"], recoupent: ["Se recoupent", " attente"], completent: ["Se complètent", ""] };
+  const DECISIONS_DEM = { different: "Pas pareil", serie: "En série", regle: "Réglé", garde: "Une seule gardée", fusion: "Fusionnées" };
+  const poserDem = (r) => Object.assign(DEM, { charge: true, groupes: r.groupes || [], enCours: !!r.en_cours, erreur: r.erreur || "", faitLe: r.fait_le || null });
+  const animsFanion = () => ((etat.d.compte || {}).idees_animation || []).filter((x) => x.app === "fanion" && x.etape !== "ecartee" && !cleNouvelleVersion(x));
+  const membresDem = (g) => g.ids.map((id) => animsFanion().find((x) => x.id === id)).filter(Boolean);
+  const groupesOuverts = () => { const rang = Object.keys(TYPES_DEM);
+    return DEM.groupes.filter((g) => !g.decision && membresDem(g).length >= (g.type === "contredisent" ? Math.min(g.ids.length, 2) : 2)).sort((a, b) => rang.indexOf(a.type) - rang.indexOf(b.type)); };
+  async function chargerDemeler() {
+    if (DEM.en) return; DEM.en = true;
+    try { poserDem(await appelAvis({ action: "demeler_lire" })); if (DEM.enCours) suivreDemeler().catch(() => {}); }
+    catch (e) { DEM.erreur = e.message; DEM.charge = true; }
+    DEM.en = false; if (etat.vue === "contenu" && (AN.etape === "demeler" || (DEM.groupes.length && !AN.id))) rendre();
+  }
+  let suiviDem = null;
+  const suivreDemeler = () => suiviDem || (suiviDem = (async () => {
+    try {
+      for (let i = 0; i < 75 && DEM.enCours; i++) { await new Promise((r) => setTimeout(r, 5000)); try { poserDem(await appelAvis({ action: "demeler_lire" })); } catch { /* on réessaie */ } }
+      if (DEM.enCours) { DEM.enCours = false; DEM.erreur = "L’analyse est plus longue que prévu. Réessayez dans un moment."; }
+    } finally { suiviDem = null; if (etat.vue === "contenu" && AN.etape === "demeler") rendre(); }
+  })());
+  async function demeler(cible) {
+    if (suiviDem) await suiviDem;
+    const r = await appelAvis({ action: "demeler", cible, sujets: animsFanion().map((x) => ({ id: x.id, titre: x.titre, section: x.section, etape: x.etape, description: x.description, scenario: x.scenario })) });
+    poserDem(r); if (r.inchange) return r;
+    if (DEM.enCours) { if (etat.vue === "contenu" && AN.etape === "demeler") rendre(); await suivreDemeler(); }
+    if (DEM.erreur) throw new Error(DEM.erreur);
+    return r;
+  }
+  // Une nouvelle idée arrive (appelé par pontApp) : Samuel la compare aux autres
+  async function demelerArrivee(x) {
+    if (!etat.d || etat.role === "lecture" || cleNouvelleVersion(x) || /^Fusion de /.test(x.source_detail || "")) return;
+    try { await demeler(x.id); } catch (e) { console.warn("Samuel n’a pas pu comparer :", e.message); return; }
+    const g = groupesOuverts().find((y) => y.ids.includes(x.id) && y.type !== "completent"); if (!g) return;
+    const autre = membresDem(g).find((y) => y.id !== x.id);
+    toast(`« ${x.titre} » ressemble à ${autre ? `« ${autre.titre} »` : "une autre"} : voyez « À démêler ».`);
+  }
+  // Juste avant « Produire » : si le texte a changé depuis la dernière comparaison, Samuel regarde encore
+  async function avantProduire(x) {
+    if (x.app !== "fanion" || cleNouvelleVersion(x)) return true;
+    toast("Samuel vérifie si elle ressemble à une autre…");
+    try { await demeler(x.id); }
+    catch (e) { return confirmer({ titre: "Samuel n’a pas pu vérifier", texte: `${e.message} Produire « ${x.titre} » quand même ?`, bouton: "Produire quand même" }); }
+    const g = groupesOuverts().find((y) => y.ids.includes(x.id) && y.type !== "completent"); if (!g) return true;
+    const autres = membresDem(g).filter((y) => y.id !== x.id).map((y) => `« ${y.titre} »`).join(", ");
+    if (await confirmer({ titre: `« ${x.titre} » est à démêler`, texte: `${TYPES_DEM[g.type][0]}${autres ? ` (avec ${autres})` : ""}. ${g.raison} Produire quand même ?`, bouton: "Produire quand même" })) return true;
+    AN.etape = "demeler"; AN.id = null; DEM.ouvert = g.cle; return false;
+  }
+  function sectionDemeler() {
+    const haut = `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="idee">← Retour aux animations</button></p>`, ecrire = etat.role !== "lecture";
+    if (!DEM.charge) { if (!DEM.en) setTimeout(chargerDemeler, 0); return haut + `<p class="charge">Lecture…</p>`; }
+    const b = (g, geste, mot, cls = "btn pale", id = "") => `<button class="${cls}" type="button" data-dem="${geste}" data-g="${esc(g.cle)}" data-id="${esc(id)}" ${DEM.agit ? "disabled" : ""}>${mot}</button>`;
+    const cote = (g, x, n) => { const an = animDe(x), choix = g.type !== "contredisent" && ecrire && n > 1;
+      return `<div class="dem-cote"><p class="dem-nom"><b>${esc(x.titre)}</b>${g.garder === x.id && choix ? ` <span class="tampon">Samuel garderait celle-ci</span>` : ""}<small>${esc([x.section, nomOnglet(ONGLETS_ANIM, x.etape === "en_attente" ? "produite" : x.etape)].filter(Boolean).join(" · "))}</small></p>
+        ${an && an.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(an.apercu_url)}" title="Aperçu : ${esc(x.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+        ${x.description ? `<p>${esc(String(x.description).slice(0, 700))}</p>` : ""}${x.scenario ? `<details><summary>Lire le texte</summary><div class="scenario">${esc(x.scenario).replace(/\n/g, "<br>")}</div></details>` : ""}
+        <div class="gestes">${choix ? (n === 2 ? b(g, "garder", "Garder celle-ci", "btn", x.id) : b(g, "ecarter", "Écarter celle-ci", "btn pale", x.id)) : ""}${b(g, "fiche", "Voir la fiche", "lien", x.id)}</div></div>`; };
+    const fiche = (g) => { const xs = membresDem(g), [mot, cls] = TYPES_DEM[g.type] || TYPES_DEM.recoupent, ouvert = DEM.ouvert === g.cle;
+      return `<article class="fiche"><div class="tete"><span class="tampon${cls}">${mot}</span><b>${xs.map((x) => esc(x.titre)).join(" · ")}</b></div>
+        <p>${esc(g.raison)}</p>${(g.passages || []).map((p) => `<blockquote>${esc(p)}</blockquote>`).join("")}${g.type === "contredisent" ? `<p class="note alerte">À vérifier dans les règles officielles avant de corriger.</p>` : ""}${g.proposition ? `<p class="note"><b>Samuel propose :</b> ${esc(g.proposition)}</p>` : ""}
+        ${ouvert ? `<div class="dem-deux">${xs.map((x) => cote(g, x, xs.length)).join("")}</div>` : ""}
+        <div class="gestes">${b(g, "ouvrir", ouvert ? "Fermer" : xs.length > 1 ? "Comparer" : "Regarder", ouvert ? "lien" : "btn")}${!ecrire ? "" : g.type === "contredisent" ? b(g, "regle", "C’est réglé") + b(g, "different", "Pas de contradiction", "lien")
+          : b(g, "fusion", "Fusionner") + b(g, "serie", "En faire une série") + b(g, "different", "Ce n’est pas pareil", "lien")}</div></article>`; };
+    const ouverts = groupesOuverts(), tranches = DEM.groupes.filter((g) => g.decision), titreDe = (id) => { const x = ((etat.d.compte || {}).idees_animation || []).find((y) => y.id === id); return x ? x.titre : "(effacée)"; };
+    const ligne = (g) => `<article class="fiche"><div class="tete"><span class="tampon neutre">${esc(DECISIONS_DEM[g.decision] || g.decision)}</span><b>${g.ids.map((i) => esc(titreDe(i))).join(" · ")}</b></div>${ecrire ? `<div class="gestes">${b(g, "rouvrir", "Remettre à démêler", "lien")}</div>` : ""}</article>`;
+    const series = tranches.filter((g) => g.decision === "serie"), reste = tranches.filter((g) => g.decision !== "serie");
+    return haut + section("À démêler", "Samuel compare les animations du Fanion sur le sens. Il propose, vous décidez. Rien n’est effacé, et rien ne quitte l’app sans votre accord.",
+      (DEM.enCours ? `<p class="charge">Samuel compare les animations… Cela peut prendre deux ou trois minutes. Vous pouvez continuer ailleurs.</p>` : ecrire ? `<p><button class="btn${ouverts.length ? " pale" : ""}" type="button" data-dem="tout">Démêler toute la banque</button></p>` : "") +
+      (DEM.erreur ? `<div class="bandeau">${esc(DEM.erreur)}</div>` : "") + (DEM.faitLe ? `<p class="note">Dernière comparaison : ${esc(moment(DEM.faitLe))}</p>` : "") +
+      liste(ouverts.map(fiche), DEM.faitLe ? "Rien à démêler." : "Samuel n’a pas encore comparé la banque.")) +
+      (series.length ? section("Séries", "Des animations à montrer ensemble.", liste(series.map(ligne), "")) : "") +
+      (reste.length ? `<details class="plus"><summary>Déjà décidé (${reste.length})</summary>${liste(reste.map(ligne), "")}</details>` : "");
+  }
+  async function gesteDemeler(b) {
+    const geste = b.dataset.dem, g = DEM.groupes.find((y) => y.cle === b.dataset.g), xs = g ? membresDem(g) : [], id = b.dataset.id, x = xs.find((y) => y.id === id);
+    if (DEM.agit || (geste !== "tout" && !g)) return;
+    if (geste === "ouvrir") { DEM.ouvert = DEM.ouvert === g.cle ? "" : g.cle; return rendre(); }
+    if (geste === "fiche") { if (!x) return; AN.etape = x.etape === "en_attente" ? "produite" : x.etape; AN.id = id; rendre(); return window.scrollTo({ top: 0 }); }
+    const decider = async (decision, neuf) => poserDem(await appelAvis({ action: "demeler_decider", groupe: g.cle, decision, neuf }));
+    DEM.agit = true;
+    try {
+      if (geste === "tout") {
+        if (!(await confirmer({ titre: "Démêler toute la banque ?", texte: "Samuel compare toutes les animations du Fanion. La première fois coûte environ 0,30 $; ensuite, seulement ce qui a changé.", bouton: "Démêler" }))) return;
+        DEM.agit = false;
+        const r = await demeler(); toast(r.inchange ? "Rien de nouveau depuis la dernière comparaison." : "Samuel a fini de comparer.");
+      } else if (geste === "garder" || geste === "ecarter") {
+        const p = geste === "garder" ? xs.find((y) => y.id !== id) : x, garde = xs.find((y) => y !== p); if (!p || !garde) return;
+        const mot = `Doublon de « ${garde.titre} ».`;
+        // Une animation publiée : deplacerAnims demande elle-même avant de la retirer de l’app
+        if (p.etape !== "publiee" && !(await confirmer({ titre: `Écarter « ${p.titre} » ?`, texte: `${geste === "garder" ? `On garde « ${garde.titre} ». ` : ""}Vous pourrez la reprendre dans « Écartées ».`, bouton: "Écarter" }))) return;
+        if (await deplacerAnims([p.id], "ecartee", mot) && xs.length === 2) await decider("garde");
+      } else if (geste === "fusion") {
+        const noms = xs.map((y) => `« ${y.titre} »`), publiees = xs.filter((y) => y.etape === "publiee");
+        if (!(await confirmer({ titre: "Fusionner ces animations ?", texte: `Samuel écrit un seul texte à partir de ${noms.join(" et ")} (quelques sous). Il arrive dans « Création ». ${publiees.length ? "Celles déjà dans l’app y restent; les autres vont" : "Les anciennes vont"} dans « Écartées ».`, bouton: "Fusionner" }))) return;
+        const base = xs.find((y) => y.id === g.garder) || xs[0], part = Math.floor(3800 / xs.length);
+        const n = (await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre: base.titre.slice(0, 200), section: SECTIONS_ANIM.includes(base.section) ? base.section : "", source: "equipe", etape: "creation", source_detail: `Fusion de ${noms.join(" et ")}`.slice(0, 300),
+          description: xs.map((y) => `« ${y.titre} » : ${[y.description, y.scenario].filter(Boolean).join(" ")}`.slice(0, part)).join("\n\n").slice(0, 4000) })).idee;
+        etat.d.compte.idees_animation = [n, ...(etat.d.compte.idees_animation || [])];
+        await decider("fusion", n.id);
+        for (const y of xs.filter((z) => z.etape !== "publiee")) await deplacerAnims([y.id], "ecartee", `Fusionnée dans « ${n.titre} ».`);
+        toast("Samuel écrit le texte fusionné : voyez « Création »."); ecrireTexteAnim(n, "", true);
+      } else {
+        await decider(geste === "rouvrir" ? "ouvrir" : geste);
+        toast({ serie: "Gardées comme une série.", different: g.type === "contredisent" ? "Retenu : pas de contradiction." : "Retenu : Samuel ne les proposera plus ensemble.", regle: "Réglé.", rouvrir: "Remis à démêler." }[geste]);
+      }
+    } catch (err) { toast(err.message, true); }
+    finally { DEM.agit = false; if (etat.vue === "contenu") rendre(); }
+  }
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-dem]"); if (b) gesteDemeler(b); });
   function vueContenu(d) {
     const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture", titre = `<h2 class="detail-titre">Animations</h2>`;
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
     const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => (x.etape === "en_attente" ? "produite" : x.etape) === k); // « En attente » retirée le 10 décembre 2026
     const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id));
     if (AN.etape === "standards") return `<h2 class="detail-titre">Standards de l’animateur</h2>` + sectionAnimateur();
+    if (AN.etape === "demeler") return `<h2 class="detail-titre">Animations</h2>` + sectionDemeler();
+    if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
     if (!AN.etape) AN.etape = ["produite", "creation", "a_produire", "idee"].find((k) => de(k).length) || "recue";
     const items = de(AN.etape), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "")}</div>`;
@@ -2751,7 +2867,7 @@
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "recue" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
-    return titre + ongletsEtapes("anim", AN, ONGLETS_ANIM, nb) + (!etat.app || etat.app === "fanion" ? `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="standards">Standards de l’animateur du Fanion</button></p>` : "") + `<section class="section"><p class="sous">${AIDE_ANIM[AN.etape]}</p>${ajout}` +
+    return titre + ongletsEtapes("anim", AN, ONGLETS_ANIM, nb) + (!etat.app || etat.app === "fanion" ? `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="demeler">À démêler${groupesOuverts().length ? ` (${groupesOuverts().length})` : ""}</button> · <button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="standards">Standards de l’animateur du Fanion</button></p>` : "") + `<section class="section"><p class="sous">${AIDE_ANIM[AN.etape]}</p>${ajout}` +
       listeEtapes({ cle: "anim", items, options: versAnim, lot, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
         ligne: (x) => [x.titre, [plusieurs ? nomApp[x.app] || x.app : "", x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (AN.etape === "produite" ? sectionAnimations(c) : AN.etape === "publiee" && horsParcours("approuvee").length ? section("Publiées sans être passées par les étapes", "Elles paraissent dans l’app. « Remettre à approuver » les cache.", liste(horsParcours("approuvee").map((a) => ficheAnimation(a, false)), "")) : "");

@@ -9,9 +9,11 @@
 //        Rien n'est gardé ici : la console enregistre le texte dans L'Établi – Compte (idees_animation.scenario).
 //        Le Fanion : écrit par « l'animateur » (animateur.ts), avec { autres: [idées de la console], quand_meme? }; peut répondre { doublon }.
 //   { action: "animateur_lire" | "animateur_standard" | "animateur_reaction" | "animateur_raison" } → ce que l'animateur a appris
+//   { action: "demeler_lire" | "demeler" | "demeler_decider" } → les animations semblables ou contradictoires (demeler.ts)
 // Secret : ANTHROPIC_API_KEY_CONSOLE (sinon ANTHROPIC_API_KEY du projet).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { gesteDemeler } from "./demeler.ts";
 import { autresIdees, consigne, gesteAnimateur, memoire, miseEnTexte, OUTIL } from "./animateur.ts";
 
 const ORIGINES = /^https:\/\/(console\.letabli\.ai|[a-z0-9-]+\.francois-gaouette\.workers\.dev)$/;
@@ -39,8 +41,9 @@ Deno.serve(async (req: Request) => {
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch { return json({ erreur: "Requête invalide" }, 400); }
 
+  if (/^demeler/.test(String(b.action || ""))) return gesteDemeler(b, db, acces.role, uid, json, MODELE, PRIX);
   if (b.action === "tous") {
-    const { data, error } = await db.from("console_idees_avis").select("app, idee_id, avis, cree").order("cree", { ascending: false }).limit(2000);
+    const { data, error } = await db.from("console_idees_avis").select("app, idee_id, avis, cree").neq("app", "demeler").order("cree", { ascending: false }).limit(2000);
     if (error) return json({ erreur: error.message }, 500);
     return json({ avis: data });
   }

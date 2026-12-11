@@ -682,3 +682,9 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .terr-outils select { font: inherit; font-size: 16px; color: var(--encre); background: var(--papier); border: 1.5px solid var(--ligne); border-radius: 8px; padding: 9px 10px; min-height: 44px; max-width: 100%; }
 /* Au téléphone, la barre des lignes cochées reste au-dessus du menu du bas */
 @media (max-width: 820px) { .tu-barre { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+
+/* À démêler : les animations côte à côte, l’une sous l’autre au téléphone */
+.dem-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; margin: 10px 0; }
+.dem-cote { border: 1px solid var(--ligne); border-radius: 12px; padding: 12px; min-width: 0; overflow-wrap: anywhere; }
+.dem-nom small { display: block; }
+.dem-cote .anim-apercu { max-width: 260px; }
