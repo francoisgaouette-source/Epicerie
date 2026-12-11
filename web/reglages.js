@@ -3,7 +3,8 @@
 // Ne pas modifier dans une seule app : un changement se reporte partout.
 //
 // Les six blocs, dans l’ordre et avec les mêmes mots : Mon profil, Mon forfait, Factures et paiements,
-// Annuler mon abonnement (seulement si payant), Mes données, Se déconnecter. Puis « Réglages de <l’app> ».
+// Annuler mon abonnement (seulement si payant), Mes données, Se déconnecter. Puis « Ajouter à l’écran d’accueil »
+// (facultatif, jamais obligatoire : Francois, 9 décembre 2026; étapes dans installer.js), puis « Réglages de <l’app> ».
 // Rien n’est gardé ici : tout vient du compte commun (holdingai.js, forfait_actif, fonction paiement)
 // et de la base de l’app (mes_donnees, mon_utilisation).
 //
@@ -16,6 +17,7 @@
 //     surDeconnexion: () => {},           // après HoldingAI.deconnexion() (défaut : retour à l’accueil de l’app)
 //     propres: (el) => {} ou "<html>",    // les réglages propres à l’app, sous « Réglages de <l’app> » (facultatif;
 //                                         // une app qui garde ses réglages dans sa page met plutôt son propre titre après)
+//     notifications: true,                // seulement si l’app envoie des notifications (sur iPhone : écran d’accueil requis)
 //     effacer: async () => {},            // seulement si l’app a déjà une fonction serveur d’effacement testée et approuvée;
 //                                         // sinon, l’effacement se demande par courriel (texte affiché d’emblée)
 //   });
@@ -87,6 +89,7 @@
 .rg-btn:disabled{opacity:.55;cursor:default}
 .rg-btn:focus-visible{outline:3px solid var(--rg-accent,currentColor);outline-offset:2px}
 .rg-lien{color:var(--rg-accent,inherit);text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.rg ol{margin:8px 0;padding-left:22px}.rg ol li{margin:6px 0;line-height:1.45}
 .rg-factures{list-style:none;margin:8px 0 0;padding:0}
 .rg-factures li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--rg-bord,rgba(127,127,127,.2))}
 .rg-factures a{margin-left:12px;color:var(--rg-accent,inherit)}
@@ -145,10 +148,13 @@
         <p class="rg-doux">${m.tu ? "Tes" : "Vos"} données restent dans ${m.ton} compte.</p>
         <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="deconnexion">Se déconnecter de cet appareil</button></div>
       </section>
+      <section class="rg-bloc" data-rg="installer" hidden></section>
       ${o.propres ? `<section class="rg-propres"><h2>Réglages ${esc(m.de)}</h2><div data-rg-propres></div></section>` : ""}`;
     const $ = (s) => el.querySelector(s);
     const bloc = (n) => el.querySelector(`[data-rg="${n}"]`);
     const avis = (n, t) => { const a = el.querySelector(`[data-rg-avis="${n}"]`); if (a) a.textContent = t || ""; };
+
+    if (window.Installer && Installer.rubrique) Installer.rubrique(bloc("installer"), { nom: o.nom, tu: m.tu, notifications: o.notifications === true });
 
     if (o.propres) {
       const z = $("[data-rg-propres]");

@@ -2260,20 +2260,7 @@
   if (new URLSearchParams(location.search).has("installer")) setTimeout(montrerEcran, 600);
   majInstall();
 
-  // ---------- Installation obligatoire sur cellulaire (règle commune de L'Établi, installer.js) ----------
-  // Sur téléphone ou tablette, tant que Le Commis n'est pas ouvert depuis son icône, l'écran commun montre comment l'installer.
-  // Sur ordinateur, rien ne change. Le retour de connexion du compte passe toujours.
-  function verifierInstallation() {
-    const ok = Installer.verifier({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
-      marque: "#575E21", douce: "#E5E0CC", tu: false, exception: HoldingAI.estRetour && HoldingAI.estRetour() });
-    if (ok) return true;
-    document.documentElement.classList.add("gate-on");
-    // Code cadeau reçu d'un proche : le rappeler sur l'écran (sur iPhone, l'app installée ne le voit pas)
-    const code = refGet(), carte = document.querySelector("#inst .carte");
-    if (code && carte) carte.insertAdjacentHTML("afterbegin", `<p class="gate-cadeau">🎁 Votre code cadeau : <b>${esc(code)}</b>. ${IOS ? "Notez-le : entrez-le à l'inscription, dans l'app installée (« J'ai un code cadeau »)." : "Il vous suivra dans l'app."}</p>`);
-    return false;
-  }
-
+  // L'écran d'accueil n'est jamais obligatoire (règle commune, 10 décembre 2026) : les étapes sont dans Réglages (reglages.js).
 
   // ---------- Bien démarrer : les étapes, avec la prochaine en évidence
   function etapesDemarrer() {
@@ -2565,11 +2552,7 @@
   // « Votre compte » (table idees du compte commun) et la réponse y arrive. L'ancien panneau #idee n'est plus ouvert.
   window.Aide.regler({ app: "Le Commis", slug: "le-commis", source: cfg.beta ? "beta.lecommis.ai" : "app.lecommis.ai", marque: "#575E21", tu: false,
     portrait: "https://compte.letabli.ai/personnages/catherine.webp",
-    exemples: { idee: "On rachète du lait alors qu’il en reste deux au chalet.", question: "Le spécial du Metro ne s’ajoute pas à ma liste." },
-    // « Résultat d'abord » : sur téléphone, « Continuer » montre d'abord l'écran d'accueil (mêmes réglages que Installer.demander plus bas)
-    installer: { nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
-      marque: "#575E21", douce: "#E5E0CC", tu: false,
-      raison: "Pour nous écrire, mettez d'abord Le Commis sur votre écran d'accueil; vous vous connecterez en l'ouvrant." } });
+    exemples: { idee: "On rachète du lait alors qu’il en reste deux au chalet.", question: "Le spécial du Metro ne s’ajoute pas à ma liste." } });
   document.querySelectorAll("[data-ic]").forEach((b) => b.addEventListener("click", () => ouvrirIdee(b.dataset.ic === "idee" ? "idee" : "probleme")));
   $("#close-idee").addEventListener("click", () => { $("#idee").hidden = true; });
   $("#f-idee").addEventListener("click", (e) => {
@@ -3409,7 +3392,6 @@
   const veutConnexion = entree.has("connexion");
   if (entree.has("essai") || entree.has("acheter") || entree.has("ref") || entree.has("installer") || veutConnexion) history.replaceState(null, "", location.pathname + location.hash);
   // ---------- Le tour du garde-manger (tour.js) : sans compte, on touche ce qui manque et la liste se fait tout de suite.
-  const INSTALL = { nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp", marque: "#575E21", douce: "#E5E0CC", tu: false };
   const tourGarde = Tour.lire();
   Tour.monter($("#tour-essai"), {
     articles: Tour.ESSENTIELS, etats: tourGarde.etats, ajouts: tourGarde.ajouts, cats: CATS, deviner: devinerCategorie,
@@ -3441,9 +3423,8 @@
     const t = Tour.lire(); Tour.ecrire({ ...t, garder: true });
     allerAuCompte(b);
   });
-  // « Déjà client? » : sur téléphone, d'abord l'écran d'accueil, puis le compte depuis l'icône
+  // « Déjà client? » : droit à la connexion, dans le navigateur comme dans l'app installée
   $("#hai-connexion").addEventListener("click", (e) => {
-    if (!Installer.demander({ ...INSTALL, raison: "Pour vous connecter, mettez d'abord Le Commis sur votre écran d'accueil; vous retrouverez votre compte en l'ouvrant." })) return;
     allerAuCompte(e.target);
   });
 
@@ -3504,7 +3485,6 @@
     Tour.oublier();
     showView("liste"); scrollTo(0, 0);
     status(n ? `Votre liste est gardée : ${n} article${n > 1 ? "s" : ""} dans « ${nomListe(idListeActive())} ».` : "Votre tour est gardé dans votre inventaire.");
-    Installer.demander({ ...INSTALL, raison: "Votre liste est gardée dans votre compte.", fermer: "Voir ma liste" });
     return true;
   }
   // Refaire le tour, depuis la Liste : les produits du foyer, et les essentiels s'il y en a peu
@@ -3626,6 +3606,7 @@
       majCompte(); status("");
       // Le bloc commun des Réglages (reglages.js, etabli-reglages) : profil, forfait, factures, données, déconnexion
       if (window.Reglages) Reglages.monter($("#rg-communs"), { app: "le-commis", nom: "Le Commis", tu: false,
+        notifications: true, // jeudi et 1er du mois : sur iPhone, l'écran d'accueil est requis (le bloc le dit)
         base: { url: cfg.supabaseUrl, cle: cfg.supabaseAnonKey }, surDeconnexion: () => deconnecter() });
     }
   });
@@ -3755,19 +3736,12 @@
     // « Résultat d'abord » : pas de connexion forcée. Sans compte, l'écran d'essai montre un exemple tout de suite.
     const dep = await HoldingAI.demarrer({ obligatoire: false });
     // Arrivé par « Se connecter » sur le site (?connexion=1) sans session : droit à la connexion, sans l'essai
-    // (sur téléphone, d'abord l'écran d'accueil; l'iPhone ne partage pas la connexion de Safari avec l'icône).
-    if (!dep.redirection && !dep.session && veutConnexion && Installer.demander({ nom: "Le Commis", personnage: "Catherine", portrait: "https://compte.letabli.ai/personnages/catherine.webp",
-      marque: "#575E21", douce: "#E5E0CC", tu: false,
-      raison: "Pour vous connecter, mettez d'abord Le Commis sur votre écran d'accueil; vous retrouverez votre compte en l'ouvrant." })) {
+    if (!dep.redirection && !dep.session && veutConnexion) {
       try { await HoldingAI.connecter(); return; } catch (e) { /* l'écran d'essai reste affiché */ }
     }
     if (dep.redirection) return;
     const erreur = dep.erreur ? (dep.erreur.message || "La connexion L’Établi n'a pas fonctionné.") : "";
     const session = await sessionHAI();
-    // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (le retour de connexion passe toujours).
-    // Sauf si une liste faite sans compte attend d'être enregistrée : d'abord la mettre dans le compte, puis proposer l'installation.
-    const listeAttend = Tour.lire().garder && Tour.choixGardes().length > 0;
-    if (session && !listeAttend && !verifierInstallation()) return;
     window.HOLDINGAI_PORTE = { app: "le-commis", nomApp: "Le Commis", prenom: session ? session.user.nom : "",
       liens: [{ texte: "Réglages", action: () => { const b = $("#open-compte"); if (b && $("#compte").hidden) b.click(); } }],
       surDeconnexion: () => deconnecter() };
