@@ -706,10 +706,10 @@
         <button class="btn ghost" type="button" data-spshare="${esc(ds.id)}">↗ Partager</button>
         <button class="acc-siecle-x" type="button" data-siecle-fermer="${esc(ds.id)}" aria-label="Cacher ce spécial">✕</button></div></section>` : rienSiecle;
     // 2. Catherine prévoit pour vous
-    const vues = previsions.liste.filter((x) => !dansListeLieu(x.p)).slice(0, 4);
+    const prevus = previsions.liste.filter((x) => !dansListeLieu(x.p)), vues = prevus.slice(0, 4), autres = prevus.slice(4); // les mêmes noms que la liste du samedi
     const pc = Math.round(Math.min(4, previsions.semaines) / 4 * 100);
     const prevoit = `<section class="acc-prevoit"><div class="acc-prevoit-tete"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="48" height="48"><div><b>Catherine prévoit pour vous</b><small>Ce qui va manquer, avant que ça manque.</small></div></div>
-      ${vues.length ? `<ul class="acc-prevoit-liste">${vues.map((x) => `<li><div><b>${esc(x.p.nom)}</b> : ${phraseManque(x)}<small>${esc(x.pourquoi)}</small></div><button class="btn ghost" type="button" data-prevoit-ajout="${x.p.id}">🛒 Ajouter</button></li>`).join("")}</ul>
+      ${vues.length ? `<ul class="acc-prevoit-liste">${vues.map((x) => `<li><div><b>${esc(x.p.nom)}</b> : ${phraseManque(x)}<small>${esc(x.pourquoi)}</small></div><button class="btn ghost" type="button" data-prevoit-ajout="${x.p.id}">🛒 Ajouter</button></li>`).join("")}</ul>${autres.length ? `<p class="hint">Aussi à prévoir : ${autres.map((x) => esc(x.p.nom)).join(", ")}.</p>` : ""}
         ${vues.length > 1 ? '<button class="btn" type="button" data-prevoit-tout>Tout ajouter à la liste</button>' : ""}`
         : `<p class="hint">${rienAPrevoir()}</p>`}
       <div class="acc-apprend"><div class="acc-apprend-barre"><span style="width:${pc}%"></span></div><small>Catherine apprend vos habitudes : ${Math.min(4, previsions.semaines)} semaine${previsions.semaines > 1 ? "s" : ""} sur 4. Plus vous vous servez du Commis (factures, listes, « Qu'avez-vous mangé? »), plus ses prévisions sont justes.</small></div></section>`;
@@ -786,7 +786,7 @@
     const pa1 = e.target.closest("[data-prevoit-ajout]"), pt = e.target.closest("[data-prevoit-tout]");
     if (pa1 || pt) {
       const lid = idListeActive(); if (!lid) return;
-      const ps = pt ? previsions.liste.filter((x) => !dansListeLieu(x.p)).slice(0, 4).map((x) => x.p) : [state.prod.find((p) => p.id === pa1.dataset.prevoitAjout)].filter(Boolean);
+      const ps = pt ? previsions.liste.filter((x) => !dansListeLieu(x.p)).map((x) => x.p) : [state.prod.find((p) => p.id === pa1.dataset.prevoitAjout)].filter(Boolean);
       const lignes = ps.filter((p) => !dansListe(p.nom, lid)).map((p) => ({ nom: p.nom, liste_id: lid }));
       if (!lignes.length) return;
       (pa1 || pt).disabled = true;
