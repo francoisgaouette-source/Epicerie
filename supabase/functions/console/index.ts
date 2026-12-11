@@ -175,7 +175,7 @@ Deno.serve(async (req: Request) => {
     if (role !== "proprio" && role !== "gestion") throw new Refus("Votre accès permet seulement de consulter.", 403);
 
     // ---------- Trouvailles ----------
-    if (action.startsWith("trouvaille.")) return json(await actionTrouvaille(action, b, admin, noter));
+    if (action.startsWith("trouvaille.")) return json(await actionTrouvaille(action, b, admin, noter, jeton));
 
     // ---------- Accès à la console : le propriétaire seulement ----------
     if (action.startsWith("acces.")) {

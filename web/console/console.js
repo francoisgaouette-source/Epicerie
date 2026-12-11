@@ -230,7 +230,7 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (["trouvailles", "idees", "contenu", "textes"].includes(etat.vue)) rendre();
+    if (["trouvailles", "idees", "contenu", "textes", "vigie"].includes(etat.vue)) rendre();
   }
   // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
   const DEST_TROUV = [["", "Trouvailles"], ["animation", "Contenu › Animations"], ["texte", "Contenu › Textes"]];
@@ -2953,6 +2953,74 @@
   const gtmDe = (d) => d.gtm || { produits: [], brouillons: [] };
   const brouillonDe = (d, decouverteId) => gtmDe(d).brouillons.find((b) => b.decouverte_id === decouverteId);
   const pourApp = (x) => !etat.app || x.app === etat.app;
+  // « On en fait quoi ? » (Francois, 11 décembre 2026) : une découverte pertinente devient une idée, un texte, une animation ou une annonce.
+  // Une idée va dans Messages › Trouvailles et un texte dans Contenu › Textes (console_trouvailles); une animation dans « Idées reçues »
+  // (idees_animation); une annonce est le brouillon GTM. Chaque choix ne se fait qu’une fois par découverte.
+  const APPS_ANIMEES = ["fanion"]; // les apps qui ont le circuit des animations
+  const refVigie = (x) => `La Vigie · réf. ${String(x.id).slice(0, 8)}`;
+  const VG = { app: {}, plusTard: new Set(), enCours: new Set() };
+  const appVigie = (x) => VG.app[x.id] || x.app;
+  function suitesVigie(d, x) {
+    const tr = (s) => (etat.trouv || []).find((y) => y.vigie === x.id && y.vigie_sorte === s);
+    return { idee: tr("idee"), texte: tr("texte"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x)), annonce: brouillonDe(d, x.id) };
+  }
+  function suiteDecouverte(d, x) {
+    if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return `<p class="note">Lecture…</p>`; }
+    const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
+    const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Contenu › Animations" : "Messages › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "Messages › Trouvailles"],
+      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"] };
+    const faits = Object.keys(ou).filter((k) => s[k]).map((k) => { const [mot, lieu] = ou[k](s[k]);
+      return `<li><b>${mot}</b>${s[k].app ? ` pour ${esc(nomApp[s[k].app] || s[k].app)}` : ""} : ${esc(lieu)} <button class="lien" type="button" data-vg="voir" data-sorte="${k}" data-id="${esc(x.id)}">Voir</button></li>`; }).join("");
+    const bouton = (k, mot) => s[k] ? "" : `<button class="btn pale" type="button" data-vg="faire" data-sorte="${k}" data-id="${esc(x.id)}" ${VG.enCours.has(x.id) ? "disabled" : ""}>${mot}</button>`;
+    const choix = bouton("idee", "Une idée pour l’app") + bouton("texte", "Un texte") + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? bouton("animation", "Une animation") : "") + (app === x.app ? bouton("annonce", "Une annonce") : "");
+    const liste_ = faits ? `<ul class="note-liste">${faits}</ul>` : "";
+    if (!ecrire || (!choix && app === x.app)) return liste_;
+    if (VG.plusTard.has(x.id)) return liste_ + `<p><button class="lien" type="button" data-vg="rouvrir" data-id="${esc(x.id)}">On en fait quoi ?</button></p>`;
+    return `<div class="preuve vg-suite"><p><b>On en fait quoi ?</b></p>${liste_}
+      <label class="choix-app">App <select data-vg-app="${esc(x.id)}">${APPS_TROUV.map((a) => `<option value="${a}" ${a === app ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
+      <div class="gestes">${choix}<button class="lien" type="button" data-vg="plus-tard" data-id="${esc(x.id)}">Plus tard</button></div>
+      ${app !== x.app && !s.annonce ? `<p class="note">Une annonce se fait pour ${esc(nomApp[x.app] || x.app)}, l’app de la découverte.</p>` : ""}</div>`;
+  }
+  function voirSuite(x, sorte) {
+    const y = suitesVigie(etat.d, x)[sorte]; if (!y) return;
+    if (sorte === "annonce") return ouvrirBrouillon(y.id);
+    etat.app = "";
+    if (sorte === "animation") { AN.etape = y.etape === "en_attente" ? "produite" : y.etape; AN.id = y.id; return aller("contenu"); }
+    if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
+    if (y.destination === "animation") { AN.etape = "recue"; AN.id = null; return aller("contenu"); }
+    etat.filtreTrouv = "tous"; etat.statutTrouv = y.statut; aller("trouvailles");
+  }
+  async function faireSuite(x, sorte) {
+    if (VG.enCours.has(x.id)) return;
+    if (sorte === "annonce") return creerBrouillon(x.id);
+    const app = appVigie(x); VG.enCours.add(x.id); rendre();
+    try {
+      if (sorte === "animation") {
+        // Relu juste avant : une autre fenêtre a pu la créer
+        const c = etat.d.compte, frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) c.idees_animation = frais.idees_animation;
+        if (!suitesVigie(etat.d, x).animation) {
+          const desc = [x.resume, x.raison && `Pourquoi : ${x.raison}`, x.url, x.extrait && `Extrait : ${x.extrait}`].filter(Boolean).join("\n\n").slice(0, 4000);
+          const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: ((x.demo ? "Démonstration : " : "") + x.titre).slice(0, 200), section: "", description: desc, source: "trouvaille", source_detail: refVigie(x), etape: "recue" });
+          c.idees_animation = [r.idee, ...c.idees_animation];
+        }
+      } else {
+        const r = await appel({ action: "trouvaille.vigie", decouverte: x.id, sorte, app });
+        etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];
+      }
+      toast({ idee: "Ajoutée dans Messages › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", animation: "Ajoutée dans Contenu › Animations, « Idées reçues »." }[sorte]);
+    } catch (err) { toast(err.message, true); }
+    VG.enCours.delete(x.id); rendre();
+  }
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-vg]"); if (!b) return;
+    const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.id); if (!x) return;
+    const g = b.dataset.vg;
+    if (g === "faire") return faireSuite(x, b.dataset.sorte);
+    if (g === "voir") return voirSuite(x, b.dataset.sorte);
+    if (g === "plus-tard") { VG.plusTard.add(x.id); rendre(); return toast("Elle reste dans « Pertinentes »."); }
+    if (g === "rouvrir") { VG.plusTard.delete(x.id); rendre(); }
+  });
+  $("#page").addEventListener("change", (e) => { const id = e.target.dataset && e.target.dataset.vgApp; if (id) { VG.app[id] = e.target.value; rendre(); } });
   function ficheDecouverte(d, x) {
     const [mot, cls] = STATUTS_DECOUVERTE[x.statut] || [x.statut, "neutre"];
     const c = x.catalogue || null, b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
@@ -2966,8 +3034,9 @@
         ${x.extrait ? `<blockquote>${esc(x.extrait)}</blockquote>` : ""}</div>
       ${x.incertitude ? `<p class="note alerte"><b>Incertitude :</b> ${esc(x.incertitude)}</p>` : ""}
       ${c ? `<p class="note"><b>Catalogue de ${esc(nomApp[x.app] || x.app)} :</b> ${esc(VERDICTS_CATALOGUE[c.verdict] || c.verdict || "")}${(c.proches || []).length ? ` (proche de ${c.proches.map((p) => `« ${esc(p)} »`).join(", ")})` : ""}. ${esc(c.note || "")}</p>` : `<p class="note">Comparaison avec le catalogue : indisponible.</p>`}
+      ${x.statut === "pertinent" ? suiteDecouverte(d, x) : ""}
       <div class="gestes">
-        ${b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>`
+        ${x.statut === "pertinent" ? "" : b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>`
           : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création du brouillon…" : "Créer un brouillon GTM"}</button>`}
         ${x.statut !== "pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="pertinent">Pertinent</button>` : ""}
         ${x.statut !== "non_pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="non_pertinent">Non pertinent</button>` : ""}
@@ -3315,6 +3384,8 @@
       try {
         await rpc("vigie_decouverte_statut", { p_id: id, p_statut: statut });
         const x = vigieDe(etat.d).decouvertes.find((y) => y.id === id); if (x) x.statut = statut;
+        // « Pertinent » : la fiche reste à l’écran, dans « Pertinentes », avec « On en fait quoi ? »
+        if (statut === "pertinent") { VG.plusTard.delete(id); etat.filtreVigie = "pertinent"; rendre(); const el = document.getElementById(`decouverte-${id}`); if (el) el.scrollIntoView({ block: "center" }); return toast("Pertinente. On en fait quoi ?"); }
         rendre(); toast(`Découverte : ${STATUTS_DECOUVERTE[statut][0].toLowerCase()}.`);
       } catch (err) { b.disabled = false; toast(err.message, true); }
     }
