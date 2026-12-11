@@ -1272,7 +1272,11 @@
   // Testeurs bêta (L’Établi – Compte, table testeurs) : un code par personne, entré une fois dans une app,
   // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
   const MODES_BETA = { gratuit: "Gratuit", payant: "Payant", organisateur: "Organisateur", pro: "Pro" };
-  function sectionTesteurs(c) {
+  // Un testeur et une personne du CRM : reliés seulement par le même cellulaire ou le même courriel, jamais par le nom.
+  const memePersonne = (x, p) => { const q = x.personne || {}, cell = cellCrm(q.cellulaire), mail = mailCrm(q.courriel);
+    return !!((cell && cell === p.cellulaire) || (mail && mail === p.courriel)); };
+  const codesTesteur = (d, p) => ((d.compte || {}).testeurs || []).filter((x) => memePersonne(x, p));
+  function sectionTesteurs(c, gens = []) {
     const ts = c.testeurs;
     const sous = "Donnez un code à chaque testeur. Il crée son compte normalement (« Continuer »), entre le code une fois dans l'app, puis choisit dans son profil un « Mode bêta » : gratuit, payant, organisateur ou pro. Il peut en changer en tout temps. Un code retiré redonne l'app normale à la personne.";
     if (!ts) return section("Testeurs bêta", sous, `<div class="bandeau">Les codes n'ont pas pu être lus${c.testeurs_erreur ? ` : ${esc(c.testeurs_erreur)}` : ""}.</div>`);
@@ -1287,10 +1291,10 @@
         ts.map((x) => {
           const p = x.personne, modes = Object.entries(x.modes || {});
           return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}">Copier</button>`,
-            `<span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>`,
+            `<div><span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>${gens.filter((g) => memePersonne(x, g)).map((g) => `<small>Fiche CRM : ${ficheBtn(g)}</small>`).join("")}${(() => { const av = (c.avis_testeurs || []).filter((a) => a.code === x.code).length; return av ? `<small><button class="lien" data-vue="problemes">${pl(av, "avis envoyé", "avis envoyés")}</button></small>` : ""; })()}</div>`,
             esc(x.utilise_le ? jour(x.utilise_le) : "–"),
             modes.length ? `<span class="puces">${modes.map(([a, m]) => `<span class="puce-app">${mini(cleApp(a))}${esc(nomApp[cleApp(a)] || a)} : ${esc(MODES_BETA[m] || m)}</span>`).join("")}</span>` : (x.uid ? "aucun choisi" : "–"),
-            `${x.actif ? `<span class="tampon">Actif</span>` : `<span class="tampon neutre">Retiré</span>`} <button class="lien" data-testeur-actif="${esc(x.code)}" data-actif="${x.actif ? "0" : "1"}">${x.actif ? "Retirer" : "Réactiver"}</button>`];
+            `<span>${x.actif ? `<span class="tampon">Actif</span>` : `<span class="tampon neutre">Retiré</span>`} <button class="lien" data-testeur-actif="${esc(x.code)}" data-actif="${x.actif ? "0" : "1"}">${x.actif ? "Retirer" : "Réactiver"}</button></span>`];
         }),
         "Aucun code pour l'instant. Créez-en ci-dessus."));
   }
@@ -1819,6 +1823,7 @@
     if (onglet === "organisations") return erreur + vueCrmOrganisations(gens);
     if (onglet === "ventes") return erreur + vueCrmVentes(gens);
     if (onglet === "suivis") return erreur + vueCrmSuivis(gens);
+    if (onglet === "testeurs") return erreur + sectionTesteurs(d.compte || {}, gens);
     // Filtre par app (depuis Applications : « Voir les utilisateurs »)
     if (etat.crmApp) { const k = etat.crmApp; for (let i = gens.length - 1; i >= 0; i--) if (!gens[i].apps.has(k)) gens.splice(i, 1); }
     const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -1885,7 +1890,7 @@
     ].sort((a, b) => b.t - a.t);
     return retour +
       `<section class="section crm-entete"><div><h2>${esc(p.nom)}</h2><p class="sous">${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") || "Aucune coordonnée")}</p></div>
-        <div class="crm-statut">${tamponCrm(p)}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
+        <div class="crm-statut">${tamponCrm(p)}${codesTesteur(d, p).map((x) => `<button class="lien" type="button" data-vue="crm/testeurs">Testeur bêta : ${esc(x.code)}${x.actif ? "" : " (retiré)"}</button>`).join("")}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
       (p.type === "prospect" || p.etape ? `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-etape-fiche="${k}" aria-pressed="${p.etape === k}">${m}</button>`).join("")}</div></section>` : "") +
       `<div class="crm-colonnes"><div>` +
       section("Tâches", "", (ouvertes.length ? `<div class="liste">${ouvertes.map((k) => `<div class="fiche tache"><label class="case"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> ${esc(k.titre)}</label><small class="${k.echeance && k.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(k))}</small></div>`).join("")}</div>` : `<p class="vide">Aucune tâche ouverte.</p>`) +
@@ -2312,7 +2317,6 @@
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   };
   const SOUS = {
-    applications: [["applications", "Liste"], ["testeurs", "Testeurs bêta"]],
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
     contenu: [["contenu", "Animations"], ["terrains", "Terrains"], ["textes", "Textes"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
@@ -2321,8 +2325,8 @@
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
   // Depuis l’arborescence (8 décembre 2026) : toutes les rubriques à sous-pages, sauf Finance qui garde ses onglets en haut de la page
-  const SOUS_MENU = ["soutien", "applications", "contenu", "gtm", "crm", "automatisations"];
-  const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"]];
+  const SOUS_MENU = ["soutien", "contenu", "gtm", "crm", "automatisations"];
+  const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"], ["testeurs", "Testeurs"]]; // Testeurs : déplacé d’Applications (Francois, 11 décembre 2026)
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
   const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels" };
@@ -2334,8 +2338,7 @@
     vigie: "Missions de veille, sources et découvertes à examiner.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
-    testeurs: "Les codes de testeur bêta et le mode bêta choisi par chaque personne.",
-    crm: "Utilisateurs, entreprises, ventes et partenariats, suivis.",
+    crm: "Utilisateurs, entreprises, ventes et partenariats, suivis, testeurs bêta.",
     courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
     problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
@@ -2501,7 +2504,6 @@
             `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Enlever la mention" : "Afficher « Bêta »"}</button>`]),
           "La liste des apps n'a pas pu être lue."));
   }
-  const vueTesteurs = (d) => sectionTesteurs(d.compte || {});
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
   // Banque d’idées et Création : table idees_animation du compte commun (choix de Francois, 7 décembre 2026), lue et changée
   // par le pont console-pont. « Transférer vers Création » fait passer l’idée à l’étape Création, jusqu’à sa livraison.
@@ -3216,7 +3218,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, aiguillage: vueAiguillage, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
@@ -3238,8 +3240,9 @@
   }
   // Lit l’adresse (#vue ou #crm/onglet). Les anciennes adresses (#comptes, #applications…) mènent à leur nouvelle place.
   function lireAdresse() {
-    const [vue, sous] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
+    let [vue, sous] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
     if (!vue) return false;
+    if (vue === "testeurs") [vue, sous] = ["crm", "testeurs"]; // ancienne adresse (avant le 11 décembre 2026)
     etat.vue = ANCIENNES[vue] || vue;
     etat.appOnglet = sous === "fonctions" ? sous : "";
     if (etat.vue === "crm") { etat.crmOnglet = CRM_ONGLETS.some(([k]) => k === sous) ? sous : "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; }
@@ -3344,6 +3347,7 @@
   // Navigation : le titre de la page reçoit le focus (clavier et lecteur d'écran)
   const aller = (vue) => {
     if (vue === "actualiser") return $("#actualiser").click();
+    if (vue === "testeurs") vue = "crm/testeurs";
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
     // Page d’une app : « commis/fonctions » ouvre son onglet Fonctions
     etat.appOnglet = vue.endsWith("/fonctions") ? "fonctions" : "";
