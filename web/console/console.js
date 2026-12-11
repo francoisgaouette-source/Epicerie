@@ -232,7 +232,7 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (["trouvailles", "idees", "contenu", "textes", "vigie"].includes(etat.vue)) rendre();
+    if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles"].includes(etat.vue)) rendre();
   }
   // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
   const DEST_TROUV = [["", "Trouvailles"], ["animation", "Contenu › Animations"], ["texte", "Contenu › Textes"]];
@@ -273,7 +273,7 @@
   }
   function vueTrouvailles() {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
-    const deplacees = etat.trouv.filter((x) => x.destination).length;
+    const deplacees = etat.trouv.filter((x) => x.destination && x.app !== "nouvelle").length;
     const tout = etat.trouv.filter((x) => !x.destination), k = etat.filtreTrouv || "tous", s = etat.statutTrouv || "nouvelle";
     const parApp = new Map(); for (const x of tout) parApp.set(x.app, (parApp.get(x.app) || 0) + 1);
     const FILTRES = [["tous", `Toutes les apps (${tout.length})`], ...[...APPS_TROUV, "aclasser"].filter((a) => parApp.get(a)).map((a) => [a, `${nomApp[a] || a} (${parApp.get(a)})`])];
@@ -2320,7 +2320,7 @@
   };
   const SOUS = {
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
-    contenu: [["contenu", "Animations"], ["terrains", "Terrains"], ["textes", "Textes"]],
+    contenu: [["contenu", "Animations"], ["terrains", "Terrains"], ["textes", "Textes"], ["nouvelles", "Nouvelles apps"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["problemes", "Problèmes"], ["aiguillage", "Aiguillage"]],
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
@@ -2336,6 +2336,7 @@
   const DESCRIPTIONS = {
     aujourdhui: "Seulement ce qui demande un geste ou une décision : l’application, la raison et le geste à faire.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
+    nouvelles: "Vos idées de nouvelles apps, de la première phrase jusqu’à la vraie app.",
     contenu: "Les outils de production et de révision du contenu des applications.", terrains: "Les terrains de golf du Fanion, du club reçu jusqu’à l’app : le même parcours que les animations.", textes: "Les textes des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
@@ -2469,12 +2470,15 @@
         `Aucun club suivi pour l’instant. Ajoutez-en un dans CRM, Entreprises.`));
   }
   // Applications : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
+  function statutsApps(d) {
+    const dispo = new Set(((d.compte || {}).apps || []).filter((a) => a.active !== false && a.statut !== "beta").map((a) => cleApp(a.slug)));
+    return Object.fromEntries(APPS.map(([k]) => [k, BETAS[k] ? "beta" : dispo.has(k) ? "enligne" : "dev"]));
+  }
   function vueActivation(d) {
     const c = d.compte || {}, cp = c.comptes || [];
     // Une carte par app, avec son symbole officiel; filtres Toutes, Avec inscriptions, En bêta (maquette, 7 décembre 2026)
     // « Bêta » seulement pour une app qui a une vraie version bêta (BETAS); les autres sont « En cours », sauf celles marquées disponibles (Francois, 10 décembre 2026)
-    const dispo = new Set((c.apps || []).filter((a) => a.active !== false && a.statut !== "beta").map((a) => cleApp(a.slug)));
-    const statut = Object.fromEntries(APPS.map(([k]) => [k, BETAS[k] ? "beta" : dispo.has(k) ? "enligne" : "dev"]));
+    const statut = statutsApps(d);
     const toutes = APPS.map(([k]) => [k, chiffresApp(d, k)]);
     const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["beta", "En bêta", ([k]) => statut[k] === "beta"], ["dev", "En cours", ([k]) => statut[k] === "dev"]];
     const f = F.find(([k]) => k === etat.filtreApps) || F[0];
@@ -2935,6 +2939,54 @@
       etat.trouv = [r.texte, ...(etat.trouv || [])]; rendre(); toast(`« ${titre} » ajouté aux reçus.`); }
     catch (err) { bt.disabled = false; toast(err.message, true); }
   });
+  // ---------- Contenu › Nouvelles apps (11 décembre 2026, demande de Francois) : noter une idée d’app et suivre son étape.
+  // Rangées avec les trouvailles (app « nouvelle »). Une fois liée à une vraie app, son état se lit dans Applications : jamais deux vérités.
+  const NA = { etape: "" };
+  const ETAPES_NOUV = [["recu", "Idée"], ["banque", "À l’étude"], ["creation", "En construction"], ["produit", "En bêta"], ["ecarte", "Écartée"]];
+  const ONGLETS_NOUV = [...ETAPES_NOUV, ["app", "Devenues des apps"]];
+  const lienNouv = (x) => { const k = (/^app:([a-z]+)$/.exec(x.contenu || "") || [])[1]; return k && APPS.some(([a]) => a === k) ? k : ""; };
+  const ongletNouv = (x) => ONGLETS_NOUV.find(([k]) => k === (lienNouv(x) ? "app" : x.etape)) || ONGLETS_NOUV[0];
+  function vueNouvelles(d) {
+    const titre = `<h2 class="detail-titre">Nouvelles apps</h2>`, ecrire = etat.role !== "lecture";
+    if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return titre + `<p class="charge">Lecture des idées…</p>`; }
+    if (etat.trouvErreur) return titre + `<div class="bandeau">Les idées n’ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>`;
+    const tous = etat.trouv.filter((x) => x.app === "nouvelle"), de = (k) => tous.filter((x) => ongletNouv(x)[0] === k), statut = statutsApps(d);
+    const onglets = ONGLETS_NOUV.filter(([k]) => k !== "app" || de("app").length);
+    if (!onglets.some(([k]) => k === NA.etape)) NA.etape = (onglets.find(([k]) => k !== "ecarte" && de(k).length) || onglets[0])[0];
+    const fiche = (x) => { const k = lienNouv(x), l = (x.liens || [])[0];
+      return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? { beta: "En bêta", enligne: "En ligne", dev: "En cours" }[statut[k]] : esc(ongletNouv(x)[1])}</span>${x.vigie ? `<span>La Vigie</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
+        <h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}${l && /^https?:/.test(l.url) ? `<p class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80))}</a></p>` : ""}
+        <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire ? "" : (k ? "" : `<label class="choix-app">Étape <select data-nouv-etape="${esc(x.id)}">${ETAPES_NOUV.map(([e, m]) => `<option value="${e}" ${x.etape === e ? "selected" : ""}>${m}</option>`).join("")}</select></label>`) +
+          (k || ["creation", "produit"].includes(x.etape) ? `<label class="choix-app">App <select data-nouv-lien="${esc(x.id)}"><option value="">Pas encore une app</option>${APPS.map(([a, m]) => `<option value="${a}" ${k === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>` : "") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`}</div></article>`; };
+    return titre + (ecrire ? `<form class="invite idanim" id="f-nouvelle"><label class="large">Votre idée d’app, en une phrase<input id="in-nouvelle" required maxlength="200" autocomplete="off"></label><button class="btn" type="submit">Noter l’idée</button></form>` : "") +
+      `<div class="tt-etapes" role="group" aria-label="Étapes">${onglets.map(([k, m]) => `<button class="filtre" type="button" data-nouv-onglet="${k}" aria-pressed="${NA.etape === k}">${k === "ecarte" ? "Écartées" : m} (${de(k).length})</button>`).join("")}</div>` +
+      `<section class="section">${NA.etape === "app" ? `<p class="sous">Leur état vient de la page Applications.</p>` : ""}${liste(de(NA.etape).map(fiche), tous.length ? "Aucune idée à cette étape." : "Aucune idée notée pour l’instant.")}</section>`;
+  }
+  $("#page").addEventListener("submit", async (e) => {
+    if (e.target.id !== "f-nouvelle") return; e.preventDefault();
+    const bt = e.target.querySelector("button"), titre = document.getElementById("in-nouvelle").value.trim(); if (!titre || bt.disabled) return;
+    if (etat.trouv.some((x) => x.app === "nouvelle" && sansAccent(x.titre).trim() === sansAccent(titre))) return toast("Cette idée est déjà notée.", true);
+    bt.disabled = true;
+    try { const r = await appel({ action: "trouvaille.nouvelle_ajouter", titre }); etat.trouv = [r.idee, ...(etat.trouv || [])]; NA.etape = "recu"; rendre(); toast("Idée notée."); }
+    catch (err) { bt.disabled = false; toast(err.message, true); }
+  });
+  $("#page").addEventListener("change", async (e) => {
+    const dd = e.target.dataset || {}, id = dd.nouvEtape || dd.nouvLien; if (!id) return;
+    const x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
+    e.target.disabled = true;
+    try { const r = await appel({ action: "trouvaille.nouvelle", id, ...(dd.nouvEtape ? { etape: e.target.value } : { lien: e.target.value }) }); Object.assign(x, r.idee); toast(`Rangée dans « ${ongletNouv(x)[1]} ».`); }
+    catch (err) { toast(err.message, true); }
+    rendre();
+  });
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-nouv-onglet],[data-nouv-effacer]"); if (!b) return;
+    if (b.dataset.nouvOnglet) { NA.etape = b.dataset.nouvOnglet; return rendre(); }
+    const x = (etat.trouv || []).find((y) => y.id === b.dataset.nouvEffacer); if (!x) return;
+    if (!(await confirmer({ titre: "Effacer cette idée ?", texte: `« ${x.titre} » sera effacée. On ne peut pas revenir en arrière. Pour la garder sans la faire, choisissez l’étape « Écartée ».`, bouton: "Effacer" }))) return;
+    try { await appel({ action: "trouvaille.supprimer", id: x.id }); etat.trouv = etat.trouv.filter((y) => y.id !== x.id); toast("Idée effacée."); }
+    catch (err) { toast(err.message, true); }
+    rendre();
+  });
   // ---------- Soutien : Courriels, Idées, Problèmes
   function vueSoutienCourriels(d) {
     const env = envoisCrm(), b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
@@ -3080,17 +3132,17 @@
   const appVigie = (x) => VG.app[x.id] || x.app;
   function suitesVigie(d, x) {
     const tr = (s) => (etat.trouv || []).find((y) => y.vigie === x.id && y.vigie_sorte === s);
-    return { idee: tr("idee"), texte: tr("texte"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x)), annonce: brouillonDe(d, x.id) };
+    return { idee: tr("idee"), texte: tr("texte"), nouvelle: tr("nouvelle"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x)), annonce: brouillonDe(d, x.id) };
   }
   function suiteDecouverte(d, x) {
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return `<p class="note">Lecture…</p>`; }
     const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
     const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Contenu › Animations" : "Messages › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "Messages › Trouvailles"],
-      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"] };
+      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Nouvelles apps, ${ongletNouv(y)[1]}`] };
     const faits = Object.keys(ou).filter((k) => s[k]).map((k) => { const [mot, lieu] = ou[k](s[k]);
-      return `<li><b>${mot}</b>${s[k].app ? ` pour ${esc(nomApp[s[k].app] || s[k].app)}` : ""} : ${esc(lieu)} <button class="lien" type="button" data-vg="voir" data-sorte="${k}" data-id="${esc(x.id)}">Voir</button></li>`; }).join("");
+      return `<li><b>${mot}</b>${s[k].app && k !== "nouvelle" ? ` pour ${esc(nomApp[s[k].app] || s[k].app)}` : ""} : ${esc(lieu)} <button class="lien" type="button" data-vg="voir" data-sorte="${k}" data-id="${esc(x.id)}">Voir</button></li>`; }).join("");
     const bouton = (k, mot) => s[k] ? "" : `<button class="btn pale" type="button" data-vg="faire" data-sorte="${k}" data-id="${esc(x.id)}" ${VG.enCours.has(x.id) ? "disabled" : ""}>${mot}</button>`;
-    const choix = bouton("idee", "Une idée pour l’app") + bouton("texte", "Un texte") + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? bouton("animation", "Une animation") : "") + (app === x.app ? bouton("annonce", "Une annonce") : "");
+    const choix = bouton("idee", "Une idée pour l’app") + bouton("texte", "Un texte") + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? bouton("animation", "Une animation") : "") + (app === x.app ? bouton("annonce", "Une annonce") : "") + bouton("nouvelle", "Une nouvelle app");
     const liste_ = faits ? `<ul class="note-liste">${faits}</ul>` : "";
     if (!ecrire || (!choix && app === x.app)) return liste_;
     if (VG.plusTard.has(x.id)) return liste_ + `<p><button class="lien" type="button" data-vg="rouvrir" data-id="${esc(x.id)}">On en fait quoi ?</button></p>`;
@@ -3104,6 +3156,7 @@
     if (sorte === "annonce") return ouvrirBrouillon(y.id);
     etat.app = "";
     if (sorte === "animation") { AN.etape = y.etape === "en_attente" ? "produite" : y.etape; AN.id = y.id; return aller("contenu"); }
+    if (sorte === "nouvelle") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
     if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
     if (y.destination === "animation") { AN.etape = "recue"; AN.id = null; return aller("contenu"); }
     etat.filtreTrouv = "tous"; etat.statutTrouv = y.statut; aller("trouvailles");
@@ -3125,7 +3178,7 @@
         const r = await appel({ action: "trouvaille.vigie", decouverte: x.id, sorte, app });
         etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];
       }
-      toast({ idee: "Ajoutée dans Messages › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", animation: "Ajoutée dans Contenu › Animations, « Idées reçues »." }[sorte]);
+      toast({ idee: "Ajoutée dans Messages › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Nouvelles apps.", animation: "Ajoutée dans Contenu › Animations, « Idées reçues »." }[sorte]);
     } catch (err) { toast(err.message, true); }
     VG.enCours.delete(x.id); rendre();
   }
@@ -3334,7 +3387,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, aiguillage: vueAiguillage, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };

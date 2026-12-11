@@ -8,7 +8,7 @@ const STATUTS = ["nouvelle", "utilisee", "ecartee"];
 const ETAPES_TEXTE = ["recu", "banque", "creation", "produit", "publie", "attente", "ecarte"];
 const DESTINATIONS = ["animation", "texte", "amelioration"];
 // Une découverte donne au plus une idée et un texte : message_id est unique dans la table, donc un double clic n'en crée pas deux
-const VIGIE = /^vigie:([0-9a-f-]{36}):(idee|texte)$/;
+const VIGIE = /^vigie:([0-9a-f-]{36}):(idee|texte|nouvelle)$/;
 type Noter = (app: string, cible: string, detail?: Record<string, unknown>) => unknown;
 type Piece = { nom: string; type: string; taille: number; chemin: string; apercu?: boolean; url?: string };
 
@@ -31,9 +31,9 @@ export async function listeTrouvailles(admin: SupabaseClient) {
 // La Vigie › « On en fait quoi ? » : une découverte pertinente devient une idée (Messages › Trouvailles) ou un texte (Contenu › Textes).
 // Son contenu vient du web : il est relu dans la base, gardé comme du texte simple et jamais exécuté.
 async function depuisVigie(b: Record<string, unknown>, admin: SupabaseClient, noter: Noter, jeton: string) {
-  const decouverte = String(b.decouverte || "").toLowerCase(), sorte = String(b.sorte || ""), app = String(b.app || "");
+  const decouverte = String(b.decouverte || "").toLowerCase(), sorte = String(b.sorte || ""), app = sorte === "nouvelle" ? "nouvelle" : String(b.app || "");
   if (!UUID.test(decouverte)) throw new Refus("Découverte invalide.");
-  if (!["idee", "texte"].includes(sorte)) throw new Refus("Choix invalide.");
+  if (!["idee", "texte", "nouvelle"].includes(sorte)) throw new Refus("Choix invalide.");
   if (!/^[a-z]{2,20}$/.test(app)) throw new Refus("App invalide.");
   // Appelée au nom de la personne : la base refuse si elle n'a pas le droit d'écrire dans cet espace
   const elle = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${jeton}` } } });
@@ -45,7 +45,7 @@ async function depuisVigie(b: Record<string, unknown>, admin: SupabaseClient, no
   const texte = [d.resume, d.raison && `Pourquoi : ${d.raison}`, d.extrait && `Extrait : ${d.extrait}`, d.incertitude && `Incertitude : ${d.incertitude}`].filter(Boolean).join("\n\n").slice(0, 4000);
   const cols = "id, cree, app, aiguillage, raison, titre, texte, liens, pieces, statut, de, destination, etape, contenu";
   const { data, error } = await admin.from("console_trouvailles")
-    .insert({ app, aiguillage: "manuel", titre, texte, raison: d.raison, liens: d.url ? [{ url: d.url, titre: d.titre }] : [], de: "La Vigie", message_id: cle, ...(sorte === "texte" ? { destination: "texte", etape: "recu" } : {}) })
+    .insert({ app, aiguillage: "manuel", titre, texte, raison: d.raison, liens: d.url ? [{ url: d.url, titre: d.titre }] : [], de: "La Vigie", message_id: cle, ...(sorte === "texte" ? { destination: "texte", etape: "recu" } : sorte === "nouvelle" ? { destination: "amelioration", etape: "recu" } : {}) })
     .select(cols).single();
   if (error && error.code !== "23505") throw new Refus(error.message, 500);
   const ligne = data || (await admin.from("console_trouvailles").select(cols).eq("message_id", cle).single()).data;
@@ -68,7 +68,28 @@ export async function actionTrouvaille(action: string, b: Record<string, unknown
     await noter(app, titre, { geste: "texte_ajoute" });
     return { ok: true, texte: data };
   }
+  // Contenu › Nouvelles apps : une idée d'app, en une phrase (app « nouvelle », jamais montrée avec les autres trouvailles)
+  if (action === "trouvaille.nouvelle_ajouter") {
+    const titre = String(b.titre || "").trim().slice(0, 200);
+    if (!titre) throw new Refus("Écrivez l'idée.");
+    const { data, error } = await admin.from("console_trouvailles").insert({ app: "nouvelle", aiguillage: "manuel", titre, de: "console", destination: "amelioration", etape: "recu" })
+      .select("id, cree, app, aiguillage, raison, titre, texte, liens, pieces, statut, de, destination, etape, contenu").single();
+    if (error) throw new Refus(error.message, 500);
+    await noter("holdingai", titre, { geste: "nouvelle_app_ajoutee" });
+    return { ok: true, idee: data };
+  }
   const id = String(b.id || ""); if (!UUID.test(id)) throw new Refus("Trouvaille invalide.");
+  // L'étape choisie par Francois, ou l'app devenue réelle (gardée dans « contenu » : « app:<clé> »)
+  if (action === "trouvaille.nouvelle") {
+    const maj: Record<string, unknown> = { maj: new Date().toISOString() };
+    if (b.etape !== undefined) { if (!["recu", "banque", "creation", "produit", "ecarte"].includes(String(b.etape))) throw new Refus("Étape invalide."); maj.etape = String(b.etape); }
+    if (b.lien !== undefined) { const lien = String(b.lien || ""); if (lien && !/^[a-z]{2,20}$/.test(lien)) throw new Refus("App invalide."); maj.contenu = lien ? `app:${lien}` : ""; }
+    const { data, error } = await admin.from("console_trouvailles").update(maj).eq("id", id).eq("app", "nouvelle").select("titre, etape, contenu").maybeSingle();
+    if (error) throw new Refus(error.message, 500);
+    if (!data) throw new Refus("Idée introuvable.", 404);
+    await noter("holdingai", data.titre.slice(0, 200), { geste: "nouvelle_app", etape: data.etape, lien: data.contenu || undefined });
+    return { ok: true, idee: { etape: data.etape, contenu: data.contenu } };
+  }
   const { data: t } = await admin.from("console_trouvailles").select("app, titre, pieces").eq("id", id).maybeSingle();
   if (!t) throw new Refus("Trouvaille introuvable.", 404);
   if (action === "trouvaille.app") {
