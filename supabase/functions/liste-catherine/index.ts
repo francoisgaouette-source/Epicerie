@@ -19,10 +19,10 @@ const jourSemaineMtl = () => new Intl.DateTimeFormat("en-CA", { weekday: "short"
 
 type Mvt = { produit_id: string; lieu_id: string; type: string; quantite: number | null; jour: string; source: string | null; cree: string | null };
 type Prod = { id: string; nom: string; lieux: string[] | null };
-type Inv = { produit_id: string; lieu_id: string; stock: number | null; minimum: number | null };
+type Inv = { produit_id: string; lieu_id: string; stock: number | null; minimum: number | null; espace_id: string | null };
 
 // >>> PRÉVISION — bloc identique dans web/app.js et supabase/functions/liste-catherine/index.ts (vérifié par outils/tester-prevoir.mjs)
-// p : { stock, minimum } dans un lieu; mvts : les mouvements de ce produit dans ce lieu (60 jours); auj : « AAAA-MM-JJ ».
+// p : { stock, minimum } dans un lieu (stock null : pas d'inventaire, on se fie aux achats seulement); mvts : les mouvements de ce produit dans ce lieu (60 jours); auj : « AAAA-MM-JJ ».
 // Rend { connu, jours, genre, rythme, depuis } : connu = on en sait assez pour se prononcer; jours = null quand rien à annoncer.
 // Ce que la personne vient de dire (tour du garde-manger, + / −, soirées notées, minimum) passe avant l'estimation par les achats.
 function prevoirProduit(p: any, mvts: any, auj: any) {
@@ -38,7 +38,7 @@ function prevoirProduit(p: any, mvts: any, auj: any) {
   if (bas) return { connu: true, jours: stock > 0 ? 3 : 0, genre: "minimum" };
   // Les soirées notées : au moins trois, dont une récente
   const conso = mvts.filter((r) => r.type === "conso").sort((a, b) => a.jour.localeCompare(b.jour));
-  if (conso.length >= 3 && ecart(auj, conso[conso.length - 1].jour) <= 21) {
+  if (p.stock != null && conso.length >= 3 && ecart(auj, conso[conso.length - 1].jour) <= 21) {
     const parJour = conso.reduce((t, r) => t + q(r), 0) / Math.max(7, ecart(auj, conso[0].jour));
     if (parJour > 0) { const jours = Math.floor(stock / parJour + 1e-9); return { connu: true, jours: jours <= 7 ? jours : null, genre: "soirs" }; }
   }
@@ -53,8 +53,8 @@ function prevoirProduit(p: any, mvts: any, auj: any) {
   const parJour = achats.slice(0, n - 1).reduce((t, x) => t + x[1], 0) / duree, cycle = qDernier / parJour;
   let repere = dernier, base = qDernier;
   if (dit && dit.jour >= dernier) { repere = dit.jour; base = dit.source === "tour" ? Math.min(q(dit), qDernier) : q(dit); }
-  const depuis = ecart(auj, repere), reste = Math.min(stock, base - parJour * depuis);
-  if (stock > 0 && depuis > Math.max(21, 3 * Math.max(cycle, base / parJour))) return { connu: false, jours: null }; // plus acheté depuis longtemps : on ne sait plus
+  const depuis = ecart(auj, repere), estime = base - parJour * depuis, reste = p.stock == null ? estime : Math.min(stock, estime);
+  if ((stock > 0 || p.stock == null) && depuis > Math.max(21, 3 * Math.max(cycle, base / parJour))) return { connu: false, jours: null }; // plus acheté depuis longtemps : on ne sait plus
   const jours = Math.max(0, Math.floor(reste / parJour + 1e-9));
   const seuil = Math.min(7, Math.max(1, Math.round(cycle * 0.3))); // un achat de la semaine s'annonce deux jours d'avance
   return { connu: true, jours: jours <= seuil ? jours : null, genre: "achats", rythme: Math.max(1, Math.round(duree / (n - 1))), depuis: ecart(auj, dernier) };
@@ -70,7 +70,7 @@ function prevoir(prods: Prod[], inv: Inv[], mvts: Mvt[], lid: string, auj: strin
   for (const p of prods) {
     if (Array.isArray(p.lieux) && p.lieux.length && !p.lieux.includes(lid)) continue;
     const r = invDe.get(p.id);
-    const v = prevoirProduit({ stock: r?.stock ?? 0, minimum: r?.minimum ?? null }, parProd.get(p.id) || [], auj);
+    const v = prevoirProduit({ stock: r && (r.espace_id || Number(r.stock) > 0 || r.minimum != null) ? Number(r.stock || 0) : null, minimum: r?.minimum ?? null }, parProd.get(p.id) || [], auj);
     if (v.jours !== null) out.push({ nom: p.nom, jours: v.jours });
   }
   return out.sort((a, b) => a.jours - b.jours);
@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
       admin.from("lieux").select("id, nom, ordre").eq("foyer_id", f.id).order("ordre"),
       admin.from("listes").select("id, nom, ordre, lieu_id").eq("foyer_id", f.id).order("ordre"),
       admin.from("produits").select("id, nom, lieux").eq("foyer_id", f.id),
-      admin.from("inventaire").select("produit_id, lieu_id, stock, minimum").eq("foyer_id", f.id),
+      admin.from("inventaire").select("produit_id, lieu_id, stock, minimum, espace_id").eq("foyer_id", f.id),
       admin.from("mouvements").select("produit_id, lieu_id, type, quantite, jour, source, cree").eq("foyer_id", f.id).in("type", ["conso", "achat", "correction"]).gte("jour", depuis).limit(10000),
       admin.from("epicerie").select("nom, liste_id").eq("foyer_id", f.id).eq("fait", false),
     ]);

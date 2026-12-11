@@ -34,5 +34,11 @@ r = prevoir({ stock: 1, minimum: 1 }, lait, d(16)); voir("sous le minimum : anno
 r = prevoir({ stock: 6 }, [...lait, mange(d(14)), mange(d(15)), mange(d(16))], d(20)); voir("repas notés : passent avant les achats", r.genre === "soirs", r);
 r = prevoir({ stock: 3 }, [achat("2026-10-25"), achat("2026-11-01")], d(20)); voir("plus acheté depuis longtemps : on ne sait plus", !r.connu, r);
 r = prevoir({ stock: 4 }, [achat(d(1), 2), achat(d(15), 2)], d(16)); voir("achat double : absent le lendemain", r.jours === null, r);
+for (const j of [16, 19]) { r = prevoir({ stock: null }, lait, d(j)); voir(`sans inventaire, lait : absent le ${j}`, r.connu && r.jours === null, r); }
+r = prevoir({ stock: null }, lait, d(21)); voir("sans inventaire, lait : annoncé le 21, par les achats", r.jours !== null && r.genre === "achats", r);
+r = prevoir({ stock: null }, [achat(d(1))], d(20)); voir("sans inventaire, un seul achat : rien", !r.connu && r.jours === null, r);
+r = prevoir({ stock: null }, [], d(20)); voir("sans inventaire ni achat : rien", !r.connu && r.jours === null, r);
+r = prevoir({ stock: null }, [...lait, dit(d(16), 0)], d(17)); voir("sans inventaire, « Plus » au tour : annoncé", r.jours === 0, r);
+r = prevoir({ stock: null }, [achat("2026-10-25"), achat("2026-11-01")], d(20)); voir("sans inventaire, plus acheté depuis longtemps : on ne sait plus", !r.connu, r);
 console.log(rates ? `${rates} essai(s) raté(s).` : "Tout passe.");
 process.exit(rates ? 1 : 0);
