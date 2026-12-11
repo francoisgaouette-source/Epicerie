@@ -506,7 +506,8 @@
   // Ce qu'on vient de noter rend le calcul périmé, même s'il est en train de se faire (no)
   function previsionsPerimees() { previsions.quand = 0; previsions.no = (previsions.no || 0) + 1; }
   async function chargerPrevisions() {
-    const lid = idLieu(); if (!lid || !state.userId) return;
+    if (!state.userId) return; // avant la connexion, rien n'est prêt
+    const lid = idLieu(); if (!lid) return;
     const cle = lid + "|" + state.prod.length;
     if (previsions.cle === cle && Date.now() - previsions.quand < 10 * 60000) return;
     previsions = { ...previsions, cle, quand: Date.now() };
