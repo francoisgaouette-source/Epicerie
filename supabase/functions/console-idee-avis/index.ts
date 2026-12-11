@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
 
   if (/^demeler/.test(String(b.action || ""))) return gesteDemeler(b, db, acces.role, uid, json, MODELE, PRIX);
   if (b.action === "tous") {
-    const { data, error } = await db.from("console_idees_avis").select("app, idee_id, avis, cree").neq("app", "demeler").order("cree", { ascending: false }).limit(2000);
+    const { data, error } = await db.from("console_idees_avis").select("app, idee_id, avis, cree").neq("app", "demeler").neq("app", "classement").order("cree", { ascending: false }).limit(2000);
     if (error) return json({ erreur: error.message }, 500);
     return json({ avis: data });
   }

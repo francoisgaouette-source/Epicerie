@@ -44,7 +44,7 @@
   };
   // Les apps de L'Établi, avec leur nom exact (clé courte = slug de L’Établi – Compte sans « le- », « la- » ou « l »)
   const nomApp = { echange: "L'Échange", gousset: "Le Gousset", pourquoi: "Le Pourquoi", commis: "Le Commis", fanion: "Le Fanion", seuil: "Le Seuil", plumeau: "Le Plumeau",
-    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", bobine: "La Bobine", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
+    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", bobine: "La Bobine", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", nouvelle: "Nouvelle app", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
   // Petit symbole officiel de l’app (L’Établi pour « holdingai »); sans symbole : la pastille de couleur
   const mini = (app) => { const k = app === "holdingai" ? "etabli" : app;
     return SYMBOLES.includes(k) ? `<img class="sym-mini" src="symboles/${k}-symbole.svg" alt="" width="18" height="18">` : `<i class="pastille ${esc(app)}"></i>`; };
@@ -235,7 +235,7 @@
     if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles"].includes(etat.vue)) rendre();
   }
   // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
-  const DEST_TROUV = [["", "Trouvailles"], ["animation", "Contenu › Animations"], ["texte", "Contenu › Textes"]];
+  const DEST_TROUV = [["", "Une trouvaille"], ["animation", "Une animation"], ["texte", "Un texte"]];
   function trouvaillesVers(dest, vide) {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
     const vus = etat.trouv.filter((x) => x.destination === dest).sort((a, b) => (a.statut === "nouvelle" ? 0 : 1) - (b.statut === "nouvelle" ? 0 : 1));
@@ -245,7 +245,6 @@
     const [mot, cls] = STATUTS_TROUV[x.statut] || STATUTS_TROUV.nouvelle;
     const pieces = x.pieces || [], images = pieces.filter((p) => p.url && /^image\//.test(p.type) && !p.apercu), apercuImg = pieces.find((p) => p.url && p.apercu);
     const l = (x.liens || [])[0];
-    const choix = [...APPS_TROUV, "aclasser"].map((k) => `<option value="${k}" ${x.app === k ? "selected" : ""}>${esc(nomApp[k] || k)}</option>`).join("");
     const comment = x.aiguillage === "objet" ? "nommée dans l'objet" : x.aiguillage === "claude" ? "choisie par Claude" : x.aiguillage === "manuel" ? "choisie dans la console" : "";
     const lien = l ? `<a class="apercu" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
         ${apercuImg ? `<img src="${esc(apercuImg.url)}" alt="" loading="lazy">` : ""}
@@ -268,13 +267,13 @@
       ${(x.liens || []).length > 1 ? `<p class="note">Autres liens : ${x.liens.slice(1, 8).map((y) => `<a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${esc(y.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(", ")}</p>` : ""}
       ${x.raison && x.aiguillage === "claude" ? `<p class="note">Claude : ${esc(x.raison)}</p>` : ""}
       ${habit ? habit.corps : ""}
-      <div class="gestes">${habit ? habit.gestes : x.statut === "utilisee" ? "" : `<label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label><label class="choix-app">Déplacer vers <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>`}${habit ? "" : gestes}</div>
+      <div class="gestes">${habit ? habit.gestes : x.statut === "utilisee" ? "" : btnDep("t:" + x.id) + `<label class="choix-app">En faire <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>`}${habit ? "" : gestes}</div>${habit || x.statut === "utilisee" ? "" : panDep("t:" + x.id)}
     </article>`;
   }
   function vueTrouvailles() {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
     const deplacees = etat.trouv.filter((x) => x.destination && x.app !== "nouvelle").length;
-    const tout = etat.trouv.filter((x) => !x.destination), k = etat.filtreTrouv || "tous", s = etat.statutTrouv || "nouvelle";
+    const tout = etat.trouv.filter((x) => !x.destination && x.app !== "nouvelle"), k = etat.filtreTrouv || "tous", s = etat.statutTrouv || "nouvelle";
     const parApp = new Map(); for (const x of tout) parApp.set(x.app, (parApp.get(x.app) || 0) + 1);
     const FILTRES = [["tous", `Toutes les apps (${tout.length})`], ...[...APPS_TROUV, "aclasser"].filter((a) => parApp.get(a)).map((a) => [a, `${nomApp[a] || a} (${parApp.get(a)})`])];
     const STATUTS = [["nouvelle", "Nouvelles"], ["utilisee", "Utilisées"], ["ecartee", "Écartées"], ["toutes", "Toutes"]];
@@ -323,7 +322,7 @@
     const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return;
     const x = (etat.trouv || []).find((y) => y.id === dep.dataset.trouvDeplacer); if (!x) return;
     const avant = x.destination || "", vers = dep.value; dep.disabled = true;
-    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Déplacée dans ${(DEST_TROUV.find(([k]) => k === vers) || DEST_TROUV[0])[1]}.`); }
+    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Rangée dans ${{ animation: "Contenu › Animations", texte: "Contenu › Textes" }[vers] || "Messages › Trouvailles"}.`); }
     catch (err) { dep.value = avant; dep.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
@@ -385,6 +384,68 @@
     return { id: x.id, origine: "compte", app: appDeSource(x.source), type: question ? "question" : "idee", statut: ETATS_IDEE_COMPTE[x.statut] || "recue", cree: x.cree_le,
       prenom: x.prenom || "", texte: x.probleme || "", courriel: x.courriel || "", contact_ok: !!x.courriel, contact: x.courriel || "", appareil: details, source: boite ? "boite" : "fenetre" };
   });
+  // ---------- « Déplacer » (11 décembre 2026, demande de Francois) : le même geste pour une trouvaille, une idée ou un problème,
+  // vers n’importe quelle app ou « Nouvelle app ». L’élément garde son type, son texte, son auteur et sa date.
+  // Une trouvaille change vraiment d’app. Une idée ou un problème d’un membre reste dans la base de son app d’origine (i.app ne change
+  // jamais : les réponses en dépendent); CLASSE dit seulement où la console le range.
+  let CLASSE = {}, classeErreur = "";
+  const DEP = { ouvert: "", vers: {}, dernier: null, enCours: false };
+  const lieuIdee = (i) => CLASSE[cleAvis(i)] || i.app || "commis";
+  const lieuTesteur = (a) => CLASSE[cleAvisTesteur(a)] || cleApp(a.app);
+  const versApp = (k) => k === "nouvelle" ? "« Nouvelle app »" : nomApp[k] || k;
+  const appsTriees = () => APPS_TROUV.map((a) => [a, nomApp[a] || a]).sort((a, b) => a[1].localeCompare(b[1], "fr"));
+  const court = (s) => { const x = String(s || "").trim(); return x.length > 60 ? x.slice(0, 60) + "…" : x; };
+  const classer = async (cle, origine, app) => { await appel({ action: "classement.deplacer", cle, app: app === origine ? "" : app }); if (app === origine) delete CLASSE[cle]; else CLASSE[cle] = app; };
+  // « t:<id> » une trouvaille, « i:<app>|<id> » une idée ou un problème, « a:<testeur|id> » l’avis d’un testeur
+  function objetDep(k) {
+    const sorte = k[0], cle = k.slice(2);
+    if (sorte === "t") {
+      const x = (etat.trouv || []).find((y) => y.id === cle); if (!x) return null;
+      return { titre: x.titre || "Trouvaille", lieu: x.app, dest: x.destination || null,
+        // Dans « Nouvelle app », la trouvaille n’est plus rangée avec les animations ou les textes; « Annuler » la remet où elle était
+        mettre: async (app, dest) => {
+          const d = dest !== undefined ? dest : app === "nouvelle" ? null : x.destination || null;
+          if (d !== (x.destination || null)) { await appel({ action: "trouvaille.deplacer", id: cle, destination: d }); x.destination = d; }
+          await appel({ action: "trouvaille.app", id: cle, app }); x.app = app; x.aiguillage = "manuel"; },
+        voir: () => { if (x.app === "nouvelle") { NA.etape = ongletNouv(x)[0]; return aller("nouvelles"); } if (x.destination) return allerSuite(x, x.destination); etat.filtreTrouv = x.app; etat.statutTrouv = x.statut; aller("trouvailles"); } };
+    }
+    if (sorte === "a") {
+      const a = (((etat.d || {}).compte || {}).avis_testeurs || []).find((y) => cleAvisTesteur(y) === cle); if (!a) return null;
+      return { titre: court(a.texte), lieu: lieuTesteur(a), mettre: (app) => classer(cle, cleApp(a.app), app), voir: () => aller(lieuTesteur(a) === "nouvelle" ? "nouvelles" : "problemes") };
+    }
+    const i = (((etat.d || {}).retour || {}).idees || []).find((y) => cleAvis(y) === cle); if (!i) return null;
+    return { titre: court(i.texte), lieu: lieuIdee(i), mettre: (app) => classer(cle, i.app || "commis", app),
+      voir: () => { if (lieuIdee(i) === "nouvelle") return aller("nouvelles"); etat.appIdee = lieuIdee(i); if (i.type === "question") { etat.filtreProbleme = i.statut; return aller("problemes"); } etat.filtreIdee = i.statut; aller("idees"); } };
+  }
+  const btnDep = (k) => etat.role === "lecture" || DEP.ouvert === k || (k[0] !== "t" && classeErreur) ? "" : `<button class="btn pale" type="button" data-dep="ouvrir" data-k="${esc(k)}">Déplacer</button>`;
+  function panDep(k) {
+    const o = DEP.ouvert === k && objetDep(k); if (!o) return "";
+    const v = DEP.vers[k] || "", b = (g, mot, cls, off) => `<button class="${cls}" type="button" data-dep="${g}" data-k="${esc(k)}" ${off || DEP.enCours ? "disabled" : ""}>${mot}</button>`;
+    const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Nouvelle app"]]).concat(appsTriees().filter(([a]) => a !== o.lieu));
+    return `<div class="preuve vg-suite"><label class="choix-app">Déplacer vers <select data-dep-vers="${esc(k)}"><option value="">Choisir</option>${choix.map(([a, m]) => `<option value="${a}" ${v === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+      <div class="gestes">${b("faire", "Déplacer", "btn", !v)}${b("fermer", "Fermer", "lien")}</div></div>`;
+  }
+  // En haut de l’écran où le geste s’est fait, jusqu’au prochain changement d’écran
+  function bandeauDep() {
+    const x = DEP.dernier; if (!x || x.vue !== etat.vue) { DEP.dernier = null; return ""; }
+    const o = objetDep(x.k); if (!o || o.lieu !== x.vers) return "";
+    return `<div class="bandeau" role="status">« ${esc(court(o.titre))} » : déplacé vers ${esc(versApp(x.vers))}. <button class="lien" type="button" data-dep="voir" data-k="${esc(x.k)}">Voir</button> <button class="lien" type="button" data-dep="annuler" data-k="${esc(x.k)}" ${DEP.enCours ? "disabled" : ""}>Annuler</button></div>`;
+  }
+  $("#page").addEventListener("change", (e) => { const k = e.target.dataset && e.target.dataset.depVers; if (k) { DEP.vers[k] = e.target.value; rendre(); } });
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-dep]"); if (!b) return;
+    const k = b.dataset.k, g = b.dataset.dep, o = objetDep(k);
+    if (g === "ouvrir" || g === "fermer") { DEP.ouvert = g === "ouvrir" ? k : ""; delete DEP.vers[k]; return rendre(); }
+    if (!o) return;
+    if (g === "voir") return o.voir();
+    const vers = DEP.vers[k], der = DEP.dernier; if (DEP.enCours || (g === "faire" ? !vers : !der)) return;
+    DEP.enCours = true; rendre();
+    try {
+      if (g === "faire") { await o.mettre(vers); DEP.dernier = { k, vers, avant: o.lieu, dest: o.dest, vue: etat.vue }; DEP.ouvert = ""; delete DEP.vers[k]; toast(`Déplacé vers ${versApp(vers)}.`); window.scrollTo({ top: 0 }); }
+      else { await o.mettre(der.avant, der.dest); DEP.dernier = null; toast(`Annulé : de retour dans ${versApp(der.avant)}.`); }
+    } catch (err) { toast(err.message, true); }
+    DEP.enCours = false; rendre();
+  });
   // L'avis de Claude sur une idée (fonction console-idee-avis) : gardé par app + id
   const VERDICTS = { bonne: ["Bonne idée", ""], a_creuser: ["À creuser", " attente"], pas_maintenant: ["Pas maintenant", " neutre"], non: ["Pas pour nous", " refus"] };
   const EFFORTS = { petit: "petit effort", moyen: "effort moyen", gros: "gros effort" };
@@ -424,7 +485,7 @@
     const tamp = i.statut === "recue" ? `<span class="tampon attente">À lire</span>` : `<span class="tampon${i.statut === "non" ? " neutre" : ""}">${esc(STATUTS[i.statut])}</span>`;
     const autres = Object.keys(STATUTS).filter((k) => k !== i.statut && k !== "recue");
     return `<article class="fiche">
-      <div class="tete">${tamp}${puce(i.app || "commis")}<b>${ic} ${esc(mot)}</b><span>${esc(moment(i.cree))}</span>${i.prenom ? `<span>${esc(i.prenom)}</span>` : ""}${i.foyer ? `<span>${i.app === "fanion" ? "groupe" : "foyer"} ${esc(i.foyer)}</span>` : ""}${i.ecran ? `<span>écran ${esc(i.ecran)}</span>` : ""}${SOURCES[i.source] ? `<span>${esc(SOURCES[i.source])}</span>` : ""}</div>
+      <div class="tete">${tamp}${puce(lieuIdee(i))}${lieuIdee(i) !== (i.app || "commis") ? `<span>reçu dans ${esc(nomApp[i.app] || "Le Commis")}</span>` : ""}<b>${ic} ${esc(mot)}</b><span>${esc(moment(i.cree))}</span>${i.prenom ? `<span>${esc(i.prenom)}</span>` : ""}${i.foyer ? `<span>${i.app === "fanion" ? "groupe" : "foyer"} ${esc(i.foyer)}</span>` : ""}${i.ecran ? `<span>écran ${esc(i.ecran)}</span>` : ""}${SOURCES[i.source] ? `<span>${esc(SOURCES[i.source])}</span>` : ""}</div>
       <blockquote>${esc(i.texte)}</blockquote>
       ${i.origine === "compte" ? "" : blocAvis(i)}
       ${i.contact_ok && i.contact ? `<p class="note">Accepte d'être contacté·e : <b>${esc(String(i.contact).startsWith("+") ? tel(i.contact) : i.contact)}</b></p>` : ""}
@@ -433,26 +494,26 @@
       ${i.origine === "compte" ? `<div class="gestes">
         ${i.courriel ? `<a class="btn pale" href="mailto:${esc(i.courriel)}?subject=${esc(encodeURIComponent(`Votre message à ${nomApp[i.app] || "L’Établi"}`))}">Répondre par courriel</a>` : `<span class="note">Pas de courriel laissé : on ne peut pas répondre.</span>`}
         ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
-        <button class="btn pale" data-idee-anim="${esc(i.id)}">Vers les animations</button>
-      </div>
+        ${btnDep("i:" + cleAvis(i))}<button class="btn pale" data-idee-anim="${esc(i.id)}">En faire une animation</button>
+      </div>${panDep("i:" + cleAvis(i))}
     </article>` : `<div class="gestes">
         <button class="btn" data-idee="${esc(i.id)}" data-g="repondre">${i.reponse ? "Modifier la réponse" : "Répondre"}</button>
         ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
         ${(etat.avisEnCours || {})[cleAvis(i)] ? "" : `<button class="btn pale claude" data-idee-avis="${esc(cleAvis(i))}">${(etat.avisIdees || {})[cleAvis(i)] ? "Redemander à Claude" : "Demander à Claude"}</button>`}
-        <button class="btn pale" data-idee-anim="${esc(i.id)}">Vers les animations</button>
+        ${btnDep("i:" + cleAvis(i))}<button class="btn pale" data-idee-anim="${esc(i.id)}">En faire une animation</button>
         ${i.statut !== "faite" ? `<button class="lien" data-idee="${esc(i.id)}" data-g="annoncer">C'est fait : l'annoncer à tous</button>` : ""}
-      </div>
+      </div>${panDep("i:" + cleAvis(i))}
     </article>`}`;
   };
   function vueIdees(d) {
     const r = d.retour || { idees: [], sondages: [], nouveautes: [] };
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     // Le Commis, Le Fanion et Le Plumeau toujours; les autres apps dès qu'elles ont envoyé un message
-    const autresApps = [...new Set(r.idees.map((x) => x.app).filter((k) => k && !["commis", "fanion", "plumeau"].includes(k)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const autresApps = [...new Set(r.idees.map(lieuIdee).filter((k) => k && !["commis", "fanion", "plumeau"].includes(k)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
     const APPS = [["tous", "Toutes les apps"], ["commis", "Le Commis"], ["fanion", "Le Fanion"], ["plumeau", "Le Plumeau"], ...autresApps.map((k) => [k, nomApp[k] || k])];
     const appF = APPS.some(([k]) => k === etat.appIdee) ? etat.appIdee : "tous";
-    const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF;
-    const ids = r.idees.filter(deLapp), nvs = r.nouveautes.filter(deLapp);
+    const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF, ici = (x) => appF === "tous" || lieuIdee(x) === appF;
+    const ids = r.idees.filter(ici), nvs = r.nouveautes.filter(deLapp);
     const F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["beta", "🧪 Du bêta"], ["tous", "Toutes"]];
     const filtre = F.some(([k]) => k === etat.filtreIdee) ? etat.filtreIdee : "recue";
     // « Du bêta » : ce que les testeurs envoient depuis la version bêta (beta.lefanion.ai…), tous états confondus
@@ -1116,7 +1177,7 @@
     const p = d.plumeau || { comptes: [] }, cp = p.comptes || [];
     const q = d.commis.questions.filter((x) => x.app === "plumeau");
     const r = d.retour || { idees: [] };
-    const idees = r.idees.filter((i) => i.app === "plumeau");
+    const idees = r.idees.filter((i) => lieuIdee(i) === "plumeau");
     const somme = (k) => cp.reduce((s, c) => s + (Number(c[k]) || 0), 0);
     const pilote = cp.filter((c) => Number(c.liens) + Number(c.archives) >= 20 && (Number(c.archives) > 0 || Number(c.sugg_gardees) > 0)).length;
     const j30 = (d.couts || []).filter((c) => c.app === "plumeau" && Date.now() - t(c.cree) < 30 * JOUR).reduce((s, c) => s + Number(c.cout_usd || 0), 0);
@@ -1245,15 +1306,15 @@
           ${x.resume ? `<p class="resume">${esc(x.resume)}</p>` : ""}<p><b>Action :</b> ${esc(x.action)}</p>
           ${(x.autres_points || []).length ? `<p class="note"><b>Aussi :</b> ${x.autres_points.map(esc).join(" · ")}</p>` : ""}</div>` : "";
     return `<article class="fiche">
-      <div class="tete">${etatT}${puce(cleApp(a.app))}<b>${ic} ${esc(genre)}</b><span>${esc(moment(a.cree_le))}</span><span>${esc(p.nom || a.etiquette || "Testeur")}${a.etiquette && p.nom ? ` (${esc(a.etiquette)})` : ""}</span>${a.mode ? `<span>mode ${esc(MODES_BETA[a.mode] || a.mode)}</span>` : ""}${a.appareil ? `<span>${esc(a.appareil)}</span>` : ""}${a.page && a.page !== "/" ? `<span>écran ${esc(a.page)}</span>` : ""}</div>
+      <div class="tete">${etatT}${puce(lieuTesteur(a))}${lieuTesteur(a) !== cleApp(a.app) ? `<span>reçu dans ${esc(nomApp[cleApp(a.app)] || a.app)}</span>` : ""}<b>${ic} ${esc(genre)}</b><span>${esc(moment(a.cree_le))}</span><span>${esc(p.nom || a.etiquette || "Testeur")}${a.etiquette && p.nom ? ` (${esc(a.etiquette)})` : ""}</span>${a.mode ? `<span>mode ${esc(MODES_BETA[a.mode] || a.mode)}</span>` : ""}${a.appareil ? `<span>${esc(a.appareil)}</span>` : ""}${a.page && a.page !== "/" ? `<span>écran ${esc(a.page)}</span>` : ""}</div>
       <blockquote>${esc(a.texte)}</blockquote>
       ${analyse}
       <div class="gestes">
         ${a.statut === "nouveau" ? `<button class="btn" data-avis-testeur-statut="${esc(a.id)}" data-statut="fait">C'est fait</button><button class="btn pale" data-avis-testeur-statut="${esc(a.id)}" data-statut="ecarte">Écarter</button>`
           : `<button class="btn pale" data-avis-testeur-statut="${esc(a.id)}" data-statut="nouveau">Remettre à traiter</button>`}
         ${(etat.avisEnCours || {})[k] ? "" : `<button class="btn pale claude" data-avis-testeur-claude="${esc(a.id)}">${x ? "Redemander à Claude" : "Demander à Claude"}</button>`}
-        ${p.cellulaire ? `<a class="lien" href="sms:${esc(p.cellulaire)}">Écrire à ${esc(p.nom || "la personne")}</a>` : ""}
-      </div></article>`;
+        ${btnDep("a:" + k)}${p.cellulaire ? `<a class="lien" href="sms:${esc(p.cellulaire)}">Écrire à ${esc(p.nom || "la personne")}</a>` : ""}
+      </div>${panDep("a:" + k)}</article>`;
   }
   function sectionAvisTesteurs(c) {
     const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouvel avis et recommande une action.";
@@ -2498,8 +2559,8 @@
     if (a.demandes.length) r.push({ app: "fanion", raison: pl(a.demandes.length, "demande de jeu", "demandes de jeux"), sorte: "Demande", geste: "Répondre", vue: "fanion" });
     if (a.essais.length) r.push({ app: "commis", raison: pl(a.essais.length, "essai finit cette semaine", "essais finissent cette semaine"), sorte: "Essai", geste: "Voir les foyers", vue: "commis", detail: "Rien à faire, sauf pour donner plus de temps." });
     for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), sorte: "Courriel", geste: "Lire et répondre", vue: "courriels" });
-    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
-    for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), sorte: "Problème", geste: "Ouvrir le problème", vue: "problemes" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), lieuIdee)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), lieuIdee)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), sorte: "Problème", geste: "Ouvrir le problème", vue: "problemes" });
     for (const k of a.crm) { const c = ((etat.crm || {}).contacts || []).find((x) => x.id === k.contact_id) || {};
       r.push({ app: "holdingai", sorte: "Relance", raison: k.titre, detail: `${c.nom || "Contact"}, ${echeanceTexte(k)}`,
         gestes: `<label class="btn pale fait"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> Fait</label><button class="btn pale" data-fiche="c:${esc(k.contact_id)}" data-vers-crm>Ouvrir la fiche</button>` }); }
@@ -3036,11 +3097,10 @@
   // Rangées avec les trouvailles (app « nouvelle »). Une fois liée à une vraie app, son état se lit dans Applications : jamais deux vérités.
   const NA = { etape: "", ouvert: "", app: {}, enCours: "", dernier: "" };
   const ETAPES_NOUV = [["recu", "Idée"], ["banque", "À l’étude"], ["creation", "En construction"], ["produit", "En bêta"], ["ecarte", "Écartée"]];
-  const ONGLETS_NOUV = [...ETAPES_NOUV, ["envoyee", "Envoyées à une app"], ["app", "Devenues des apps"]];
+  const ONGLETS_NOUV = [...ETAPES_NOUV, ["envoyee", "Déplacées vers une app"], ["app", "Devenues des apps"]];
   const envoiNouv = (x) => { const m = /^envoye:(idee|texte|animation):([a-z]+)$/.exec(x.contenu || ""); return m && { sorte: m[1], app: m[2] }; };
   const refNouv = (x) => `Vient de Nouvelles apps · réf. ${String(x.id).slice(0, 8)}`;
   const copieNouv = (x) => { const v = envoiNouv(x); return !v ? null : v.sorte === "animation" ? ((etat.d.compte || {}).idees_animation || []).find((y) => y.source_detail === refNouv(x) && y.etape !== "ecartee") : (etat.trouv || []).find((y) => y.origine === x.id); };
-  const chezApp = (k) => { const n = nomApp[k] || k; return n.startsWith("Le ") ? `au ${n.slice(3)}` : `à ${n}`; };
   const lienNouv = (x) => { const k = (/^app:([a-z]+)$/.exec(x.contenu || "") || [])[1]; return k && APPS.some(([a]) => a === k) ? k : ""; };
   const ongletNouv = (x) => ONGLETS_NOUV.find(([k]) => k === (lienNouv(x) ? "app" : envoiNouv(x) ? "envoyee" : x.etape)) || ONGLETS_NOUV[0];
   function vueNouvelles(d) {
@@ -3052,21 +3112,23 @@
     if (!onglets.some(([k]) => k === NA.etape)) NA.etape = (onglets.find(([k]) => !["ecarte", "envoyee"].includes(k) && de(k).length) || onglets[0])[0];
     const btn = (x, geste, mot, cls, plus = "") => `<button class="${cls}" type="button" data-nouv="${geste}" data-id="${esc(x.id)}"${plus} ${NA.enCours ? "disabled" : ""}>${mot}</button>`;
     const envoi = (x) => { const app = NA.app[x.id] || "";
-      return `<div class="preuve vg-suite"><p><b>Envoyer à une app qui existe déjà</b></p><p class="note">L’idée devient une idée pour cette app. Elle reste ici, dans « Envoyées à une app ».</p>
-        <label class="choix-app">App <select data-nouv-app="${esc(x.id)}"><option value="">Choisir l’app</option>${APPS_TROUV.map((a) => [a, nomApp[a] || a]).sort((a, b) => a[1].localeCompare(b[1], "fr")).map(([a, m]) => `<option value="${a}" ${a === app ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
-        ${app ? `<p class="note">L’envoyer comme :</p>` : ""}<div class="gestes">${app ? btn(x, "envoyer", "Une idée pour l’app", "btn", ` data-sorte="idee"`) + btn(x, "envoyer", "Un texte", "btn pale", ` data-sorte="texte"`) + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? btn(x, "envoyer", "Une animation", "btn pale", ` data-sorte="animation"`) : "") : ""}${btn(x, "fermer", "Fermer", "lien")}</div></div>`; };
+      return `<div class="preuve vg-suite">
+        <label class="choix-app">Déplacer vers <select data-nouv-app="${esc(x.id)}"><option value="">Choisir</option>${appsTriees().map(([a, m]) => `<option value="${a}" ${a === app ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+        <div class="gestes">${btn(x, "envoyer", "Déplacer", "btn", ` data-sorte="idee" ${app ? "" : "disabled"}`)}${app ? `<span class="note">ou en faire</span>` + btn(x, "envoyer", "Un texte", "btn pale", ` data-sorte="texte"`) + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? btn(x, "envoyer", "Une animation", "btn pale", ` data-sorte="animation"`) : "") : ""}${btn(x, "fermer", "Fermer", "lien")}</div></div>`; };
     const partie = (x) => { const v = envoiNouv(x), y = copieNouv(x), lieu = { idee: "Messages › Trouvailles", texte: "Contenu › Textes", animation: "Contenu › Animations" }[v.sorte];
-      return `<article class="fiche"><div class="tete"><span class="tampon neutre">Envoyée ${esc(chezApp(v.app))}</span><span>${esc(moment(x.cree))}</span></div><h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}
-        <p class="note">${y ? `Dans ${lieu}.` : `Elle n’est plus dans ${lieu}.`}</p><div class="gestes">${y ? btn(x, "voir", "Voir", "btn") : ""}${ecrire ? btn(x, "annuler", "Annuler l’envoi", "lien") : ""}</div></article>`; };
+      return `<article class="fiche"><div class="tete"><span class="tampon neutre">Déplacée vers ${esc(versApp(v.app))}</span><span>${esc(moment(x.cree))}</span></div><h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}
+        <p class="note">${y ? `Dans ${lieu}.` : `Elle n’est plus dans ${lieu}.`}</p><div class="gestes">${y ? btn(x, "voir", "Voir", "btn") : ""}${ecrire ? btn(x, "annuler", "Annuler le déplacement", "lien") : ""}</div></article>`; };
+    const recus = [...((d.retour || {}).idees || []).filter((i) => lieuIdee(i) === "nouvelle").map(ficheIdee), ...((d.compte || {}).avis_testeurs || []).filter((a) => lieuTesteur(a) === "nouvelle").map(ficheAvisTesteur)];
+    const messages = recus.length ? section("Idées et problèmes déplacés ici", "Ils restent aussi dans Messages, sous « Nouvelle app ». La personne qui a écrit n’est pas avisée.", liste(recus, "")) : "";
     const dernier = tous.find((x) => x.id === NA.dernier && envoiNouv(x));
     const fiche = (x) => { if (envoiNouv(x)) return partie(x); const k = lienNouv(x), l = (x.liens || [])[0];
-      return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? { beta: "En bêta", enligne: "En ligne", dev: "En cours" }[statut[k]] : esc(ongletNouv(x)[1])}</span>${x.vigie ? `<span>La Vigie</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
-        <h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}${l && /^https?:/.test(l.url) ? `<p class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80))}</a></p>` : ""}
-        <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire ? "" : (k ? "" : (NA.ouvert === x.id ? "" : btn(x, "ouvrir", "Envoyer à une app", "btn pale")) + `<label class="choix-app">Étape <select data-nouv-etape="${esc(x.id)}">${ETAPES_NOUV.map(([e, m]) => `<option value="${e}" ${x.etape === e ? "selected" : ""}>${m}</option>`).join("")}</select></label>`) +
-          (k || ["creation", "produit"].includes(x.etape) ? `<label class="choix-app">Devenue l’app <select data-nouv-lien="${esc(x.id)}"><option value="">Pas encore une app</option>${APPS.map(([a, m]) => `<option value="${a}" ${k === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>` : "") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`}</div>${ecrire && !k && NA.ouvert === x.id ? envoi(x) : ""}</article>`; };
-    return titre + (dernier ? `<div class="bandeau" role="status">« ${esc(dernier.titre)} » : envoyée ${esc(chezApp(envoiNouv(dernier).app))}. ${btn(dernier, "voir", "Voir", "lien")} ${btn(dernier, "annuler", "Annuler", "lien")}</div>` : "") + (ecrire ? `<form class="invite idanim" id="f-nouvelle"><label class="large">Votre idée d’app, en une phrase<input id="in-nouvelle" required maxlength="200" autocomplete="off"></label><button class="btn" type="submit">Noter l’idée</button></form>` : "") +
+      return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? { beta: "En bêta", enligne: "En ligne", dev: "En cours" }[statut[k]] : esc(ongletNouv(x)[1])}</span>${x.vigie ? `<span>La Vigie</span>` : x.destination !== "amelioration" ? `<span>Trouvaille</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
+        <h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}${l && /^https?:/.test(l.url) ? `<p class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80))}</a></p>` : ""}${(x.pieces || []).some((p) => p.url && /^image\//.test(p.type)) ? `<div class="images">${x.pieces.filter((p) => p.url && /^image\//.test(p.type) && !p.apercu).map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.url)}" alt="${esc(p.nom)}" loading="lazy"></a>`).join("")}</div>` : ""}
+        <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire ? "" : (k ? "" : (x.destination !== "amelioration" ? btnDep("t:" + x.id) : NA.ouvert === x.id ? "" : btn(x, "ouvrir", "Déplacer", "btn pale")) + `<label class="choix-app">Étape <select data-nouv-etape="${esc(x.id)}">${ETAPES_NOUV.map(([e, m]) => `<option value="${e}" ${x.etape === e ? "selected" : ""}>${m}</option>`).join("")}</select></label>`) +
+          (k || ["creation", "produit"].includes(x.etape) ? `<label class="choix-app">Devenue l’app <select data-nouv-lien="${esc(x.id)}"><option value="">Pas encore une app</option>${APPS.map(([a, m]) => `<option value="${a}" ${k === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>` : "") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`}</div>${!ecrire || k ? "" : x.destination !== "amelioration" ? panDep("t:" + x.id) : NA.ouvert === x.id ? envoi(x) : ""}</article>`; };
+    return titre + (dernier ? `<div class="bandeau" role="status">« ${esc(dernier.titre)} » : déplacé vers ${esc(versApp(envoiNouv(dernier).app))}. ${btn(dernier, "voir", "Voir", "lien")} ${btn(dernier, "annuler", "Annuler", "lien")}</div>` : "") + (ecrire ? `<form class="invite idanim" id="f-nouvelle"><label class="large">Votre idée d’app, en une phrase<input id="in-nouvelle" required maxlength="200" autocomplete="off"></label><button class="btn" type="submit">Noter l’idée</button></form>` : "") +
       `<div class="tt-etapes" role="group" aria-label="Étapes">${onglets.map(([k, m]) => `<button class="filtre" type="button" data-nouv-onglet="${k}" aria-pressed="${NA.etape === k}">${k === "ecarte" ? "Écartées" : m} (${de(k).length})</button>`).join("")}</div>` +
-      `<section class="section">${NA.etape === "app" ? `<p class="sous">Leur état vient de la page Applications.</p>` : ""}${liste(de(NA.etape).map(fiche), tous.length ? "Aucune idée à cette étape." : "Aucune idée notée pour l’instant.")}</section>`;
+      `<section class="section">${NA.etape === "app" ? `<p class="sous">Leur état vient de la page Applications.</p>` : ""}${liste(de(NA.etape).map(fiche), tous.length ? "Aucune idée à cette étape." : "Aucune idée notée pour l’instant.")}</section>` + messages;
   }
   $("#page").addEventListener("submit", async (e) => {
     if (e.target.id !== "f-nouvelle") return; e.preventDefault();
@@ -3093,7 +3155,7 @@
     catch (err) { toast(err.message, true); }
     rendre();
   });
-  // « Envoyer à une app » : c’est une idée pour une app qui existe déjà (à ne pas confondre avec « Devenue l’app »)
+  // « Déplacer » une idée notée ici : c’est une idée pour une app qui existe déjà (à ne pas confondre avec « Devenue l’app »)
   async function envoyerNouv(x, sorte) {
     const app = NA.app[x.id]; if (!app || NA.enCours) return;
     NA.enCours = x.id; rendre();
@@ -3108,7 +3170,7 @@
         } catch (err) { x.contenu = (await appel({ action: "trouvaille.nouvelle_annuler", id: x.id })).contenu; throw err; }
       }
       if (r.copie) etat.trouv = [r.copie, ...etat.trouv.filter((y) => y.id !== r.copie.id)];
-      if (v) { NA.ouvert = ""; NA.dernier = x.id; toast(`${r.deja ? "Déjà envoyée" : "Envoyée"} ${chezApp(v.app)}.`); window.scrollTo({ top: 0 }); }
+      if (v) { NA.ouvert = ""; NA.dernier = x.id; toast(`${r.deja ? "Déjà déplacé" : "Déplacé"} vers ${versApp(v.app)}.`); window.scrollTo({ top: 0 }); }
     } catch (err) { toast(err.message, true); }
     finally { NA.enCours = ""; rendre(); }
   }
@@ -3124,7 +3186,7 @@
       }
       x.contenu = (await appel({ action: "trouvaille.nouvelle_annuler", id: x.id })).contenu;
       etat.trouv = etat.trouv.filter((y) => y.origine !== x.id);
-      NA.dernier = ""; NA.etape = ongletNouv(x)[0]; toast("Envoi annulé : l’idée est revenue dans la liste.");
+      NA.dernier = ""; NA.etape = ongletNouv(x)[0]; toast("Annulé : l’idée est revenue dans la liste.");
     } catch (err) { toast(err.message, true); }
     finally { NA.enCours = ""; rendre(); }
   }
@@ -3187,12 +3249,14 @@
           f === "echecs" ? "Aucun échec." : "Aucun courriel noté pour l’instant."));
   }
   function vueProblemes(d) {
-    const qs = ((d.retour || {}).idees || []).filter((x) => x.type === "question");
+    const tousQs = ((d.retour || {}).idees || []).filter((x) => x.type === "question"), apps = [...new Set(tousQs.map(lieuIdee))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const appF = apps.includes(etat.appIdee) ? etat.appIdee : "tous", qs = tousQs.filter((x) => appF === "tous" || lieuIdee(x) === appF);
     const F = [["recue", "À traiter"], ["etudiee", "À l’étude"], ["prevue", "Prévus"], ["faite", "Réglés"], ["non", "Non retenus"], ["tous", "Tous"]];
     const f = F.some(([k]) => k === etat.filtreProbleme) ? etat.filtreProbleme : "recue";
     const vus = qs.filter((x) => f === "tous" || x.statut === f);
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     return section("Questions et problèmes", "Ce que les personnes signalent avec « ? Questions et problèmes » dans les apps. Répondez par courriel; l’état sert à suivre le problème jusqu’à ce qu’il soit réglé.",
+        (apps.length > 1 ? `<div class="filtres">${[["tous", "Toutes les apps"], ...apps.map((k) => [k, nomApp[k] || k])].map(([k, m]) => `<button class="filtre" data-appidee="${k}" aria-pressed="${appF === k}">${k === "tous" ? "" : mini(k)}${esc(m)}</button>`).join("")}</div>` : "") +
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-probleme="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${qs.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vus.map(ficheIdee), f === "recue" ? "Aucun problème à traiter." : "Aucun problème dans cette liste.")) +
       sectionAvisTesteurs(d.compte || {}) +
@@ -3550,7 +3614,7 @@
     if (!estApp) etat.appOnglet = "";
     const contenu = estApp && v !== "fanion" ? ongletsApp(v) + (etat.appOnglet === "fonctions" ? sectionFonctions(v) : etat.appOnglet === "brief" ? sectionBrief(v) : vues[v] ? vues[v](d) : vueAppCompte(d, v))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
-    $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
+    $("#page").innerHTML = tete + bandeauDep() + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
@@ -3588,7 +3652,8 @@
         d.couts = [...(d.couts || []), ...(p.couts || [])];
       } catch (e) { d.plumeau = { comptes: [], erreur: e.message }; }
       // Le Tiroir et Le Gousset (projets à part), lus en parallèle
-      const [ti, go, se, co, fa, be] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" }), pontApp("fanion", { action: "fanion" }), appel({ action: "betas" })]);
+      const [ti, go, se, co, fa, be, cl] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" }), pontApp("fanion", { action: "fanion" }), appel({ action: "betas" }), appel({ action: "classement" })]);
+      CLASSE = cl.status === "fulfilled" ? cl.value.classement || {} : {}; classeErreur = cl.status === "fulfilled" ? "" : cl.reason.message;
       // Adresses bêta qui répondent; si la vérification échoue, la page Applications le dit
       d.betasErreur = be.status !== "fulfilled"; BETAS = d.betasErreur ? {} : be.value.betas || {};
       // Le Fanion : groupes, avis et demandes de jeux lus dans sa base Supabase (plus Firebase, 6 décembre 2026)
@@ -3848,7 +3913,7 @@
       const i = ((d.retour || {}).idees || []).find((y) => String(y.id) === b.dataset.ideeAnim); if (!i) return;
       const texte = String(i.texte || "").trim(), titre = (texte.split(/(?<=[.!?])\s/)[0] || texte).slice(0, 200);
       b.disabled = true;
-      try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: cleApp(i.app || "fanion"), titre: titre || "Idée d’un membre", section: "", description: texte.slice(0, 4000),
+      try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: lieuIdee(i) === "nouvelle" ? cleApp(i.app || "fanion") : lieuIdee(i), titre: titre || "Idée d’un membre", section: "", description: texte.slice(0, 4000),
           source: "membre", source_detail: `${i.prenom || "Un membre"} · ${nomApp[i.app] || i.app || ""}`.slice(0, 300), etape: "recue" });
         if (etat.d.compte) etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])];
         b.textContent = "Dans les animations"; toast(`Ajoutée aux idées reçues de Contenu › Animations.`); }
