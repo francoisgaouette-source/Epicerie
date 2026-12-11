@@ -502,11 +502,14 @@
     return { connu: true, jours: jours <= seuil ? jours : null, genre: "achats", rythme: Math.max(1, Math.round(duree / (n - 1))), depuis: ecart(auj, dernier) };
   }
   // <<< PRÉVISION
+  // Ce qu'on vient de noter rend le calcul périmé, même s'il est en train de se faire (no)
+  function previsionsPerimees() { previsions.quand = 0; previsions.no = (previsions.no || 0) + 1; }
   async function chargerPrevisions() {
     const lid = idLieu(); if (!lid || !state.userId) return;
     const cle = lid + "|" + state.prod.length;
     if (previsions.cle === cle && Date.now() - previsions.quand < 10 * 60000) return;
     previsions = { ...previsions, cle, quand: Date.now() };
+    const no = previsions.no;
     const jour = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
     let rows = [];
     try {
@@ -531,7 +534,7 @@
       liste.push({ p, jours: v.jours, genre: v.genre, pourquoi });
     });
     liste.sort((a, b) => a.jours - b.jours);
-    previsions = { cle, quand: Date.now(), liste, semaines, suivis, connus };
+    previsions = { cle, quand: previsions.no === no ? Date.now() : 0, no: previsions.no, liste, semaines, suivis, connus };
     if (view === "accueil") renderAccueil();
   }
   // « probablement » : ce sont des estimations. Sous le minimum, c'est l'inventaire qui le dit.
@@ -1094,7 +1097,7 @@
     const pp = state.prod.find((x) => x.id === pid); if (pp && !dansLieu(pp, lid)) ajouterAuLieu(pp, lid);
     let r = state.inv.find((x) => x.produit_id === pid && x.lieu_id === lid);
     if (!r) { r = { produit_id: pid, lieu_id: lid, stock: 0, espace_id: null, minimum: null, peremption: null }; state.inv.push(r); }
-    Object.assign(r, champs); previsions.quand = 0;
+    Object.assign(r, champs); previsionsPerimees();
     const { error } = await sb.from("inventaire").upsert({ produit_id: pid, lieu_id: lid, ...champs, maj: new Date().toISOString() }, { onConflict: "produit_id,lieu_id" });
     if (error) { status("La modification n'a pas été enregistrée. Vérifiez votre connexion et réessayez."); console.error(error); scheduleReload("inventaire"); return false; }
     return true;
@@ -1466,7 +1469,7 @@
   async function noterMouvement(pid, type, quantite, source) {
     const lid = idLieu(); if (!lid || (!quantite && type !== "correction")) return;
     try { await sb.from("mouvements").insert({ produit_id: pid, lieu_id: lid, type, quantite, source, jour: today() }); } catch (e) { /* jamais bloquant */ }
-    previsions.quand = 0; // Catherine recalcule à la prochaine ouverture de l'Accueil
+    previsionsPerimees(); // Catherine recalcule à la prochaine ouverture de l'Accueil
   }
   async function preparerJournee() {
     propose = new Map();
@@ -3468,7 +3471,7 @@
       if (refait) {
         try { await sb.from("mouvements").insert(lignes.map((l) => ({ produit_id: l.produit_id, lieu_id: lid, type: "correction", quantite: l.stock, source: "tour", jour: today() }))); } catch (e) { /* jamais bloquant */ }
       }
-      previsions.quand = 0;
+      previsionsPerimees();
     }
     const manque = choix.filter((c) => c.etat !== "ok" && !dansListeLieu(trouver(c.nom))).map((c) => ({ nom: trouver(c.nom).nom, liste_id: liste }));
     if (manque.length) {
