@@ -92,8 +92,9 @@ Deno.serve(async (req: Request) => {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    // max_tokens large : le modèle réfléchit avant de répondre, et une limite trop basse coupait la réponse au milieu.
     // Les instructions fixes de Catherine sont mises en cache : relues à chaque échange, elles coûtent alors une fraction du prix.
-    body: JSON.stringify({ model: MODELE, max_tokens: 600, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: ctx }], messages: msgs }),
+    body: JSON.stringify({ model: MODELE, max_tokens: 2500, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: ctx }], messages: msgs }),
   });
   const out = await r.json().catch(() => ({}));
   if (r.ok) await noterCout("rosalie", m[0].foyer_id || null, MODELE, out.usage);
