@@ -1,0 +1,42 @@
+{
+  "app": "bobine",
+  "maj": "2026-12-11",
+  "depot": "la-bobine",
+  "commit": "0dbe7f4126",
+  "themes": [
+    { "titre": "On m’a dit", "fonctions": [
+      {"nom": "Noter un titre", "quoi": "Une seule case à l’ouverture : on écrit le film ou la série dont on nous a parlé.", "etat": "beta"},
+      {"nom": "Qui t’en a parlé", "quoi": "Ajouter un prénom, si on veut ; il reste privé.", "etat": "beta"},
+      {"nom": "Titres proposés", "quoi": "346 films québécois et 26 séries d’exemple ; un titre inconnu se garde quand même.", "etat": "beta"},
+      {"nom": "Ma liste", "quoi": "Tout ce qu’on nous a conseillé, avec le nom des amis, à trier par films ou séries.", "etat": "beta"},
+      {"nom": "Vu, commencée, finie", "quoi": "Cocher un film vu ou une série commencée, puis finie, et donner ses étoiles.", "etat": "beta"},
+      {"nom": "Remercier l’ami", "quoi": "Un message déjà écrit, à modifier et à envoyer soi-même ; l’envoi est simulé sur le bêta.", "etat": "beta"}
+    ] },
+    { "titre": "Mes 4 films d’ici", "fonctions": [
+      {"nom": "Choisir ses 4 films", "quoi": "Quatre films québécois préférés, en une minute et sans compte.", "etat": "beta"},
+      {"nom": "Envoyer sa carte", "quoi": "Un lien ou une image à envoyer à sa gang.", "etat": "beta"},
+      {"nom": "Comparer avec un ami", "quoi": "L’ami choisit les siens et on voit ce qu’on a en commun.", "etat": "beta"},
+      {"nom": "Garder les films de l’ami", "quoi": "Ceux qu’on veut voir restent au bas de la page.", "etat": "beta"}
+    ] },
+    { "titre": "Mon carnet et mes listes", "fonctions": [
+      {"nom": "Journal", "quoi": "Les films vus, avec la date, les étoiles, un mot et un coup de cœur.", "etat": "beta"},
+      {"nom": "Films", "quoi": "Parcourir et chercher des films ; des exemples pour l’instant.", "etat": "beta"},
+      {"nom": "Listes de films", "quoi": "Ses propres sélections, par humeur ou par saison.", "etat": "beta"},
+      {"nom": "Profil et statistiques", "quoi": "Ses coups de cœur, ses notes et son année de cinéma.", "etat": "beta"}
+    ] },
+    { "titre": "Compte", "fonctions": [
+      {"nom": "Même liste sur tous ses appareils", "quoi": "La liste suit la personne connectée ; il reste à l’essayer avec un vrai compte.", "etat": "confirmer"},
+      {"nom": "Une idée?", "quoi": "Écrire à l’équipe depuis l’app ; il reste à l’essayer avec un vrai compte.", "etat": "confirmer"}
+    ] },
+    { "titre": "À venir", "fonctions": [
+      {"nom": "Tous les films et séries", "quoi": "Les vrais titres et les vraies affiches, dans la même case.", "etat": "prevu"},
+      {"nom": "Où le regarder", "quoi": "Les services qui l’offrent au Canada, si l’information est fiable.", "etat": "prevu"},
+      {"nom": "Si t’as aimé…", "quoi": "Trois titres semblables sur ses services, ceux des amis d’abord.", "etat": "prevu"}
+    ] },
+    { "titre": "Idées à décider", "fonctions": [
+      {"nom": "Carte de merci", "quoi": "Une image en forme de billet de cinéma pour remercier l’ami qui a bien conseillé.", "etat": "idee"},
+      {"nom": "Glisse-moi une reco", "quoi": "Un lien personnel où un ami suggère un titre, sans compte.", "etat": "idee"},
+      {"nom": "On regarde quoi ce soir?", "quoi": "Quelques questions rapides pour choisir dans sa liste.", "etat": "idee"}
+    ] }
+  ]
+}
