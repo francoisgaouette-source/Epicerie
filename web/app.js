@@ -190,6 +190,7 @@
     document.querySelectorAll("[data-nav-view]").forEach((b) => { const on = b.dataset.navView === v; b.classList.toggle("actif", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     document.body.dataset.vue = v;
     if (v === "recettes" && window.Recettes) Recettes.rafraichir();
+    if (v === "accueil") { try { chargerPrevisions(); } catch (e) { /* avant le chargement */ } } // ce qu'on vient de noter compte tout de suite
     if (v !== "produits") document.body.classList.remove("ajout-ouvert");
     try { renderMenuLieux(); } catch (e) { /* avant le chargement */ }
     try { localStorage.setItem("vue", v); } catch (e) {}
