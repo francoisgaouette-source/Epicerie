@@ -3699,8 +3699,7 @@
     return `<section class="section">${tuilesListe([
         ["Brouillons", brouillons.length, `${brouillons.filter((b) => b.statut === "a_valider").length} à valider`, ""],
         ["Campagnes", 0, "aucune lancée (simulation)", ""],
-        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."],
-        ["Dépenses", "0 $", "simulation · budget publicitaire 0 $", ""]])}</section>` +
+        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."]] /* tuile « Dépenses » retirée : l’argent est dans Finance (Francois, 12 décembre 2026) */)}</section>` +
       section("Mode d’exécution", "",
         table([{ t: "" }, { t: "État" }, { t: "Détail" }], [
           [`<span class="nom">Mode</span>`, `<span class="tampon attente">Simulation</span>`, "Le GTM prépare et trace; il n’envoie, ne publie et n’achète rien."],
