@@ -3250,7 +3250,7 @@
   }
   function vueTextes() {
     const ecrire = etat.role !== "lecture"; // bouton d’ajout en haut à droite, formulaire sur demande (Francois, 12 décembre 2026)
-    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Textes</h2>${ecrire && !TX.ajout ? `<button class="btn" type="button" data-tx-ajout="ouvrir">Ajouter un texte</button>` : ""}</div>`;
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Textes</h2>${ecrire && !TX.ajout ? `<button class="btn" type="button" data-tx-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
     if (etat.trouv === undefined) { chargerTrouvailles(); return titre + `<p class="charge">Lecture des textes…</p>`; }
     if (etat.trouvErreur) return titre + `<div class="bandeau">Les textes n’ont pas pu être lus : ${esc(etat.trouvErreur)}.</div>`;
     const tous = etat.trouv.filter((x) => x.destination === "texte"), de = (k) => tous.filter((x) => etapeTexte(x) === k);
