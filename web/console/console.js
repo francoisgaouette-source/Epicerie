@@ -3559,7 +3559,7 @@
     return { idee: tr("idee"), texte: tr("texte"), nouvelle: tr("nouvelle"), app: tr("app"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x) && y.app === appVigie(x)), annonce: brouillonDe(d, x.id) };
   }
   function suiteDecouverte(d, x) {
-    if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return `<p class="note">Lecture…</p>`; }
+    if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return { boutons: `<p class="note">Lecture…</p>`, envoye: "", archiver: "" }; }
     const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
     const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Contenu › Animations" : "La Vigie › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "La Vigie › Trouvailles"],
       animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Apps, ${ongletNouv(y)[1]}`],
@@ -3573,8 +3573,9 @@
     // L’app est celle de la découverte; une découverte sans app réelle devient une idée de nouvelle app.
     const reelle = !["holdingai", "aclasser", "nouvelle"].includes(app), sorteApp = reelle ? "app" : "nouvelle";
     const choix = ((d.compte || {}).idees_animation && reelle && !anims.length ? bouton("animation", "Une animation") : "") + bouton("texte", "Un texte") + (s.app || s.nouvelle ? "" : bouton(sorteApp, "Une idée d’app"));
-    const liste_ = faits ? `<p class="note"><b>Envoyée :</b></p><ul class="note-liste">${faits}</ul>` : "";
-    return ecrire ? liste_ + `<div class="gestes">${choix}${x.statut === "a_examiner" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver</button>` : x.statut === "archive" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>` : ""}</div>` : liste_;
+    // Carte dépouillée (Francois, 12 décembre 2026) : trois boutons seulement; ce qui a été envoyé et « Archiver » vont dans « Détails »
+    return { boutons: ecrire && choix ? `<div class="gestes">${choix}</div>` : "", envoye: faits ? `<p class="note"><b>Envoyée :</b></p><ul class="note-liste">${faits}</ul>` : "",
+      archiver: !ecrire ? "" : x.statut === "a_examiner" ? `<button class="lien" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver sans l’envoyer</button>` : x.statut === "archive" ? `<button class="lien" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>` : "" };
   }
   function voirSuite(x, sorte, anim) {
     const y = anim ? ((etat.d.compte || {}).idees_animation || []).find((z) => z.id === anim) : suitesVigie(etat.d, x)[sorte]; if (y) allerSuite(y, sorte);
@@ -3628,18 +3629,21 @@
   $("#page").addEventListener("change", (e) => { const id = e.target.dataset && e.target.dataset.vgApp; if (id) { VG.app[id] = e.target.value; rendre(); } });
   function ficheDecouverte(d, x) {
     const [mot, cls] = STATUTS_DECOUVERTE[x.statut] || [x.statut, "neutre"];
-    const c = x.catalogue || null, b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
+    const c = x.catalogue || null, b = brouillonDe(d, x.id), su = suiteDecouverte(d, x);
+    // Carte dépouillée (Francois, 12 décembre 2026) : l’app, la date, le titre, le résumé et trois boutons; le reste est gardé dans « Détails »
     return `<article class="fiche" id="decouverte-${esc(x.id)}">
-      <span class="tampon ${cls}">${esc(mot)}</span>
-      <div class="tete">${puce(x.app)}${x.demo ? tamponDemo : ""}<span>collectée ${esc(moment(x.collecte_le))}</span>${x.publie_le ? `<span>publiée le ${esc(jour(x.publie_le))}</span>` : `<span>date de publication inconnue</span>`}</div>
+      <div class="tete">${puce(x.app)}${x.demo ? tamponDemo : ""}<span>${esc(moment(x.collecte_le))}</span></div>
       <h3 class="objet">${esc(x.titre)}</h3>
       <p>${esc(x.resume)}</p>
+      ${su.boutons}
+      <details class="plus"><summary>Détails</summary>
+      <p class="note"><b>État :</b> ${esc(mot)}${x.publie_le ? ` · publiée le ${esc(jour(x.publie_le))}` : ""}</p>
       <p class="note"><b>Pourquoi c’est pertinent :</b> ${esc(x.raison)}</p>
       <div class="preuve"><p class="note"><b>Preuve :</b> ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url.replace(/^https:\/\//, ""))}</a>` : "aucune adresse (donnée de démonstration)"}</p>
         ${x.extrait ? `<blockquote>${esc(x.extrait)}</blockquote>` : ""}</div>
       ${x.incertitude ? `<p class="note alerte"><b>Incertitude :</b> ${esc(x.incertitude)}</p>` : ""}
       ${c ? `<p class="note"><b>Catalogue de ${esc(nomApp[x.app] || x.app)} :</b> ${esc(VERDICTS_CATALOGUE[c.verdict] || c.verdict || "")}${(c.proches || []).length ? ` (proche de ${c.proches.map((p) => `« ${esc(p)} »`).join(", ")})` : ""}. ${esc(c.note || "")}</p>` : `<p class="note">Comparaison avec le catalogue : indisponible.</p>`}
-      ${suiteDecouverte(d, x)}${b ? `<p><button class="lien" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button></p>` : ""}</article>`;
+      ${su.envoye}${b ? `<p><button class="lien" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button></p>` : ""}${su.archiver ? `<p>${su.archiver}</p>` : ""}</details></article>`;
   }
   function vueVigie(d) {
     const v = vigieDe(d);
@@ -3671,7 +3675,7 @@
               `<span class="tampon ${cls}">${esc(mot)}</span>`, (m.sources || []).length, esc(FREQUENCES[m.frequence] || m.frequence), libre(m.dernier_passage), libre(m.prochain_passage), esc(cad(Number(m.plafond_cout_usd || 0) * TAUX))]; }),
           `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`))) : partie === "sources" ? (
       section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""))) : (
-      section("Découvertes", "Chaque découverte montre sa preuve, sa date, la raison de pertinence, l’incertitude et la comparaison avec le catalogue.",
+      section("Découvertes", "Un clic l’envoie dans Contenu : une animation, un texte ou une idée d’app. La preuve et la source sont dans « Détails ».",
         `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot} (${toutes.filter((x) => groupe(x) === k).length})</button>`).join("")}</div>` +
         liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste."))));
   }
