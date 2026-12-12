@@ -755,3 +755,5 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 }
 .lien-cote { color: var(--gris); }
 .lien-cote:hover { color: var(--nuit); background: var(--doux); }
+/* Date à droite d’un titre (Fonctionnalités, 12 décembre 2026) */
+.section h2 .titre-date { font: 400 13px var(--f, inherit); color: var(--gris); margin-left: 10px; white-space: nowrap; }

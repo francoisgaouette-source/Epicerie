@@ -1403,7 +1403,8 @@
     if (!x || x.en) return `<p class="charge">Lecture des fonctions…</p>`;
     if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Touchez Actualiser pour réessayer."}</p>`);
     const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
-    return section("Fonctionnalités", `Liste tenue à jour le ${esc(jour(x.d.maj + "T12:00:00"))}.${n.ligne ? " Sans étiquette : la fonction est en ligne." : ""}`, listeFonctions(x.d)) +
+    // La date à droite du titre, en petit; plus de phrase « Sans étiquette » (Francois, 12 décembre 2026)
+    return section(`Fonctionnalités <small class="titre-date">à jour le ${esc(jour(x.d.maj + "T12:00:00"))}</small>`, "", listeFonctions(x.d)) +
       (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", listeFonctions(c.d)) : "");
   }
   // ---------- « Brief » de chaque app (11 décembre 2026, demande de Francois) : brief et feuille de route, pour le propriétaire seulement, et les fonctions de l’app
