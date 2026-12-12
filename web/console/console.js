@@ -3191,7 +3191,7 @@
     if (!AN.etape) AN.etape = ["recue", "produite", "creation", "idee"].find((k) => de(k).length) || "idee";
     // Classées par app, l’app sous chaque titre (Francois, 12 décembre 2026)
     const items = de(AN.etape).slice().sort((a, b) => (nomApp[a.app] || a.app || "").localeCompare(nomApp[b.app] || b.app || "", "fr")), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
-    if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "")}</div>`;
+    if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire && ouverte.etape !== "idee" ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "") /* fiche de la Banque : seulement « Envoyer à la création » et « Écarter » (Francois, 12 décembre 2026) */}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
     const nb = (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
     const ajout = AN.ajout && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
