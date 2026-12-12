@@ -1797,7 +1797,7 @@
     const seuil = laisse > 0 ? Math.ceil(((fixes + commun) * TAUX) / laisse) : null;
 
     const haut = sectionFrais(), fv = etat.fraisVariables; // les factures, quand elles sont lues, remplacent la mesure faite dans les apps
-    return `<section class="section">${chiffres([[fv ? cad(fixes * TAUX + fv.total) : cadUsd(fixes + ia), "par mois, tout compris"], [cadUsd(fixes), "frais fixes par mois"], [fv ? cad(fv.total) : cadUsd(ia), fv ? "frais variables, 30 derniers jours" : "Claude à l'utilisation, par mois"], [seuil ? `${seuil} foyers` : "—", "pour que Le Commis couvre tout"]])}</section>` + haut +
+    return `<section class="section">${chiffres([[fv ? cad(fixes * TAUX + fv.total) : cadUsd(fixes + ia), "par mois, tout compris"], [cadUsd(fixes), "frais fixes par mois"], [fv ? cad(fv.total) : cadUsd(ia), fv ? "frais variables, 30 derniers jours" : "Claude à l'utilisation, par mois"]])}</section>` /* tuile « foyers pour que Le Commis couvre tout » retirée (Francois, 12 décembre 2026) */ + haut +
       section("Frais fixes mensuels", `Montants en dollars canadiens, au taux de ${TAUX.toFixed(2).replace(".", ",")} $ CA pour 1 $ US (frais de carte compris). Ils servent à toutes les apps.`,
         table([{ t: "Poste" }, { t: "Détail" }, { t: "Par mois", n: 1 }],
           [...FRAIS_FIXES.map((f) => [`<span class="nom">${esc(f.poste)}</span>`, esc(f.detail), esc(cadUsd(f.usd))]),
