@@ -2150,7 +2150,7 @@
       `<section class="section">${chiffres([[vrais.length, vrais.length > 1 ? "utilisateurs" : "utilisateur"], [vrais.filter((p) => p.statut === "payant").length, vrais.filter((p) => p.statut === "payant").length > 1 ? "payants" : "payant"], [tachesDues().length, "à relancer"]]).replace('class="chiffres"', 'class="chiffres trois"')}</section>` +
       `<section class="section"><div class="crm-barre">
         <input id="crm-q" type="search" placeholder="Chercher un nom, un courriel, une étiquette" value="${esc(etat.crmRecherche || "")}" aria-label="Chercher dans le CRM">
-        <div class="crm-boutons" data-crm-ecrit data-monter><button class="btn" data-crm="nouveau">Ajouter un contact</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
+        <div class="crm-boutons" data-crm-ecrit data-monter><button class="btn" data-crm="nouveau">Ajouter</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
       </div>
       <div class="crm-filtres" role="group" aria-label="Filtrer">${FILTRES.map(([k, mot]) => `<button class="filtre" data-crm-filtre="${k}" ${f === k ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${esc(mot)}</button>`).join("")}
         ${etiquettes.length ? `<select id="crm-etiquette" aria-label="Étiquette"><option value="">Toutes les étiquettes</option>${etiquettes.map((e) => `<option ${etat.crmEtiquette === e ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
@@ -2656,7 +2656,7 @@
     veille: "Les sites que La Vigie surveille.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
-    crm: "Utilisateurs (dont les testeurs bêta), entreprises et leur statut de vente ou de partenariat. Les suivis sont dans À faire.",
+    crm: "", // phrase retirée (Francois, 12 décembre 2026)
     atraiter: "Tout ce qui arrive : courriels, idées, trouvailles, problèmes et avis des testeurs. Ce qui est traité sort de la liste.",
     courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
     problemes: "Questions et problèmes signalés par les membres dans les apps.",
