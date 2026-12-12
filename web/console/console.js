@@ -1260,7 +1260,7 @@
     const [mot, cls] = STATUTS_ANIM[a.statut] || STATUTS_ANIM.a_approuver;
     return `<article class="fiche">
       <div class="tete"><span class="tampon${cls}">${esc(mot)}</span>${puce(cleApp(a.app))}<b>${esc(a.titre)}</b>${a.section ? `<span>${esc(a.section)}</span>` : ""}<span>${esc(a.statut === "a_approuver" ? "ajoutée " + moment(a.cree_le) : "décidée " + moment(a.decide_le))}</span></div>
-      ${apercu && a.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(a.apercu_url))}" title="Aperçu : ${esc(a.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${APERCU_INTEGRE && apercu && a.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(a.apercu_url))}" title="Aperçu : ${esc(a.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
       ${a.note && a.statut !== "a_approuver" ? `<p class="note"><b>Note :</b> ${esc(a.note)}</p>` : ""}
       ${a.statut === "a_approuver" ? `<label class="anim-note">Note (facultative)<textarea id="anim-note-${esc(a.id)}" rows="2" maxlength="2000" placeholder="ex. Plus lent au début, le texte est trop petit">${esc(a.note || "")}</textarea></label>` : ""}
       <div class="gestes">
@@ -2859,6 +2859,9 @@
   const fenetreChangements = (x) => saisir({ titre: `Changements : « ${x.titre} »`, info: "L’animation retourne à « Création » avec vos changements.", etiquette: "Changements voulus",
     exemple: "ex. Plus lent au début, le texte est trop petit", bouton: "Envoyer" }).then((r) => (r && r.texte) || null);
   // L’aperçu passe par le bêta : la vraie app est fermée pendant le bêta (12 décembre 2026)
+  // Le bêta demande la connexion d’un testeur : dans un cadre de la console, il montre l’écran de connexion. L’aperçu s’ouvre donc dans un onglet (bouton « Aperçu »),
+  // là où la connexion de testeur est gardée. Remettre à true quand le bêta acceptera ?apercu= sans connexion.
+  const APERCU_INTEGRE = false;
   const urlApercu = (u) => String(u || "").replace(/^https:\/\/app\./, "https://beta.");
   const btnApercu = (an) => an && an.apercu_url ? `<a class="btn pale" href="${esc(urlApercu(an.apercu_url))}" target="_blank" rel="noopener">Aperçu</a>` : "";
   const noteIa = (x, etiquette, exemple) => `<label class="anim-note">${etiquette}<textarea id="ia-note-${esc(x.id)}" rows="2" maxlength="2000" placeholder="${esc(exemple)}"></textarea></label>`;
@@ -2905,7 +2908,7 @@
       ${x.description ? `<p>${esc(x.description)}</p>` : ""}
       ${texte}
       ${x.note && x.etape !== "recue" && x.etape !== "idee" ? `<p class="note"><b>Dernière demande :</b> ${esc(x.note)}</p>` : ""}
-      ${an && an.apercu_url && ["produite", "en_attente", "publiee"].includes(x.etape) ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(an.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${APERCU_INTEGRE && an && an.apercu_url && ["produite", "en_attente", "publiee"].includes(x.etape) ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(an.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
       ${champ}
       <div class="gestes">${gestes}${deplacer || ""}</div></article>`;
   }
@@ -3150,7 +3153,7 @@
     const b = (g, geste, mot, cls = "btn pale", id = "") => `<button class="${cls}" type="button" data-dem="${geste}" data-g="${esc(g.cle)}" data-id="${esc(id)}" ${DEM.agit ? "disabled" : ""}>${mot}</button>`;
     const cote = (g, x, n) => { const an = animDe(x), choix = g.type !== "contredisent" && ecrire && n > 1;
       return `<div class="dem-cote"><p class="dem-nom"><b>${esc(x.titre)}</b>${g.garder === x.id && choix ? ` <span class="tampon">Samuel garderait celle-ci</span>` : ""}<small>${esc([x.section, nomOnglet(ONGLETS_ANIM, x.etape === "en_attente" ? "produite" : x.etape)].filter(Boolean).join(" · "))}</small></p>
-        ${an && an.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(x.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+        ${APERCU_INTEGRE && an && an.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(x.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
         ${x.description ? `<p>${esc(String(x.description).slice(0, 700))}</p>` : ""}${x.scenario ? `<details><summary>Lire le texte</summary><div class="scenario">${esc(x.scenario).replace(/\n/g, "<br>")}</div></details>` : ""}
         <div class="gestes">${choix ? (n === 2 ? b(g, "garder", "Garder celle-ci", "btn", x.id) : b(g, "ecarter", "Écarter celle-ci", "btn pale", x.id)) : ""}${b(g, "fiche", "Voir la fiche", "lien", x.id)}</div></div>`; };
     const fiche = (g) => { const xs = membresDem(g), [mot, cls] = TYPES_DEM[g.type] || TYPES_DEM.recoupent, ouvert = DEM.ouvert === g.cle;
