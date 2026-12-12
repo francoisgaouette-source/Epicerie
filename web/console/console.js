@@ -3219,12 +3219,14 @@
   }
   // ---------- Contenu › Textes : les mêmes étapes (10 décembre 2026). Un texte est une trouvaille déplacée ici (La Vigie › Trouvailles) ou une idée
   // ajoutée à la main; la console ne l’envoie nulle part : « Publiés » veut dire qu’on l’a mis soi-même dans l’app ou sur le site.
-  const ONGLETS_TEXTE = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produits"], ["publie", "5. Publiés"], ["attente", "En attente"], ["ecarte", "Écartés"]];
+  // Francois, 12 décembre 2026 : la console n’écrit pas les textes, c’est le menu vers l’app. Reçus → Banque → Vers l’app (étape « publie » dans la base).
+  // Les anciennes étapes Création, Produits et En attente s’affichent dans la Banque, sans rien changer dans la base.
+  const ONGLETS_TEXTE = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["publie", "3. Vers l’app"], ["ecarte", "Écartés"]];
   const AIDE_TEXTE = { recu: "Les trouvailles déplacées ici (La Vigie › Trouvailles) et les idées ajoutées à la main. On les écarte ou on les met dans la banque.",
     banque: "Les textes qu’on veut écrire un jour.", creation: "En écriture : ouvrez la fiche pour écrire le texte et le garder.", produit: "Le texte est prêt : relisez-le, copiez-le, puis déplacez-le dans « Publiés » une fois en ligne.",
     publie: "Les textes mis en ligne. La console ne publie pas elle-même : c’est un suivi.", attente: "Textes gardés pour plus tard.", ecarte: "Idées qu’on ne veut pas écrire." };
-  const etapeTexte = (x) => x.etape || (x.statut === "utilisee" ? "publie" : x.statut === "ecartee" ? "ecarte" : "recu");
-  const versTexte = (x) => ONGLETS_TEXTE.filter(([k]) => k !== etapeTexte(x) && (!["produit", "publie"].includes(k) || x.contenu));
+  const etapeTexte = (x) => { const e = x.etape || (x.statut === "utilisee" ? "publie" : x.statut === "ecartee" ? "ecarte" : "recu"); return ["creation", "produit", "attente"].includes(e) ? "banque" : e; };
+  const versTexte = (x) => ONGLETS_TEXTE.filter(([k]) => k !== etapeTexte(x));
   async function deplacerTextes(ids, etape) {
     const xs = ids.map((id) => (etat.trouv || []).find((y) => y.id === id)).filter((x) => x && etapeTexte(x) !== etape); if (!xs.length) return false;
     if (etape === "ecarte" && xs.length > 1 && !(await confirmer({ titre: `Écarter ${xs.length} textes ?`, texte: "Vous pourrez les remettre depuis « Écartés ».", bouton: "Écarter" }))) return false;
@@ -3254,10 +3256,11 @@
     if (etat.trouv === undefined) { chargerTrouvailles(); return titre + `<p class="charge">Lecture des textes…</p>`; }
     if (etat.trouvErreur) return titre + `<div class="bandeau">Les textes n’ont pas pu être lus : ${esc(etat.trouvErreur)}.</div>`;
     const tous = etat.trouv.filter((x) => x.destination === "texte"), de = (k) => tous.filter((x) => etapeTexte(x) === k);
-    if (!TX.etape) TX.etape = ["produit", "creation", "banque"].find((k) => de(k).length) || "recu";
+    if (!ONGLETS_TEXTE.some(([k]) => k === TX.etape)) TX.etape = "";
+    if (!TX.etape) TX.etape = ["recu", "banque"].find((k) => de(k).length) || "recu";
     const items = de(TX.etape), x = TX.id && tous.find((y) => y.id === TX.id);
     if (x) {
-      const k = etapeTexte(x), ecrit = ecrire && ["creation", "produit", "attente"].includes(k), g = (geste, mot, cls, extra = "") => `<button class="${cls}" type="button" data-ee="texte" data-geste="${geste}" data-id="${esc(x.id)}" ${extra}>${mot}</button>`;
+      const k = etapeTexte(x), ecrit = false, g = (geste, mot, cls, extra = "") => `<button class="${cls}" type="button" data-ee="texte" data-geste="${geste}" data-id="${esc(x.id)}" ${extra}>${mot}</button>`;
       const app = `<label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${[...APPS_TROUV, "aclasser"].map((a) => `<option value="${a}" ${x.app === a ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>`;
       const champ = ecrit ? `<label class="anim-note">Le texte<textarea id="tx-contenu" rows="10" maxlength="20000" placeholder="Écrivez le texte ici">${esc(x.contenu || "")}</textarea></label>` : x.contenu ? `<div class="scenario">${esc(x.contenu).replace(/\n/g, "<br>")}</div>` : "";
       const gestes = (ecrit ? (k === "creation" ? g("texte-garder", "Garder et passer à Produits", "btn", 'data-k="produit"') : "") + g("texte-garder", "Garder le texte", "btn pale") : "") + choixDeplacer("texte", x.id, x.titre, versTexte(x)) + app + g("texte-effacer", "Effacer", "lien");
@@ -3267,11 +3270,11 @@
     const ajout = TX.ajout && ecrire ? `<form class="invite idanim" id="f-texte"><label>Idée de texte<input id="in-tx-titre" required maxlength="200" placeholder="ex. Comment jouer un neuf trous"></label>
       <label>App<select id="in-tx-app">${[...APPS_TROUV, "aclasser"].map((a) => `<option value="${a}" ${a === (etat.app || "fanion") ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
       <label class="large">Ce qu’il doit dire (facultatif)<input id="in-tx-desc" maxlength="4000"></label><div class="gestes"><button class="btn" type="submit">Ajouter aux reçus</button><button class="lien" type="button" data-tx-ajout="fermer">Annuler</button></div></form>` : "";
-    const lot = [["recu", "Reçus"], ["banque", "Banque"], ["creation", "Création"], ["attente", "En attente"], ["ecarte", "Écartés"]].filter(([k]) => k !== TX.etape);
+    const lot = [["recu", "Reçus"], ["banque", "Banque"], ["publie", "Vers l’app"], ["ecarte", "Écartés"]].filter(([k]) => k !== TX.etape);
     return titre + ongletsEtapes("texte", TX, ONGLETS_TEXTE, (k) => de(k).length) + `<section class="section">${ajout}` + /* plus de paragraphe d’explication (Francois, 12 décembre 2026) */
-      listeEtapes({ cle: "texte", items, options: versTexte, lot: TX.etape === "publie" ? null : lot, mots: ["texte coché", "textes cochés"], suite: TX.etape === "recu" ? ["banque", "Mettre dans la banque"] : TX.etape === "banque" ? ["creation", "Envoyer à la création"] : null,
+      listeEtapes({ cle: "texte", items, options: versTexte, lot, mots: ["texte coché", "textes cochés"], suite: TX.etape === "recu" ? ["banque", "Mettre dans la banque"] : TX.etape === "banque" ? ["publie", "Déplacer vers l’app"] : null,
         filtres: apps.length > 1 ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : null, valeur: (y) => y.app, vide: "Aucun texte ici.",
-        ligne: (y) => [y.titre || "Trouvaille", `${nomApp[y.app] || y.app} · ${moment(y.cree)}`, etapeTexte(y) === "creation" ? (y.contenu ? "Texte commencé" : `<span class="manque">Texte à écrire</span>`) : ""] }) + `</section>`;
+        ligne: (y) => [y.titre || "Trouvaille", `${nomApp[y.app] || y.app} · ${moment(y.cree)}`, ""] }) + `</section>`;
   }
   $("#page").addEventListener("submit", async (e) => {
     if (e.target.id !== "f-texte") return; e.preventDefault();
