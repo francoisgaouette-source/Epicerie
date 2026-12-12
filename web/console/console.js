@@ -1408,7 +1408,7 @@
     if (!x || x.en) return `<p class="charge">Lecture des fonctions…</p>`;
     if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Touchez Actualiser pour réessayer."}</p>`);
     const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
-    return section("Fonctions", `En attendant le brief : la liste tenue à jour le ${esc(jour(x.d.maj + "T12:00:00"))}.${n.ligne ? " Sans étiquette : la fonction est en ligne." : ""}`, listeFonctions(x.d)) +
+    return section("Fonctionnalités", `Liste tenue à jour le ${esc(jour(x.d.maj + "T12:00:00"))}.${n.ligne ? " Sans étiquette : la fonction est en ligne." : ""}`, listeFonctions(x.d)) +
       (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", `<details class="plus"><summary>Voir les fonctions communes</summary>${listeFonctions(c.d)}</details>`) : "");
   }
   // ---------- « Brief » de chaque app (11 décembre 2026, demande de Francois) : brief et feuille de route, pour le propriétaire seulement, et les fonctions de l’app
@@ -1553,21 +1553,28 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     return blob;
   }
+  // Trois onglets sous « Brief » : Brief, Fonctionnalités, Feuille de route (demande de Francois, 12 décembre 2026).
+  // Le brief et la feuille de route : propriétaire seulement (vérifié par le serveur). Les fonctionnalités : tous les comptes de la console.
   function sectionBrief(k) {
-    // Un seul document : le brief (sa section 7 dit déjà ce que fait l’app), puis la feuille de route.
-    // Sans brief (pas encore envoyé, illisible, ou compte autre que le propriétaire) : la liste des fonctions, en attendant.
-    const fonctions = () => sectionFonctions(k);
-    if (etat.role !== "proprio") return fonctions();
+    const proprio = etat.role === "proprio";
+    const O = proprio ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"]] : [["fonctions", "Fonctionnalités"]];
+    const o = O.some(([x]) => x === etat.briefOnglet) ? etat.briefOnglet : O[0][0];
+    const onglets = `<div class="onglets-app" role="tablist" aria-label="Documents de ${esc(nomApp[k] || k)}">${O.map(([x, m]) =>
+      `<button class="onglet-app" role="tab" type="button" data-aller="${k}/${x}" aria-selected="${o === x}">${m}</button>`).join("")}</div>`;
+    if (o === "fonctions") return onglets + sectionFonctions(k);
     const x = BRIEFS[k]; if (!x) setTimeout(() => chargerBrief(k), 0);
-    if (!x || x.en) return `<p class="charge">Lecture du brief…</p>`;
-    if (x.erreur) return section("Brief", "", `<p class="vide alerte">Le brief n’a pas pu être lu : ${esc(x.erreur)} Touchez Actualiser pour réessayer.</p>`) + fonctions();
+    if (!x || x.en) return onglets + `<p class="charge">Lecture du brief…</p>`;
+    if (x.erreur) return onglets + section(o === "brief" ? "Brief" : "Feuille de route", "", `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Touchez Actualiser pour réessayer.</p>`);
     const f = x.fiche || {}, md = (d) => mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""));
-    const dates = [f.brief && `brief écrit le ${jour(f.brief.modifie)}`, f.feuille && `feuille de route le ${jour(f.feuille.modifie)}`].filter(Boolean).join(", ");
-    return `<p class="note">Document interne, visible par vous seulement.</p>` +
-      (f.brief ? "" : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Envoyez-le ci-dessous.</p>`) + fonctions()) +
-      (f.brief || f.feuille ? section(f.brief ? "Brief" : "Feuille de route", esc(dates.charAt(0).toUpperCase() + dates.slice(1)) + ".",
+    const note = `<p class="note">Document interne, visible par vous seulement.</p>`;
+    if (o === "feuille") return onglets + note + (f.feuille
+      ? section("Feuille de route", `Écrite le ${esc(jour(f.feuille.modifie))}.`, `<article class="brief">${md(f.feuille)}</article>`)
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Envoyez-la avec « Envoyer les briefs », dans l’onglet Brief.</p>`));
+    return onglets + note + (f.brief
+      ? section("Brief", `Écrit le ${esc(jour(f.brief.modifie))}.`,
         `<div class="gestes" style="margin-bottom: 14px"><button class="btn pale" type="button" data-brief="word" data-k="${esc(k)}">Télécharger en Word</button></div>` +
-        `<article class="brief">${f.brief ? md(f.brief) : ""}${f.brief && f.feuille ? `<h3 class="brief-partie">Feuille de route</h3>` : ""}${f.feuille ? md(f.feuille) : ""}</article>`) : "") +
+        `<article class="brief">${md(f.brief)}</article>`)
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Envoyez-le ci-dessous.</p>`)) +
       section("Mettre à jour le brief", "De votre ordinateur : choisissez le dossier « equipe-produit » (dans C:\\Users\\franc\\code). Seuls les briefs et les feuilles de route de chaque app sont envoyés.",
         `<div class="gestes"><button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${briefEnvoi ? esc(briefEnvoi) : "Envoyer les briefs"}</button>${f.brief || f.feuille ? `<button class="lien" type="button" data-brief="retirer" data-k="${esc(k)}">Retirer ce brief de la console</button>` : ""}</div>`);
   }
@@ -2771,7 +2778,7 @@
         <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${tamponStatut(statut[k])}</button>
         ${vals}
         <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
-        <button class="lien" data-aller="${k}/brief">Voir son brief et ses fonctions</button>
+        <button class="lien" data-aller="${k}/brief">Voir son brief</button>
       </article>`;
     };
     const vus = toutes.filter(f[2]);
@@ -3760,7 +3767,7 @@
     if (!vue) return false;
     if (vue === "testeurs") [vue, sous] = ["crm", "testeurs"]; // ancienne adresse (avant le 11 décembre 2026)
     etat.vue = ANCIENNES[vue] || vue;
-    etat.appOnglet = ["fonctions", "brief"].includes(sous) ? "brief" : ""; // « fonctions » : ancienne adresse, les fonctions sont dans le brief
+    etat.appOnglet = ["fonctions", "brief", "feuille"].includes(sous) ? "brief" : ""; if (etat.appOnglet) etat.briefOnglet = sous;
     if (etat.vue === "crm") { etat.crmOnglet = CRM_ONGLETS.some(([k]) => k === sous) ? sous : "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; }
     return true;
   }
@@ -3867,8 +3874,9 @@
     if (vue === "testeurs") vue = "crm/testeurs";
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
     // Page d’une app : « commis/fonctions » ouvre son onglet Brief
-    etat.appOnglet = /\/(fonctions|brief)$/.test(vue) ? "brief" : "";
-    vue = vue.replace(/\/(fonctions|brief)$/, "");
+    const sousBrief = (/\/(fonctions|brief|feuille)$/.exec(vue) || [])[1];
+    etat.appOnglet = sousBrief ? "brief" : ""; if (sousBrief) etat.briefOnglet = sousBrief;
+    vue = vue.replace(/\/(fonctions|brief|feuille)$/, "");
     vue = ANCIENNES[vue] || vue;
     // Changer de rubrique par le menu remet les filtres à zéro; un sous-onglet garde le filtre d'application
     if (PARENT[vue] !== PARENT[etat.vue] || !PARENT[vue]) etat.app = "";
