@@ -1599,7 +1599,11 @@
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
     const word = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="word" data-k="${esc(k)}">Télécharger en Word</button>` : "";
     // « Télécharger en Word » au bout de la rangée d’onglets : brief, fonctionnalités et feuille de route dans un seul document (Francois, 12 décembre 2026)
-    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${docsApp().map(([x, m]) => b(`data-aller="${k}/${x}"`, m, x)).join("")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${word}</div>`;
+    // Brief, Fonctionnalités et Feuille de route regroupés sous « Product management », en pastilles (Francois, 12 décembre 2026)
+    const D = docsApp(), pm = D.some(([x]) => x === choisi);
+    const maj = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="choisir" title="Choisissez le dossier equipe-produit de votre ordinateur">Mettre à jour les briefs</button>` : "";
+    const pastilles = pm ? `<div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>` : "";
+    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${pm ? maj + word : ""}</div>${pastilles}`;
   }
   function sectionBrief(k) {
     if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);

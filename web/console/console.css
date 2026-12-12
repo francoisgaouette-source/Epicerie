@@ -772,3 +772,4 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .section > h2 > .titre-ligne { display: flex; } .section > h2 .btn { font-size: 15px; }
 .infra-bloc { margin-top: 30px; } .infra-bloc:first-child { margin-top: 0; }
 .point-etat { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: #2F7D4F; } .point-etat.panne { background: #C0392B; } .point-etat.lent { background: #D9662F; }
+.pastilles-pm { margin: 14px 0 4px; } .onglets-ligne > .onglets-word + .onglets-word { margin-left: 8px; }
