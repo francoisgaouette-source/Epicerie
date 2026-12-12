@@ -2788,9 +2788,9 @@
   const pageApp = (k) => k === "album" || APPS.some(([a]) => a === k);
   // Statut d’une app (décision de Francois, 12 décembre 2026) : une seule vérité, apps.statut du compte commun.
   // Vide = En ligne. Le verrou de publication suit le statut (ce que dit la 3e colonne).
-  const STATUTS_APP = [["beta", "Bêta", "Pas encore lancée. Rien ne part vers la vraie app, même sur « publie »."],
-    ["", "En ligne", "Lancée. Les nouveautés passent une à une, sur « publie »."],
-    ["veille", "En veille", "On attend. Seulement une correction (texte faux, sécurité, coût), sur « publie »."],
+  const STATUTS_APP = [["beta", "Bêta", "Rien ne part vers la vraie app, même sur « publie »."],
+    ["", "En ligne", "Les nouveautés passent une à une, sur « publie »."],
+    ["veille", "En veille", "Seulement une correction (texte faux, sécurité, coût), sur « publie »."],
     ["ne_pas_batir", "Ne pas bâtir", "On ne bâtit pas cette app."]];
   const MOT_STATUT = { beta: ["Bêta", " attente"], enligne: ["En ligne", ""], veille: ["En veille", " neutre"], ne_pas_batir: ["Ne pas bâtir", " neutre"], dev: ["Sans statut", " neutre"] };
   const tamponStatut = (s) => `<span class="tampon${MOT_STATUT[s][1]}">${MOT_STATUT[s][0]}</span>`;
