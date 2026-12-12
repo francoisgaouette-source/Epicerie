@@ -2618,6 +2618,7 @@
     contenu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
     vigie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
     gtm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19l6-6 4 4 6-8"/></svg>',
+    outils: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.6-.6-.6-2.6z"/></svg>',
     automatisations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>',
     crm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.7c1.7.8 2.7 2.5 3 5.3"/></svg>',
     soutien: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg>',
@@ -2628,7 +2629,8 @@
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   };
   const SOUS = {
-    automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
+    // « Outils » : une entrée repliable comme Contenu (Francois, 12 décembre 2026). Les deux pages d’Automatisations sont à plat, sans troisième niveau.
+    outils: [["automatisations", "Automatisations"], ["taches", "Tâches planifiées"], ["infra", "Infra"], ["journal", "Journal"], ["acces", "Accès"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
@@ -2637,7 +2639,7 @@
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
   // Depuis l’arborescence (8 décembre 2026) : toutes les rubriques à sous-pages, sauf Finance qui garde ses onglets en haut de la page
-  const SOUS_MENU = ["contenu", "gtm", "crm", "automatisations"];
+  const SOUS_MENU = ["contenu", "gtm", "crm", "outils"];
   const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"]]; // « Ventes et partenariats » : statut d’une entreprise; « Testeurs » : statut d’un utilisateur (Francois, 12 décembre 2026). // Testeurs : déplacé d’Applications (Francois, 11 décembre 2026)
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
@@ -2662,7 +2664,7 @@
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     infra: "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
-  const titreVue = (v) => (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
+  const titreVue = (v) => PARENT[v] === "outils" ? (SOUS.outils.find(([k]) => k === v) || [])[1] : (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
   const filtreApp = (garder) => `<label class="filtre-app">Application <select data-filtre-app><option value="">Toutes les applications</option>${APPS.filter(([k]) => !garder || garder.includes(k)).map(([k, m]) => `<option value="${k}" ${etat.app === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
   const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
@@ -3794,21 +3796,21 @@
     const d = etat.d; if (!d) return;
     const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length
       + problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule).length;
-    const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
+    const outils = [["outils", "Outils"]];
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
-    const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k]));
+    const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
     const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
     const actif = estApp ? "applications" : PARENT[v] || v;
     // Menu : un bouton par rubrique; une rubrique à sous-onglets ouvre son premier sous-onglet
     // Contenu et Soutien : leurs rubriques forment un sous-menu dans le menu, sans pastilles en haut de la page
     // Le CRM garde ses onglets internes (#crm/organisations…) : son sous-menu y mène directement
-    const sousDe = (k) => k === "crm" ? CRM_ONGLETS.map(([x, m]) => ["crm/" + x, m, v === "crm" && (etat.crmOnglet || "utilisateurs") === x]) : SOUS[k].map(([x, m]) => [x, m, v === x]);
+    const sousDe = (k) => k === "crm" ? CRM_ONGLETS.map(([x, m]) => ["crm/" + x, m, v === "crm" && (etat.crmOnglet || "utilisateurs") === x]) : SOUS[k].filter(([x]) => x !== "acces" || etat.role === "proprio").map(([x, m]) => [x, m, v === x]);
     const sousMenu = (k, mot) => `<div class="sous-menu" role="group" aria-label="${esc(mot)}">${sousDe(k).map(([x, m, ici]) => `<button class="onglet sous" data-vue="${x}" ${ici ? 'aria-current="page"' : ""}>${esc(m)}</button>`).join("")}</div>`;
     // Sous-rubriques repliées : seule la rubrique ouverte montre les siennes; un clic sur une rubrique l’ouvre (Francois, 9 décembre 2026)
     const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${SOUS_MENU.includes(k) ? `aria-expanded="${actif === k}"` : ""} ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${ICONES[k] || ""}<span class="mot">${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}${SOUS_MENU.includes(k) ? `<span class="chevron" aria-hidden="true"></span>` : ""}</button>` + (SOUS_MENU.includes(k) && actif === k ? sousMenu(k, mot) : "");
     $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
-      `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
+      `<div class="menu-groupe outils" role="group" aria-label="Outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
     $("#barre-bas").innerHTML = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
