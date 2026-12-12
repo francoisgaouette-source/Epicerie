@@ -2087,8 +2087,8 @@
     const fs = etat.crmOrgStatut || "", vues = orgs.filter((o) => !fs || (fs === "aucun" ? !o.etape : o.etape === fs));
     const FS = [["", `Toutes (${orgs.length})`], ...ETAPES_CRM.map(([k, m]) => [k, `${m} (${orgs.filter((o) => o.etape === k).length})`]), ["aucun", `Sans statut (${orgs.filter((o) => !o.etape).length})`]];
     return `<section class="section">${chiffres([[orgs.length, orgs.length > 1 ? "entreprises" : "entreprise"], [orgs.filter((o) => o.genre === "club").length, "clubs de golf"], [ouvertes, "occasions ouvertes"], [orgs.filter((o) => o.etape === "gagne").length, "gagnées"]])}</section>` +
-      // « Ajouter » en haut à droite du titre; le formulaire s’ouvre sur demande (Francois, 12 décembre 2026)
-      section(`<span class="titre-ligne"><span>Entreprises</span><button class="btn" type="button" data-crm="org-ajout" data-crm-ecrit>Ajouter</button></span>`, "Entreprises, clubs de golf et partenaires. Le statut (vente ou partenariat) se change sur la fiche; les invitations envoyées s’y ajoutent quand le groupe de l’app est inscrit.",
+      // « Ajouter » tout en haut à droite, comme sur Utilisateurs, et plus de phrase sous le titre (Francois, 12 décembre 2026)
+      section("Entreprises", "", `<span class="crm-boutons" data-crm-ecrit data-monter><button class="btn" type="button" data-crm="org-ajout">Ajouter</button></span>` +
         (etat.crmOrgAjout ? `<div data-crm-ecrit>${formOrg(null)}</div>` : "") + `<div class="crm-filtres" role="group" aria-label="Filtrer par statut">${FS.map(([k, m]) => `<button class="filtre" type="button" data-crm-org-statut="${k}" aria-pressed="${fs === k}">${esc(m)}</button>`).join("")}</div>` +
         table([{ t: "Entreprise" }, { t: "Statut" }, { t: "Contacts" }, { t: "Invitations" }, { t: "Prochaine action" }],
           vues.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => { const l = contactsOrg(o, gens), s = prochaineDe(l);
