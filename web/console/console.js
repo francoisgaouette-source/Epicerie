@@ -1398,7 +1398,7 @@
     if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Rechargez la page pour réessayer."}</p>`);
     const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
     // La date à droite du titre, en petit; plus de phrase « Sans étiquette » (Francois, 12 décembre 2026)
-    return section("Fonctionnalités", `À jour le ${esc(jour(x.d.maj + "T12:00:00"))}.`, `<article class="brief">${fonctionsDoc(x.d)}</article>`) + // la date sous le titre, comme Brief et Feuille de route (Francois, 12 décembre 2026)
+    return section("Fonctionnalités", `Dernière mise à jour : ${esc(jour(x.d.maj + "T12:00:00"))}.`, `<article class="brief">${fonctionsDoc(x.d)}</article>`) + // la date sous le titre, comme Brief et Feuille de route (Francois, 12 décembre 2026)
       (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", `<article class="brief">${fonctionsDoc(c.d)}</article>`) : "");
   }
   // ---------- « Brief » de chaque app (11 décembre 2026, demande de Francois) : brief et feuille de route, pour le propriétaire seulement, et les fonctions de l’app
@@ -1613,10 +1613,10 @@
     const f = x.fiche || {}, md = (d) => mdHtml(sansEntete(d, d === f.feuille));
     const note = "";
     if (o === "feuille") return onglets + note + (f.feuille
-      ? section("Feuille de route", `Écrite le ${esc(jour(f.feuille.modifie))}${f.envoye_le ? `, reçue dans la console le ${esc(jour(f.envoye_le))}` : ""}.`, `<article class="brief">${md(f.feuille)}</article>`)
+      ? section("Feuille de route", `Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, `<article class="brief">${md(f.feuille)}</article>`)
       : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive toute seule quand une session l’écrit dans equipe-produit.</p>`));
     return onglets + note + (f.brief
-      ? section("Brief", `Écrit le ${esc(jour(f.brief.modifie))}${f.envoye_le ? `, reçu dans la console le ${esc(jour(f.envoye_le))}` : ""}.`,
+      ? section("Brief", `Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, /* même phrase pour Brief, Fonctionnalités et Feuille de route (Francois, 12 décembre 2026) */
         `<article class="brief">${md(f.brief)}</article>`)
       : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive tout seul quand une session l’écrit dans equipe-produit.</p>`));
   }
