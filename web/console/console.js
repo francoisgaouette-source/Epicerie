@@ -3392,11 +3392,11 @@
     const ids = (r.idees || []).filter((x) => x.type !== "question" && x.source === "beta"), av = (d.compte || {}).avis_testeurs || [];
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     const f = F.some(([k]) => k === etat.filtreBeta) ? etat.filtreBeta : "recue", vis = ids.filter((i) => f === "tous" || i.statut === f);
-    return `<section class="section">${chiffres([[av.filter((a) => a.statut === "nouveau").length, "avis à lire"], [ids.filter((i) => i.statut === "recue").length, "envois du bêta à lire"], [av.length + ids.length, av.length + ids.length > 1 ? "commentaires en tout" : "commentaire en tout"]])}</section>` +
+    return ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
       sectionAvisTesteurs(d.compte || {}) +
       section("Envoyés depuis un bêta", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…). L’app est sur chaque commentaire.",
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
-        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste."));
+        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.")));
   }
   // L'aiguillage des courriels (recus+<code>@letabli.ai), lu dans HoldingAI Compte (console_aiguillage) à l'ouverture de la rubrique.
   // Le journal ne garde que l'expéditeur, l'objet, les apps et le résultat, pendant 90 jours : jamais le contenu du courriel.
