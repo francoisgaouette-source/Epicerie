@@ -2688,7 +2688,6 @@
         payants.length ? "" : fiche && fiche.erreur ? `Données illisibles : ${fiche.erreur}` : fiche && fiche.gratuit ? "L’app est gratuite." : "La console ne lit pas de forfait payant pour cette app.") +
       tuile("Inscriptions", inscr.reduce((s, [, x]) => s + x.nouveaux, 0), k ? `30 derniers jours · ${esc(fiche.source)}` : "30 derniers jours · foyers, groupes et comptes des apps",
         inscr.length ? "" : fiche && (fiche.horsConsole || (fiche.erreur && `Données illisibles : ${fiche.erreur}`)) || "Aucune source lue.") +
-      tuile("Coûts de Claude", esc(cadUsd(coutsDe(d, k))), "30 derniers jours · mesurés dans les apps · factures complètes dans Coûts", "") +
       `</div>`;
   }
 
