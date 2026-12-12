@@ -409,11 +409,11 @@
     }
     if (sorte === "a") {
       const a = (((etat.d || {}).compte || {}).avis_testeurs || []).find((y) => cleAvisTesteur(y) === cle); if (!a) return null;
-      return { titre: court(a.texte), lieu: lieuTesteur(a), mettre: (app) => classer(cle, cleApp(a.app), app), voir: () => aller(lieuTesteur(a) === "nouvelle" ? "nouvelles" : "problemes") };
+      return { titre: court(a.texte), lieu: lieuTesteur(a), mettre: (app) => classer(cle, cleApp(a.app), app), voir: () => aller(lieuTesteur(a) === "nouvelle" ? "nouvelles" : "beta") };
     }
     const i = (((etat.d || {}).retour || {}).idees || []).find((y) => cleAvis(y) === cle); if (!i) return null;
     return { titre: court(i.texte), lieu: lieuIdee(i), mettre: (app) => classer(cle, i.app || "commis", app),
-      voir: () => { if (lieuIdee(i) === "nouvelle") return aller("nouvelles"); etat.appIdee = lieuIdee(i); if (i.type === "question") { etat.filtreProbleme = i.statut; return aller("problemes"); } etat.filtreIdee = i.statut; aller("idees"); } };
+      voir: () => { if (lieuIdee(i) === "nouvelle") return aller("nouvelles"); etat.appIdee = lieuIdee(i); if (i.type === "question") { etat.filtreProbleme = i.statut; return aller("problemes"); } if (i.source === "beta") { etat.filtreBeta = i.statut; return aller("beta"); } etat.filtreIdee = i.statut; aller("idees"); } };
   }
   const btnDep = (k) => etat.role === "lecture" || DEP.ouvert === k || (k[0] !== "t" && classeErreur) ? "" : `<button class="btn pale" type="button" data-dep="ouvrir" data-k="${esc(k)}">Déplacer</button>`;
   function panDep(k) {
@@ -462,7 +462,7 @@
     try { const d = await appelAvis({ action: "tous" }); etat.avisIdees = Object.fromEntries((d.avis || []).map((a) => [`${a.app}|${a.idee_id}`, { ...a.avis, cree: a.cree }])); }
     catch { etat.avisIdees = {}; }
     etat.avisIdeesEnCours = false;
-    if (["idees", "problemes", "applications", "atraiter"].includes(etat.vue)) rendre();
+    if (["idees", "problemes", "beta", "applications"].includes(etat.vue)) rendre();
   }
   const blocAvis = (i) => {
     const k = cleAvis(i), a = (etat.avisIdees || {})[k];
@@ -512,7 +512,7 @@
     const appF = "tous"; // plus de puces d’app : toutes les apps, l’app est sur chaque idée (Francois, 12 décembre 2026)
     const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF, ici = (x) => appF === "tous" || lieuIdee(x) === appF;
     const ids = r.idees.filter(ici), nvs = r.nouveautes.filter(deLapp);
-    const F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["beta", "🧪 Du bêta"], ["tous", "Toutes"]];
+    const F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["tous", "Toutes"]]; // « Du bêta » : onglet Messages › Bêta depuis le 12 décembre 2026
     const filtre = F.some(([k]) => k === etat.filtreIdee) ? etat.filtreIdee : "recue";
     // « Du bêta » : ce que les testeurs envoient depuis la version bêta (beta.lefanion.ai…), tous états confondus
     const dansFiltre = (i, k) => k === "tous" || (k === "beta" ? i.source === "beta" : i.statut === k);
@@ -1267,12 +1267,12 @@
     for (const a of liste) {
       const k = cleAvisTesteur(a);
       if (etat.avisEnCours[k] || (!forcer && (etat.avisIdees || {})[k])) continue;
-      etat.avisEnCours[k] = true; if (["problemes", "applications", "contenu", "atraiter"].includes(etat.vue)) rendre();
+      etat.avisEnCours[k] = true; if (["beta", "applications", "contenu"].includes(etat.vue)) rendre();
       try {
         const r = await appelAvis({ action: "testeur", rafraichir: !!forcer, avis: { id: a.id, app: a.app, mode: a.mode, texte: a.texte, page: a.page, appareil: a.appareil } });
         etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
       } catch (e) { toast(e.message, true); etat.avisTesteurEchec = true; }
-      delete etat.avisEnCours[k]; if (["problemes", "applications", "contenu", "atraiter"].includes(etat.vue)) rendre();
+      delete etat.avisEnCours[k]; if (["beta", "applications", "contenu"].includes(etat.vue)) rendre();
       if (etat.avisTesteurEchec) break;
     }
   }
@@ -2609,7 +2609,7 @@
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
     contenu: [["contenu", "Animations"], ["standards", "Standards"], ["textes", "Textes"], ["nouvelles", "Nouvelles apps"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
-    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"]], // trois onglets (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
+    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     vigie: [["vigie", "Découvertes"], ["trouvailles", "Trouvailles"]], // les trouvailles quittent Messages pour La Vigie (12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
@@ -2633,7 +2633,8 @@
     crm: "Utilisateurs (dont les testeurs bêta), entreprises et leur statut de vente ou de partenariat. Les suivis sont dans À faire.",
     atraiter: "Tout ce qui arrive : courriels, idées, trouvailles, problèmes et avis des testeurs. Ce qui est traité sort de la liste.",
     courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
-    problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
+    problemes: "Questions et problèmes signalés par les membres dans les apps.",
+    beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     infra: "Où vit chaque app, ce qui reste à faire, l’aiguillage des courriels, les envois des apps et les expéditeurs bloqués.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
@@ -2697,7 +2698,8 @@
     if (a.demandes.length) r.push({ app: "fanion", raison: pl(a.demandes.length, "demande de jeu", "demandes de jeux"), sorte: "Demande", geste: "Répondre", vue: "fanion" });
     if (a.essais.length) r.push({ app: "commis", raison: pl(a.essais.length, "essai finit cette semaine", "essais finissent cette semaine"), sorte: "Essai", geste: "Voir les foyers", vue: "commis", detail: "Rien à faire, sauf pour donner plus de temps." });
     for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), sorte: "Courriel", geste: "Lire et répondre", vue: "courriels" });
-    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), lieuIdee)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question" && x.source !== "beta"), lieuIdee)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question" && x.source === "beta"), lieuIdee)) r.push({ app: k, raison: pl(n, "commentaire du bêta à lire", "commentaires du bêta à lire"), sorte: "Bêta", geste: "Lire", vue: "beta" });
     for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), lieuIdee)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), sorte: "Problème", geste: "Ouvrir le problème", vue: "problemes" });
     // Envois en échec (journal des envois) : les essais ne comptent pas
     for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), sorte: "Envoi", geste: "Voir dans Infra", vue: "infra", detail: "Prévenir l’organisateur, puis marquer réglé." });
@@ -2726,7 +2728,7 @@
     const aJour = [
       [!errs.length, "Aucune erreur : toutes les sources ont été lues."],
       [!demandes.some((x) => x.sorte === "Avis"), "Aucun avis à approuver."],
-      [!demandes.some((x) => x.sorte === "Courriel" || x.sorte === "Idée" || x.sorte === "Problème"), "Aucun courriel, idée ou problème en attente."],
+      [!demandes.some((x) => x.sorte === "Courriel" || x.sorte === "Idée" || x.sorte === "Bêta" || x.sorte === "Problème"), "Aucun courriel, idée, commentaire du bêta ou problème en attente."],
       [!demandes.some((x) => x.sorte === "Envoi"), "Aucun envoi en échec."],
       [!decouvertes.length, "Aucune découverte de La Vigie à examiner."],
       [!brouillons.length, "Aucun brouillon GTM à valider."],
@@ -3376,7 +3378,19 @@
   // Idées : seulement les idées des membres. Trouvailles a sa propre page dans La Vigie; « Idées d’amélioration » est retiré (Francois, 8 décembre 2026)
   function vueSoutienIdees(d) {
     const r = d.retour || { idees: [], sondages: [], nouveautes: [] };
-    return vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question") } });
+    return vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question" && x.source !== "beta") } });
+  }
+  // Bêta : les commentaires des testeurs (Francois, 12 décembre 2026) : avis de vive voix (menu de Philippe) et idées envoyées depuis un bêta
+  function vueBeta(d) {
+    const r = d.retour || { idees: [] }, F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["tous", "Toutes"]];
+    const ids = (r.idees || []).filter((x) => x.type !== "question" && x.source === "beta"), av = (d.compte || {}).avis_testeurs || [];
+    if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
+    const f = F.some(([k]) => k === etat.filtreBeta) ? etat.filtreBeta : "recue", vis = ids.filter((i) => f === "tous" || i.statut === f);
+    return `<section class="section">${chiffres([[av.filter((a) => a.statut === "nouveau").length, "avis à lire"], [ids.filter((i) => i.statut === "recue").length, "envois du bêta à lire"], [av.length + ids.length, av.length + ids.length > 1 ? "commentaires en tout" : "commentaire en tout"]])}</section>` +
+      sectionAvisTesteurs(d.compte || {}) +
+      section("Envoyés depuis un bêta", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…). L’app est sur chaque commentaire.",
+        `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
+        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste."));
   }
   // L'aiguillage des courriels (recus+<code>@letabli.ai), lu dans HoldingAI Compte (console_aiguillage) à l'ouverture de la rubrique.
   // Le journal ne garde que l'expéditeur, l'objet, les apps et le résultat, pendant 90 jours : jamais le contenu du courriel.
@@ -3422,7 +3436,7 @@
         (apps.length > 1 ? `<div class="filtres">${[["tous", "Toutes les apps"], ...apps.map((k) => [k, nomApp[k] || k])].map(([k, m]) => `<button class="filtre" data-appidee="${k}" aria-pressed="${appF === k}">${k === "tous" ? "" : mini(k)}${esc(m)}</button>`).join("")}</div>` : "") +
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-probleme="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${qs.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vus.map(ficheIdee), f === "recue" ? "Aucun problème à traiter." : "Aucun problème dans cette liste.")) +
-      sectionAvisTesteurs(d.compte || {}); // « Envois en échec » : dans Outils › Infra depuis le 12 décembre 2026
+      ""; // Avis des testeurs : Messages › Bêta; « Envois en échec » : dans Outils › Infra depuis le 12 décembre 2026
   }
   // Envois en échec : un problème s'ouvre tout seul quand un texto n'arrive pas; il se règle seul si un renvoi réussit
   function sectionEnvoisEchec() {
@@ -3770,7 +3784,7 @@
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
-      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
@@ -3982,11 +3996,12 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-ops]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-ops]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.crmOrg) { etat.crmRecherche = b.dataset.crmOrg; etat.crmOnglet = "utilisateurs"; etat.ajouterHistorique = true; rendre(); return; }
+    if (b.dataset.filtreBeta) { etat.filtreBeta = b.dataset.filtreBeta; rendre(); return; }
     if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
     if (b.dataset.filtreAiguillage) { etat.filtreAiguillage = b.dataset.filtreAiguillage; rendre(); }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
