@@ -2826,8 +2826,7 @@
       (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Rechargez la page pour réessayer.</p>` : "") +
       section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
-        (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`) + (etat.role === "proprio" ? `<p class="note">En préparation, seulement pour son brief : <button class="lien" type="button" data-aller="album/brief">L’album</button></p>` : "")) +
-      sectionClubsFanion() +
+        (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) + // « En préparation » et « Clubs pilotes » retirés (Francois, 12 décembre 2026)
       bandeauErreur(c, "Compte L’Établi"); // « Comptes L’Établi » retiré; « Statut des apps » : sur l’Aperçu de chaque app (Francois, 12 décembre 2026)
   }
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
@@ -3556,26 +3555,25 @@
   const appVigie = (x) => VG.app[x.id] || x.app;
   function suitesVigie(d, x) {
     const tr = (s) => (etat.trouv || []).find((y) => y.vigie === x.id && y.vigie_sorte === s);
-    return { idee: tr("idee"), texte: tr("texte"), nouvelle: tr("nouvelle"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x) && y.app === appVigie(x)), annonce: brouillonDe(d, x.id) };
+    return { idee: tr("idee"), texte: tr("texte"), nouvelle: tr("nouvelle"), app: tr("app"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x) && y.app === appVigie(x)), annonce: brouillonDe(d, x.id) };
   }
   function suiteDecouverte(d, x) {
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return `<p class="note">Lecture…</p>`; }
     const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
     const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Contenu › Animations" : "La Vigie › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "La Vigie › Trouvailles"],
-      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Apps, ${ongletNouv(y)[1]}`] };
+      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Apps, ${ongletNouv(y)[1]}`],
+      app: (y) => ["Une idée d’app", `Contenu › Apps, ${ongletNouv(y)[1]}`] };
     // « Une animation » : une par app (n’importe quelle app depuis le 12 décembre 2026, Francois); toutes celles déjà faites sont listées
     const anims = ((d.compte || {}).idees_animation || []).filter((y) => y.source_detail === refVigie(x));
     const faits = Object.keys(ou).flatMap((k) => k === "animation" ? anims.map((y) => [k, y]) : s[k] ? [[k, s[k]]] : []).map(([k, y]) => { const [mot, lieu] = ou[k](y);
-      return `<li><b>${mot}</b>${y.app && k !== "nouvelle" ? ` pour ${esc(nomApp[y.app] || y.app)}` : ""} : ${esc(lieu)} <button class="lien" type="button" data-vg="voir" data-sorte="${k}" data-id="${esc(x.id)}"${k === "animation" ? ` data-anim="${esc(y.id)}"` : ""}>Voir</button></li>`; }).join("");
+      return `<li><b>${mot}</b>${y.app && y.app !== "nouvelle" ? ` pour ${esc(nomApp[y.app] || y.app)}` : ""} : ${esc(lieu)} <button class="lien" type="button" data-vg="voir" data-sorte="${k}" data-id="${esc(x.id)}"${k === "animation" ? ` data-anim="${esc(y.id)}"` : ""}>Voir</button></li>`; }).join("");
     const bouton = (k, mot) => s[k] ? "" : `<button class="btn pale" type="button" data-vg="faire" data-sorte="${k}" data-id="${esc(x.id)}" ${VG.enCours.has(x.id) ? "disabled" : ""}>${mot}</button>`;
-    const choix = bouton("idee", "Une idée pour l’app") + bouton("texte", "Un texte") + ((d.compte || {}).idees_animation && app !== "holdingai" ? bouton("animation", "Une animation") : "") + (app === x.app ? bouton("annonce", "Une annonce") : "") + bouton("nouvelle", "Une nouvelle app");
-    const liste_ = faits ? `<ul class="note-liste">${faits}</ul>` : "";
-    if (!ecrire || (!choix && app === x.app)) return liste_;
-    if (VG.plusTard.has(x.id)) return liste_ + `<p><button class="lien" type="button" data-vg="rouvrir" data-id="${esc(x.id)}">On en fait quoi ?</button></p>`;
-    return `<div class="preuve vg-suite"><p><b>On en fait quoi ?</b></p>${liste_}
-      <label class="choix-app">App <select data-vg-app="${esc(x.id)}">${APPS_TROUV.map((a) => `<option value="${a}" ${a === app ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
-      <div class="gestes">${choix}<button class="lien" type="button" data-vg="plus-tard" data-id="${esc(x.id)}">Plus tard</button></div>
-      ${app !== x.app && !s.annonce ? `<p class="note">Une annonce se fait pour ${esc(nomApp[x.app] || x.app)}, l’app de la découverte.</p>` : ""}</div>`;
+    // Quatre choix seulement (Francois, 12 décembre 2026) : une animation, un texte, une idée d’app (Contenu › Apps) ou archiver.
+    // L’app est celle de la découverte; une découverte sans app réelle devient une idée de nouvelle app.
+    const reelle = !["holdingai", "aclasser", "nouvelle"].includes(app), sorteApp = reelle ? "app" : "nouvelle";
+    const choix = ((d.compte || {}).idees_animation && reelle && !anims.length ? bouton("animation", "Une animation") : "") + bouton("texte", "Un texte") + (s.app || s.nouvelle ? "" : bouton(sorteApp, "Une idée d’app"));
+    const liste_ = faits ? `<p class="note"><b>Envoyée :</b></p><ul class="note-liste">${faits}</ul>` : "";
+    return ecrire ? liste_ + `<div class="gestes">${choix}${x.statut === "a_examiner" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver</button>` : x.statut === "archive" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>` : ""}</div>` : liste_;
   }
   function voirSuite(x, sorte, anim) {
     const y = anim ? ((etat.d.compte || {}).idees_animation || []).find((z) => z.id === anim) : suitesVigie(etat.d, x)[sorte]; if (y) allerSuite(y, sorte);
@@ -3606,11 +3604,14 @@
     try {
       if (sorte === "animation") {
         await animationDepuis(app, refVigie(x), (x.demo ? "Démonstration : " : "") + x.titre, [x.resume, x.raison && `Pourquoi : ${x.raison}`, x.url, x.extrait && `Extrait : ${x.extrait}`]);
+        // Envoyée : elle quitte « À examiner », comme pour un texte ou une idée (le serveur le fait pour eux)
+        if (x.statut === "a_examiner") { await rpc("vigie_decouverte_statut", { p_id: x.id, p_statut: "pertinent" }); }
       } else {
-        const r = await appel({ action: "trouvaille.vigie", decouverte: x.id, sorte, app });
+        const r = await appel({ action: "trouvaille.vigie", decouverte: x.id, sorte, app: sorte === "nouvelle" ? "nouvelle" : app });
         etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];
       }
-      toast({ idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Apps.", animation: "Ajoutée dans Contenu › Animations, « Idées reçues »." }[sorte]);
+      if (x.statut === "a_examiner") x.statut = "pertinent";
+      toast({ app: "Ajoutée dans Contenu › Apps.", idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Apps.", animation: "Ajoutée dans Contenu › Animations, « Idées reçues »." }[sorte]);
     } catch (err) { toast(err.message, true); }
     VG.enCours.delete(x.id); rendre();
   }
@@ -3637,14 +3638,7 @@
         ${x.extrait ? `<blockquote>${esc(x.extrait)}</blockquote>` : ""}</div>
       ${x.incertitude ? `<p class="note alerte"><b>Incertitude :</b> ${esc(x.incertitude)}</p>` : ""}
       ${c ? `<p class="note"><b>Catalogue de ${esc(nomApp[x.app] || x.app)} :</b> ${esc(VERDICTS_CATALOGUE[c.verdict] || c.verdict || "")}${(c.proches || []).length ? ` (proche de ${c.proches.map((p) => `« ${esc(p)} »`).join(", ")})` : ""}. ${esc(c.note || "")}</p>` : `<p class="note">Comparaison avec le catalogue : indisponible.</p>`}
-      ${x.statut === "pertinent" ? suiteDecouverte(d, x) : ""}
-      <div class="gestes">
-        ${x.statut === "pertinent" ? "" : b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>`
-          : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création du brouillon…" : "Créer un brouillon GTM"}</button>`}
-        ${x.statut !== "pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="pertinent">Pertinent</button>` : ""}
-        ${x.statut !== "non_pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="non_pertinent">Non pertinent</button>` : ""}
-        ${x.statut !== "archive" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver</button>` : `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>`}
-      </div></article>`;
+      ${suiteDecouverte(d, x)}${b ? `<p><button class="lien" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button></p>` : ""}</article>`;
   }
   function vueVigie(d) {
     const v = vigieDe(d);
@@ -3655,9 +3649,11 @@
     const nSources = 0;   // aucune source réelle raccordée pour l’instant
     const parties = `<div class="filtres filtres-vigie" role="group" aria-label="Partie de La Vigie">${[["missions", "Missions", missions.length], ["sources", "Sources", nSources], ["decouvertes", "Découvertes", toutes.filter((x) => x.statut === "a_examiner").length]]
       .map(([k, mot, n]) => `<button class="filtre" type="button" data-vigie-partie="${k}" aria-pressed="${partie === k}">${mot} <span class="gris">${n}</span></button>`).join("")}</div>`;
-    const f = etat.filtreVigie || "a_examiner";
-    const vues = f === "toutes" ? toutes : toutes.filter((x) => x.statut === f);
-    const F = [["a_examiner", "À examiner"], ["pertinent", "Pertinentes"], ["non_pertinent", "Non pertinentes"], ["archive", "Archivées"], ["toutes", "Toutes"]];
+    // Plus de « Pertinentes » ni « Toutes » (Francois, 12 décembre 2026) : une découverte envoyée va avec les archivées
+    const groupe = (x) => x.statut === "pertinent" ? "archive" : x.statut;
+    const F = [["a_examiner", "À examiner"], ["archive", "Archivées"]].concat(toutes.some((x) => x.statut === "non_pertinent") ? [["non_pertinent", "Non pertinentes"]] : []);
+    const f = F.some(([k]) => k === etat.filtreVigie) ? etat.filtreVigie : etat.filtreVigie === "pertinent" ? "archive" : "a_examiner";
+    const vues = toutes.filter((x) => groupe(x) === f);
     const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
     return `<section class="section">${parties}</section>` + (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
       `<section class="section">${tuilesListe((() => {
@@ -3675,7 +3671,7 @@
           `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`))) : partie === "sources" ? (
       section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""))) : (
       section("Découvertes", "Chaque découverte montre sa preuve, sa date, la raison de pertinence, l’incertitude et la comparaison avec le catalogue.",
-        `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot}${k !== "toutes" ? ` (${toutes.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
+        `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot} (${toutes.filter((x) => groupe(x) === k).length})</button>`).join("")}</div>` +
         liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste."))));
   }
   function ficheBrouillon(d, b) {
@@ -4019,7 +4015,7 @@
     if (b.dataset.vigiePartie) { etat.vigiePartie = b.dataset.vigiePartie; return rendre(); }
     if (b.dataset.voirDecouverte) {
       const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.voirDecouverte);
-      etat.filtreVigie = x ? x.statut : "toutes"; etat.vigiePartie = "decouvertes"; etat.vue = "vigie"; rendre();
+      etat.filtreVigie = x ? (x.statut === "pertinent" ? "archive" : x.statut) : "a_examiner"; etat.vigiePartie = "decouvertes"; etat.vue = "vigie"; rendre();
       const el = document.getElementById(`decouverte-${b.dataset.voirDecouverte}`); if (el) el.scrollIntoView({ block: "center" });
       return;
     }

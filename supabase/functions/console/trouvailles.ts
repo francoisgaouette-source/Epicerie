@@ -8,7 +8,7 @@ const STATUTS = ["nouvelle", "utilisee", "ecartee"];
 const ETAPES_TEXTE = ["recu", "banque", "creation", "produit", "publie", "attente", "ecarte"];
 const DESTINATIONS = ["animation", "texte", "amelioration"];
 // Une découverte donne au plus une idée et un texte : message_id est unique dans la table, donc un double clic n'en crée pas deux
-const VIGIE = /^vigie:([0-9a-f-]{36}):(idee|texte|nouvelle)$/;
+const VIGIE = /^vigie:([0-9a-f-]{36}):(idee|texte|nouvelle|app)$/;
 // Une idée de Nouvelles apps envoyée à une app existante : au plus une copie
 const NOUVELLE = /^nouvelle:([0-9a-f-]{36})$/;
 const COLS = "id, cree, app, aiguillage, raison, titre, texte, liens, pieces, statut, de, destination, etape, contenu";
@@ -36,7 +36,9 @@ export async function listeTrouvailles(admin: SupabaseClient) {
 async function depuisVigie(b: Record<string, unknown>, admin: SupabaseClient, noter: Noter, jeton: string) {
   const decouverte = String(b.decouverte || "").toLowerCase(), sorte = String(b.sorte || ""), app = sorte === "nouvelle" ? "nouvelle" : String(b.app || "");
   if (!UUID.test(decouverte)) throw new Refus("Découverte invalide.");
-  if (!["idee", "texte", "nouvelle"].includes(sorte)) throw new Refus("Choix invalide.");
+  if (!["idee", "texte", "nouvelle", "app"].includes(sorte)) throw new Refus("Choix invalide.");
+  // « Une idée d'app » (Francois, 12 décembre 2026) : va dans Contenu › Apps, pour l'app de la découverte
+  if (sorte === "app" && ["aclasser", "holdingai", "nouvelle"].includes(app)) throw new Refus("Choisissez une app.");
   if (!/^[a-z]{2,20}$/.test(app)) throw new Refus("App invalide.");
   // Appelée au nom de la personne : la base refuse si elle n'a pas le droit d'écrire dans cet espace
   const elle = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${jeton}` } } });
@@ -48,7 +50,7 @@ async function depuisVigie(b: Record<string, unknown>, admin: SupabaseClient, no
   const texte = [d.resume, d.raison && `Pourquoi : ${d.raison}`, d.extrait && `Extrait : ${d.extrait}`, d.incertitude && `Incertitude : ${d.incertitude}`].filter(Boolean).join("\n\n").slice(0, 4000);
   const cols = "id, cree, app, aiguillage, raison, titre, texte, liens, pieces, statut, de, destination, etape, contenu";
   const { data, error } = await admin.from("console_trouvailles")
-    .insert({ app, aiguillage: "manuel", titre, texte, raison: d.raison, liens: d.url ? [{ url: d.url, titre: d.titre }] : [], de: "La Vigie", message_id: cle, ...(sorte === "texte" ? { destination: "texte", etape: "recu" } : sorte === "nouvelle" ? { destination: "amelioration", etape: "recu" } : {}) })
+    .insert({ app, aiguillage: "manuel", titre, texte, raison: d.raison, liens: d.url ? [{ url: d.url, titre: d.titre }] : [], de: "La Vigie", message_id: cle, ...(sorte === "texte" ? { destination: "texte", etape: "recu" } : sorte === "nouvelle" || sorte === "app" ? { destination: "amelioration", etape: "recu" } : {}) })
     .select(cols).single();
   if (error && error.code !== "23505") throw new Refus(error.message, 500);
   const ligne = data || (await admin.from("console_trouvailles").select(cols).eq("message_id", cle).single()).data;
