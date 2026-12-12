@@ -2691,19 +2691,14 @@
   // Aperçu : avis, clients, inscriptions et coûts, selon l’application choisie dans l’en-tête
   function tuiles(d) {
     const k = etat.app, apps = k ? [k] : APPS.map(([a]) => a);
-    const tuile = (mot, v, detail, raison) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b><small>${detail}</small>`}</div>`;
-    const avisApps = apps.filter((a) => AVEC_AVIS.includes(a)), avis = avisApps.flatMap((a) => avisDe(d, a));
+    const tuile = (mot, v, detail, raison) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b>${detail ? `<small>${detail}</small>` : ""}`}</div>`;
     const ch = apps.map((a) => [a, chiffresApp(d, a)]);
     const payants = ch.filter(([, x]) => x.clients != null && !x.erreur);
-    const inscr = ch.filter(([, x]) => x.nouveaux != null && !x.erreur && !x.horsConsole);
     const fiche = k ? ch[0][1] : null;
+    // Seule la tuile « Clients payants » reste, sans sa ligne de détail; « Avis reçus » et « Inscriptions » retirées (Francois, 12 décembre 2026)
     return `<div class="tuiles">` +
-      tuile("Avis reçus", avis.filter((a) => J30(a.cree)).length, `30 derniers jours · ${avis.filter((a) => etatAvis(a) === "attente").length} en attente · ${avisApps.map((a) => nomApp[a]).join(", ")}`,
-        avisApps.length ? "" : "Cette app ne recueille pas encore d’avis dans la console.") +
-      tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), `en ce moment · ${payants.map(([a]) => nomApp[a]).join(", ")}`,
+      tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), "",
         payants.length ? "" : fiche && fiche.erreur ? `Données illisibles : ${fiche.erreur}` : fiche && fiche.gratuit ? "L’app est gratuite." : "La console ne lit pas de forfait payant pour cette app.") +
-      tuile("Inscriptions", inscr.reduce((s, [, x]) => s + x.nouveaux, 0), k ? `30 derniers jours · ${esc(fiche.source)}` : "30 derniers jours · foyers, groupes et comptes des apps",
-        inscr.length ? "" : fiche && (fiche.horsConsole || (fiche.erreur && `Données illisibles : ${fiche.erreur}`)) || "Aucune source lue.") +
       `</div>`;
   }
 
