@@ -770,7 +770,7 @@
       ${dem ? `<div class="bandeau">Demandé par <b>${esc(dem.proposePar || "un joueur")}</b>${dem.groupeNom ? ` (${esc(dem.groupeNom)})` : ""}, ${esc(ilYA(dem.cree))}.${dem.course && dem.course.site ? ` Site du club : <a href="${esc(/^https?:/i.test(dem.course.site) ? dem.course.site : "https://" + dem.course.site)}" target="_blank" rel="noopener">${esc(dem.course.site)}</a>.` : ""}${changes}
         ${dem.n_photos ? (e.photos.length ? `<div class="terr-photos">${e.photos.map((u, i) => `<button type="button" data-terr="voir-photo" data-i="${i}"><img src="${esc(u)}" alt="Carte de pointage ${i + 1}"></button>`).join("")}</div>${e.grande != null && e.photos[e.grande] ? `<img class="terr-grande" src="${esc(e.photos[e.grande])}" alt="Carte de pointage, en grand">` : "<small>Touchez une photo pour l’agrandir.</small>"}` : "<p class=\"note\">Lecture des photos de la carte…</p>") : ""}</div>` : ""}
       ${!dem && e.photos.length ? `<details><summary>Photos de la carte jointes à ce terrain</summary><div class="terr-photos">${e.photos.map((u, i) => `<button type="button" data-terr="voir-photo" data-i="${i}"><img src="${esc(u)}" alt="Carte ${i + 1}"></button>`).join("")}</div>${e.grande != null && e.photos[e.grande] ? `<img class="terr-grande" src="${esc(e.photos[e.grande])}" alt="Carte de pointage, en grand">` : ""}</details>` : ""}
-      <div class="gestes"><button class="btn pale claude" type="button" data-terr="samuel-carte">Samuel cherche la carte sur le web</button><button class="btn pale claude" type="button" data-terr="samuel-fiche">Samuel prépare la photo et le descriptif</button></div>
+      ${e.repertoireCarte ? "" : `<div class="gestes"><button class="btn pale claude" type="button" data-terr="samuel-carte">Samuel cherche la carte sur le web</button><button class="btn pale claude" type="button" data-terr="samuel-fiche">Samuel prépare la photo et le descriptif</button></div>`}
       ${TERR.samuel ? `<p class="note">${esc(TERR.samuel)}</p>` : ""}
       ${web}${fp && !e.sansFiche ? ficheBloc(fp, "prop") : ""}${fi ? ficheBloc(fi, "neuve") : ""}
       <div class="terr-champs">${champ("Nom du terrain", "name", e.name, 'required maxlength="120" placeholder="Club de golf …, parcours …"')}${champ("Ville", "city", e.city, 'maxlength="80"')}${champ("Région", "region", e.region, 'maxlength="80" placeholder="ex. Montérégie"')}${champ("Site web du club", "site", e.site, 'maxlength="200" placeholder="ex. golfroyallaval.com"')}</div>
@@ -884,7 +884,7 @@
     const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
       : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
       : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
-      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
+      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-web", "Samuel cherche la carte sur le web", "btn pale claude") + g("tu-web-fiche", "Samuel prépare la photo et le descriptif", "btn pale claude") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
     const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
     return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
       <h3 tabindex="-1">${esc(c.nom)}</h3>
@@ -1047,11 +1047,12 @@
       return repertorierRegions([r], true);
     }
     if (!c) return;
-    if (g === "tu-corriger" || g === "tu-web") {
+    if (g === "tu-corriger" || g === "tu-web" || g === "tu-web-fiche") {
       const l = (c.carte || {}).parcours || [], p = l[0] || null;
       ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, holes: p ? p.holes : [], tees: p ? p.tees : [] }, null);
       TERR.edit.repertoireCarte = { id: c.id, index: 0, nom: p ? p.nom || "" : "", autres: l.length - 1 }; rendre();
-      if (g === "tu-web") { const bt = document.querySelector('[data-terr="samuel-carte"]'); if (bt) bt.click(); }
+      // Les deux boutons de Samuel sont sur la fiche (étape d’avant la saisie à la main) : ils ouvrent la carte et lancent sa recherche
+      if (g !== "tu-corriger") gesteTerrain({ dataset: { terr: g === "tu-web" ? "samuel-carte" : "samuel-fiche" }, disabled: false });
       return;
     }
   }
