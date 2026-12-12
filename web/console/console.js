@@ -564,12 +564,12 @@
     // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
     // Depuis le 9 décembre 2026 : un seul onglet « Terrains » (banque et répertoire réunis)
-    const O = [["resume", "Résumé"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"], ["brief", "Brief"]];
+    const O = [["resume", "Résumé"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"]];
     // Les terrains vivent dans Contenu › Terrains depuis le 10 décembre 2026
     const o = etat.appOnglet === "brief" ? "brief" : O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
     const onglets = `<div class="onglets-app" role="tablist" aria-label="Rubriques du Fanion">${O.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-fanion-onglet="${k}" aria-selected="${o === k}">${m}</button>`).join("")}</div>`;
+    if (o === "brief") return sectionBrief("fanion");
     if (o === "sources") return onglets + sectionSources();
-    if (o === "brief") return onglets + sectionBrief("fanion");
     if (o === "envois") {
       const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
       return onglets + section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
@@ -1373,12 +1373,13 @@
     const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === app);
     const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
     const beta = BETAS[app];
-    if (!site && !appli && !beta) return "";
     const lien = (url, mot) => `<a class="btn pale" href="${esc(url)}" target="_blank" rel="noopener">${mot}</a>`;
+    // « Brief » monte à côté de App et Bêta (demande de Francois, 12 décembre 2026); retoucher le bouton ramène à la fiche
+    const ouvert = etat.appOnglet === "brief";
+    const brief = `<button class="btn pale" type="button" data-aller="${ouvert ? app : `${app}/brief`}" aria-pressed="${ouvert}">Brief</button>`;
     // Plus de bouton « Ouvrir le site web » (demande de Francois, 7 décembre 2026) : l'app et la bêta seulement
     const app_ = appli || (site && /^https:\/\/app\./.test(site) ? site : null);
-    if (!app_ && !beta) return "";
-    return `<div class="ouvrir-app">${app_ ? lien(app_, "App") : ""}${beta ? lien(beta, "Bêta") : ""}</div>`;
+    return `<div class="ouvrir-app">${app_ ? lien(app_, "App") : ""}${beta ? lien(beta, "Bêta") : ""}${brief}</div>`;
   };
   // ---------- Fonctions de chaque app (demande de Francois, 9 décembre 2026)
   // Une fiche par app : web/console/fonctions/<app>.json, tenue à jour avec la compétence « etabli-fonctions »
@@ -1621,8 +1622,6 @@
     rendre();
   });
   // Onglets d’une page d’app : Résumé et Brief (Le Fanion a les siens, avec Brief à la fin)
-  const ongletsApp = (k) => `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k])}">${[["", "Résumé"], ["brief", "Brief"]].map(([o, m]) =>
-    `<button class="onglet-app" role="tab" type="button" data-aller="${o ? `${k}/${o}` : k}" aria-selected="${(etat.appOnglet || "") === o}">${m}</button>`).join("")}</div>`;
   // Une app sans données propres dans la console : ses personnes (comptes HoldingAI qui l'ont ouverte) et son statut
   function vueAppCompte(d, app) {
     const c = d.compte || {}, fiche = (c.apps || []).find((a) => cleApp(a.slug) === app);
@@ -3740,7 +3739,7 @@
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
-    const contenu = estApp && v !== "fanion" ? ongletsApp(v) + (etat.appOnglet === "brief" ? sectionBrief(v) : vues[v] ? vues[v](d) : vueAppCompte(d, v))
+    const contenu = estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : vues[v] ? vues[v](d) : vueAppCompte(d, v))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + bandeauDep() + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »

@@ -286,6 +286,7 @@ label.case input { width: 18px; height: 18px; accent-color: var(--tampon); }
 /* Ouvrir le site ou l'app depuis la page d'une app */
 .ouvrir-app { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .ouvrir-app a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.ouvrir-app .btn[aria-pressed="true"] { background: var(--encre); border-color: var(--encre); color: var(--feuille); }
 .code-testeur { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .04em; }
 details.plus > summary { cursor: pointer; font-weight: 600; color: var(--gris); margin: 16px 0 8px; }
 .anim-apercu { margin: 6px 0 10px; max-width: 420px; aspect-ratio: 9 / 16; max-height: 640px; border: 1px solid var(--ligne); border-radius: 14px; overflow: hidden; background: var(--papier); }
