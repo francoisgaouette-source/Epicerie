@@ -252,7 +252,7 @@
       // « Une animation » pour toute trouvaille, comme pour les découvertes (Francois, 12 décembre 2026) : dans l’app de la trouvaille
       x.statut !== "utilisee" ? (x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn${x.destination === "animation" ? "" : " pale"}" data-trouv-creation="${esc(x.id)}">Une animation pour ${esc(nomApp[x.app] || x.app)}</button>`
         : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille">Une animation</button>`) : "",
-      x.statut !== "utilisee" ? `<button class="btn${x.destination === "animation" ? " pale" : ""}" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
+      // « Marquer utilisée » retiré (Francois, 12 décembre 2026) : « En faire » marque déjà la trouvaille utilisée; pour la classer sans rien en faire : « Écarter »
       x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
       x.statut !== "nouvelle" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
       `<button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>`,
