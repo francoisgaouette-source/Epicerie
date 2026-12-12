@@ -762,3 +762,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 #actualiser[hidden] { display: none; }
 .ouvrir-app .app-indispo { display: inline-flex; align-items: center; gap: 6px; cursor: default; opacity: .65; }
 .ouvrir-app .app-indispo-note { align-self: center; color: var(--gris, #6b6b6b); }
+.onglets-ligne { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--ligne); margin: 4px 0 0; }
+.onglets-ligne > .onglets-app { border-bottom: 0; margin: 0; flex: 1 1 auto; min-width: 0; }
+.onglets-ligne > .onglets-word { flex: 0 0 auto; padding: 6px 12px; font-size: 14px; }
+@media (max-width: 560px) { .onglets-ligne { flex-wrap: wrap; } .onglets-ligne > .onglets-word { margin: 6px 0; } }

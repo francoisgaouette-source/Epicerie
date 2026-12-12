@@ -1395,7 +1395,7 @@
     if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Rechargez la page pour réessayer."}</p>`);
     const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
     // La date à droite du titre, en petit; plus de phrase « Sans étiquette » (Francois, 12 décembre 2026)
-    return section(`Fonctionnalités <small class="titre-date">à jour le ${esc(jour(x.d.maj + "T12:00:00"))}</small>`, "", listeFonctions(x.d)) +
+    return section("Fonctionnalités", `À jour le ${esc(jour(x.d.maj + "T12:00:00"))}.`, listeFonctions(x.d)) + // la date sous le titre, comme Brief et Feuille de route (Francois, 12 décembre 2026)
       (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", listeFonctions(c.d)) : "");
   }
   // ---------- « Brief » de chaque app (11 décembre 2026, demande de Francois) : brief et feuille de route, pour le propriétaire seulement, et les fonctions de l’app
@@ -1527,16 +1527,25 @@
     ]);
   }
   // Fichier : « Le Fanion - brief produit - 2026-12-11.docx », daté du jour où le brief a été envoyé dans la console
-  function telechargerBriefWord(k) {
-    const f = (BRIEFS[k] || {}).fiche || {}; if (!f.brief && !f.feuille) return;
-    const nom = nomApp[k] || k, md = (d) => mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""));
+  // Le titre « # … » et, pour la feuille de route, la première ligne datée (« 11 décembre 2026. Proposition… ») ne s’affichent pas (Francois, 12 décembre 2026)
+  const sansEntete = (d, feuille) => { let t = d.texte.replace(/^\s*#\s+.*\n/, "");
+    if (feuille) t = t.replace(/^\s*\d{1,2}(er)? \S+ \d{4}\.[^\n]*(\n[^\n#-][^\n]*)*\n/, "");
+    return t; };
+  async function telechargerBriefWord(k) {
+    if (!BRIEFS[k] || BRIEFS[k].en) await chargerBrief(k);
+    if (!FONCTIONS[k] || FONCTIONS[k].en) await chargerFonctions(k);
+    const f = (BRIEFS[k] || {}).fiche || {}, fo = (FONCTIONS[k] || {}).d; if (!f.brief && !f.feuille && !fo) return toast("Aucun document à mettre dans Word pour cette app.", true);
+    const nom = nomApp[k] || k, md = (d) => mdHtml(sansEntete(d, d === f.feuille));
     const jourIso = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
-    const quoi = f.brief ? "brief produit" : "feuille de route";
-    const sous = [f.brief && `Brief écrit le ${jour(f.brief.modifie)}`, f.feuille && `feuille de route le ${jour(f.feuille.modifie)}`].filter(Boolean).join(", ") + ". Document interne.";
-    const html = (f.brief ? md(f.brief) : "") + (f.brief && f.feuille ? `<h3 class="brief-partie">Feuille de route</h3>` : "") + (f.feuille ? md(f.feuille) : "");
+    const quoi = "brief, fonctionnalités et feuille de route";
+    const sous = [f.brief && `Brief écrit le ${jour(f.brief.modifie)}`, fo && `fonctionnalités à jour le ${jour(fo.maj + "T12:00:00")}`, f.feuille && `feuille de route le ${jour(f.feuille.modifie)}`].filter(Boolean).join(", ") + ". Document interne.";
+    const fonctionsHtml = fo ? fo.themes.map((th) => `<h4>${esc(th.titre)}</h4><ul>${th.fonctions.map((x) => { const e = ETATS_FONCTION[x.etat];
+      return `<li><b>${esc(x.nom)}</b>${e ? ` (${esc(e[0])})` : ""} : ${esc(x.quoi)}</li>`; }).join("")}</ul>`).join("") : "";
+    const parties = [f.brief && ["Brief", md(f.brief)], fo && ["Fonctionnalités", fonctionsHtml], f.feuille && ["Feuille de route", md(f.feuille)]].filter(Boolean);
+    const html = parties.map(([t, h], i) => `<h3${i ? ' class="brief-partie"' : ""}>${t}</h3>` + h).join("");
     const blob = new Blob([briefDocx(`${nom} — ${quoi}`, sous.charAt(0).toUpperCase() + sous.slice(1), html)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `${nom} - ${quoi} - ${jourIso((f.brief || f.feuille).modifie)}.docx`.replace(/[\\/:*?"<>|]/g, "");
+    a.download = `${nom} - ${quoi} - ${jourIso((f.brief || f.feuille || { modifie: Date.now() }).modifie)}.docx`.replace(/[\\/:*?"<>|]/g, "");
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     return blob;
   }
@@ -1586,7 +1595,9 @@
   const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"]] : [["fonctions", "Fonctionnalités"]];
   function ongletsApp(k, choisi) {
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
-    return `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${docsApp().map(([x, m]) => b(`data-aller="${k}/${x}"`, m, x)).join("")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>`;
+    const word = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="word" data-k="${esc(k)}">Télécharger en Word</button>` : "";
+    // « Télécharger en Word » au bout de la rangée d’onglets : brief, fonctionnalités et feuille de route dans un seul document (Francois, 12 décembre 2026)
+    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${docsApp().map(([x, m]) => b(`data-aller="${k}/${x}"`, m, x)).join("")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${word}</div>`;
   }
   function sectionBrief(k) {
     if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);
@@ -1597,14 +1608,13 @@
     const x = BRIEFS[k]; if (!x) setTimeout(() => chargerBrief(k), 0);
     if (!x || x.en) return onglets + `<p class="charge">Lecture du brief…</p>`;
     if (x.erreur) return onglets + section(o === "brief" ? "Brief" : "Feuille de route", "", `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`);
-    const f = x.fiche || {}, md = (d) => mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""));
+    const f = x.fiche || {}, md = (d) => mdHtml(sansEntete(d, d === f.feuille));
     const note = "";
     if (o === "feuille") return onglets + note + (f.feuille
       ? section("Feuille de route", `Écrite le ${esc(jour(f.feuille.modifie))}${f.envoye_le ? `, reçue dans la console le ${esc(jour(f.envoye_le))}` : ""}.`, `<article class="brief">${md(f.feuille)}</article>`)
       : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive toute seule quand une session l’écrit dans equipe-produit.</p>`));
     return onglets + note + (f.brief
       ? section("Brief", `Écrit le ${esc(jour(f.brief.modifie))}${f.envoye_le ? `, reçu dans la console le ${esc(jour(f.envoye_le))}` : ""}.`,
-        `<div class="gestes" style="margin-bottom: 14px"><button class="btn pale" type="button" data-brief="word" data-k="${esc(k)}">Télécharger en Word</button></div>` +
         `<article class="brief">${md(f.brief)}</article>`)
       : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive tout seul quand une session l’écrit dans equipe-produit.</p>`));
   }
@@ -1642,7 +1652,7 @@
       champ.addEventListener("change", () => envoyerBriefs([...champ.files])); return champ.click();
     }
     const k = b.dataset.k;
-    if (b.dataset.brief === "word") { try { telechargerBriefWord(k); } catch (err) { toast("Le fichier Word n’a pas pu être créé.", true); } return; }
+    if (b.dataset.brief === "word") { try { b.disabled = true; await telechargerBriefWord(k); } catch (err) { toast("Le fichier Word n’a pas pu être créé.", true); } b.disabled = false; return; }
     if (!(await confirmer({ titre: "Retirer ce brief de la console ?", texte: `Le brief et la feuille de route (${nomApp[k] || k}) sortent de la console. Vos fichiers sur l’ordinateur ne changent pas.`, bouton: "Retirer" }))) return;
     try { await appel({ action: "brief.effacer", app: k }); BRIEFS[k] = { fiche: null }; toast("Brief retiré."); } catch (err) { toast(err.message, true); }
     rendre();
@@ -3787,7 +3797,7 @@
       : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div>${estApp ? "" : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
