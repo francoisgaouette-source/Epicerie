@@ -3263,7 +3263,7 @@
     const apps = [...new Set(tous.map((y) => y.app))];
     const ajout = TX.ajout && ecrire ? `<form class="invite idanim" id="f-texte"><label>Idée de texte<input id="in-tx-titre" required maxlength="200" placeholder="ex. Comment jouer un neuf trous"></label>
       <label>App<select id="in-tx-app">${[...APPS_TROUV, "aclasser"].map((a) => `<option value="${a}" ${a === (etat.app || "fanion") ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
-      <label class="large">Ce qu’il doit dire (facultatif)<input id="in-tx-desc" maxlength="4000"></label><button class="btn" type="submit">Ajouter aux reçus</button></form>` : "";
+      <label class="large">Ce qu’il doit dire (facultatif)<input id="in-tx-desc" maxlength="4000"></label><div class="gestes"><button class="btn" type="submit">Ajouter aux reçus</button><button class="lien" type="button" data-tx-ajout="fermer">Annuler</button></div></form>` : "";
     const lot = [["recu", "Reçus"], ["banque", "Banque"], ["creation", "Création"], ["attente", "En attente"], ["ecarte", "Écartés"]].filter(([k]) => k !== TX.etape);
     return titre + ongletsEtapes("texte", TX, ONGLETS_TEXTE, (k) => de(k).length) + `<section class="section">${ajout}` + /* plus de paragraphe d’explication (Francois, 12 décembre 2026) */
       listeEtapes({ cle: "texte", items, options: versTexte, lot: TX.etape === "publie" ? null : lot, mots: ["texte coché", "textes cochés"], suite: TX.etape === "recu" ? ["banque", "Mettre dans la banque"] : TX.etape === "banque" ? ["creation", "Envoyer à la création"] : null,
