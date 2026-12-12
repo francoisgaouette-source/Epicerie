@@ -3527,17 +3527,19 @@
   const appVigie = (x) => VG.app[x.id] || x.app;
   function suitesVigie(d, x) {
     const tr = (s) => (etat.trouv || []).find((y) => y.vigie === x.id && y.vigie_sorte === s);
-    return { idee: tr("idee"), texte: tr("texte"), nouvelle: tr("nouvelle"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x)), annonce: brouillonDe(d, x.id) };
+    return { idee: tr("idee"), texte: tr("texte"), nouvelle: tr("nouvelle"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x) && y.app === appVigie(x)), annonce: brouillonDe(d, x.id) };
   }
   function suiteDecouverte(d, x) {
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return `<p class="note">Lecture…</p>`; }
     const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
     const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Contenu › Animations" : "La Vigie › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "La Vigie › Trouvailles"],
       animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Nouvelles apps, ${ongletNouv(y)[1]}`] };
-    const faits = Object.keys(ou).filter((k) => s[k]).map((k) => { const [mot, lieu] = ou[k](s[k]);
-      return `<li><b>${mot}</b>${s[k].app && k !== "nouvelle" ? ` pour ${esc(nomApp[s[k].app] || s[k].app)}` : ""} : ${esc(lieu)} <button class="lien" type="button" data-vg="voir" data-sorte="${k}" data-id="${esc(x.id)}">Voir</button></li>`; }).join("");
+    // « Une animation » : une par app (n’importe quelle app depuis le 12 décembre 2026, Francois); toutes celles déjà faites sont listées
+    const anims = ((d.compte || {}).idees_animation || []).filter((y) => y.source_detail === refVigie(x));
+    const faits = Object.keys(ou).flatMap((k) => k === "animation" ? anims.map((y) => [k, y]) : s[k] ? [[k, s[k]]] : []).map(([k, y]) => { const [mot, lieu] = ou[k](y);
+      return `<li><b>${mot}</b>${y.app && k !== "nouvelle" ? ` pour ${esc(nomApp[y.app] || y.app)}` : ""} : ${esc(lieu)} <button class="lien" type="button" data-vg="voir" data-sorte="${k}" data-id="${esc(x.id)}"${k === "animation" ? ` data-anim="${esc(y.id)}"` : ""}>Voir</button></li>`; }).join("");
     const bouton = (k, mot) => s[k] ? "" : `<button class="btn pale" type="button" data-vg="faire" data-sorte="${k}" data-id="${esc(x.id)}" ${VG.enCours.has(x.id) ? "disabled" : ""}>${mot}</button>`;
-    const choix = bouton("idee", "Une idée pour l’app") + bouton("texte", "Un texte") + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? bouton("animation", "Une animation") : "") + (app === x.app ? bouton("annonce", "Une annonce") : "") + bouton("nouvelle", "Une nouvelle app");
+    const choix = bouton("idee", "Une idée pour l’app") + bouton("texte", "Un texte") + ((d.compte || {}).idees_animation && app !== "holdingai" ? bouton("animation", "Une animation") : "") + (app === x.app ? bouton("annonce", "Une annonce") : "") + bouton("nouvelle", "Une nouvelle app");
     const liste_ = faits ? `<ul class="note-liste">${faits}</ul>` : "";
     if (!ecrire || (!choix && app === x.app)) return liste_;
     if (VG.plusTard.has(x.id)) return liste_ + `<p><button class="lien" type="button" data-vg="rouvrir" data-id="${esc(x.id)}">On en fait quoi ?</button></p>`;
@@ -3546,8 +3548,8 @@
       <div class="gestes">${choix}<button class="lien" type="button" data-vg="plus-tard" data-id="${esc(x.id)}">Plus tard</button></div>
       ${app !== x.app && !s.annonce ? `<p class="note">Une annonce se fait pour ${esc(nomApp[x.app] || x.app)}, l’app de la découverte.</p>` : ""}</div>`;
   }
-  function voirSuite(x, sorte) {
-    const y = suitesVigie(etat.d, x)[sorte]; if (y) allerSuite(y, sorte);
+  function voirSuite(x, sorte, anim) {
+    const y = anim ? ((etat.d.compte || {}).idees_animation || []).find((z) => z.id === anim) : suitesVigie(etat.d, x)[sorte]; if (y) allerSuite(y, sorte);
   }
   function allerSuite(y, sorte) {
     if (sorte === "annonce") return ouvrirBrouillon(y.id);
@@ -3587,7 +3589,7 @@
     const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.id); if (!x) return;
     const g = b.dataset.vg;
     if (g === "faire") return faireSuite(x, b.dataset.sorte);
-    if (g === "voir") return voirSuite(x, b.dataset.sorte);
+    if (g === "voir") return voirSuite(x, b.dataset.sorte, b.dataset.anim);
     if (g === "plus-tard") { VG.plusTard.add(x.id); rendre(); return toast("Elle reste dans « Pertinentes »."); }
     if (g === "rouvrir") { VG.plusTard.delete(x.id); rendre(); }
   });
