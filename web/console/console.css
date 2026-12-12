@@ -714,3 +714,44 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
   .brief .brief-table td::before { content: none; }
   .brief-col { display: block; font-size: 12px; font-weight: 650; color: var(--gris); }
 }
+
+/* ---------- Comme letabli.ai (12 décembre 2026, demande de Francois) : apparence seulement.
+   Crème partout (plus de menu vert plein), texte Inter, titres Fraunces vert nuit, action principale orange du site,
+   bouton secondaire au contour nuit, cartes #FBF8F2 aux coins de 12 px, neutres chauds du site. */
+:root {
+  --papier: #FAF3E6; --feuille: #FBF8F2; --encre: #1C1A17; --gris: #6B6257; --ligne: #E3D8C6;
+  --nuit: #192A1A; --bouton: #C4511B; --bouton-fonce: #A9441A; --doux: #EDE5D7;
+  --f: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --papier: #1C1A17; --feuille: #24211D; --encre: #F4EFE6; --gris: #BDB3A3; --ligne: #3A352E; --nuit: #F4EFE6; --doux: #2E2A25; }
+}
+.tete-page h1, .section h2 { color: var(--nuit); }
+.btn { background: var(--bouton); border-color: var(--bouton); color: #fff; border-radius: 12px; font-family: var(--titre); font-weight: 700; }
+.btn:hover { background: var(--bouton-fonce); border-color: var(--bouton-fonce); filter: none; }
+.btn.pale { background: transparent; color: var(--nuit); border-color: var(--nuit); font-family: var(--f); font-weight: 600; }
+.btn.pale:hover { background: rgb(25 42 26 / .06); }
+.filtre[aria-pressed="true"], .ouvrir-app .btn[aria-pressed="true"] { background: var(--nuit); border-color: var(--nuit); color: var(--papier); }
+
+/* Menu latéral crème, comme l’en-tête du site : logo foncé, rubrique active sur fond doux, trait orange */
+.cote { background: var(--papier); color: var(--encre); border-right: 1px solid var(--ligne); }
+.cote .marque svg { color: var(--nuit); }
+.cote .marque span { color: var(--gris); border-left-color: var(--ligne); }
+.menu-titre { color: var(--gris); }
+.menu .onglet { color: var(--encre); }
+.menu .onglet:hover { background: var(--doux); color: var(--nuit); }
+.menu .onglet[aria-current="page"] { background: var(--doux); color: var(--nuit); font-weight: 650; border-left-color: var(--orange); }
+.menu .onglet.parent[aria-current="true"] { color: var(--nuit); }
+.sous-menu { border-left-color: var(--ligne); }
+.cote :focus-visible { outline-color: var(--orange); }
+.cote-actions .lien { color: var(--gris); }
+@media (max-width: 820px) {
+  .barre-mobile { background: var(--papier); color: var(--encre); border-bottom: 1px solid var(--ligne); }
+  .barre-mobile .marque svg { color: var(--nuit); }
+  .barre-mobile .marque span { color: var(--gris); border-left-color: var(--ligne); }
+  .btn-menu { color: var(--nuit); border-color: var(--nuit); }
+  .btn-menu[aria-expanded="true"] { background: var(--doux); }
+  .barre-bas button[aria-current="page"] { color: var(--nuit); background: var(--doux); }
+}
+.lien-cote { color: var(--gris); }
+.lien-cote:hover { color: var(--nuit); background: var(--doux); }
