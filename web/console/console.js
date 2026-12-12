@@ -230,7 +230,7 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles", "atraiter"].includes(etat.vue)) rendre();
+    if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles"].includes(etat.vue) || pageApp(etat.vue)) rendre();
   }
   // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
   const DEST_TROUV = [["", "Une trouvaille"], ["animation", "Une animation"], ["texte", "Un texte"]];
@@ -567,18 +567,8 @@
     // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
     // Depuis le 9 décembre 2026 : un seul onglet « Terrains » (banque et répertoire réunis)
-    const O = ONGLETS_FANION;
-    // Les terrains vivent dans Contenu › Terrains depuis le 10 décembre 2026
-    const o = etat.appOnglet === "brief" ? "brief" : O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
-    const onglets = ongletsApp("fanion", o);
-    if (o === "brief") return sectionBrief("fanion");
-    if (o === "sources") return onglets + sectionSources();
-    if (o === "envois") {
-      const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
-      return onglets + section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
-        !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
-          tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")) + sectionEnvoisEchec();
-    }
+    if (etat.appOnglet === "brief") return sectionBrief("fanion"); // Brief, Fonctionnalités, Feuille de route, Opérations
+    const onglets = ongletsApp("fanion", "apercu") + enBrefApp(d, "fanion");
     return onglets + relier +
       `<section class="section">${chiffres([[gr.length, gr.length > 1 ? "groupes inscrits" : "groupe inscrit"], [gr.filter((x) => x.e.cle === "paye").length, "au forfait Groupe"], [gr.reduce((s, x) => s + (Number(x.g.joueurs) || 0), 0), "joueurs"], [gr.filter((x) => Date.now() - t(x.g.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
       section("Groupes et forfaits", "Après un paiement Stripe, le courriel de Stripe donne le nom du groupe : activez-le ici pour lui ouvrir 32 joueurs pendant 12 mois.",
@@ -1542,18 +1532,54 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     return blob;
   }
+  // Opérations : ce qui fait tourner l’app au quotidien, seulement ce qui existe vraiment pour elle
+  function sectionOperations(k) {
+    const d = etat.d || {};
+    if (k === "fanion") {
+      const o = OPS_FANION.some(([x]) => x === etat.fanionOps) && etat.fanionOps !== "terrains" ? etat.fanionOps : "envois";
+      return pillsOpsFanion(o) + (o === "sources" ? sectionSources() : opsEnvoisFanion());
+    }
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (pageApp(etat.vue)) rendre(); }), 0); }
+    if (etat.trouv === undefined) setTimeout(chargerTrouvailles, 0);
+    const env = envoisCrm().filter((e) => cleApp(e.app) === k), pbs = problemesCrm().filter((p) => cleApp(p.app) === k && p.statut === "ouvert");
+    const trouv = (etat.trouv || []).filter((x) => x.app === k && !x.destination && x.statut === "nouvelle");
+    const an = (((d.compte || {}).idees_animation) || []).filter((x) => x.app === k);
+    const parEtape = ONGLETS_ANIM.map(([e, m]) => [m.replace(/^\d\. /, ""), an.filter((x) => (x.etape === "en_attente" ? "produite" : x.etape) === e).length]).filter(([, n]) => n);
+    const parts = [
+      env.length || pbs.length ? section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur.",
+        (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir À faire.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
+      trouv.length ? section("Trouvailles à traiter", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).", liste(trouv.map((x) => ficheTrouvaille(x)), "")) : "",
+      an.length ? section("Animations", parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + ".", `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`) : "",
+    ].filter(Boolean);
+    return parts.length ? parts.join("") : section("Opérations", "", `<p class="vide">Rien à faire tourner pour l’instant : ni envois, ni trouvailles, ni animations pour cette app.${etat.crm && etat.trouv !== undefined ? "" : " Lecture…"}</p>`);
+  }
+  const pillsOpsFanion = (o) => `<div class="filtres" role="group" aria-label="Opérations du Fanion">${OPS_FANION.map(([x, m]) => x === "terrains"
+    ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}</button>`
+    : `<button class="filtre" type="button" data-fanion-ops="${x}" aria-pressed="${o === x}">${m}</button>`).join("")}</div>`;
+  function opsEnvoisFanion() {
+    const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
+    return section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
+      !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
+        tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")) + sectionEnvoisEchec();
+  }
+  // En haut de l’Aperçu : le statut de l’app et ce qui vous attend pour elle (tiré de À faire)
+  function enBrefApp(d, k) {
+    const st = statutsApps(d)[k];
+    return `<section class="section"><p class="statut-app">Statut : ${st ? tamponStatut(st) : `<span class="tampon neutre">Sans statut</span>`}</p></section>` + fileTaches(d, k);
+  }
   // Trois onglets sous « Brief » : Brief, Fonctionnalités, Feuille de route (demande de Francois, 12 décembre 2026).
   // Le brief et la feuille de route : propriétaire seulement (vérifié par le serveur). Les fonctionnalités : tous les comptes de la console.
   // Plus de bouton « Brief » en haut (Francois, 12 décembre 2026) : une seule rangée d’onglets sur chaque page d’app,
   // la page de l’app d’abord (Aperçu; Le Fanion : Résumé, Envois et problèmes, Sources de Samuel), puis ses documents.
-  const ONGLETS_FANION = [["resume", "Résumé"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"]];
+  // Standard de Francois (12 décembre 2026) : Aperçu · Brief · Fonctionnalités · Feuille de route · Opérations, pour chaque app (Le Fanion compris)
+  const OPS_FANION = [["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"], ["terrains", "Terrains"]];
   const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"]] : [["fonctions", "Fonctionnalités"]];
   function ongletsApp(k, choisi) {
-    const premiers = k === "fanion" ? ONGLETS_FANION.map(([x, m]) => [`data-fanion-onglet="${x}"`, m, x]) : [[`data-aller="${k}"`, "Aperçu", "apercu"]];
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
-    return `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${premiers.map(([a, m, x]) => b(a, m, x)).join("")}${docsApp().map(([x, m]) => b(`data-aller="${k}/${x}"`, m, x)).join("")}</div>`;
+    return `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${docsApp().map(([x, m]) => b(`data-aller="${k}/${x}"`, m, x)).join("")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>`;
   }
   function sectionBrief(k) {
+    if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);
     const O = docsApp();
     const o = O.some(([x]) => x === etat.briefOnglet) ? etat.briefOnglet : O[0][0];
     const onglets = ongletsApp(k, o);
@@ -2581,7 +2607,7 @@
   };
   const SOUS = {
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
-    contenu: [["contenu", "Animations"], ["standards", "Standards"], ["terrains", "Terrains"], ["textes", "Textes"], ["nouvelles", "Nouvelles apps"]],
+    contenu: [["contenu", "Animations"], ["standards", "Standards"], ["textes", "Textes"], ["nouvelles", "Nouvelles apps"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"]], // trois onglets (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     vigie: [["vigie", "Découvertes"], ["trouvailles", "Trouvailles"]], // les trouvailles quittent Messages pour La Vigie (12 décembre 2026)
@@ -2656,7 +2682,7 @@
   }
 
   // La file « À traiter » : une ligne par app et par raison, avec le geste à faire
-  function fileTaches(d) {
+  function fileTaches(d, appSeule) {
     const a = aTraiter(d), r = [];
     const parApp = (items, cle) => { const m = new Map(); for (const x of items) { const k = cle(x) || "holdingai"; m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()]; };
     for (const x of a.avis) {
@@ -2678,7 +2704,7 @@
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
       .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, sorte: "Erreur", raison: "Données illisibles", detail: x.erreur, geste: "Réessayer", vue: "actualiser" }));
     if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Réessayer", vue: "actualiser" });
-    const garde = (x) => !etat.app || x.app === etat.app;
+    const garde = (x) => appSeule ? x.app === appSeule : !etat.app || x.app === etat.app;
     const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison">${x.sorte ? `<span class="sorte">${esc(x.sorte)}</span>` : ""}<b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.gestes ? x.gestes : `${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}`}</div></div>`;
     for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", sorte: "Erreur", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les tâches", vue: "taches" });
     if (d.autoErreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Réessayer", vue: "actualiser" });
@@ -2705,6 +2731,8 @@
       [!decouvertes.length, "Aucune découverte de La Vigie à examiner."],
       [!brouillons.length, "Aucun brouillon GTM à valider."],
     ].filter(([v]) => v);
+    if (appSeule) return section(`Ce qui vous attend${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "",
+      tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien n’attend de geste pour cette app.</span></p></div>`);
     return section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Le geste est sur la ligne.",
         tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
       (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "");
@@ -3718,8 +3746,8 @@
     const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
     const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k]));
-    if (!feuilles.includes(etat.vue) && !pageApp(etat.vue)) etat.vue = "aujourdhui";
-    const v = etat.vue, estApp = pageApp(v);
+    if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
+    const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
     const actif = estApp ? "applications" : PARENT[v] || v;
     // Menu : un bouton par rubrique; une rubrique à sous-onglets ouvre son premier sous-onglet
     // Contenu et Soutien : leurs rubriques forment un sous-menu dans le menu, sans pastilles en haut de la page
@@ -3736,20 +3764,20 @@
       `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
-    const titre = estApp ? nomApp[v] : titreVue(v);
+    const va = terrains ? "fanion" : v, titre = estApp ? nomApp[va] : titreVue(v);
     const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-vue="${k}" aria-selected="${v === k}">${esc(m)}</button>`).join("")}</div>`
       : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
-    const contenu = estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
+    const contenu = terrains ? ongletsApp("fanion", "operations") + pillsOpsFanion("terrains") + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
-    $("#page").innerHTML = tete + bandeauDep() + (estApp ? ouvrirApp(d, v) : "") + contenu;
+    $("#page").innerHTML = tete + bandeauDep() + (estApp ? ouvrirApp(d, va) : "") + contenu;
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
@@ -3757,7 +3785,7 @@
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
-    const adresse = "#" + v + (v === "crm" && etat.crmOnglet && etat.crmOnglet !== "utilisateurs" ? "/" + etat.crmOnglet : estApp && etat.appOnglet ? "/" + etat.appOnglet : "");
+    const adresse = "#" + v + (v === "crm" && etat.crmOnglet && etat.crmOnglet !== "utilisateurs" ? "/" + etat.crmOnglet : estApp && etat.appOnglet ? "/" + (etat.briefOnglet || etat.appOnglet) : "");
     if (location.hash !== adresse) history[etat.ajouterHistorique ? "pushState" : "replaceState"](null, "", adresse);
     etat.ajouterHistorique = false;
     etat.frais = null;
@@ -3768,7 +3796,7 @@
     if (!vue) return false;
     if (vue === "testeurs") [vue, sous] = ["crm", "testeurs"]; // ancienne adresse (avant le 11 décembre 2026)
     etat.vue = ANCIENNES[vue] || vue;
-    etat.appOnglet = ["fonctions", "brief", "feuille"].includes(sous) ? "brief" : ""; if (etat.appOnglet) etat.briefOnglet = sous;
+    etat.appOnglet = ["fonctions", "brief", "feuille", "operations"].includes(sous) ? "brief" : ""; if (etat.appOnglet) etat.briefOnglet = sous;
     if (etat.vue === "crm" && sous === "suivis") { etat.vue = "aujourdhui"; return true; }
     if (etat.vue === "crm" && sous === "ventes") sous = "organisations";
     if (etat.vue === "crm" && sous === "testeurs") { sous = "utilisateurs"; etat.crmFiltre = "testeurs"; }
@@ -3907,9 +3935,9 @@
     if (vue === "crm/testeurs") { vue = "crm/utilisateurs"; etat.crmFiltreVoulu = "testeurs"; }
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
     // Page d’une app : « commis/fonctions » ouvre son onglet Brief
-    const sousBrief = (/\/(fonctions|brief|feuille)$/.exec(vue) || [])[1];
+    const sousBrief = (/\/(fonctions|brief|feuille|operations)$/.exec(vue) || [])[1];
     etat.appOnglet = sousBrief ? "brief" : ""; if (sousBrief) etat.briefOnglet = sousBrief;
-    vue = vue.replace(/\/(fonctions|brief|feuille)$/, "");
+    vue = vue.replace(/\/(fonctions|brief|feuille|operations)$/, "");
     vue = ANCIENNES[vue] || vue;
     // Changer de rubrique par le menu remet les filtres à zéro; un sous-onglet garde le filtre d'application
     if (PARENT[vue] !== PARENT[etat.vue] || !PARENT[vue]) etat.app = "";
@@ -3955,7 +3983,7 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-onglet]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-ops]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
@@ -3964,7 +3992,7 @@
     if (b.dataset.filtreAiguillage) { etat.filtreAiguillage = b.dataset.filtreAiguillage; rendre(); }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
-    if (b.dataset.fanionOnglet) { const f = b.dataset.fanionOnglet === "brief"; etat.appOnglet = f ? "brief" : ""; if (!f) etat.fanionOnglet = b.dataset.fanionOnglet; rendre(); }
+    if (b.dataset.fanionOps) { etat.fanionOps = b.dataset.fanionOps; rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
