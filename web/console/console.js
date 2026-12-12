@@ -224,7 +224,7 @@
   }
 
   // ---------- Trouvailles : ce que vous envoyez à trouvailles@letabli.ai, rangé sous une app (lu seulement à l'ouverture de l'onglet)
-  const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "bobine", "accord", "album", "chef", "reception", "holdingai"];
+  const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "bobine", "accord", "album", "chef", "holdingai"];
   const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], utilisee: ["Utilisée", ""], ecartee: ["Écartée", "neutre"] };
   async function chargerTrouvailles() {
     if (etat.trouvEnCours) return;
@@ -1731,7 +1731,7 @@
   const usd = cadUsd; // les autres onglets (Plumeau, Tiroir) affichent aussi en $ CA
   const MOIS = 365 / 12 / 30; // ramène 30 jours à un mois moyen
   const NOMS_FONCTIONS = { rosalie: "Catherine (questions)", "photo-produit": "Photo d'un produit", facture: "Lecture de facture", circulaires: "Circulaires (lecture commune)", colette: "Edda (questions)", ajouter: "Le Plumeau : lecture d'un lien", classer: "Le Plumeau : classement des liens", suggerer: "Le Plumeau : sites semblables" };
-  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception", "holdingai"];
+  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "holdingai"];
   const NOM_FRAIS = { holdingai: "Compte L’Établi", nostalgie: "La Nostalgie" };
   function sectionFrais() {
     const f = etat.factures;
@@ -1854,7 +1854,7 @@
         `<span class="mono">•••${esc(e.dest)}</span>`, tamponEnvoi(e.statut), esc(e.raison || (e.statut === "livre" && e.maj ? `confirmé ${moment(e.maj)}` : ""))]),
       vide);
   }
-  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"];
+  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord"];
   const EXPEDITEURS_CRM = ["bonjour@letabli.ai", "bonjour@lecommis.ai", "bonjour@fanion.ai"];
   const cellCrm = (v) => { const b = String(v || "").trim(), x = b.replace(/\D/g, ""); if (!x) return null;
     return b.startsWith("+") && x.length >= 8 ? "+" + x : x.length === 10 ? "+1" + x : x.length === 11 && x[0] === "1" ? "+" + x : null; };
@@ -2525,7 +2525,6 @@
     ["remise", "laremise.ai", "app.laremise.ai", "Workers laremise-app et laremise-site", "La Remise", "pret", ""],
     ["bobine", "", "", "Worker bobine-beta (bêta); app pas encore publiée", "La Bobine", "horsligne", "Bêta seulement, réservé aux testeurs."],
     ["accord", "", "", "Worker laccord-app (app.laccord.ai), pas encore publié", "L’Accord", "horsligne", "Créée le 1er décembre 2026 : reliée au compte commun, base vide, site et app pas encore en ligne. Couleur provisoire."],
-    ["reception", "", "", "Cloudflare Workers (OpenNext), pas encore publié", "Réception IA", "horsligne", "Pas encore en ligne : carte « bientôt en ligne » sur letabli.ai. Comptes propres à l'app, sans compte L’Établi."],
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
   // Venus de l’ancien « Reste à faire » d’Infra : les gestes qui demandent Francois, affichés dans À faire (12 décembre 2026)
@@ -2639,7 +2638,7 @@
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
   const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra", trouvailles: "vigie", veille: "vigie" };
-  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"].map((k) => [k, nomApp[k]]);
+  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord"] /* Réception IA retirée : elle ne fait pas partie de L’Établi (Francois, 12 décembre 2026) */.map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     standards: "", // phrase retirée (Francois, 12 décembre 2026)
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
