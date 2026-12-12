@@ -2132,12 +2132,14 @@
     if (onglet === "organisations") return erreur + vueCrmOrganisations(gens);
     // Filtre par app (depuis Applications : « Voir les utilisateurs »)
     if (etat.crmApp) { const k = etat.crmApp; for (let i = gens.length - 1; i >= 0; i--) if (!gens[i].apps.has(k)) gens.splice(i, 1); }
+    if (["testeurs", "equipe", "invitations"].includes(etat.crmFiltre)) etat.crmFiltre = "tous"; // puces retirées le 12 décembre 2026
     const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const actifs = gens.filter((p) => p.statut === "prospect" && ETAPES_OUVERTES.includes(p.etape));
     const vrais = gens.filter((p) => !horsCompte(p));
     const FILTRES = [["tous", `Tous (${vrais.length})`], ["inscrit", `Inscrits (${gens.filter((p) => p.statut === "inscrit" || p.statut === "client").length})`], ["payant", `Payants (${gens.filter((p) => p.statut === "payant").length})`], ["prospect", `Prospects (${gens.filter((p) => p.statut === "prospect").length})`],
-      ["testeurs", `Testeurs bêta (${gens.filter(estTesteur).length})`], ["autres", `Partenaires et médias (${gens.filter((p) => ["partenaire", "media", "autre"].includes(p.statut)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
-      ["equipe", `Équipe et essais (${gens.filter(horsCompte).length})`], ["invitations", etat.crmInv ? `Invitations bêta (${liensInvitation(gens).parent.size})` : "Invitations bêta"]];
+      ["autres", `Partenaires et médias (${gens.filter((p) => ["partenaire", "media", "autre"].includes(p.statut)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
+    ]; // « Testeurs bêta », « Équipe et essais », « Invitations bêta » et le choix d’étape retirés (Francois, 12 décembre 2026)
+    etat.crmEtape = null;
     const etiquettes = [...new Set(gens.flatMap((p) => p.etiquettes))].sort();
     const vus = gens.filter((p) => (f === "tous" ? !horsCompte(p) : f === "autres" ? ["partenaire", "media", "autre"].includes(p.statut) : f === "testeurs" ? estTesteur(p) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()
         : f === "equipe" ? horsCompte(p) : f === "inscrit" ? p.statut === "inscrit" || p.statut === "client" : p.statut === f)
@@ -2151,7 +2153,6 @@
         <div class="crm-boutons" data-crm-ecrit data-monter><button class="btn" data-crm="nouveau">Ajouter un contact</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
       </div>
       <div class="crm-filtres" role="group" aria-label="Filtrer">${FILTRES.map(([k, mot]) => `<button class="filtre" data-crm-filtre="${k}" ${f === k ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${esc(mot)}</button>`).join("")}
-        <select id="crm-etape" aria-label="Étape"><option value="">Toutes les étapes</option>${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${etat.crmEtape === k ? "selected" : ""}>${m} (${gens.filter((p) => p.etape === k).length})</option>`).join("")}</select>
         ${etiquettes.length ? `<select id="crm-etiquette" aria-label="Étiquette"><option value="">Toutes les étiquettes</option>${etiquettes.map((e) => `<option ${etat.crmEtiquette === e ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
       </div>` + (f === "invitations" ? `</section>` + vueCrmInvitations(d, gens) : 
       table(volet ? [{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }] : [{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }, { t: "Étiquettes" }, { t: "Prochaine tâche" }, { t: "Dernière activité" }],
