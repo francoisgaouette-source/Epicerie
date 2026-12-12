@@ -2644,7 +2644,7 @@
   const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
-    standards: "Ce que l’animateur a appris de vos réactions : les règles qu’il suit pour écrire les animations.",
+    standards: "", // phrase retirée (Francois, 12 décembre 2026)
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
@@ -2940,7 +2940,7 @@
     const reaction = (x) => `<article class="fiche"><div class="tete"><span class="tampon${x.sorte === "refus" ? " refus" : x.sorte === "acceptation" ? "" : " attente"}">${SORTE[x.sorte] || esc(x.sorte)}</span><b>${esc(x.titre)}</b><span>${esc(jour(x.cree))}</span></div>
       ${x.note ? `<p>« ${esc(x.note)} »</p>` : x.sorte === "refus" ? `<p class="note">Raison inconnue : l’animateur n’en conclut rien.</p>${ecrire ? `<label class="anim-note">Pourquoi ? (facultatif)<textarea id="an-raison-${x.id}" rows="2" maxlength="2000"></textarea></label><div class="gestes">${g("raison", x.id, "Enregistrer la raison", "btn pale")}</div>` : ""}` : ""}</article>`;
     const prop = de("propose"), ecartes = de("ecarte");
-    const tete = `<div class="titre-ligne"><h2 class="detail-titre">Standards</h2>${ecrire && !ANIM.ajout ? `<button class="btn" type="button" data-std-ajout="ouvrir">Ajouter un standard</button>` : ""}</div>`;
+    const tete = `<div class="titre-ligne"><h2 class="detail-titre">Animation</h2>${ecrire && !ANIM.ajout ? `<button class="btn" type="button" data-std-ajout="ouvrir">Ajouter un standard</button>` : ""}</div>`;
     const form = ecrire && ANIM.ajout ? `<form class="invite idanim" id="f-standard"><label class="large">Nouveau standard<input id="an-neuf" required minlength="5" maxlength="400" placeholder="ex. Toujours finir par une phrase à retenir"></label><div class="gestes"><button class="btn" type="submit">Ajouter</button><button class="lien" type="button" data-std-ajout="fermer">Annuler</button></div></form>` : "";
     return haut + tete + form + section("Standards proposés", "L’animateur les a tirés de vos réactions. Aucun ne s’applique avant votre accord.", liste(prop.map(fiche), "Rien à décider.")) +
       section("Standards en vigueur", "L’animateur les suit pour chaque texte du Fanion.", liste(de("actif").map(fiche), "Aucun standard.")) +
