@@ -1,6 +1,6 @@
 {
   "app": "commis",
-  "maj": "2026-12-11",
+  "maj": "2026-12-12",
   "depot": "epicerie",
   "commit": "0dd2db5a09",
   "themes": [
@@ -39,7 +39,7 @@
       {"nom": "Gratuit pour l’instant", "quoi": "Rien à acheter ; on préviendra avant que ça devienne payant.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
-      {"nom": "Catherine prévoit sans repas notés", "quoi": "Elle estime ce qui va probablement manquer par le rythme des achats.", "etat": "beta"},
+      {"nom": "Catherine prévoit sans repas notés", "quoi": "Elle estime ce qui va probablement manquer par le rythme des achats, même sans inventaire ; un article coché compte comme un achat. Mêmes noms sur l’Accueil et dans la liste du samedi.", "etat": "beta"},
       {"nom": "Raconter sa journée de vive voix", "quoi": "Marqué « Bientôt » dans l’app.", "etat": "prevu"},
       {"nom": "Ajouter à la voix", "quoi": "« Catherine, ajoute du lait. »", "etat": "prevu"},
       {"nom": "Le meilleur trajet", "quoi": "Une épicerie ou deux : combien on épargne, pour un arrêt de plus.", "etat": "prevu"},
