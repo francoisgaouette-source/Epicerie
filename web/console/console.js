@@ -1267,18 +1267,6 @@
         ${a.apercu_url ? `<a class="lien" href="${esc(a.apercu_url)}" target="_blank" rel="noopener">Ouvrir l'aperçu</a>` : ""}
       </div></article>`;
   }
-  // Approbation : les animations ajoutées cachées dans l'app, à approuver ou refuser (les refusées restent ici)
-  function sectionAnimations(c) {
-    const sous = "Les nouvelles animations sont ajoutées cachées dans l'app. Regardez l'aperçu, puis Approuver (elle paraît dans l'app au prochain chargement, sans republier) ou Refuser (avec une note pour la corriger).";
-    const an = c.animations;
-    if (!an) return section("Approbation", sous, `<div class="bandeau">Les animations n'ont pas pu être lues${c.animations_erreur ? ` : ${esc(c.animations_erreur)}` : ""}.</div>`);
-    const liees = new Set((c.idees_animation || []).map((i) => i.animation_id).filter(Boolean));
-    const aFaire = an.filter((a) => a.statut === "a_approuver" && !liees.has(a.id)), refusees = an.filter((a) => a.statut === "refusee" && !liees.has(a.id));
-    if (!aFaire.length && !refusees.length) return "";
-    return section("Animations hors parcours", sous,
-      liste(aFaire.map((a) => ficheAnimation(a, true)), "Aucune animation à approuver.") +
-      (refusees.length ? `<details class="plus"><summary>Refusées (${refusees.length})</summary>${liste(refusees.map((a) => ficheAnimation(a, false)), "")}</details>` : ""));
-  }
   // Avis de vive voix des testeurs (L’Établi – Compte, avis_testeurs; menu de Philippe dans les apps).
   // Claude analyse chaque nouvel avis à l'ouverture (console-idee-avis, action « testeur »; gardé avec app = "testeur").
   const GENRES = { bogue: ["🐞", "Bogue"], irritant: ["😣", "Irritant"], idee: ["💡", "Idée"], question: ["❓", "Question"], compliment: ["❤️", "Compliment"] };
@@ -3139,7 +3127,10 @@
     const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture", titre = `<h2 class="detail-titre">Animations</h2>`;
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
     const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => (x.etape === "en_attente" ? "produite" : x.etape) === k); // « En attente » retirée le 10 décembre 2026
-    const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id));
+    const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id) && (!etat.app || cleApp(a.app) === etat.app));
+    // Les animations ajoutées cachées dans l’app sans passer par les étapes vivent dans les étapes elles-mêmes (Francois, 12 décembre 2026) :
+    // à approuver = 5. Produites; approuvées = 6. Publiées; refusées = Écartées (avec « Remettre à approuver »). Rien ne change dans l’app.
+    const HORS = { produite: "a_approuver", publiee: "approuvee", ecartee: "refusee" };
     if (AN.etape === "standards") return `<h2 class="detail-titre">Standards de l’animateur</h2>` + sectionAnimateur();
     if (AN.etape === "demeler") return `<h2 class="detail-titre">Animations</h2>` + sectionDemeler();
     if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
@@ -3147,7 +3138,7 @@
     const items = de(AN.etape), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "")}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
-    const nb = (k) => de(k).length + (k === "publiee" ? horsParcours("approuvee").length : k === "produite" ? horsParcours("a_approuver").length : 0);
+    const nb = (k) => de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
     const ajout = AN.etape === "recue" && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
       <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
       <label class="large">Ce qu’elle doit montrer (facultatif)<input id="in-ia-desc" maxlength="4000" placeholder="Une phrase : le geste, la règle ou la situation"></label>
@@ -3162,7 +3153,7 @@
     return titre + ongletsEtapes("anim", AN, ONGLETS_ANIM, nb) + (!etat.app || etat.app === "fanion" ? `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="demeler">À démêler${groupesOuverts().length ? ` (${groupesOuverts().length})` : ""}</button> · <button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="standards">Standards de l’animateur du Fanion</button></p>` : "") + `<section class="section">${AIDE_ANIM[AN.etape] ? `<p class="sous">${AIDE_ANIM[AN.etape]}</p>` : ""}${ajout}` +
       listeEtapes({ cle: "anim", items, options: versAnim, lot, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
         ligne: (x) => [x.titre, [plusieurs ? nomApp[x.app] || x.app : "", x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
-      (AN.etape === "produite" ? sectionAnimations(c) : AN.etape === "publiee" && horsParcours("approuvee").length ? section("Publiées sans être passées par les étapes", "Elles paraissent dans l’app. « Remettre à approuver » les cache.", liste(horsParcours("approuvee").map((a) => ficheAnimation(a, false)), "")) : "");
+      (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
   }
   // ---------- Contenu › Textes : les mêmes étapes (10 décembre 2026). Un texte est une trouvaille déplacée ici (La Vigie › Trouvailles) ou une idée
   // ajoutée à la main; la console ne l’envoie nulle part : « Publiés » veut dire qu’on l’a mis soi-même dans l’app ou sur le site.
