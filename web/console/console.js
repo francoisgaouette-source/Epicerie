@@ -2880,7 +2880,7 @@
     let gestes = "", champ = "";
     if (x.etape === "recue") gestes = btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
     else if (x.etape === "idee") gestes = btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
-    else if (x.etape === "creation" && x.scenario && !ecrit) ({ champ, gestes } = demandeIa(x, "data-ia-changer", "Demander des changements", btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true)));
+    else if (x.etape === "creation" && x.scenario && !ecrit) ({ champ, gestes } = demandeIa(x, "data-ia-changer", "Changement", btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true)));
     else if (x.etape === "creation") gestes = (x.scenario ? `<button class="btn pale" disabled>Écriture…</button>`
       : `<button class="btn" data-ia-texte="${esc(x.id)}" ${ecrit ? "disabled" : ""}>${ecrit ? "Écriture…" : "Écrire le texte"}</button>`) + btnIa(x, "idee", "Remettre dans la banque", true);
     else if (x.etape === "a_produire") { champ = libres.length ? `<label class="anim-note">Animation fabriquée<select id="ia-anim-${esc(x.id)}">${libres.map((a) => `<option value="${esc(a.id)}">${esc(a.titre)}</option>`).join("")}</select></label>`
@@ -2897,7 +2897,7 @@
       if (ouverte) champ = `<p class="note"><b>Nouvelle version en préparation.</b> <button class="lien" type="button" data-ee="anim" data-geste="ouvrir" data-id="${esc(ouverte.id)}">Voir la demande</button></p>`;
       else if (an && an.cle) ({ champ, gestes } = demandeIa(x, "data-ia-version", "Changement", ""));
       gestes = btnApercu(an) + gestes;
-      if (!nonRetirable(x)) gestes += btnIa(x, "produite", "Retirer de l’app", true); }
+      if (!nonRetirable(x)) gestes += btnIa(x, "ecartee", "Écarter", true); } // publiée : Aperçu, Changement, Écarter (Francois, 12 décembre 2026)
     else gestes = btnIa(x, "idee", "Remettre dans la banque", true);
     return `<article class="fiche" id="ia-${esc(x.id)}">
       <div class="tete"><span class="tampon neutre">${esc(SOURCES_ANIM[x.source] || SOURCES_ANIM.equipe)}</span>${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(ETAPES_ANIM[x.etape] || "")} ${esc(x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
@@ -3081,7 +3081,8 @@
     if (xs.some(nonRetirable)) { toast("Cette animation ne peut pas encore être retirée de l’app.", true); return false; }
     if (!un && xs.some((x) => x.etape === "publiee")) { toast("Retirez les animations publiées une à la fois.", true); return false; }
     if (etape === "publiee" && !(un && await confirmer({ titre: `Publier « ${un.titre} » ?`, texte: "Les membres de l’app la verront au prochain chargement.", bouton: "Publier" }))) return false;
-    if (un && un.etape === "publiee" && !(await confirmer({ titre: `Retirer « ${un.titre} » de l’app ?`, texte: "Les membres ne la verront plus. Vous pourrez la publier de nouveau.", bouton: "Retirer" }))) return false;
+    if (un && un.etape === "publiee" && !(await confirmer(etape === "ecartee" ? { titre: `Écarter « ${un.titre} » ?`, texte: "Elle sort de l’app : les membres ne la verront plus. Vous pourrez la reprendre depuis « Écartées ».", bouton: "Écarter" }
+      : { titre: `Retirer « ${un.titre} » de l’app ?`, texte: "Les membres ne la verront plus. Vous pourrez la publier de nouveau.", bouton: "Retirer" }))) return false;
     if (etape === "a_produire" && un && un.etape === "creation" && !(await avantProduire(un))) return false;
     const aEcrire = etape === "creation" ? xs.filter((x) => !x.scenario) : [];
     if (aEcrire.length > 1 && !(await confirmer({ titre: `Envoyer ${xs.length} animations à la création ?`, texte: `L’IA écrit le texte de ${aEcrire.length} animations (quelques sous chacune).`, bouton: "Envoyer" }))) return false;
