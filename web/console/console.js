@@ -1568,15 +1568,13 @@
     const f = x.fiche || {}, md = (d) => mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""));
     const note = `<p class="note">Document interne, visible par vous seulement.</p>`;
     if (o === "feuille") return onglets + note + (f.feuille
-      ? section("Feuille de route", `Écrite le ${esc(jour(f.feuille.modifie))}.`, `<article class="brief">${md(f.feuille)}</article>`)
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Envoyez-la avec « Envoyer les briefs », dans l’onglet Brief.</p>`));
+      ? section("Feuille de route", `Écrite le ${esc(jour(f.feuille.modifie))}${f.envoye_le ? `, reçue dans la console le ${esc(jour(f.envoye_le))}` : ""}.`, `<article class="brief">${md(f.feuille)}</article>`)
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive toute seule quand une session l’écrit dans equipe-produit.</p>`));
     return onglets + note + (f.brief
-      ? section("Brief", `Écrit le ${esc(jour(f.brief.modifie))}.`,
+      ? section("Brief", `Écrit le ${esc(jour(f.brief.modifie))}${f.envoye_le ? `, reçu dans la console le ${esc(jour(f.envoye_le))}` : ""}.`,
         `<div class="gestes" style="margin-bottom: 14px"><button class="btn pale" type="button" data-brief="word" data-k="${esc(k)}">Télécharger en Word</button></div>` +
         `<article class="brief">${md(f.brief)}</article>`)
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Envoyez-le ci-dessous.</p>`)) +
-      section("Mettre à jour le brief", "De votre ordinateur : choisissez le dossier « equipe-produit » (dans C:\\Users\\franc\\code). Seuls les briefs et les feuilles de route de chaque app sont envoyés.",
-        `<div class="gestes"><button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${briefEnvoi ? esc(briefEnvoi) : "Envoyer les briefs"}</button>${f.brief || f.feuille ? `<button class="lien" type="button" data-brief="retirer" data-k="${esc(k)}">Retirer ce brief de la console</button>` : ""}</div>`);
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive tout seul quand une session l’écrit dans equipe-produit.</p>`));
   }
   // Les fichiers « produits/<app>/brief.md » et « feuille-de-route.md » d’un dossier choisi; tout le reste est ignoré
   function briefsDuDossier(fichiers) {
