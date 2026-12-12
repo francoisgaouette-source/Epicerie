@@ -274,7 +274,7 @@
   }
   function vueTrouvailles() {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
-    const deplacees = etat.trouv.filter((x) => x.destination && x.app !== "nouvelle").length;
+    const deplacees = etat.trouv.filter((x) => x.destination && x.app !== "nouvelle" && !ideeApp(x)).length;
     const tout = etat.trouv.filter((x) => !x.destination && x.app !== "nouvelle");
     // Plus de puces d’app ni d’état (Francois, 12 décembre 2026) : seulement ce qui reste à traiter; l’app est sur chaque carte.
     // Les trouvailles traitées (utilisées, écartées) restent consultables par un lien discret en bas.
@@ -394,7 +394,7 @@
   const DEP = { ouvert: "", vers: {}, dernier: null, enCours: false };
   const lieuIdee = (i) => CLASSE[cleAvis(i)] || i.app || "commis";
   const lieuTesteur = (a) => CLASSE[cleAvisTesteur(a)] || cleApp(a.app);
-  const versApp = (k) => k === "nouvelle" ? "Contenu › Nouvelles apps" : nomApp[k] || k;
+  const versApp = (k) => k === "nouvelle" ? "Contenu › Apps" : nomApp[k] || k;
   const appsTriees = () => APPS_TROUV.map((a) => [a, nomApp[a] || a]).sort((a, b) => a[1].localeCompare(b[1], "fr"));
   const court = (s) => { const x = String(s || "").trim(); return x.length > 60 ? x.slice(0, 60) + "…" : x; };
   const classer = async (cle, origine, app) => { await appel({ action: "classement.deplacer", cle, app: app === origine ? "" : app }); if (app === origine) delete CLASSE[cle]; else CLASSE[cle] = app; };
@@ -409,7 +409,7 @@
           const d = dest !== undefined ? dest : app === "nouvelle" ? null : x.destination || null;
           if (d !== (x.destination || null)) { await appel({ action: "trouvaille.deplacer", id: cle, destination: d }); x.destination = d; }
           await appel({ action: "trouvaille.app", id: cle, app }); x.app = app; x.aiguillage = "manuel"; },
-        voir: () => { if (x.app === "nouvelle") { NA.etape = ongletNouv(x)[0]; return aller("nouvelles"); } if (x.destination) return allerSuite(x, x.destination); etat.trouvTraitees = x.statut !== "nouvelle"; aller("trouvailles"); } };
+        voir: () => { if (x.app === "nouvelle" || ideeApp(x)) { NA.etape = ongletNouv(x)[0]; return aller("nouvelles"); } if (x.destination) return allerSuite(x, x.destination); etat.trouvTraitees = x.statut !== "nouvelle"; aller("trouvailles"); } };
     }
     if (sorte === "a") {
       const a = (((etat.d || {}).compte || {}).avis_testeurs || []).find((y) => cleAvisTesteur(y) === cle); if (!a) return null;
@@ -423,7 +423,7 @@
   function panDep(k) {
     const o = DEP.ouvert === k && objetDep(k); if (!o) return "";
     const v = DEP.vers[k] || "", b = (g, mot, cls, off) => `<button class="${cls}" type="button" data-dep="${g}" data-k="${esc(k)}" ${off || DEP.enCours ? "disabled" : ""}>${mot}</button>`;
-    const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Contenu › Nouvelles apps"]]).concat(appsTriees().filter(([a]) => a !== o.lieu));
+    const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Contenu › Apps"]]).concat(appsTriees().filter(([a]) => a !== o.lieu));
     return `<div class="preuve vg-suite"><label class="choix-app">Déplacer vers <select data-dep-vers="${esc(k)}"><option value="">Choisir</option>${choix.map(([a, m]) => `<option value="${a}" ${v === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
       <div class="gestes">${b("faire", "Déplacer", "btn", !v)}${b("fermer", "Fermer", "lien")}</div></div>`;
   }
@@ -2629,7 +2629,7 @@
   };
   const SOUS = {
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
-    contenu: [["contenu", "Animations"], ["standards", "Standards"], ["textes", "Textes"], ["nouvelles", "Nouvelles apps"]],
+    contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     vigie: [["vigie", "Découvertes"], ["trouvailles", "Trouvailles"]], // les trouvailles quittent Messages pour La Vigie (12 décembre 2026)
@@ -2647,7 +2647,7 @@
     standards: "Ce que l’animateur a appris de vos réactions : les règles qu’il suit pour écrire les animations.",
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
-    nouvelles: "Vos idées de nouvelles apps, de la première phrase jusqu’à la vraie app.",
+    nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
     contenu: "Les outils de production et de révision du contenu des applications.", terrains: "Les terrains de golf du Fanion, du club reçu jusqu’à l’app : le même parcours que les animations.", textes: "Les textes des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
@@ -2953,6 +2953,8 @@
     catch (err) { toast(err.message, true); }
   }
   $("#page").addEventListener("click", (e) => {
+    const n = e.target.closest("[data-na-ajout]");
+    if (n) { NA.ajout = n.dataset.naAjout === "ouvrir"; rendre(); const i = document.getElementById("in-nouvelle"); if (i) i.focus(); return; }
     const b = e.target.closest("[data-std-ajout],[data-tx-ajout]"); if (!b) return;
     if (b.dataset.stdAjout) ANIM.ajout = b.dataset.stdAjout === "ouvrir"; else { TX.ajout = b.dataset.txAjout === "ouvrir"; if (TX.ajout) { TX.etape = "recu"; TX.id = null; } }
     rendre(); const i = document.getElementById(ANIM.ajout && b.dataset.stdAjout ? "an-neuf" : "in-tx-titre"); if (i) i.focus();
@@ -3277,9 +3279,11 @@
       etat.trouv = [r.texte, ...(etat.trouv || [])]; TX.ajout = false; rendre(); toast(`« ${titre} » ajouté aux reçus.`); }
     catch (err) { bt.disabled = false; toast(err.message, true); }
   });
-  // ---------- Contenu › Nouvelles apps (11 décembre 2026, demande de Francois) : noter une idée d’app et suivre son étape.
+  // ---------- Contenu › Apps (11 décembre 2026, demande de Francois) : noter une idée d’app et suivre son étape.
   // Rangées avec les trouvailles (app « nouvelle »). Une fois liée à une vraie app, son état se lit dans Applications : jamais deux vérités.
-  const NA = { etape: "", ouvert: "", app: {}, enCours: "", dernier: "" };
+  const NA = { etape: "", ouvert: "", app: {}, enCours: "", dernier: "", ajout: false };
+  // Contenu › Apps (Francois, 12 décembre 2026) : aussi les idées pour une app actuelle (app = la clé, destination « amelioration »)
+  const ideeApp = (x) => x.app !== "nouvelle" && x.destination === "amelioration";
   const ETAPES_NOUV = [["recu", "Idée"], ["banque", "À l’étude"], ["creation", "En construction"], ["produit", "En bêta"], ["ecarte", "Écartée"]];
   const ONGLETS_NOUV = [...ETAPES_NOUV, ["envoyee", "Déplacées vers une app"], ["app", "Devenues des apps"]];
   const envoiNouv = (x) => { const m = /^envoye:(idee|texte|animation):([a-z]+)$/.exec(x.contenu || ""); return m && { sorte: m[1], app: m[2] }; };
@@ -3288,10 +3292,11 @@
   const lienNouv = (x) => { const k = (/^app:([a-z]+)$/.exec(x.contenu || "") || [])[1]; return k && APPS.some(([a]) => a === k) ? k : ""; };
   const ongletNouv = (x) => ONGLETS_NOUV.find(([k]) => k === (lienNouv(x) ? "app" : envoiNouv(x) ? "envoyee" : x.etape)) || ONGLETS_NOUV[0];
   function vueNouvelles(d) {
-    const titre = `<h2 class="detail-titre">Nouvelles apps</h2>`, ecrire = etat.role !== "lecture";
+    const ecrire = etat.role !== "lecture";
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Idées</h2>${ecrire && !NA.ajout ? `<button class="btn" type="button" data-na-ajout="ouvrir">Ajouter une idée</button>` : ""}</div>`;
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return titre + `<p class="charge">Lecture des idées…</p>`; }
     if (etat.trouvErreur) return titre + `<div class="bandeau">Les idées n’ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>`;
-    const tous = etat.trouv.filter((x) => x.app === "nouvelle"), de = (k) => tous.filter((x) => ongletNouv(x)[0] === k), statut = statutsApps(d);
+    const tous = etat.trouv.filter((x) => x.app === "nouvelle" || ideeApp(x)), de = (k) => tous.filter((x) => ongletNouv(x)[0] === k), statut = statutsApps(d);
     const onglets = ONGLETS_NOUV.filter(([k]) => !["app", "envoyee"].includes(k) || de(k).length);
     if (!onglets.some(([k]) => k === NA.etape)) NA.etape = (onglets.find(([k]) => !["ecarte", "envoyee"].includes(k) && de(k).length) || onglets[0])[0];
     const btn = (x, geste, mot, cls, plus = "") => `<button class="${cls}" type="button" data-nouv="${geste}" data-id="${esc(x.id)}"${plus} ${NA.enCours ? "disabled" : ""}>${mot}</button>`;
@@ -3305,21 +3310,23 @@
     const recus = [...((d.retour || {}).idees || []).filter((i) => lieuIdee(i) === "nouvelle").map(ficheIdee), ...((d.compte || {}).avis_testeurs || []).filter((a) => lieuTesteur(a) === "nouvelle").map(ficheAvisTesteur)];
     const messages = recus.length ? section("Idées et problèmes déplacés ici", "Ils restent aussi dans Messages, sous « Nouvelle app ». La personne qui a écrit n’est pas avisée.", liste(recus, "")) : "";
     const dernier = tous.find((x) => x.id === NA.dernier && envoiNouv(x));
-    const fiche = (x) => { if (envoiNouv(x)) return partie(x); const k = lienNouv(x), l = (x.liens || [])[0];
-      return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? MOT_STATUT[statut[k]][0] : esc(ongletNouv(x)[1])}</span>${x.vigie ? `<span>La Vigie</span>` : x.destination !== "amelioration" ? `<span>Trouvaille</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
+    const fiche = (x) => { if (envoiNouv(x)) return partie(x); const ia = ideeApp(x), k = ia ? "" : lienNouv(x), l = (x.liens || [])[0];
+      return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? MOT_STATUT[statut[k]][0] : esc(ongletNouv(x)[1])}</span><span><b>${ia ? esc(nomApp[x.app] || x.app) : "Nouvelle app"}</b></span>${x.vigie ? `<span>La Vigie</span>` : x.destination !== "amelioration" ? `<span>Trouvaille</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
         <h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}${l && /^https?:/.test(l.url) ? `<p class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80))}</a></p>` : ""}${(x.pieces || []).some((p) => p.url && /^image\//.test(p.type)) ? `<div class="images">${x.pieces.filter((p) => p.url && /^image\//.test(p.type) && !p.apercu).map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.url)}" alt="${esc(p.nom)}" loading="lazy"></a>`).join("")}</div>` : ""}
-        <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire ? "" : (k ? "" : (x.destination !== "amelioration" ? btnDep("t:" + x.id) : NA.ouvert === x.id ? "" : btn(x, "ouvrir", "Déplacer", "btn pale")) + `<label class="choix-app">Étape <select data-nouv-etape="${esc(x.id)}">${ETAPES_NOUV.map(([e, m]) => `<option value="${e}" ${x.etape === e ? "selected" : ""}>${m}</option>`).join("")}</select></label>`) +
-          (k || ["creation", "produit"].includes(x.etape) ? `<label class="choix-app">Devenue l’app <select data-nouv-lien="${esc(x.id)}"><option value="">Pas encore une app</option>${APPS.map(([a, m]) => `<option value="${a}" ${k === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>` : "") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`}</div>${!ecrire || k ? "" : x.destination !== "amelioration" ? panDep("t:" + x.id) : NA.ouvert === x.id ? envoi(x) : ""}</article>`; };
-    return titre + (dernier ? `<div class="bandeau" role="status">« ${esc(dernier.titre)} » : déplacé vers ${esc(versApp(envoiNouv(dernier).app))}. ${btn(dernier, "voir", "Voir", "lien")} ${btn(dernier, "annuler", "Annuler", "lien")}</div>` : "") + (ecrire ? `<form class="invite idanim" id="f-nouvelle"><label class="large">Votre idée d’app, en une phrase<input id="in-nouvelle" required maxlength="200" autocomplete="off"></label><button class="btn" type="submit">Noter l’idée</button></form>` : "") +
+        <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire ? "" : (k ? "" : (ia ? "" : x.destination !== "amelioration" ? btnDep("t:" + x.id) : NA.ouvert === x.id ? "" : btn(x, "ouvrir", "Déplacer", "btn pale")) + `<label class="choix-app">Étape <select data-nouv-etape="${esc(x.id)}">${ETAPES_NOUV.map(([e, m]) => `<option value="${e}" ${x.etape === e ? "selected" : ""}>${m}</option>`).join("")}</select></label>`) +
+          (!ia && (k || ["creation", "produit"].includes(x.etape)) ? `<label class="choix-app">Devenue l’app <select data-nouv-lien="${esc(x.id)}"><option value="">Pas encore une app</option>${APPS.map(([a, m]) => `<option value="${a}" ${k === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>` : "") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`}</div>${!ecrire || k ? "" : x.destination !== "amelioration" ? panDep("t:" + x.id) : NA.ouvert === x.id ? envoi(x) : ""}</article>`; };
+    return titre + (dernier ? `<div class="bandeau" role="status">« ${esc(dernier.titre)} » : déplacé vers ${esc(versApp(envoiNouv(dernier).app))}. ${btn(dernier, "voir", "Voir", "lien")} ${btn(dernier, "annuler", "Annuler", "lien")}</div>` : "") + (ecrire && NA.ajout ? `<form class="invite idanim" id="f-nouvelle"><label>Votre idée, en une phrase<input id="in-nouvelle" required maxlength="200" autocomplete="off"></label>
+      <label>Pour<select id="in-nouvelle-app"><option value="nouvelle">Une nouvelle app</option>${appsTriees().map(([a, m]) => `<option value="${a}">${esc(m)}</option>`).join("")}</select></label>
+      <div class="gestes"><button class="btn" type="submit">Noter l’idée</button><button class="lien" type="button" data-na-ajout="fermer">Annuler</button></div></form>` : "") +
       `<div class="tt-etapes" role="group" aria-label="Étapes">${onglets.map(([k, m]) => `<button class="filtre" type="button" data-nouv-onglet="${k}" aria-pressed="${NA.etape === k}">${k === "ecarte" ? "Écartées" : m} (${de(k).length})</button>`).join("")}</div>` +
       `<section class="section">${NA.etape === "app" ? `<p class="sous">Leur état vient de la page Applications.</p>` : ""}${liste(de(NA.etape).map(fiche), tous.length ? "Aucune idée à cette étape." : "Aucune idée notée pour l’instant.")}</section>` + messages;
   }
   $("#page").addEventListener("submit", async (e) => {
     if (e.target.id !== "f-nouvelle") return; e.preventDefault();
-    const bt = e.target.querySelector("button"), titre = document.getElementById("in-nouvelle").value.trim(); if (!titre || bt.disabled) return;
-    if (etat.trouv.some((x) => x.app === "nouvelle" && sansAccent(x.titre).trim() === sansAccent(titre))) return toast("Cette idée est déjà notée.", true);
+    const bt = e.target.querySelector("button"), titre = document.getElementById("in-nouvelle").value.trim(), app = document.getElementById("in-nouvelle-app").value || "nouvelle"; if (!titre || bt.disabled) return;
+    if (etat.trouv.some((x) => x.app === app && (app === "nouvelle" || ideeApp(x)) && sansAccent(x.titre).trim() === sansAccent(titre))) return toast("Cette idée est déjà notée.", true);
     bt.disabled = true;
-    try { const r = await appel({ action: "trouvaille.nouvelle_ajouter", titre }); etat.trouv = [r.idee, ...(etat.trouv || [])]; NA.etape = "recu"; rendre(); toast("Idée notée."); }
+    try { const r = await appel({ action: "trouvaille.nouvelle_ajouter", titre, app }); etat.trouv = [r.idee, ...(etat.trouv || [])]; NA.etape = "recu"; NA.ajout = false; rendre(); toast("Idée notée."); }
     catch (err) { bt.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
@@ -3555,7 +3562,7 @@
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return `<p class="note">Lecture…</p>`; }
     const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
     const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Contenu › Animations" : "La Vigie › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "La Vigie › Trouvailles"],
-      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Nouvelles apps, ${ongletNouv(y)[1]}`] };
+      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, y.etape === "en_attente" ? "produite" : y.etape)}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Apps, ${ongletNouv(y)[1]}`] };
     // « Une animation » : une par app (n’importe quelle app depuis le 12 décembre 2026, Francois); toutes celles déjà faites sont listées
     const anims = ((d.compte || {}).idees_animation || []).filter((y) => y.source_detail === refVigie(x));
     const faits = Object.keys(ou).flatMap((k) => k === "animation" ? anims.map((y) => [k, y]) : s[k] ? [[k, s[k]]] : []).map(([k, y]) => { const [mot, lieu] = ou[k](y);
@@ -3580,6 +3587,7 @@
     if (sorte === "nouvelle") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
     if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
     if (y.destination === "animation") { AN.etape = "recue"; AN.id = null; return aller("contenu"); }
+    if (y.destination === "amelioration") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
     etat.trouvTraitees = y.statut !== "nouvelle"; aller("trouvailles");
   }
   // Une animation de plus dans « Idées reçues », au plus une par référence (relu juste avant : une autre fenêtre a pu la créer)
@@ -3602,7 +3610,7 @@
         const r = await appel({ action: "trouvaille.vigie", decouverte: x.id, sorte, app });
         etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];
       }
-      toast({ idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Nouvelles apps.", animation: "Ajoutée dans Contenu › Animations, « Idées reçues »." }[sorte]);
+      toast({ idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Apps.", animation: "Ajoutée dans Contenu › Animations, « Idées reçues »." }[sorte]);
     } catch (err) { toast(err.message, true); }
     VG.enCours.delete(x.id); rendre();
   }

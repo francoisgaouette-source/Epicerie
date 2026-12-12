@@ -133,10 +133,13 @@ export async function actionTrouvaille(action: string, b: Record<string, unknown
   if (action === "trouvaille.nouvelle_ajouter") {
     const titre = String(b.titre || "").trim().slice(0, 200);
     if (!titre) throw new Refus("Écrivez l'idée.");
-    const { data, error } = await admin.from("console_trouvailles").insert({ app: "nouvelle", aiguillage: "manuel", titre, de: "console", destination: "amelioration", etape: "recu" })
+    // Contenu › Idées : une nouvelle app ou une app actuelle (Francois, 12 décembre 2026)
+    const app = String(b.app || "nouvelle");
+    if (app !== "nouvelle" && (!/^[a-z]{2,20}$/.test(app) || ["aclasser", "holdingai"].includes(app))) throw new Refus("App invalide.");
+    const { data, error } = await admin.from("console_trouvailles").insert({ app, aiguillage: "manuel", titre, de: "console", destination: "amelioration", etape: "recu" })
       .select("id, cree, app, aiguillage, raison, titre, texte, liens, pieces, statut, de, destination, etape, contenu").single();
     if (error) throw new Refus(error.message, 500);
-    await noter("holdingai", titre, { geste: "nouvelle_app_ajoutee" });
+    await noter(app === "nouvelle" ? "holdingai" : app, titre, { geste: app === "nouvelle" ? "nouvelle_app_ajoutee" : "idee_app_ajoutee" });
     return { ok: true, idee: data };
   }
   const id = String(b.id || ""); if (!UUID.test(id)) throw new Refus("Trouvaille invalide.");
@@ -145,7 +148,7 @@ export async function actionTrouvaille(action: string, b: Record<string, unknown
     const maj: Record<string, unknown> = { maj: new Date().toISOString() };
     if (b.etape !== undefined) { if (!["recu", "banque", "creation", "produit", "ecarte"].includes(String(b.etape))) throw new Refus("Étape invalide."); maj.etape = String(b.etape); }
     if (b.lien !== undefined) { const lien = String(b.lien || ""); if (lien && !/^[a-z]{2,20}$/.test(lien)) throw new Refus("App invalide."); maj.contenu = lien ? `app:${lien}` : ""; }
-    const { data, error } = await admin.from("console_trouvailles").update(maj).eq("id", id).eq("app", "nouvelle").not("contenu", "like", "envoye:%").select("titre, etape, contenu").maybeSingle();
+    const { data, error } = await admin.from("console_trouvailles").update(maj).eq("id", id).or("app.eq.nouvelle,destination.eq.amelioration").not("contenu", "like", "envoye:%").select("titre, etape, contenu").maybeSingle();
     if (error) throw new Refus(error.message, 500);
     if (!data) throw new Refus("Cette idée n'est plus dans la liste. Actualisez la page.", 404);
     await noter("holdingai", data.titre.slice(0, 200), { geste: "nouvelle_app", etape: data.etape, lien: data.contenu || undefined });
