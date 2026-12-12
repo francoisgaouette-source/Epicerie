@@ -509,7 +509,7 @@
     // Le Commis, Le Fanion et Le Plumeau toujours; les autres apps dès qu'elles ont envoyé un message
     const autresApps = [...new Set(r.idees.map(lieuIdee).filter((k) => k && !["commis", "fanion", "plumeau"].includes(k)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
     const APPS = [["tous", "Toutes les apps"], ["commis", "Le Commis"], ["fanion", "Le Fanion"], ["plumeau", "Le Plumeau"], ...autresApps.map((k) => [k, nomApp[k] || k])];
-    const appF = APPS.some(([k]) => k === etat.appIdee) ? etat.appIdee : "tous";
+    const appF = "tous"; // plus de puces d’app : toutes les apps, l’app est sur chaque idée (Francois, 12 décembre 2026)
     const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF, ici = (x) => appF === "tous" || lieuIdee(x) === appF;
     const ids = r.idees.filter(ici), nvs = r.nouveautes.filter(deLapp);
     const F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["beta", "🧪 Du bêta"], ["tous", "Toutes"]];
@@ -517,14 +517,19 @@
     // « Du bêta » : ce que les testeurs envoient depuis la version bêta (beta.lefanion.ai…), tous états confondus
     const dansFiltre = (i, k) => k === "tous" || (k === "beta" ? i.source === "beta" : i.statut === k);
     const vis = ids.filter((i) => dansFiltre(i, filtre));
-    return `<section class="section"><div class="filtres">${APPS.map(([k, mot]) => `<button class="filtre" data-appidee="${k}" ${k === appF ? 'aria-pressed="true"' : ""}>${k === "tous" ? "" : `${mini(k)}`}${mot}</button>`).join("")}</div>${chiffres([
+    return `<section class="section">${chiffres([
         [ids.filter((i) => i.statut === "recue").length, "à lire"], [ids.length, "idées et commentaires"],
         [ids.filter((i) => i.statut === "faite").length, "faites"]])}</section>` +
-      section("Idées et commentaires", "Ce que les membres envoient avec « 💡 Une idée? » dans l'app, ou en répondant au sondage. Votre réponse et l'état (Prévue, Faite…) s'affichent pour la personne dans l'app : c'est ce qui ferme la boucle. Les messages des autres apps (💡 et ? de la petite fenêtre commune) arrivent aussi ici : la personne ne voit pas leur état, répondez-lui par courriel." +
+      section("Idées et commentaires", "" +
         ((d.compte || {}).idees_erreur ? ` <b>Les messages de la petite fenêtre commune n'ont pas pu être lus : ${esc(d.compte.idees_erreur)}.</b>` : ""),
         `<div class="filtres">${F.map(([k, mot]) => `<button class="filtre" data-filtreidee="${k}" ${k === filtre ? 'aria-pressed="true"' : ""}>${mot}${k !== "tous" ? ` (${ids.filter((i) => dansFiltre(i, k)).length})` : ""}</button>`).join("")}</div>` +
-        liste(vis.map(ficheIdee), filtre === "recue" ? "Rien de nouveau à lire." : "Aucune idée dans cette liste.")) +
-      section("Annoncer une nouveauté", "Chaque membre la voit une fois, en haut de l'app, au prochain lancement. Annoncez les améliorations, surtout celles demandées par les membres.",
+        liste(vis.map(ficheIdee), filtre === "recue" ? "Rien de nouveau à lire." : "Aucune idée dans cette liste."));
+  }
+
+  // GTM : « Annoncer une nouveauté » (déplacé de Messages › Idées par Francois, 12 décembre 2026; même fonction)
+  function sectionAnnoncer(d) {
+    const nvs = (d.retour || {}).nouveautes || [], appF = "";
+    return section("Annoncer une nouveauté", "Pour de vrai, pas une simulation : chaque membre la voit une fois, en haut de l'app, au prochain lancement. Annoncez les améliorations, surtout celles demandées par les membres.",
         `<form class="invite" id="f-nouveaute"><label>Titre<input id="in-nv-titre" required maxlength="120" placeholder="ex. Le bilan accepte maintenant les grammes"></label>
           <label>Détail (facultatif)<input id="in-nv-texte" maxlength="1000" placeholder="Une phrase sur ce qui change et où le trouver"></label>
           <label>Dans quelle app<select id="in-nv-app"><option value="commis" ${appF === "fanion" || appF === "plumeau" ? "" : "selected"}>Le Commis</option><option value="fanion" ${appF === "fanion" ? "selected" : ""}>Le Fanion</option><option value="plumeau" ${appF === "plumeau" ? "selected" : ""}>Le Plumeau</option></select></label>
@@ -3764,7 +3769,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, atraiter: vueATraiter, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
