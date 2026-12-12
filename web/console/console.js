@@ -2551,7 +2551,7 @@
   }
   function vueInfra(d) {
     return vueInfraSites() + `<h2 class="brief-partie">Aiguillage des courriels</h2><p class="sous">Le registre technique des courriels transférés (recus+code@letabli.ai) vers Le Débours, L’Escale et Le Gousset.</p>` +
-      vueAiguillage() + sectionEnvoisApps() + sectionBloques(d || etat.d || {});
+      vueAiguillage() + sectionEnvoisApps() + sectionEnvoisEchec() + sectionBloques(d || etat.d || {});
   }
   function vueInfraSites() {
     const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>`, horsligne: `<span class="tampon neutre">Pas en ligne</span>` };
@@ -2700,7 +2700,7 @@
     for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), lieuIdee)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
     for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), lieuIdee)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), sorte: "Problème", geste: "Ouvrir le problème", vue: "problemes" });
     // Envois en échec (journal des envois) : les essais ne comptent pas
-    for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), sorte: "Envoi", geste: "Voir les problèmes", vue: "problemes", detail: "Prévenir l’organisateur, puis marquer réglé." });
+    for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), sorte: "Envoi", geste: "Voir dans Infra", vue: "infra", detail: "Prévenir l’organisateur, puis marquer réglé." });
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
       .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, sorte: "Erreur", raison: "Données illisibles", detail: x.erreur, geste: "Réessayer", vue: "actualiser" }));
     if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Réessayer", vue: "actualiser" });
@@ -3422,8 +3422,7 @@
         (apps.length > 1 ? `<div class="filtres">${[["tous", "Toutes les apps"], ...apps.map((k) => [k, nomApp[k] || k])].map(([k, m]) => `<button class="filtre" data-appidee="${k}" aria-pressed="${appF === k}">${k === "tous" ? "" : mini(k)}${esc(m)}</button>`).join("")}</div>` : "") +
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-probleme="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${qs.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vus.map(ficheIdee), f === "recue" ? "Aucun problème à traiter." : "Aucun problème dans cette liste.")) +
-      sectionAvisTesteurs(d.compte || {}) +
-      sectionEnvoisEchec();
+      sectionAvisTesteurs(d.compte || {}); // « Envois en échec » : dans Outils › Infra depuis le 12 décembre 2026
   }
   // Envois en échec : un problème s'ouvre tout seul quand un texto n'arrive pas; il se règle seul si un renvoi réussit
   function sectionEnvoisEchec() {
