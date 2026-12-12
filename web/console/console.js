@@ -218,9 +218,7 @@
     const vide = !fils.length ? "Aucun courriel reçu pour l'instant. Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai arrivera ici."
       : k === "attente" ? "Aucun courriel à traiter." : "Aucun courriel dans cette liste.";
     return section("Courriels", "Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai. Une copie arrive aussi dans votre boîte personnelle. Les réponses partent de l'adresse à laquelle la personne a écrit.",
-      `<div class="filtres" role="group" aria-label="Filtrer les courriels">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre="${c}" aria-pressed="${k === c}">${mot}</button>`).join("")}</div>` + liste(vus.slice(0, 100).map(ficheCourriel), vide)) +
-      ((d.bloques || []).length ? section("Expéditeurs bloqués", "Leurs courriels ne sont plus notés ici. Une copie peut encore arriver dans votre boîte personnelle.",
-        table([{ t: "Expéditeur" }, { t: "Bloqué" }, { t: "Geste" }], d.bloques.map((x) => [`<span class="nom">${esc(x.adresse.startsWith("@") ? "Tout le domaine " + x.adresse.slice(1) : x.adresse)}</span>`, esc(moment(x.cree)), `<div class="gestes"><button class="lien" data-debloquer="${esc(x.adresse)}">Débloquer</button></div>`]), "")) : "");
+      `<div class="filtres" role="group" aria-label="Filtrer les courriels">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre="${c}" aria-pressed="${k === c}">${mot}</button>`).join("")}</div>` + liste(vus.slice(0, 100).map(ficheCourriel), vide));
   }
 
   // ---------- Trouvailles : ce que vous envoyez à trouvailles@letabli.ai, rangé sous une app (lu seulement à l'ouverture de l'onglet)
@@ -232,7 +230,7 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles"].includes(etat.vue)) rendre();
+    if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles", "atraiter"].includes(etat.vue)) rendre();
   }
   // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
   const DEST_TROUV = [["", "Une trouvaille"], ["animation", "Une animation"], ["texte", "Un texte"]];
@@ -464,7 +462,7 @@
     try { const d = await appelAvis({ action: "tous" }); etat.avisIdees = Object.fromEntries((d.avis || []).map((a) => [`${a.app}|${a.idee_id}`, { ...a.avis, cree: a.cree }])); }
     catch { etat.avisIdees = {}; }
     etat.avisIdeesEnCours = false;
-    if (["idees", "problemes", "applications"].includes(etat.vue)) rendre();
+    if (["idees", "problemes", "applications", "atraiter"].includes(etat.vue)) rendre();
   }
   const blocAvis = (i) => {
     const k = cleAvis(i), a = (etat.avisIdees || {})[k];
@@ -1286,12 +1284,12 @@
     for (const a of liste) {
       const k = cleAvisTesteur(a);
       if (etat.avisEnCours[k] || (!forcer && (etat.avisIdees || {})[k])) continue;
-      etat.avisEnCours[k] = true; if (["problemes", "applications", "contenu"].includes(etat.vue)) rendre();
+      etat.avisEnCours[k] = true; if (["problemes", "applications", "contenu", "atraiter"].includes(etat.vue)) rendre();
       try {
         const r = await appelAvis({ action: "testeur", rafraichir: !!forcer, avis: { id: a.id, app: a.app, mode: a.mode, texte: a.texte, page: a.page, appareil: a.appareil } });
         etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
       } catch (e) { toast(e.message, true); etat.avisTesteurEchec = true; }
-      delete etat.avisEnCours[k]; if (["problemes", "applications", "contenu"].includes(etat.vue)) rendre();
+      delete etat.avisEnCours[k]; if (["problemes", "applications", "contenu", "atraiter"].includes(etat.vue)) rendre();
       if (etat.avisTesteurEchec) break;
     }
   }
@@ -2527,7 +2525,11 @@
       (en.length ? `<p class="note"><b>En panne :</b> ${en.map((x) => esc(x.h)).join(", ")}</p>` : "") +
       table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }, { t: "Bêta" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
   }
-  function vueInfra() {
+  function vueInfra(d) {
+    return vueInfraSites() + `<h2 class="brief-partie">Aiguillage des courriels</h2><p class="sous">Le registre technique des courriels transférés (recus+code@letabli.ai) vers Le Débours, L’Escale et Le Gousset.</p>` +
+      vueAiguillage() + sectionEnvoisApps() + sectionBloques(d || etat.d || {});
+  }
+  function vueInfraSites() {
     const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>`, horsligne: `<span class="tampon neutre">Pas en ligne</span>` };
     const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
     const prets = INFRA.filter((x) => x[5] === "pret" || x[5] === "corrige").length;
@@ -2583,16 +2585,16 @@
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
     contenu: [["contenu", "Animations"], ["terrains", "Terrains"], ["textes", "Textes"], ["nouvelles", "Nouvelles apps"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
-    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["problemes", "Problèmes"], ["aiguillage", "Aiguillage"]],
+    soutien: [["atraiter", "À traiter"], ["courriels", "Courriels"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["problemes", "Problèmes"]], // une seule page, filtres en haut (Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
   // Depuis l’arborescence (8 décembre 2026) : toutes les rubriques à sous-pages, sauf Finance qui garde ses onglets en haut de la page
-  const SOUS_MENU = ["soutien", "contenu", "gtm", "crm", "automatisations"];
+  const SOUS_MENU = ["contenu", "gtm", "crm", "automatisations"];
   const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"]]; // « Ventes et partenariats » : statut d’une entreprise; « Testeurs » : statut d’un utilisateur (Francois, 12 décembre 2026). // Testeurs : déplacé d’Applications (Francois, 11 décembre 2026)
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
-  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels" };
+  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "atraiter", aiguillage: "infra" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
@@ -2603,11 +2605,12 @@
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
     crm: "Utilisateurs (dont les testeurs bêta), entreprises et leur statut de vente ou de partenariat. Les suivis sont dans À faire.",
-    courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
+    atraiter: "Tout ce qui arrive : courriels, idées, trouvailles, problèmes et avis des testeurs. Ce qui est traité sort de la liste.",
+    courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
     problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
-    infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
+    infra: "Où vit chaque app, ce qui reste à faire, l’aiguillage des courriels, les envois des apps et les expéditeurs bloqués.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
   const titreVue = (v) => (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
@@ -3321,14 +3324,43 @@
     NA.dernier = ""; NA.ouvert = g === "ouvrir" ? x.id : ""; rendre();
   });
   // ---------- Soutien : Courriels, Idées, Problèmes
-  function vueSoutienCourriels(d) {
+  // Infra : les envois des apps (textos et confirmations) et les expéditeurs bloqués, sortis de Messages (Francois, 12 décembre 2026)
+  function sectionBloques(d) {
+    return ((d.bloques || []).length ? section("Expéditeurs bloqués", "Leurs courriels ne sont plus notés dans Messages. Une copie peut encore arriver dans votre boîte personnelle.",
+        table([{ t: "Expéditeur" }, { t: "Bloqué" }, { t: "Geste" }], d.bloques.map((x) => [`<span class="nom">${esc(x.adresse.startsWith("@") ? "Tout le domaine " + x.adresse.slice(1) : x.adresse)}</span>`, esc(moment(x.cree)), `<div class="gestes"><button class="lien" data-debloquer="${esc(x.adresse)}">Débloquer</button></div>`]), "")) : "");
+  }
+  function sectionEnvoisApps() {
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (etat.vue === "infra") rendre(); }), 0); }
     const env = envoisCrm(), b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
-    return vueCourriels(d) +
-      section("Envois des apps", "Les textos envoyés par les apps (Le Fanion d’abord : les invitations), avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés. Les courriels des apps s’ajouteront ici.",
+    return section("Envois des apps", "Les textos envoyés par les apps (Le Fanion d’abord : les invitations), avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés. Les courriels des apps s’ajouteront ici.",
         (!etat.crm ? `<p class="charge">Lecture du journal…</p>` :
           chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route (sans confirmation)"], [b.echoues, b.echoues > 1 ? "en échec" : "en échec"]]) +
           (b.essais ? `<p class="note">Plus ${pl(b.essais, "envoi d’essai", "envois d’essai")} (rien n’est parti), marqué${b.essais > 1 ? "s" : ""} « Essai ».</p>` : "") +
           tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")));
+  }
+  // Messages › À traiter (Francois, 12 décembre 2026) : courriels en attente, idées et problèmes reçus, trouvailles nouvelles et avis de testeurs nouveaux,
+  // mêlés du plus récent au plus ancien. Chaque fiche garde ses gestes (dont « Déplacer »); une fiche traitée sort de la liste.
+  // Les envois en échec ouverts suivent en bas (ils s’ouvrent seuls quand un texto n’arrive pas).
+  function vueATraiter(d) {
+    if (etat.trouv === undefined) setTimeout(chargerTrouvailles, 0);
+    if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (etat.vue === "atraiter") rendre(); }), 0); }
+    const ids = ((d.retour || {}).idees || []).filter((x) => x.statut === "recue");
+    const trouv = (etat.trouv || []).filter((x) => !x.destination && x.app !== "nouvelle" && x.statut === "nouvelle");
+    const avis = ((d.compte || {}).avis_testeurs || []).filter((a) => a.statut === "nouveau");
+    const el = [
+      ...filsCourriels(d).filter((f) => f.attente).map((f) => [t(f.dernier.cree), ficheCourriel(f), "c"]),
+      ...ids.map((x) => [t(x.cree), ficheIdee(x), x.type === "question" ? "p" : "i"]),
+      ...trouv.map((x) => [t(x.cree), ficheTrouvaille(x), "t"]),
+      ...avis.map((a) => [t(a.cree_le), ficheAvisTesteur(a), "a"]),
+    ].sort((a, b) => b[0] - a[0]);
+    const n = (k) => el.filter((x) => x[2] === k).length;
+    const detail = [[n("c"), "courriel", "courriels"], [n("i"), "idée", "idées"], [n("t"), "trouvaille", "trouvailles"], [n("p"), "problème", "problèmes"], [n("a"), "avis de testeur", "avis de testeurs"]]
+      .filter(([x]) => x).map(([x, u, p]) => pl(x, u, p)).join(", ");
+    const echecs = problemesCrm().filter((p) => p.statut === "ouvert");
+    return section(`À traiter${el.length ? ` <span class="compte-titre">${el.length}</span>` : ""}`, el.length ? `Tout ce qui est arrivé et n’est pas encore classé : ${detail}. Le plus récent en haut.` : "",
+        liste(el.slice(0, 150).map((x) => x[1]), etat.trouv === undefined ? "Lecture…" : "Rien à traiter. Tout ce qui arrive (courriels, idées, trouvailles, problèmes, avis des testeurs) paraîtra ici.")) +
+      (echecs.length ? sectionEnvoisEchec() : "");
   }
   // Idées : seulement les idées des membres. Trouvailles a sa propre page dans Messages; « Idées d’amélioration » est retiré (Francois, 8 décembre 2026)
   function vueSoutienIdees(d) {
@@ -3342,7 +3374,7 @@
     etat.aiguillageEnCours = true;
     try { etat.aiguillage = await pontApp("compte", { action: "aiguillage" }); } catch (e) { etat.aiguillage = { erreur: e.message }; }
     etat.aiguillageEnCours = false;
-    if (etat.vue === "aiguillage") rendre();
+    if (etat.vue === "infra") rendre();
   }
   const RESULTATS_AIG = { remis: ["", "Remis"], rien: ["neutre", "Rien à faire"], gmail: ["neutre", "Confirmation Gmail"], inconnue: ["attente", "Adresse inconnue"], aucune_app: ["attente", "Aucune app"], echec: ["refus", "Échec"] };
   function vueAiguillage() {
@@ -3728,7 +3760,7 @@
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
-      crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, aiguillage: vueAiguillage, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      crm: vueCrm, atraiter: vueATraiter, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
