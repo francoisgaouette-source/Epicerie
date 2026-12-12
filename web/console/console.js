@@ -273,23 +273,23 @@
   function vueTrouvailles() {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
     const deplacees = etat.trouv.filter((x) => x.destination && x.app !== "nouvelle").length;
-    const tout = etat.trouv.filter((x) => !x.destination && x.app !== "nouvelle"), k = etat.filtreTrouv || "tous", s = etat.statutTrouv || "nouvelle";
-    const parApp = new Map(); for (const x of tout) parApp.set(x.app, (parApp.get(x.app) || 0) + 1);
-    const FILTRES = [["tous", `Toutes les apps (${tout.length})`], ...[...APPS_TROUV, "aclasser"].filter((a) => parApp.get(a)).map((a) => [a, `${nomApp[a] || a} (${parApp.get(a)})`])];
-    const STATUTS = [["nouvelle", "Nouvelles"], ["utilisee", "Utilisées"], ["ecartee", "Écartées"], ["toutes", "Toutes"]];
-    const vus = tout.filter((x) => (k === "tous" || x.app === k) && (s === "toutes" || x.statut === s));
-    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Envoyez un courriel à trouvailles@letabli.ai (le partage « Courriel » d'Instagram, un lien, une capture, une note) : il arrivera ici." : "Aucune trouvaille dans cette liste.";
+    const tout = etat.trouv.filter((x) => !x.destination && x.app !== "nouvelle");
+    // Plus de puces d’app ni d’état (Francois, 12 décembre 2026) : seulement ce qui reste à traiter; l’app est sur chaque carte.
+    // Les trouvailles traitées (utilisées, écartées) restent consultables par un lien discret en bas.
+    const traitees = tout.filter((x) => x.statut !== "nouvelle"), vus = etat.trouvTraitees ? traitees : tout.filter((x) => x.statut === "nouvelle");
+    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Envoyez un courriel à trouvailles@letabli.ai (le partage « Courriel » d'Instagram, un lien, une capture, une note) : il arrivera ici." : etat.trouvTraitees ? "Aucune trouvaille traitée." : "Rien à traiter : toutes les trouvailles ont été traitées.";
     return (etat.trouvErreur ? `<div class="bandeau">Les trouvailles n'ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>` : "") +
       section("Trouvailles", "Écrivez à trouvailles@letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
-        `<div class="filtres" role="group" aria-label="Filtrer par app">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre-trouv="${c}" aria-pressed="${k === c}">${esc(mot)}</button>`).join("")}</div>` +
-        `<div class="filtres" role="group" aria-label="Filtrer par état">${STATUTS.map(([c, mot]) => `<button class="filtre" data-statut-trouv="${c}" aria-pressed="${s === c}">${mot}</button>`).join("")}</div>` +
+        (etat.trouvTraitees ? `<p class="sous">Les trouvailles traitées : utilisées ou écartées.</p>` : "") +
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
+        (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="nouvelle">← Retour aux trouvailles à traiter</button></p>`
+          : traitees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Voir les trouvailles traitées (${traitees.length})</button></p>` : "") +
         (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : ""));
   }
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-filtre-trouv],[data-statut-trouv],[data-trouv]"); if (!b) return;
     if (b.dataset.filtreTrouv) { etat.filtreTrouv = b.dataset.filtreTrouv; return rendre(); }
-    if (b.dataset.statutTrouv) { etat.statutTrouv = b.dataset.statutTrouv; return rendre(); }
+    if (b.dataset.statutTrouv) { etat.trouvTraitees = b.dataset.statutTrouv === "traitees"; return rendre(); }
     const id = b.dataset.trouv, statut = b.dataset.statut, x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
     // Vers la banque d’idées (Contenu › Animations, « 2. Banque d’idées ») : l’idée garde le titre et le lien, la trouvaille quitte la liste
     if (statut === "banque") {
@@ -407,7 +407,7 @@
           const d = dest !== undefined ? dest : app === "nouvelle" ? null : x.destination || null;
           if (d !== (x.destination || null)) { await appel({ action: "trouvaille.deplacer", id: cle, destination: d }); x.destination = d; }
           await appel({ action: "trouvaille.app", id: cle, app }); x.app = app; x.aiguillage = "manuel"; },
-        voir: () => { if (x.app === "nouvelle") { NA.etape = ongletNouv(x)[0]; return aller("nouvelles"); } if (x.destination) return allerSuite(x, x.destination); etat.filtreTrouv = x.app; etat.statutTrouv = x.statut; aller("trouvailles"); } };
+        voir: () => { if (x.app === "nouvelle") { NA.etape = ongletNouv(x)[0]; return aller("nouvelles"); } if (x.destination) return allerSuite(x, x.destination); etat.trouvTraitees = x.statut !== "nouvelle"; aller("trouvailles"); } };
     }
     if (sorte === "a") {
       const a = (((etat.d || {}).compte || {}).avis_testeurs || []).find((y) => cleAvisTesteur(y) === cle); if (!a) return null;
@@ -3560,7 +3560,7 @@
     if (sorte === "nouvelle") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
     if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
     if (y.destination === "animation") { AN.etape = "recue"; AN.id = null; return aller("contenu"); }
-    etat.filtreTrouv = "tous"; etat.statutTrouv = y.statut; aller("trouvailles");
+    etat.trouvTraitees = y.statut !== "nouvelle"; aller("trouvailles");
   }
   // Une animation de plus dans « Idées reçues », au plus une par référence (relu juste avant : une autre fenêtre a pu la créer)
   async function animationDepuis(app, ref, titre, parties) {
