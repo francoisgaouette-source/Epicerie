@@ -217,7 +217,9 @@
     const vus = fils.filter((f) => (k === "attente" ? f.attente : k === "tous" ? true : k === "auto" ? f.auto : f.app === k && !f.auto));
     const vide = !fils.length ? "Aucun courriel reçu pour l'instant. Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai arrivera ici."
       : k === "attente" ? "Aucun courriel à traiter." : "Aucun courriel dans cette liste.";
-    return section("Courriels", "Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai. Une copie arrive aussi dans votre boîte personnelle. Les réponses partent de l'adresse à laquelle la personne a écrit.",
+    // Trois chiffres en haut, comme dans Idées (Francois, 12 décembre 2026)
+    return `<section class="section">${chiffres([[nAttente, "à traiter"], [fils.length, fils.length > 1 ? "courriels" : "courriel"], [fils.length - nAttente, fils.length - nAttente > 1 ? "traités" : "traité"]])}</section>` +
+      section("Courriels", "Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai. Une copie arrive aussi dans votre boîte personnelle. Les réponses partent de l'adresse à laquelle la personne a écrit.",
       `<div class="filtres" role="group" aria-label="Filtrer les courriels">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre="${c}" aria-pressed="${k === c}">${mot}</button>`).join("")}</div>` + liste(vus.slice(0, 100).map(ficheCourriel), vide));
   }
 
@@ -1570,8 +1572,10 @@
   }
   // En haut de l’Aperçu : le statut de l’app et ce qui vous attend pour elle (tiré de À faire)
   function enBrefApp(d, k) {
-    const st = statutsApps(d)[k];
-    return `<section class="section"><p class="statut-app">Statut : ${st ? tamponStatut(st) : `<span class="tampon neutre">Sans statut</span>`}</p></section>` + fileTaches(d, k);
+    // Le statut se change ici, sur l’Aperçu de chaque app (« Statut des apps » quitte la page Applications, Francois, 12 décembre 2026)
+    const st = statutsApps(d)[k], fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k);
+    const expl = fiche ? (STATUTS_APP.find(([v]) => v === (fiche.statut || "")) || ["", "", ""])[2] : "";
+    return `<section class="section"><p class="statut-app">${fiche && etat.role !== "lecture" ? choixStatut(fiche) : `Statut : ${st ? tamponStatut(st) : `<span class="tampon neutre">Sans statut</span>`}`}${expl ? ` <small>${esc(expl)}</small>` : ""}</p></section>` + fileTaches(d, k);
   }
   // Trois onglets sous « Brief » : Brief, Fonctionnalités, Feuille de route (demande de Francois, 12 décembre 2026).
   // Le brief et la feuille de route : propriétaire seulement (vérifié par le serveur). Les fonctionnalités : tous les comptes de la console.
@@ -1664,7 +1668,7 @@
       `<section class="section app-entete"><h2>${esc(nomApp[app])}</h2>${fiche ? `<p class="sous">${fiche.adresse ? `<a href="${esc(fiche.adresse)}" target="_blank" rel="noopener">${esc(fiche.adresse.replace(/^https:\/\//, ""))}</a>` : ""}${fiche.personnage ? ` · avec ${esc(fiche.personnage)}` : ""} · ${BETAS[app] ? "en bêta" : (MOT_STATUT[fiche.statut] || MOT_STATUT.enligne)[0].toLowerCase()}</p>` : ""}
         ${chiffres([[gens.length, gens.length > 1 ? "personnes l'ont ouverte" : "personne l'a ouverte"], [gens.filter((g) => Date.now() - t(g.v.premiere) < 7 * JOUR).length, "nouvelles depuis 7 jours"],
           [gens.filter((g) => Date.now() - t(g.v.derniere) < 7 * JOUR).length, "actives depuis 7 jours"]])}
-        ${fiche ? `<p data-statut-app-ligne>${etat.role === "lecture" ? "" : choixStatut(fiche)} <small>${esc((STATUTS_APP.find(([v]) => v === (fiche.statut || "")) || ["", "", ""])[2])}</small></p>` : ""}</section>` +
+        </section>` +
       section("Personnes", "Les comptes L’Établi qui ont ouvert l'app. Ses données propres ne sont pas encore lues par la console.",
         table([{ t: "Personne" }, { t: "Première visite" }, { t: "Dernière visite" }, { t: "Autres apps" }],
           gens.map(({ x, v }) => [`<span class="nom">${esc(x.nom || "Sans nom")}</span><small>${esc(tel(x.cellulaire))}</small>`, esc(jour(v.premiere)), esc(ilYA(v.derniere)),
@@ -2813,15 +2817,7 @@
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
         (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`) + (etat.role === "proprio" ? `<p class="note">En préparation, seulement pour son brief : <button class="lien" type="button" data-aller="album/brief">L’album</button></p>` : "")) +
       sectionClubsFanion() +
-      bandeauErreur(c, "Compte L’Établi") +
-      section("Comptes L’Établi", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. La liste des personnes est dans CRM, Utilisateurs.",
-        chiffres([[cp.length, cp.length > 1 ? "comptes L’Établi" : "compte L’Établi"], [cp.filter((x) => Date.now() - t(x.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], ((n) => [n, `${n > 1 ? "connectés" : "connecté"} depuis 7 jours`])(cp.filter((x) => x.vu && Date.now() - t(x.vu) < 7 * JOUR).length)])) +
-      section("Statut des apps", "Une seule liste pour la console, les sessions et les apps. En bêta, l’app affiche « Bêta » à côté de Philou, dans son menu, à l’entrée et sur les invitations; sinon, rien.",
-        table([{ t: "App" }, { t: "Statut" }, { t: "Ce que ça permet" }],
-          (c.apps || []).filter((a) => a.slug !== "holdingai").map((a) => [`${puce(cleApp(a.slug))}`,
-            etat.role === "lecture" ? tamponStatut(statutsApps(d)[cleApp(a.slug)] || "dev") : choixStatut(a),
-            `<small>${esc((STATUTS_APP.find(([v]) => v === (a.statut || "")) || ["", "", "Statut inconnu."])[2])}</small>`]),
-"La liste des apps n'a pas pu être lue."));
+      bandeauErreur(c, "Compte L’Établi"); // « Comptes L’Établi » retiré; « Statut des apps » : sur l’Aperçu de chaque app (Francois, 12 décembre 2026)
   }
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
   // Banque d’idées et Création : table idees_animation du compte commun (choix de Francois, 7 décembre 2026), lue et changée
@@ -3438,7 +3434,9 @@
     const f = F.some(([k]) => k === etat.filtreProbleme) ? etat.filtreProbleme : "recue";
     const vus = qs.filter((x) => f === "tous" || x.statut === f);
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
-    return section("Questions et problèmes", "Ce que les personnes signalent avec « ? Questions et problèmes » dans les apps. Répondez par courriel; l’état sert à suivre le problème jusqu’à ce qu’il soit réglé.",
+    const nRegles = tousQs.filter((x) => x.statut === "faite").length; // trois chiffres en haut, comme dans Idées (Francois, 12 décembre 2026)
+    return `<section class="section">${chiffres([[tousQs.filter((x) => x.statut === "recue").length, "à traiter"], [tousQs.length, tousQs.length > 1 ? "questions et problèmes" : "question ou problème"], [nRegles, nRegles > 1 ? "réglés" : "réglé"]])}</section>` +
+      section("Questions et problèmes", "Ce que les personnes signalent avec « ? Questions et problèmes » dans les apps. Répondez par courriel; l’état sert à suivre le problème jusqu’à ce qu’il soit réglé.",
         (apps.length > 1 ? `<div class="filtres">${[["tous", "Toutes les apps"], ...apps.map((k) => [k, nomApp[k] || k])].map(([k, m]) => `<button class="filtre" data-appidee="${k}" aria-pressed="${appF === k}">${k === "tous" ? "" : mini(k)}${esc(m)}</button>`).join("")}</div>` : "") +
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-probleme="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${qs.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vus.map(ficheIdee), f === "recue" ? "Aucun problème à traiter." : "Aucun problème dans cette liste.")) +
