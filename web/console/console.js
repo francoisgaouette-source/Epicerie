@@ -2632,7 +2632,7 @@
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
-    vigie: [["vigie", "Découvertes"], ["trouvailles", "Trouvailles"]], // les trouvailles quittent Messages pour La Vigie (12 décembre 2026)
+    vigie: [["vigie", "Découvertes"], ["trouvailles", "Trouvailles"], ["veille", "Sources"]], // Sources : un onglet à part (Francois, 12 décembre 2026) // les trouvailles quittent Messages pour La Vigie (12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
@@ -2650,6 +2650,7 @@
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
     contenu: "Les outils de production et de révision du contenu des applications.", terrains: "Les terrains de golf du Fanion, du club reçu jusqu’à l’app : le même parcours que les animations.", textes: "Les textes des applications.",
     vigie: "Missions de veille, sources et découvertes à examiner.",
+    veille: "Les sites que La Vigie surveille.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
     crm: "Utilisateurs (dont les testeurs bêta), entreprises et leur statut de vente ou de partenariat. Les suivis sont dans À faire.",
@@ -3653,9 +3654,9 @@
     if (v.erreur) return section("La Vigie", "", `<div class="bandeau">La Vigie n’a pas pu être lue : ${esc(v.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
     // Filtres Missions, Sources, Découvertes : une partie à la fois, sans menu d’application (demande de Francois, 8 décembre 2026)
     const missions = v.missions, toutes = v.decouvertes;
-    const partie = ["missions", "sources", "decouvertes"].includes(etat.vigiePartie) ? etat.vigiePartie : "decouvertes";
+    const partie = ["missions", "decouvertes"].includes(etat.vigiePartie) ? etat.vigiePartie : "decouvertes"; // « Sources » : onglet La Vigie › Sources
     const nSources = 0;   // aucune source réelle raccordée pour l’instant
-    const parties = `<div class="filtres filtres-vigie" role="group" aria-label="Partie de La Vigie">${[["missions", "Missions", missions.length], ["sources", "Sources", nSources], ["decouvertes", "Découvertes", toutes.filter((x) => x.statut === "a_examiner").length]]
+    const parties = `<div class="filtres filtres-vigie" role="group" aria-label="Partie de La Vigie">${[["missions", "Missions", missions.length], ["decouvertes", "Découvertes", toutes.filter((x) => x.statut === "a_examiner").length]]
       .map(([k, mot, n]) => `<button class="filtre" type="button" data-vigie-partie="${k}" aria-pressed="${partie === k}">${mot} <span class="gris">${n}</span></button>`).join("")}</div>`;
     // Plus de « Pertinentes » ni « Toutes » (Francois, 12 décembre 2026) : une découverte envoyée va avec les archivées
     const groupe = (x) => x.statut === "pertinent" ? "archive" : x.statut;
@@ -3822,7 +3823,8 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div>${estApp ? "" : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
+      veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
