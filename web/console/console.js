@@ -558,7 +558,7 @@
     const f = d.fanion, gr = f.groupes.map((g) => ({ g, e: forfaitFanion(g) }));
     const q = d.commis.questions.filter((x) => x.app === "fanion");
     // Depuis le 6 décembre 2026 : lu dans la base Supabase du Fanion par son console-pont (plus Firebase)
-    const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Les groupes et les avis du Fanion n’ont pas pu être lus.</b>${f.erreur ? ` ${esc(f.erreur)}` : ""} Touchez Actualiser pour réessayer.</div></section>`;
+    const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Les groupes et les avis du Fanion n’ont pas pu être lus.</b>${f.erreur ? ` ${esc(f.erreur)}` : ""} Rechargez la page pour réessayer.</div></section>`;
     // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
     // Depuis le 9 décembre 2026 : un seul onglet « Terrains » (banque et répertoire réunis)
@@ -1401,7 +1401,7 @@
     if (!x) setTimeout(() => chargerFonctions(k), 0);
     if (c === undefined) setTimeout(() => chargerFonctions("commun"), 0);
     if (!x || x.en) return `<p class="charge">Lecture des fonctions…</p>`;
-    if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Touchez Actualiser pour réessayer."}</p>`);
+    if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Rechargez la page pour réessayer."}</p>`);
     const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
     // La date à droite du titre, en petit; plus de phrase « Sans étiquette » (Francois, 12 décembre 2026)
     return section(`Fonctionnalités <small class="titre-date">à jour le ${esc(jour(x.d.maj + "T12:00:00"))}</small>`, "", listeFonctions(x.d)) +
@@ -1567,7 +1567,7 @@
     if (o === "fonctions") return onglets + sectionFonctions(k);
     const x = BRIEFS[k]; if (!x) setTimeout(() => chargerBrief(k), 0);
     if (!x || x.en) return onglets + `<p class="charge">Lecture du brief…</p>`;
-    if (x.erreur) return onglets + section(o === "brief" ? "Brief" : "Feuille de route", "", `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Touchez Actualiser pour réessayer.</p>`);
+    if (x.erreur) return onglets + section(o === "brief" ? "Brief" : "Feuille de route", "", `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`);
     const f = x.fiche || {}, md = (d) => mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""));
     const note = "";
     if (o === "feuille") return onglets + note + (f.feuille
@@ -2681,14 +2681,14 @@
     // Envois en échec (journal des envois) : les essais ne comptent pas
     for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), sorte: "Envoi", geste: "Voir les problèmes", vue: "problemes", detail: "Prévenir l’organisateur, puis marquer réglé." });
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
-      .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, sorte: "Erreur", raison: "Données illisibles", detail: x.erreur, geste: "Actualiser", vue: "actualiser" }));
-    if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
+      .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, sorte: "Erreur", raison: "Données illisibles", detail: x.erreur, geste: "Réessayer", vue: "actualiser" }));
+    if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Réessayer", vue: "actualiser" });
     const garde = (x) => !etat.app || x.app === etat.app;
     const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison">${x.sorte ? `<span class="sorte">${esc(x.sorte)}</span>` : ""}<b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.gestes ? x.gestes : `${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}`}</div></div>`;
     for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", sorte: "Erreur", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les tâches", vue: "taches" });
-    if (d.autoErreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Actualiser", vue: "actualiser" });
-    if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
-    if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
+    if (d.autoErreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Réessayer", vue: "actualiser" });
+    if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
+    if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
     // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
     const decouvertes = vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner" && garde(x)).map((x) => {
@@ -2777,7 +2777,7 @@
     };
     const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
-      (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Touchez Actualiser pour réessayer.</p>` : "") +
+      (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Rechargez la page pour réessayer.</p>` : "") +
       section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
         (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`) + (etat.role === "proprio" ? `<p class="note">En préparation, seulement pour son brief : <button class="lien" type="button" data-aller="album/brief">L’album</button></p>` : "")) +
@@ -3831,7 +3831,7 @@
       if (e.code === 401) { await sb.auth.signOut(); BRIEFS = {}; $("#page").innerHTML = ""; montrerPorte("Votre session est terminée. Reconnectez-vous."); }
       else if (e.code === 403) { await sb.auth.signOut(); BRIEFS = {}; $("#page").innerHTML = ""; montrerPorte("Ce compte n'a pas accès à la console.", true); }
       else if (etat.d) toast(e.message, true);
-      else $("#page").innerHTML = `<p class="vide">Les données n'ont pas pu être lues (${esc(e.message)}). Touchez Actualiser pour réessayer.</p>`;
+      else $("#page").innerHTML = `<p class="vide">Les données n'ont pas pu être lues (${esc(e.message)}). Rechargez la page pour réessayer.</p>`;
     }
   }
   // Espaces, La Vigie et le GTM : lus pour l’espace choisi seulement (le serveur refuse les autres)
