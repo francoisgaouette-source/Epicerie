@@ -249,7 +249,9 @@
         <span><small>${esc(l.site || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ""); } catch { return ""; } })())}</small><b>${esc(l.titre || l.url)}</b>${l.description ? `<span>${esc(l.description.slice(0, 220))}</span>` : ""}</span></a>` : "";
     // Une trouvaille utilisée : seulement « Déplacer vers la banque d’idées » ou « Effacer » (demande de Francois, 9 décembre 2026)
     const gestes = x.statut === "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="banque">Déplacer vers la banque d’idées</button><button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>` : [
-      x.destination === "animation" && x.statut !== "utilisee" ? `<button class="btn" data-trouv-creation="${esc(x.id)}">Mettre dans les idées reçues</button>` : "",
+      // « Une animation » pour toute trouvaille, comme pour les découvertes (Francois, 12 décembre 2026) : dans l’app de la trouvaille
+      x.statut !== "utilisee" ? (x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn${x.destination === "animation" ? "" : " pale"}" data-trouv-creation="${esc(x.id)}">Une animation pour ${esc(nomApp[x.app] || x.app)}</button>`
+        : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille">Une animation</button>`) : "",
       x.statut !== "utilisee" ? `<button class="btn${x.destination === "animation" ? " pale" : ""}" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
       x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
       x.statut !== "nouvelle" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
@@ -4067,11 +4069,11 @@
       const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
       b.disabled = true;
       try {
-        const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
+        const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app: x.app && x.app !== "aclasser" && x.app !== "holdingai" ? x.app : "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
           source: "trouvaille", source_detail: "La Vigie › Trouvailles", etape: "recue" });
         etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
         try { await appel({ action: "trouvaille.statut", id: x.id, statut: "utilisee" }); x.statut = "utilisee"; } catch (e2) { /* l’idée est créée; la trouvaille reste à marquer */ }
-        rendre(); toast(`« ${r2.idee.titre} » ajoutée aux idées reçues.`);
+        rendre(); toast(`« ${r2.idee.titre} » ajoutée aux idées reçues des animations, pour ${nomApp[r2.idee.app] || r2.idee.app}.`);
       } catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
