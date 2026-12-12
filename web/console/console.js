@@ -2057,7 +2057,7 @@
       <label>App<select name="app"><option value="">Aucune en particulier</option>${APPS_CRM.map((a) => `<option value="${a}" ${((o && o.app) || (o ? "" : "fanion")) === a ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
       <label>Statut<select name="etape">${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${((o && o.etape) || "a_contacter") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
       <label>Groupe dans l’app<input name="groupe" maxlength="80" value="${v("groupe")}" placeholder="pour relier ses invitations"></label>
-      <div class="dlg-actions"><button class="btn" type="submit">${o && o.id ? "Enregistrer" : "Ajouter l’entreprise"}</button>${o && o.id ? `<button class="btn pale" type="button" data-crm="org-annuler">Annuler</button>` : ""}</div>
+      <div class="dlg-actions"><button class="btn" type="submit">Enregistrer</button>${o && o.id ? `<button class="btn pale" type="button" data-crm="org-annuler">Annuler</button>` : `<button class="lien" type="button" data-crm="org-ajout-fermer">Annuler</button>`}</div>
     </form>`;
   }
   function vueCrmOrganisation(gens, o) {
@@ -2087,17 +2087,18 @@
     const fs = etat.crmOrgStatut || "", vues = orgs.filter((o) => !fs || (fs === "aucun" ? !o.etape : o.etape === fs));
     const FS = [["", `Toutes (${orgs.length})`], ...ETAPES_CRM.map(([k, m]) => [k, `${m} (${orgs.filter((o) => o.etape === k).length})`]), ["aucun", `Sans statut (${orgs.filter((o) => !o.etape).length})`]];
     return `<section class="section">${chiffres([[orgs.length, orgs.length > 1 ? "entreprises" : "entreprise"], [orgs.filter((o) => o.genre === "club").length, "clubs de golf"], [ouvertes, "occasions ouvertes"], [orgs.filter((o) => o.etape === "gagne").length, "gagnées"]])}</section>` +
-      section("Entreprises", "Entreprises, clubs de golf et partenaires. Le statut (vente ou partenariat) se change sur la fiche; les invitations envoyées s’y ajoutent quand le groupe de l’app est inscrit.",
-        `<div class="crm-filtres" role="group" aria-label="Filtrer par statut">${FS.map(([k, m]) => `<button class="filtre" type="button" data-crm-org-statut="${k}" aria-pressed="${fs === k}">${esc(m)}</button>`).join("")}</div>` +
+      // « Ajouter » en haut à droite du titre; le formulaire s’ouvre sur demande (Francois, 12 décembre 2026)
+      section(`<span class="titre-ligne"><span>Entreprises</span><button class="btn" type="button" data-crm="org-ajout" data-crm-ecrit>Ajouter</button></span>`, "Entreprises, clubs de golf et partenaires. Le statut (vente ou partenariat) se change sur la fiche; les invitations envoyées s’y ajoutent quand le groupe de l’app est inscrit.",
+        (etat.crmOrgAjout ? `<div data-crm-ecrit>${formOrg(null)}</div>` : "") + `<div class="crm-filtres" role="group" aria-label="Filtrer par statut">${FS.map(([k, m]) => `<button class="filtre" type="button" data-crm-org-statut="${k}" aria-pressed="${fs === k}">${esc(m)}</button>`).join("")}</div>` +
         table([{ t: "Entreprise" }, { t: "Statut" }, { t: "Contacts" }, { t: "Invitations" }, { t: "Prochaine action" }],
           vues.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => { const l = contactsOrg(o, gens), s = prochaineDe(l);
             return [`${orgBtn(o)}<small>${esc([GENRES_ORG[o.genre] || o.genre, o.ville].filter(Boolean).join(" · "))}</small>${siteOrg(o) ? `<small>${siteOrg(o)}</small>` : ""}`, o.etape ? tamponEtape(o.etape) : `<span class="gris">—</span>`,
               l.length ? l.map(ficheBtn).join(", ") : `<span class="gris">Aucun</span>`, texteInvitations(bilanEnvois(envoisOrg(o))), s ? prochaineTexte(s) : `<span class="gris">À planifier</span>`]; }),
-          orgs.length ? "Aucune entreprise avec ce statut." : "Aucune fiche d’entreprise pour l’instant. Ajoutez-en une ci-dessous.")) +
+          orgs.length ? "Aucune entreprise avec ce statut." : "Aucune fiche d’entreprise pour l’instant. Ajoutez-en une avec « Ajouter ».")) +
       (libres.size ? section("Entreprises nommées dans les fiches", "Ces noms viennent du champ « Entreprise » des contacts. Créez la fiche pour suivre l’étape de vente.",
         table([{ t: "Nom" }, { t: "Contacts" }, { t: "" }], [...libres.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => [esc(o.nom), o.gens.map(ficheBtn).join(", "),
           `<button class="btn pale" data-crm-org-creer="${esc(o.nom)}" data-crm-ecrit>Créer la fiche</button>`]), "")) : "") +
-      `<div data-crm-ecrit>` + section("Ajouter une entreprise", "", formOrg(null)) + `</div>`;
+      "";
   }
   // CRM, Suivis : à faire aujourd’hui (ou en retard), à venir, à planifier
   function vueCrmSuivis(gens) {
@@ -2292,6 +2293,7 @@
       await gesteCrm({ action: "contact.enregistrer", contact: { id: p.contact.id, invite_par: null, invite_app: null, invite_le: null } }, "Invitation retirée.");
       return true; }
     if (g === "org-liste") { etat.crmOrgFiche = null; etat.crmOrgEdition = false; rendre(); return true; }
+    if (g === "org-ajout" || g === "org-ajout-fermer") { etat.crmOrgAjout = g === "org-ajout"; rendre(); const i = document.querySelector("#f-crm-org [name=nom]"); if (i && etat.crmOrgAjout) i.focus(); return true; }
     if (g === "org-modifier") { etat.crmOrgEdition = true; rendre(); return true; }
     if (g === "org-annuler") { etat.crmOrgEdition = false; rendre(); return true; }
     if (g === "org-supprimer") { const o = orgsCrm().find((x) => x.id === etat.crmOrgFiche); if (!o) return true;
@@ -2324,7 +2326,7 @@
     if (form.id === "f-crm-org") {
       const organisation = { nom: v("nom"), genre: v("genre"), ville: v("ville"), site: v("site"), app: v("app") || null, etape: v("etape"), groupe: v("groupe") };
       if (form.dataset.id) organisation.id = form.dataset.id;
-      try { const r = await crm({ action: "organisation.enregistrer", organisation }); toast(organisation.id ? "Entreprise enregistrée." : "Entreprise ajoutée."); etat.crmOrgFiche = r.organisation.id; etat.crmOrgEdition = false; await crmCharger(); }
+      try { const r = await crm({ action: "organisation.enregistrer", organisation }); toast(organisation.id ? "Entreprise enregistrée." : "Entreprise ajoutée."); etat.crmOrgAjout = false; etat.crmOrgFiche = r.organisation.id; etat.crmOrgEdition = false; await crmCharger(); }
       catch (e) { toast(e.message, true); }
       return;
     }

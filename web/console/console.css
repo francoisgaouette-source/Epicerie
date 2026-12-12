@@ -769,3 +769,4 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .titre-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .titre-ligne .detail-titre { margin-bottom: 0; }
 .tete-ligne > [data-monter] { margin-left: auto; }
+.section > h2 > .titre-ligne { display: flex; } .section > h2 .btn { font-size: 15px; }
