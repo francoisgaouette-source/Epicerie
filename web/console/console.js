@@ -2941,15 +2941,22 @@
     const reaction = (x) => `<article class="fiche"><div class="tete"><span class="tampon${x.sorte === "refus" ? " refus" : x.sorte === "acceptation" ? "" : " attente"}">${SORTE[x.sorte] || esc(x.sorte)}</span><b>${esc(x.titre)}</b><span>${esc(jour(x.cree))}</span></div>
       ${x.note ? `<p>« ${esc(x.note)} »</p>` : x.sorte === "refus" ? `<p class="note">Raison inconnue : l’animateur n’en conclut rien.</p>${ecrire ? `<label class="anim-note">Pourquoi ? (facultatif)<textarea id="an-raison-${x.id}" rows="2" maxlength="2000"></textarea></label><div class="gestes">${g("raison", x.id, "Enregistrer la raison", "btn pale")}</div>` : ""}` : ""}</article>`;
     const prop = de("propose"), ecartes = de("ecarte");
-    return haut + section("Standards proposés", "L’animateur les a tirés de vos réactions. Aucun ne s’applique avant votre accord.", liste(prop.map(fiche), "Rien à décider.")) +
-      section("Standards en vigueur", "L’animateur les suit pour chaque texte du Fanion.", (ecrire ? `<form class="invite idanim" id="f-standard"><label class="large">Ajouter un standard<input id="an-neuf" required minlength="5" maxlength="400" placeholder="ex. Toujours finir par une phrase à retenir"></label><button class="btn" type="submit">Ajouter</button></form>` : "") + liste(de("actif").map(fiche), "Aucun standard.")) +
+    const tete = `<div class="titre-ligne"><h2 class="detail-titre">Standards</h2>${ecrire && !ANIM.ajout ? `<button class="btn" type="button" data-std-ajout="ouvrir">Ajouter un standard</button>` : ""}</div>`;
+    const form = ecrire && ANIM.ajout ? `<form class="invite idanim" id="f-standard"><label class="large">Nouveau standard<input id="an-neuf" required minlength="5" maxlength="400" placeholder="ex. Toujours finir par une phrase à retenir"></label><div class="gestes"><button class="btn" type="submit">Ajouter</button><button class="lien" type="button" data-std-ajout="fermer">Annuler</button></div></form>` : "";
+    return haut + tete + form + section("Standards proposés", "L’animateur les a tirés de vos réactions. Aucun ne s’applique avant votre accord.", liste(prop.map(fiche), "Rien à décider.")) +
+      section("Standards en vigueur", "L’animateur les suit pour chaque texte du Fanion.", liste(de("actif").map(fiche), "Aucun standard.")) +
       (ecartes.length ? `<details class="plus"><summary>Standards écartés (${ecartes.length})</summary>${liste(ecartes.map(fiche), "")}</details>` : "") +
       section("Vos réactions", "L’animateur relit les 12 dernières avant d’écrire.", liste(ANIM.reactions.map(reaction), "Aucune réaction pour l’instant."));
   }
   async function gesteAnimateur(corps, mot) {
-    try { const d = await appelAvis(corps); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], charge: true, edit: null }); toast(mot); rendre(); }
+    try { const d = await appelAvis(corps); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], charge: true, edit: null, ajout: corps.action === "animateur_standard" ? false : ANIM.ajout }); toast(mot); rendre(); }
     catch (err) { toast(err.message, true); }
   }
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-std-ajout],[data-tx-ajout]"); if (!b) return;
+    if (b.dataset.stdAjout) ANIM.ajout = b.dataset.stdAjout === "ouvrir"; else { TX.ajout = b.dataset.txAjout === "ouvrir"; if (TX.ajout) { TX.etape = "recu"; TX.id = null; } }
+    rendre(); const i = document.getElementById(ANIM.ajout && b.dataset.stdAjout ? "an-neuf" : "in-tx-titre"); if (i) i.focus();
+  });
   $("#page").addEventListener("click", (e) => {
     const b = e.target.closest("[data-animateur]"); if (!b) return;
     const g = b.dataset.animateur, id = Number(b.dataset.id), val = (i) => ((document.getElementById(i) || {}).value || "").trim();
@@ -3238,7 +3245,8 @@
     catch (err) { b.disabled = false; toast(err.message, true); }
   }
   function vueTextes() {
-    const titre = `<h2 class="detail-titre">Textes</h2>`, ecrire = etat.role !== "lecture";
+    const ecrire = etat.role !== "lecture"; // bouton d’ajout en haut à droite, formulaire sur demande (Francois, 12 décembre 2026)
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Textes</h2>${ecrire && !TX.ajout ? `<button class="btn" type="button" data-tx-ajout="ouvrir">Ajouter un texte</button>` : ""}</div>`;
     if (etat.trouv === undefined) { chargerTrouvailles(); return titre + `<p class="charge">Lecture des textes…</p>`; }
     if (etat.trouvErreur) return titre + `<div class="bandeau">Les textes n’ont pas pu être lus : ${esc(etat.trouvErreur)}.</div>`;
     const tous = etat.trouv.filter((x) => x.destination === "texte"), de = (k) => tous.filter((x) => etapeTexte(x) === k);
@@ -3252,11 +3260,11 @@
       return titre + `<div class="ee-fiche">${teteFiche("texte", items, x.id)}${ficheTrouvaille(x, { tampon: nomOnglet(ONGLETS_TEXTE, k), corps: champ, gestes: ecrire ? gestes : "" })}</div>`;
     }
     const apps = [...new Set(tous.map((y) => y.app))];
-    const ajout = TX.etape === "recu" && ecrire ? `<form class="invite idanim" id="f-texte"><label>Idée de texte<input id="in-tx-titre" required maxlength="200" placeholder="ex. Comment jouer un neuf trous"></label>
+    const ajout = TX.ajout && ecrire ? `<form class="invite idanim" id="f-texte"><label>Idée de texte<input id="in-tx-titre" required maxlength="200" placeholder="ex. Comment jouer un neuf trous"></label>
       <label>App<select id="in-tx-app">${[...APPS_TROUV, "aclasser"].map((a) => `<option value="${a}" ${a === (etat.app || "fanion") ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
       <label class="large">Ce qu’il doit dire (facultatif)<input id="in-tx-desc" maxlength="4000"></label><button class="btn" type="submit">Ajouter aux reçus</button></form>` : "";
     const lot = [["recu", "Reçus"], ["banque", "Banque"], ["creation", "Création"], ["attente", "En attente"], ["ecarte", "Écartés"]].filter(([k]) => k !== TX.etape);
-    return titre + ongletsEtapes("texte", TX, ONGLETS_TEXTE, (k) => de(k).length) + `<section class="section"><p class="sous">${AIDE_TEXTE[TX.etape]}</p>${ajout}` +
+    return titre + ongletsEtapes("texte", TX, ONGLETS_TEXTE, (k) => de(k).length) + `<section class="section">${ajout}` + /* plus de paragraphe d’explication (Francois, 12 décembre 2026) */
       listeEtapes({ cle: "texte", items, options: versTexte, lot: TX.etape === "publie" ? null : lot, mots: ["texte coché", "textes cochés"], suite: TX.etape === "recu" ? ["banque", "Mettre dans la banque"] : TX.etape === "banque" ? ["creation", "Envoyer à la création"] : null,
         filtres: apps.length > 1 ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : null, valeur: (y) => y.app, vide: "Aucun texte ici.",
         ligne: (y) => [y.titre || "Trouvaille", `${nomApp[y.app] || y.app} · ${moment(y.cree)}`, etapeTexte(y) === "creation" ? (y.contenu ? "Texte commencé" : `<span class="manque">Texte à écrire</span>`) : ""] }) + `</section>`;
@@ -3266,7 +3274,7 @@
     const bt = e.target.querySelector("button"), titre = document.getElementById("in-tx-titre").value.trim(); if (!titre) return;
     bt.disabled = true;
     try { const r = await appel({ action: "trouvaille.texte_ajouter", titre, app: document.getElementById("in-tx-app").value, texte: document.getElementById("in-tx-desc").value.trim() });
-      etat.trouv = [r.texte, ...(etat.trouv || [])]; rendre(); toast(`« ${titre} » ajouté aux reçus.`); }
+      etat.trouv = [r.texte, ...(etat.trouv || [])]; TX.ajout = false; rendre(); toast(`« ${titre} » ajouté aux reçus.`); }
     catch (err) { bt.disabled = false; toast(err.message, true); }
   });
   // ---------- Contenu › Nouvelles apps (11 décembre 2026, demande de Francois) : noter une idée d’app et suivre son étape.
