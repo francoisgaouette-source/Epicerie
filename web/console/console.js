@@ -1601,7 +1601,7 @@
   // Plus de bouton « Brief » en haut (Francois, 12 décembre 2026) : une seule rangée d’onglets sur chaque page d’app,
   // la page de l’app d’abord (Aperçu; Le Fanion : Résumé, Envois et problèmes, Sources de Samuel), puis ses documents.
   // Standard de Francois (12 décembre 2026) : Aperçu · Brief · Fonctionnalités · Feuille de route · Opérations, pour chaque app (Le Fanion compris)
-  const OPS_FANION = [["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"], ["terrains", "Terrains"]];
+  const OPS_FANION = [["envois", "Envois et problèmes"], ["terrains", "Terrains"], ["sources", "Sources de Samuel"]]; // Sources après Terrains (Francois, 12 décembre 2026)
   const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"]] : [["fonctions", "Fonctionnalités"]];
   function ongletsApp(k, choisi) {
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
@@ -4089,7 +4089,8 @@
     if (b.dataset.filtreAiguillage) { etat.filtreAiguillage = b.dataset.filtreAiguillage; rendre(); }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
-    if (b.dataset.fanionOps) { etat.fanionOps = b.dataset.fanionOps; rendre(); }
+    // Depuis la page Terrains (une page à part), il faut revenir à l’onglet Opérations du Fanion : avant, la pastille ne faisait rien (Francois, 12 décembre 2026)
+    if (b.dataset.fanionOps) { etat.fanionOps = b.dataset.fanionOps; if (etat.vue !== "fanion" || etat.appOnglet !== "brief" || etat.briefOnglet !== "operations") return aller("fanion/operations"); rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
