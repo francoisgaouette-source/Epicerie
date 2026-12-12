@@ -977,6 +977,8 @@
     return true;
   }
   // Le choix fait dans « Déplacer vers… » d’une ligne, d’une fiche ou de la barre des cochés
+  const suivanteTerr = (file, id, ici) => { const y = suivante(file, id, (k) => { const c = REP.clubs.find((z) => z.id === k); return !!c && etapeTerr(c) === ici; });
+    if (!y) setTimeout(() => finEtape(nomOnglet(ETAPES_TERR, ici)), 2500); return y; };
   async function choisirTerr(id, etape) {
     if (id === "lot") { if (await deplacerTerrs([...TU.coches].filter((x) => REP.clubs.some((y) => y.id === x && etapeTerr(y) === TT.etape)), etape)) TU.coches.clear(); return rendre(); }
     const c = REP.clubs.find((x) => x.id === id); if (!c) return;
@@ -986,7 +988,8 @@
       const f = document.getElementById("tt-note"); if (f) { f.focus(); f.scrollIntoView({ block: "center" }); }
       return;
     }
-    if (await deplacerTerrs([id], etape) && TT.id === id) TT.id = null;
+    const file = TT.id === id ? clubsEtape(TT.etape).map((x) => x.id) : null, ici = TT.etape;
+    if (await deplacerTerrs([id], etape) && file) { TT.id = suivanteTerr(file, id, ici); rendre(); hautFiche(); return; }
     rendre();
   }
   async function publierTerr(c, b) {
@@ -1139,7 +1142,9 @@
       return;
     }
     if (g === "rep-ecarter" || g === "rep-remettre") {
-      try { await pontApp("fanion", { action: "repertoire_statut", id, statut: g === "rep-ecarter" ? "ecarte" : "a_verifier" }); c.statut = g === "rep-ecarter" ? "ecarte" : "a_verifier"; toast(g === "rep-ecarter" ? "Club écarté du répertoire." : "Club remis à vérifier."); return rendre(); }
+      const file = TT.id === id ? clubsEtape(TT.etape).map((x) => x.id) : null, ici = TT.etape;
+      try { await pontApp("fanion", { action: "repertoire_statut", id, statut: g === "rep-ecarter" ? "ecarte" : "a_verifier" }); c.statut = g === "rep-ecarter" ? "ecarte" : "a_verifier"; toast(g === "rep-ecarter" ? "Club écarté du répertoire." : "Club remis à vérifier.");
+        if (file && etapeTerr(c) !== ici) { TT.id = suivanteTerr(file, id, ici); rendre(); hautFiche(); return; } return rendre(); }
       catch (err) { return toast(err.message, true); }
     }
     if (g === "rep-creer") {
@@ -2995,6 +3000,10 @@
       ${vus.length > 40 ? `<p><button class="btn pale" type="button" data-ee="${o.cle}" data-geste="plus">${S.tout ? "Voir moins" : `Voir les ${vus.length - 40} autres`}</button></p>` : ""}
       ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, o.mots[0], o.mots[1])}</span>${o.suite ? `<button class="btn" type="button" data-ee="${o.cle}" data-geste="lot" data-k="${o.suite[0]}">${o.suite[1]}</button>` : ""}${(() => { const e = (o.lot || []).find(([k]) => /^ecart/.test(k)); return e ? `<button class="btn pale" type="button" data-ee="${o.cle}" data-geste="lot" data-k="${e[0]}">Écarter</button>` : ""; })()}<button class="lien" type="button" data-ee="${o.cle}" data-geste="decocher">Décocher</button></div>` : ""}`;
   }
+  // Après un geste sur une fiche : on reste dans la révision, la fiche suivante de la même étape s’ouvre; s’il n’en reste plus, retour à la liste (Francois, 12 décembre 2026)
+  const suivante = (file, id, encore) => { if (encore(id)) return id; /* encore dans la même étape : on y reste */ const i = file.indexOf(id); for (const y of [...file.slice(i + 1), ...file.slice(0, Math.max(i, 0))]) if (y !== id && encore(y)) return y; return null; };
+  const hautFiche = () => { const f = document.querySelector(".ee-fiche, #tt-dossier"); if (f) f.scrollIntoView({ block: "start" }); else window.scrollTo({ top: 0 }); };
+  const finEtape = (nom) => toast(`Il n’en reste plus dans « ${nom} ».`);
   const teteFiche = (cle, items, id) => { const i = items.findIndex((x) => x.id === id);
     return `<div class="tt-haut"><button class="lien" type="button" data-ee="${cle}" data-geste="retour">← Retour à la liste</button>${i >= 0 && items.length > 1 ? `<span class="note">${i + 1} sur ${items.length}</span><button class="lien" type="button" data-ee="${cle}" data-geste="ouvrir" data-id="${esc(items[(i + 1) % items.length].id)}">Suivant →</button>` : ""}</div>`; };
   const nomOnglet = (onglets, k) => (onglets.find(([x]) => x === k) || ["", ""])[1].replace(/^\d\. /, "");
@@ -3014,7 +3023,10 @@
     if (g === "decocher") { S.coches.clear(); return rendre(); }
     if (g === "lot") { b.disabled = true; return deplacerParLot(cle, [...S.coches], b.dataset.k); }
     if (g === "texte-garder" || g === "texte-effacer") return gesteTexte(b, g);
-    if (g === "texte-vers") { b.disabled = true; return deplacerTextes([b.dataset.id], b.dataset.k).then((ok) => { if (ok) { TX.id = null; TX.etape = b.dataset.k; } else b.disabled = false; rendre(); }); }
+    if (g === "texte-vers") { const id = b.dataset.id, file = TX.file || [], ici = TX.etape; b.disabled = true;
+      return deplacerTextes([id], b.dataset.k).then((ok) => { if (!ok) { b.disabled = false; return rendre(); }
+        TX.id = suivante(file, id, (y) => { const t = (etat.trouv || []).find((z) => z.id === y); return !!t && etapeTexte(t) === ici; });
+        rendre(); hautFiche(); if (!TX.id) setTimeout(() => finEtape(nomOnglet(ONGLETS_TEXTE, ici)), 2500); }); }
   });
   $("#page").addEventListener("change", async (e) => {
     const x = e.target, dd = x.dataset || {};
@@ -3197,6 +3209,7 @@
     if (!AN.etape) AN.etape = ["recue", "produite", "creation", "idee"].find((k) => de(k).length) || "idee";
     // Classées par app, l’app sous chaque titre (Francois, 12 décembre 2026)
     const items = de(AN.etape).slice().sort((a, b) => (nomApp[a.app] || a.app || "").localeCompare(nomApp[b.app] || b.app || "", "fr")), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
+    AN.file = items.map((x) => x.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, "") /* plus de « Déplacer vers… » : seulement les gestes de l’étape (Francois, 12 décembre 2026) */}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
     const nb = (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
@@ -3258,7 +3271,7 @@
     const tous = etat.trouv.filter((x) => x.destination === "texte"), de = (k) => tous.filter((x) => etapeTexte(x) === k);
     if (!ONGLETS_TEXTE.some(([k]) => k === TX.etape)) TX.etape = "";
     if (!TX.etape) TX.etape = ["recu", "banque"].find((k) => de(k).length) || "recu";
-    const items = de(TX.etape), x = TX.id && tous.find((y) => y.id === TX.id);
+    const items = de(TX.etape), x = TX.id && tous.find((y) => y.id === TX.id); TX.file = items.map((y) => y.id);
     if (x) {
       const k = etapeTexte(x), ecrit = false, g = (geste, mot, cls, extra = "") => `<button class="${cls}" type="button" data-ee="texte" data-geste="${geste}" data-id="${esc(x.id)}" ${extra}>${mot}</button>`;
       const app = `<label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${[...APPS_TROUV, "aclasser"].map((a) => `<option value="${a}" ${x.app === a ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>`;
@@ -4118,7 +4131,12 @@
       return;
     }
     if (b.dataset.idanim) {
-      b.disabled = true; await deplacerAnims([b.dataset.idanim], b.dataset.etape); rendre();
+      const id = b.dataset.idanim, file = AN.id === id ? (AN.file || []) : null, ici = AN.etape;
+      b.disabled = true; const ok = await deplacerAnims([id], b.dataset.etape);
+      if (ok && file) { const tous = (etat.d.compte || {}).idees_animation || [];
+        AN.id = suivante(file, id, (y) => { const x = tous.find((z) => z.id === y); return !!x && ongletAnim(x.etape) === ici; });
+        rendre(); hautFiche(); if (!AN.id) setTimeout(() => finEtape(nomOnglet(ONGLETS_ANIM, ici)), 2500); return; }
+      if (!ok) b.disabled = false; rendre();
       return;
     }
     if (b.dataset.iaTexte || b.dataset.iaChanger) {
