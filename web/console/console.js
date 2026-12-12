@@ -392,7 +392,7 @@
   const DEP = { ouvert: "", vers: {}, dernier: null, enCours: false };
   const lieuIdee = (i) => CLASSE[cleAvis(i)] || i.app || "commis";
   const lieuTesteur = (a) => CLASSE[cleAvisTesteur(a)] || cleApp(a.app);
-  const versApp = (k) => k === "nouvelle" ? "« Nouvelle app »" : nomApp[k] || k;
+  const versApp = (k) => k === "nouvelle" ? "Contenu › Nouvelles apps" : nomApp[k] || k;
   const appsTriees = () => APPS_TROUV.map((a) => [a, nomApp[a] || a]).sort((a, b) => a[1].localeCompare(b[1], "fr"));
   const court = (s) => { const x = String(s || "").trim(); return x.length > 60 ? x.slice(0, 60) + "…" : x; };
   const classer = async (cle, origine, app) => { await appel({ action: "classement.deplacer", cle, app: app === origine ? "" : app }); if (app === origine) delete CLASSE[cle]; else CLASSE[cle] = app; };
@@ -421,7 +421,7 @@
   function panDep(k) {
     const o = DEP.ouvert === k && objetDep(k); if (!o) return "";
     const v = DEP.vers[k] || "", b = (g, mot, cls, off) => `<button class="${cls}" type="button" data-dep="${g}" data-k="${esc(k)}" ${off || DEP.enCours ? "disabled" : ""}>${mot}</button>`;
-    const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Nouvelle app"]]).concat(appsTriees().filter(([a]) => a !== o.lieu));
+    const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Contenu › Nouvelles apps"]]).concat(appsTriees().filter(([a]) => a !== o.lieu));
     return `<div class="preuve vg-suite"><label class="choix-app">Déplacer vers <select data-dep-vers="${esc(k)}"><option value="">Choisir</option>${choix.map(([a, m]) => `<option value="${a}" ${v === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
       <div class="gestes">${b("faire", "Déplacer", "btn", !v)}${b("fermer", "Fermer", "lien")}</div></div>`;
   }
@@ -1609,6 +1609,17 @@
     try { await appel({ action: "brief.effacer", app: k }); BRIEFS[k] = { fiche: null }; toast("Brief retiré."); } catch (err) { toast(err.message, true); }
     rendre();
   });
+  // Statut d’une app : le choix (liste Applications et page de l’app) l’enregistre dans le compte commun
+  $("#page").addEventListener("change", async (e) => {
+    const sel = e.target.closest("select[data-statut-app]"); if (!sel) return;
+    const app = (((etat.d || {}).compte || {}).apps || []).find((a) => a.slug === sel.dataset.statutApp); if (!app) return;
+    const v = sel.value || null; sel.disabled = true;
+    try {
+      await pontApp("compte", { action: "statut_app", slug: app.slug, statut: v });
+      app.statut = v; toast(`${app.nom} : ${(STATUTS_APP.find(([x]) => x === (v || "")) || ["", "?"])[1]}.`);
+    } catch (err) { toast(err.message, true); }
+    rendre();
+  });
   // Onglets d’une page d’app : Résumé et Brief (Le Fanion a les siens, avec Brief à la fin)
   const ongletsApp = (k) => `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k])}">${[["", "Résumé"], ["brief", "Brief"]].map(([o, m]) =>
     `<button class="onglet-app" role="tab" type="button" data-aller="${o ? `${k}/${o}` : k}" aria-selected="${(etat.appOnglet || "") === o}">${m}</button>`).join("")}</div>`;
@@ -1618,10 +1629,10 @@
     const gens = (c.comptes || []).map((x) => ({ x, v: (x.apps || []).find((a) => cleApp(a.app) === app) })).filter((g) => g.v)
       .sort((a, b) => t(b.v.derniere) - t(a.v.derniere));
     return bandeauErreur(c, "Compte L’Établi") +
-      `<section class="section app-entete"><h2>${esc(nomApp[app])}</h2>${fiche ? `<p class="sous">${fiche.adresse ? `<a href="${esc(fiche.adresse)}" target="_blank" rel="noopener">${esc(fiche.adresse.replace(/^https:\/\//, ""))}</a>` : ""}${fiche.personnage ? ` · avec ${esc(fiche.personnage)}` : ""} · ${BETAS[app] ? "en bêta" : fiche.statut === "beta" ? "en cours" : "disponible"}</p>` : ""}
+      `<section class="section app-entete"><h2>${esc(nomApp[app])}</h2>${fiche ? `<p class="sous">${fiche.adresse ? `<a href="${esc(fiche.adresse)}" target="_blank" rel="noopener">${esc(fiche.adresse.replace(/^https:\/\//, ""))}</a>` : ""}${fiche.personnage ? ` · avec ${esc(fiche.personnage)}` : ""} · ${BETAS[app] ? "en bêta" : (MOT_STATUT[fiche.statut] || MOT_STATUT.enligne)[0].toLowerCase()}</p>` : ""}
         ${chiffres([[gens.length, gens.length > 1 ? "personnes l'ont ouverte" : "personne l'a ouverte"], [gens.filter((g) => Date.now() - t(g.v.premiere) < 7 * JOUR).length, "nouvelles depuis 7 jours"],
           [gens.filter((g) => Date.now() - t(g.v.derniere) < 7 * JOUR).length, "actives depuis 7 jours"]])}
-        ${fiche ? `<p data-statut-app-ligne><button class="btn pale" data-statut-app="${esc(fiche.slug)}" data-statut="${fiche.statut === "beta" ? "" : "beta"}">${fiche.statut === "beta" ? "Enlever la mention « Bêta » de l’app" : "Afficher « Bêta » dans l’app"}</button></p>` : ""}</section>` +
+        ${fiche ? `<p data-statut-app-ligne>${etat.role === "lecture" ? "" : choixStatut(fiche)} <small>${esc((STATUTS_APP.find(([v]) => v === (fiche.statut || "")) || ["", "", ""])[2])}</small></p>` : ""}</section>` +
       section("Personnes", "Les comptes L’Établi qui ont ouvert l'app. Ses données propres ne sont pas encore lues par la console.",
         table([{ t: "Personne" }, { t: "Première visite" }, { t: "Dernière visite" }, { t: "Autres apps" }],
           gens.map(({ x, v }) => [`<span class="nom">${esc(x.nom || "Sans nom")}</span><small>${esc(tel(x.cellulaire))}</small>`, esc(jour(v.premiere)), esc(ilYA(v.derniere)),
@@ -2731,24 +2742,34 @@
   // Applications : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
   // L’album n’est pas encore dans les listes d’apps (chiffres, filtres), mais il a une page pour son brief
   const pageApp = (k) => k === "album" || APPS.some(([a]) => a === k);
+  // Statut d’une app (décision de Francois, 12 décembre 2026) : une seule vérité, apps.statut du compte commun.
+  // Vide = En ligne. Le verrou de publication suit le statut (ce que dit la 3e colonne).
+  const STATUTS_APP = [["beta", "Bêta", "Pas encore lancée. Rien ne part vers la vraie app, même sur « publie »."],
+    ["", "En ligne", "Lancée. Les nouveautés passent une à une, sur « publie »."],
+    ["veille", "En veille", "On attend. Seulement une correction (texte faux, sécurité, coût), sur « publie »."],
+    ["ne_pas_batir", "Ne pas bâtir", "On ne bâtit pas cette app."]];
+  const MOT_STATUT = { beta: ["Bêta", " attente"], enligne: ["En ligne", ""], veille: ["En veille", " neutre"], ne_pas_batir: ["Ne pas bâtir", " neutre"], dev: ["Sans statut", " neutre"] };
+  const tamponStatut = (s) => `<span class="tampon${MOT_STATUT[s][1]}">${MOT_STATUT[s][0]}</span>`;
   function statutsApps(d) {
-    const dispo = new Set(((d.compte || {}).apps || []).filter((a) => a.active !== false && a.statut !== "beta").map((a) => cleApp(a.slug)));
-    return Object.fromEntries(APPS.map(([k]) => [k, BETAS[k] ? "beta" : dispo.has(k) ? "enligne" : "dev"]));
+    const parCle = Object.fromEntries(((d.compte || {}).apps || []).filter((a) => a.slug !== "holdingai").map((a) => [cleApp(a.slug), a]));
+    return Object.fromEntries(APPS.map(([k]) => { const a = parCle[k];
+      return [k, !a ? "dev" : MOT_STATUT[a.statut] ? a.statut : a.statut == null && a.active !== false ? "enligne" : "dev"]; }));
   }
+  const choixStatut = (a) => `<label class="choix-app">Statut <select data-statut-app="${esc(a.slug)}">${STATUTS_APP.map(([v, m]) => `<option value="${v}" ${(a.statut || "") === v ? "selected" : ""}>${m}</option>`).join("")}</select></label>`;
   function vueActivation(d) {
     const c = d.compte || {}, cp = c.comptes || [];
     // Une carte par app, avec son symbole officiel; filtres Toutes, Avec inscriptions, En bêta (maquette, 7 décembre 2026)
     // « Bêta » seulement pour une app qui a une vraie version bêta (BETAS); les autres sont « En cours », sauf celles marquées disponibles (Francois, 10 décembre 2026)
     const statut = statutsApps(d);
     const toutes = APPS.map(([k]) => [k, chiffresApp(d, k)]);
-    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["beta", "En bêta", ([k]) => statut[k] === "beta"], ["dev", "En cours", ([k]) => statut[k] === "dev"]];
+    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["beta", "Bêta", ([k]) => statut[k] === "beta"], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["veille", "En veille", ([k]) => statut[k] === "veille"], ["ne_pas_batir", "Ne pas bâtir", ([k]) => statut[k] === "ne_pas_batir"], ["dev", "Sans statut", ([k]) => statut[k] === "dev"]].filter(([k], n) => n < 2 || APPS.some(([a]) => statut[a] === k));
     const f = F.find(([k]) => k === etat.filtreApps) || F[0];
     const carte = ([k, x]) => {
       const fa = k === "fanion" ? activationFanion() : null;
       const vals = x.horsConsole || x.erreur ? `<p class="gris">${esc(x.horsConsole || `Données illisibles : ${x.erreur}`)}</p>`
         : `<div class="vals"><div><b>${x.inscrits}</b><span>${esc(x.mot)}</span></div><div><b>${x.nouveaux}</b><span>en 30 jours</span></div></div>`;
       return `<article class="app-carte">
-        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : statut[k] === "enligne" ? `<span class="tampon">En ligne</span>` : `<span class="tampon neutre">En cours</span>`}</button>
+        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${tamponStatut(statut[k])}</button>
         ${vals}
         <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
         <button class="lien" data-aller="${k}/brief">Voir son brief et ses fonctions</button>
@@ -2764,12 +2785,12 @@
       bandeauErreur(c, "Compte L’Établi") +
       section("Comptes L’Établi", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. La liste des personnes est dans CRM, Utilisateurs.",
         chiffres([[cp.length, cp.length > 1 ? "comptes L’Établi" : "compte L’Établi"], [cp.filter((x) => Date.now() - t(x.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], ((n) => [n, `${n > 1 ? "connectés" : "connecté"} depuis 7 jours`])(cp.filter((x) => x.vu && Date.now() - t(x.vu) < 7 * JOUR).length)])) +
-      section("Mention « Bêta » dans les apps", "Ce que voient les membres, à part du statut de la liste ci-dessus. Une app en bêta affiche « Bêta » à côté de Philou, dans son menu, à l'entrée et sur les invitations. Une app disponible n'affiche rien. Le changement paraît dans l'app au prochain chargement.",
-        table([{ t: "App" }, { t: "Dans l’app" }, { t: "" }],
-          (c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [`${puce(cleApp(a.slug))}`,
-            a.statut === "beta" ? `<span class="tampon neutre">Affiche « Bêta »</span>` : `<span class="tampon">N’affiche rien</span>`,
-            `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Enlever la mention" : "Afficher « Bêta »"}</button>`]),
-          "La liste des apps n'a pas pu être lue."));
+      section("Statut des apps", "Une seule liste pour la console, les sessions et les apps. En bêta, l’app affiche « Bêta » à côté de Philou, dans son menu, à l’entrée et sur les invitations; sinon, rien.",
+        table([{ t: "App" }, { t: "Statut" }, { t: "Ce que ça permet" }],
+          (c.apps || []).filter((a) => a.slug !== "holdingai").map((a) => [`${puce(cleApp(a.slug))}`,
+            etat.role === "lecture" ? tamponStatut(statutsApps(d)[cleApp(a.slug)] || "dev") : choixStatut(a),
+            `<small>${esc((STATUTS_APP.find(([v]) => v === (a.statut || "")) || ["", "", "Statut inconnu."])[2])}</small>`]),
+"La liste des apps n'a pas pu être lue."));
   }
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
   // Banque d’idées et Création : table idees_animation du compte commun (choix de Francois, 7 décembre 2026), lue et changée
@@ -3229,7 +3250,7 @@
     const messages = recus.length ? section("Idées et problèmes déplacés ici", "Ils restent aussi dans Messages, sous « Nouvelle app ». La personne qui a écrit n’est pas avisée.", liste(recus, "")) : "";
     const dernier = tous.find((x) => x.id === NA.dernier && envoiNouv(x));
     const fiche = (x) => { if (envoiNouv(x)) return partie(x); const k = lienNouv(x), l = (x.liens || [])[0];
-      return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? { beta: "En bêta", enligne: "En ligne", dev: "En cours" }[statut[k]] : esc(ongletNouv(x)[1])}</span>${x.vigie ? `<span>La Vigie</span>` : x.destination !== "amelioration" ? `<span>Trouvaille</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
+      return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? MOT_STATUT[statut[k]][0] : esc(ongletNouv(x)[1])}</span>${x.vigie ? `<span>La Vigie</span>` : x.destination !== "amelioration" ? `<span>Trouvaille</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
         <h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}${l && /^https?:/.test(l.url) ? `<p class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80))}</a></p>` : ""}${(x.pieces || []).some((p) => p.url && /^image\//.test(p.type)) ? `<div class="images">${x.pieces.filter((p) => p.url && /^image\//.test(p.type) && !p.apercu).map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.url)}" alt="${esc(p.nom)}" loading="lazy"></a>`).join("")}</div>` : ""}
         <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire ? "" : (k ? "" : (x.destination !== "amelioration" ? btnDep("t:" + x.id) : NA.ouvert === x.id ? "" : btn(x, "ouvrir", "Déplacer", "btn pale")) + `<label class="choix-app">Étape <select data-nouv-etape="${esc(x.id)}">${ETAPES_NOUV.map(([e, m]) => `<option value="${e}" ${x.etape === e ? "selected" : ""}>${m}</option>`).join("")}</select></label>`) +
           (k || ["creation", "produit"].includes(x.etape) ? `<label class="choix-app">Devenue l’app <select data-nouv-lien="${esc(x.id)}"><option value="">Pas encore une app</option>${APPS.map(([a, m]) => `<option value="${a}" ${k === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>` : "") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`}</div>${!ecrire || k ? "" : x.destination !== "amelioration" ? panDep("t:" + x.id) : NA.ouvert === x.id ? envoi(x) : ""}</article>`; };
@@ -4059,16 +4080,6 @@
       b.disabled = true;
       try { const r = await pontApp("compte", { action: "testeur_actif", code, actif }); d.compte.testeurs = r.testeurs; rendre(); toast(actif ? `Code ${code} réactivé.` : `Code ${code} retiré.`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
-      return;
-    }
-    if (b.dataset.statutApp) {
-      const app = ((d.compte || {}).apps || []).find((a) => a.slug === b.dataset.statutApp); if (!app) return;
-      b.disabled = true;
-      try {
-        await pontApp("compte", { action: "statut_app", slug: app.slug, statut: b.dataset.statut || null });
-        app.statut = b.dataset.statut || null; rendre();
-        toast(app.statut === "beta" ? `${app.nom} est maintenant en bêta.` : `${app.nom} est maintenant disponible : « Bêta » n'est plus affiché.`);
-      } catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
     if (b.dataset.tiroir) {
