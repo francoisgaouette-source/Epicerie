@@ -2635,7 +2635,7 @@
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
-    vigie: [["vigie", "Découvertes"], ["trouvailles", "Trouvailles"], ["veille", "Sources"]], // Sources : un onglet à part (Francois, 12 décembre 2026) // les trouvailles quittent Messages pour La Vigie (12 décembre 2026)
+    // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
@@ -2644,7 +2644,7 @@
   const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"]]; // « Ventes et partenariats » : statut d’une entreprise; « Testeurs » : statut d’un utilisateur (Francois, 12 décembre 2026). // Testeurs : déplacé d’Applications (Francois, 11 décembre 2026)
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
-  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra" };
+  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra", trouvailles: "vigie", veille: "vigie" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     standards: "", // phrase retirée (Francois, 12 décembre 2026)
@@ -2652,7 +2652,7 @@
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
     contenu: "Les outils de production et de révision du contenu des applications.", terrains: "Les terrains de golf du Fanion, du club reçu jusqu’à l’app : le même parcours que les animations.", textes: "Les textes des applications.",
-    vigie: "Missions de veille, sources et découvertes à examiner.",
+    vigie: "Missions, découvertes, trouvailles et sources.",
     veille: "Les sites que La Vigie surveille.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
@@ -3656,33 +3656,30 @@
     if (v.erreur) return section("La Vigie", "", `<div class="bandeau">La Vigie n’a pas pu être lue : ${esc(v.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
     // Filtres Missions, Sources, Découvertes : une partie à la fois, sans menu d’application (demande de Francois, 8 décembre 2026)
     const missions = v.missions, toutes = v.decouvertes;
-    const partie = ["missions", "decouvertes"].includes(etat.vigiePartie) ? etat.vigiePartie : "decouvertes"; // « Sources » : onglet La Vigie › Sources
-    const nSources = 0;   // aucune source réelle raccordée pour l’instant
-    const parties = `<div class="filtres filtres-vigie" role="group" aria-label="Partie de La Vigie">${[["missions", "Missions", missions.length], ["decouvertes", "Découvertes", toutes.filter((x) => x.statut === "a_examiner").length]]
-      .map(([k, mot, n]) => `<button class="filtre" type="button" data-vigie-partie="${k}" aria-pressed="${partie === k}">${mot} <span class="gris">${n}</span></button>`).join("")}</div>`;
     // Plus de « Pertinentes » ni « Toutes » (Francois, 12 décembre 2026) : une découverte envoyée va avec les archivées
     const groupe = (x) => x.statut === "pertinent" ? "archive" : x.statut;
     const F = [["a_examiner", "À examiner"], ["archive", "Archivées"]].concat(toutes.some((x) => x.statut === "non_pertinent") ? [["non_pertinent", "Non pertinentes"]] : []);
     const f = F.some(([k]) => k === etat.filtreVigie) ? etat.filtreVigie : etat.filtreVigie === "pertinent" ? "archive" : "a_examiner";
     const vues = toutes.filter((x) => groupe(x) === f);
     const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
-    return `<section class="section">${parties}</section>` + (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
+    // Une seule page qui se lit de haut en bas : Missions, Découvertes, Trouvailles, Sources (Francois, 12 décembre 2026)
+    return (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
       `<section class="section">${tuilesListe((() => {
         const juges = toutes.filter((x) => x.statut === "pertinent" || x.statut === "non_pertinent"), bons = toutes.filter((x) => x.statut === "pertinent");
         return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
           ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
           ["Sources en erreur", 0, "aucune source réelle raccordée", ""]] /* « Coût par découverte utile » retirée (Francois, 12 décembre 2026) : les coûts sont dans Finance */; })())}</section>` +
-      (partie === "missions" ? (
       section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
         table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
           missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
             return [`${puce(m.app)} <span class="nom">${esc(m.titre)}</span>${m.demo ? tamponDemo : ""}<small>Obligatoire : ${esc((cr.obligatoires || []).join(", ") || "—")} · Exclus : ${esc((cr.exclusions || []).join(", ") || "—")}</small>`,
               `<span class="tampon ${cls}">${esc(mot)}</span>`, (m.sources || []).length, esc(FREQUENCES[m.frequence] || m.frequence), libre(m.dernier_passage), libre(m.prochain_passage), esc(cad(Number(m.plafond_cout_usd || 0) * TAUX))]; }),
-          `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`))) : partie === "sources" ? (
-      section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""))) : (
+          `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`)) +
       section("Découvertes", "Un clic l’envoie dans Contenu : une animation, un texte ou une idée d’app. La preuve et la source sont dans « Détails ».",
         `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot} (${toutes.filter((x) => groupe(x) === k).length})</button>`).join("")}</div>` +
-        liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste."))));
+        liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste.")) +
+      vueTrouvailles() +
+      section("Sources", "Les sites que La Vigie surveille.", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""));
   }
   function ficheBrouillon(d, b) {
     const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id), ouvert = etat.brouillonOuvert === b.id;
@@ -4028,7 +4025,7 @@
     if (b.dataset.vigiePartie) { etat.vigiePartie = b.dataset.vigiePartie; return rendre(); }
     if (b.dataset.voirDecouverte) {
       const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.voirDecouverte);
-      etat.filtreVigie = x ? (x.statut === "pertinent" ? "archive" : x.statut) : "a_examiner"; etat.vigiePartie = "decouvertes"; etat.vue = "vigie"; rendre();
+      etat.filtreVigie = x ? (x.statut === "pertinent" ? "archive" : x.statut) : "a_examiner"; etat.vue = "vigie"; rendre();
       const el = document.getElementById(`decouverte-${b.dataset.voirDecouverte}`); if (el) el.scrollIntoView({ block: "center" });
       return;
     }
