@@ -2883,7 +2883,7 @@
       else if (an && an.cle) { champ = noteIa(x, "Modifications voulues", "ex. Plus lent au début, le texte est trop petit");
         gestes = `<button class="btn" data-ia-version="${esc(x.id)}">Demander des modifications</button>`; }
       if (!nonRetirable(x)) gestes += btnIa(x, "produite", "Retirer de l’app", true); }
-    else gestes = btnIa(x, "recue", "Remettre dans les idées reçues", true);
+    else gestes = btnIa(x, "idee", "Remettre dans la banque", true);
     return `<article class="fiche" id="ia-${esc(x.id)}">
       <div class="tete"><span class="tampon neutre">${esc(SOURCES_ANIM[x.source] || SOURCES_ANIM.equipe)}</span>${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(ETAPES_ANIM[x.etape] || "")} ${esc(x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
       ${x.source_detail ? `<p class="note">${esc(x.source_detail)}</p>` : ""}
@@ -3035,7 +3035,9 @@
     const f = document.getElementById(`ee-cherche-${cle}`); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
   });
   // ---------- Contenu › Animations
-  const ONGLETS_ANIM = [["recue", "1. Idées reçues"], ["idee", "2. Banque"], ["creation", "3. Création"], ["a_produire", "4. À produire"], ["produite", "5. Produites"], ["publiee", "6. Publiées"], ["ecartee", "Écartées"]];
+  // « Idées reçues » retirée (Francois, 12 décembre 2026) : tout arrive dans la Banque. L’étape reparaît seulement si une idée y est encore.
+  const ONGLETS_ANIM = [["idee", "1. Banque"], ["creation", "2. Création"], ["a_produire", "3. À produire"], ["produite", "4. Produites"], ["publiee", "5. Publiées"], ["ecartee", "Écartées"]];
+  const ANIM_RECUE = ["recue", "Idées reçues"];
   const AIDE_ANIM = { recue: "Les trouvailles, les idées des membres (Messages › Idées, « Vers les animations ») et celles ajoutées à la main. On les écarte ou on les met dans la banque.",
     idee: "Les animations qu’on veut faire un jour. « Envoyer à la création » : l’IA écrit aussitôt le texte.",
     creation: "Le texte : ce qu’on veut dire et ce qu’on veut voir. Demandez des changements (l’IA réécrit) ou « Produire ».",
@@ -3188,10 +3190,11 @@
     if (AN.etape === "standards") AN.etape = ""; // Standards : sa propre page (Contenu › Standards) depuis le 12 décembre 2026
     // « À démêler » : une puce de plus dans la rangée des étapes (animations semblables ou contradictoires, Le Fanion)
     // « À démêler » ne paraît que s’il y a quelque chose à démêler (Francois, 12 décembre 2026)
-    const avecDemeler = (!etat.app || etat.app === "fanion") && (groupesOuverts().length > 0 || AN.etape === "demeler"), ETAPES = avecDemeler ? [...ONGLETS_ANIM, ["demeler", "À démêler"]] : ONGLETS_ANIM;
+    const avecDemeler = (!etat.app || etat.app === "fanion") && (groupesOuverts().length > 0 || AN.etape === "demeler"), ETAPES_BASE = de("recue").length || AN.etape === "recue" ? [ANIM_RECUE, ...ONGLETS_ANIM] : ONGLETS_ANIM, ETAPES = avecDemeler ? [...ETAPES_BASE, ["demeler", "À démêler"]] : ETAPES_BASE;
     if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
     if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
-    if (!AN.etape) AN.etape = ["produite", "creation", "a_produire", "idee"].find((k) => de(k).length) || "recue";
+    if (AN.etape === "recue" && !de("recue").length) AN.etape = "idee";
+    if (!AN.etape) AN.etape = ["recue", "produite", "creation", "a_produire", "idee"].find((k) => de(k).length) || "idee";
     // Classées par app, l’app sous chaque titre (Francois, 12 décembre 2026)
     const items = de(AN.etape).slice().sort((a, b) => (nomApp[a.app] || a.app || "").localeCompare(nomApp[b.app] || b.app || "", "fr")), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "")}</div>`;
@@ -3201,14 +3204,14 @@
       <label>App<select id="in-ia-app"><option value="">Philippe choisit</option>${APPS_TROUV.filter((k) => k !== "holdingai").map((k) => `<option value="${k}">${esc(nomApp[k] || k)}</option>`).join("")}</select></label>
       <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
       <label class="large">Ce qu’elle doit montrer (facultatif)<input id="in-ia-desc" maxlength="4000" placeholder="Une phrase : le geste, la règle ou la situation"></label>
-      <div class="gestes"><button class="btn" type="submit">Ajouter aux idées reçues</button><button class="lien" type="button" data-an-ajout="fermer">Annuler</button></div></form>${blocPhilippe()}` : "";
+      <div class="gestes"><button class="btn" type="submit">Ajouter à la banque</button><button class="lien" type="button" data-an-ajout="fermer">Annuler</button></div></form>${blocPhilippe()}` : "";
     const milieu = (x) => { const an = animDe(x);
       return x.etape === "creation" ? ((etat.iaTexte || {})[x.id] ? "L’IA écrit le texte…" : x.scenario ? "Texte écrit" : `<span class="manque">Texte à écrire</span>`)
         : x.etape === "publiee" ? (an && an.cle && demandeOuverte(c, an.cle) ? "Nouvelle version en préparation" : "") : x.etape === "a_produire" ? (x.note ? "Modifications demandées" : "À fabriquer") : ["produite", "en_attente"].includes(x.etape) ? (an && an.apercu_url ? "Aperçu prêt" : `<span class="manque">Aucune animation rattachée</span>`) : ""; };
-    const lot = AN.etape === "publiee" ? null : [["recue", "Idées reçues"], ["idee", "Banque"], ["creation", "Création"], ["ecartee", "Écartées"]].filter(([k]) => k !== AN.etape);
+    const lot = AN.etape === "publiee" ? null : [["idee", "Banque"], ["creation", "Création"], ["ecartee", "Écartées"]].filter(([k]) => k !== AN.etape);
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
-    const trouv = AN.etape === "recue" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
+    const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
     return titre + ongletsEtapes("anim", AN, ETAPES, nb) + `<section class="section">${ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
       listeEtapes({ cle: "anim", items, options: versAnim, lot, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
@@ -3357,7 +3360,7 @@
       if (v && v.sorte === "animation") {
         try {
           const y = await animationDepuis(v.app, refNouv(x), x.titre, ["Vient de Nouvelles apps.", x.texte, ((x.liens || [])[0] || {}).url]);
-          if (y.etape === "ecartee") Object.assign(y, (await pontApp("compte", { action: "idee_animation_etape", id: y.id, etape: "recue" })).idee);
+          if (y.etape === "ecartee") Object.assign(y, (await pontApp("compte", { action: "idee_animation_etape", id: y.id, etape: "idee" })).idee);
         } catch (err) { x.contenu = (await appel({ action: "trouvaille.nouvelle_annuler", id: x.id })).contenu; throw err; }
       }
       if (r.copie) etat.trouv = [r.copie, ...etat.trouv.filter((y) => y.id !== r.copie.id)];
@@ -3372,7 +3375,7 @@
       if (v.sorte === "animation") {
         const frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) etat.d.compte.idees_animation = frais.idees_animation;
         const y = copieNouv(x);
-        if (y && y.etape !== "recue") throw new Error("L’app a déjà commencé à traiter cette idée : elle y reste.");
+        if (y && !["recue", "idee"].includes(y.etape)) throw new Error("L’app a déjà commencé à traiter cette idée : elle y reste.");
         if (y) Object.assign(y, (await pontApp("compte", { action: "idee_animation_etape", id: y.id, etape: "ecartee" })).idee);
       }
       x.contenu = (await appel({ action: "trouvaille.nouvelle_annuler", id: x.id })).contenu;
@@ -3586,7 +3589,7 @@
     if (sorte === "animation") { AN.etape = y.etape === "en_attente" ? "produite" : y.etape; AN.id = y.id; return aller("contenu"); }
     if (sorte === "nouvelle") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
     if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
-    if (y.destination === "animation") { AN.etape = "recue"; AN.id = null; return aller("contenu"); }
+    if (y.destination === "animation") { AN.etape = "idee"; AN.id = null; return aller("contenu"); }
     if (y.destination === "amelioration") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
     etat.trouvTraitees = y.statut !== "nouvelle"; aller("trouvailles");
   }
@@ -3595,7 +3598,7 @@
     const c = etat.d.compte, frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) c.idees_animation = frais.idees_animation;
     const la = c.idees_animation.find((y) => y.source_detail === ref);
     if (la) return la;
-    const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: titre.slice(0, 200), section: "", description: parties.filter(Boolean).join("\n\n").slice(0, 4000), source: "trouvaille", source_detail: ref, etape: "recue" });
+    const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: titre.slice(0, 200), section: "", description: parties.filter(Boolean).join("\n\n").slice(0, 4000), source: "trouvaille", source_detail: ref, etape: "idee" });
     c.idees_animation = [r.idee, ...c.idees_animation];
     return r.idee;
   }
@@ -3613,7 +3616,7 @@
         etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];
       }
       if (x.statut === "a_examiner") x.statut = "pertinent";
-      toast({ app: "Ajoutée dans Contenu › Apps.", idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Apps.", animation: "Ajoutée dans Contenu › Animations, « Idées reçues »." }[sorte]);
+      toast({ app: "Ajoutée dans Contenu › Apps.", idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Apps.", animation: "Ajoutée dans Contenu › Animations, « Banque »." }[sorte]);
     } catch (err) { toast(err.message, true); }
     VG.enCours.delete(x.id); rendre();
   }
@@ -3943,12 +3946,12 @@
     b.disabled = true;
     const f = { titre, section: $("#in-ia-section").value, description: $("#in-ia-desc").value.trim() }, choisie = $("#in-ia-app").value;
     try {
-      if (choisie) { const x = await ajouterAnim(f, choisie); rendre(); return toast(`« ${x.titre} » ajoutée aux idées reçues.`); }
+      if (choisie) { const x = await ajouterAnim(f, choisie); rendre(); return toast(`« ${x.titre} » ajoutée à la banque.`); }
       b.textContent = "Philippe lit l’idée…";
       const p = await appelAvis({ action: "philippe_app", idee: f });
-      if (p.sur && p.app) { const x = await ajouterAnim(f, p.app); rendre(); return toast(`« ${x.titre} » ajoutée aux idées reçues. Philippe l’a mise dans ${nomApp[p.app] || p.app}.`); }
+      if (p.sur && p.app) { const x = await ajouterAnim(f, p.app); rendre(); return toast(`« ${x.titre} » ajoutée à la banque. Philippe l’a mise dans ${nomApp[p.app] || p.app}.`); }
       PHIL = { ...f, app: p.app, autres: p.autres, raison: p.raison }; rendre();
-    } catch (err) { b.disabled = false; b.textContent = "Ajouter aux idées reçues"; toast(err.message, true); }
+    } catch (err) { b.disabled = false; b.textContent = "Ajouter à la banque"; toast(err.message, true); }
   });
   // Philippe, le gestionnaire : quand il doute de l’app d’une nouvelle animation, il le demande ici (rien n’est ajouté avant la réponse)
   let PHIL = null;
@@ -3961,18 +3964,18 @@
       <button class="lien" type="button" data-philippe="">Annuler</button></div></div>`;
   }
   async function ajouterAnim(f, app) {
-    const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: f.titre, section: f.section, description: f.description, source: "equipe", etape: "recue" });
+    const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: f.titre, section: f.section, description: f.description, source: "equipe", etape: "idee" });
     etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])]; AN.ajout = false; return r.idee;
   }
   async function reponsePhilippe(app) {
     const f = PHIL; PHIL = null; if (!app || !f) return rendre();
-    try { const x = await ajouterAnim(f, app); toast(`« ${x.titre} » ajoutée aux idées reçues, dans ${nomApp[app] || app}.`); } catch (err) { PHIL = f; toast(err.message, true); }
+    try { const x = await ajouterAnim(f, app); toast(`« ${x.titre} » ajoutée à la banque, dans ${nomApp[app] || app}.`); } catch (err) { PHIL = f; toast(err.message, true); }
     rendre();
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-philippe]"); if (b) reponsePhilippe(b.dataset.philippe); });
   $("#page").addEventListener("click", (e) => {
     const b = e.target.closest("[data-an-ajout]"); if (!b) return;
-    AN.ajout = b.dataset.anAjout === "ouvrir"; if (AN.ajout) { AN.etape = "recue"; AN.id = null; } else PHIL = null;
+    AN.ajout = b.dataset.anAjout === "ouvrir"; if (AN.ajout) { AN.etape = "idee"; AN.id = null; } else PHIL = null;
     rendre(); if (AN.ajout) { const i = $("#in-ia-titre"); if (i) i.focus(); }
   });
   $("#page").addEventListener("change", (e) => { if (e.target.matches && e.target.matches("[data-philippe-autre]") && e.target.value) reponsePhilippe(e.target.value); });
@@ -4106,10 +4109,10 @@
       b.disabled = true;
       try {
         const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app: x.app && x.app !== "aclasser" && x.app !== "holdingai" ? x.app : "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
-          source: "trouvaille", source_detail: "La Vigie › Trouvailles", etape: "recue" });
+          source: "trouvaille", source_detail: "La Vigie › Trouvailles", etape: "idee" });
         etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
         try { await appel({ action: "trouvaille.statut", id: x.id, statut: "utilisee" }); x.statut = "utilisee"; } catch (e2) { /* l’idée est créée; la trouvaille reste à marquer */ }
-        rendre(); toast(`« ${r2.idee.titre} » ajoutée aux idées reçues des animations, pour ${nomApp[r2.idee.app] || r2.idee.app}.`);
+        rendre(); toast(`« ${r2.idee.titre} » ajoutée à la banque des animations, pour ${nomApp[r2.idee.app] || r2.idee.app}.`);
       } catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
@@ -4168,9 +4171,9 @@
       const texte = String(i.texte || "").trim(), titre = (texte.split(/(?<=[.!?])\s/)[0] || texte).slice(0, 200);
       b.disabled = true;
       try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: lieuIdee(i) === "nouvelle" ? cleApp(i.app || "fanion") : lieuIdee(i), titre: titre || "Idée d’un membre", section: "", description: texte.slice(0, 4000),
-          source: "membre", source_detail: `${i.prenom || "Un membre"} · ${nomApp[i.app] || i.app || ""}`.slice(0, 300), etape: "recue" });
+          source: "membre", source_detail: `${i.prenom || "Un membre"} · ${nomApp[i.app] || i.app || ""}`.slice(0, 300), etape: "idee" });
         if (etat.d.compte) etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])];
-        b.textContent = "Dans les animations"; toast(`Ajoutée aux idées reçues de Contenu › Animations.`); }
+        b.textContent = "Dans les animations"; toast(`Ajoutée à la banque de Contenu › Animations.`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
