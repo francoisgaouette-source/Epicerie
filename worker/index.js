@@ -170,6 +170,37 @@ async function aiguiller(message, env) {
   message.setReject("Ce courriel n'a pas pu être remis à vos apps. Réessayez dans quelques minutes.");
 }
 
+// ---------- App fermée jusqu'à la fin du bêta (décision de Francois, 12 décembre 2026) ----------
+// app.lecommis.ai montre une page « arrive bientôt ». Tout le reste est gardé (code, base, comptes, bêta, site, console).
+// Pour rouvrir : mettre APP_FERMEE à false et envoyer sur main (ou annuler le commit de fermeture : git revert <commit>).
+const APP_FERMEE = true;
+const PAGE_FERMEE = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Commis arrive bientôt</title><meta name="robots" content="noindex">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FAF3E6;color:#1D1B18;
+font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px;box-sizing:border-box;text-align:center}
+main{max-width:440px}
+.nom{display:inline-block;background:#323915;color:#FAF3E6;border-radius:14px;padding:10px 18px;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:22px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:30px;line-height:1.2;margin:28px 0 10px}
+p{font-size:18px;color:#6B665E;margin:0 0 28px}
+a{display:inline-block;background:#C4511B;color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:13px 22px}
+small{display:block;margin-top:36px;color:#6B665E;font-size:14px}
+</style></head><body><main>
+<div class="nom">🛒 Le Commis</div>
+<h1>Le Commis arrive bientôt.</h1>
+<p>On la peaufine avec nos testeurs.</p>
+<a href="https://letabli.ai">Découvrir L’Établi</a>
+<small>Fait à L’Établi</small>
+</main></body></html>`;
+// Les téléphones qui ont l'app installée : ce service worker vide le cache et se retire, pour montrer la page fermée.
+const SW_FERMEE = `self.addEventListener("install",()=>self.skipWaiting());
+self.addEventListener("activate",(e)=>e.waitUntil(caches.keys().then((k)=>Promise.all(k.map((c)=>caches.delete(c)))).then(()=>self.registration.unregister()).then(()=>self.clients.matchAll()).then((cs)=>cs.forEach((c)=>c.navigate(c.url)))));`;
+function appFermee(path) {
+  if (path === "/sw.js") return new Response(SW_FERMEE, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } });
+  return new Response(PAGE_FERMEE, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff" } });
+}
+
 export default {
   async email(message, env, ctx) {
     if (pourAiguillage(message)) return aiguiller(message, env);
@@ -210,6 +241,8 @@ export default {
       const c = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)hote=([^;]*)/);
       host = q !== null ? q : (c ? decodeURIComponent(c[1]) : host);
     }
+
+    if (APP_FERMEE && host === "app.lecommis.ai") return appFermee(url.pathname);
 
     const prefix = SITES[host] || "";
     let path = url.pathname;
