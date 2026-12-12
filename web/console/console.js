@@ -3295,7 +3295,7 @@
   const ongletNouv = (x) => ONGLETS_NOUV.find(([k]) => k === (lienNouv(x) ? "app" : envoiNouv(x) ? "envoyee" : x.etape)) || ONGLETS_NOUV[0];
   function vueNouvelles(d) {
     const ecrire = etat.role !== "lecture";
-    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Idées</h2>${ecrire && !NA.ajout ? `<button class="btn" type="button" data-na-ajout="ouvrir">Ajouter une idée</button>` : ""}</div>`;
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Apps</h2>${ecrire && !NA.ajout ? `<button class="btn" type="button" data-na-ajout="ouvrir">Ajouter une idée</button>` : ""}</div>`;
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return titre + `<p class="charge">Lecture des idées…</p>`; }
     if (etat.trouvErreur) return titre + `<div class="bandeau">Les idées n’ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>`;
     const tous = etat.trouv.filter((x) => x.app === "nouvelle" || ideeApp(x)), de = (k) => tous.filter((x) => ongletNouv(x)[0] === k), statut = statutsApps(d);
