@@ -1380,6 +1380,9 @@
     } catch (e) { FONCTIONS[k] = { erreur: true }; }
     if (etat.appOnglet === "brief") rendre();
   }
+  // Les fonctionnalités comme un document, avec le même habit que le brief et la feuille de route (Francois, 12 décembre 2026); aussi dans le Word
+  const fonctionsDoc = (d) => d.themes.map((th) => `<h3>${esc(th.titre)}</h3><ul>${th.fonctions.map((x) => { const e = ETATS_FONCTION[x.etat];
+    return `<li><b>${esc(x.nom)}</b>${e ? ` (${esc(e[0].toLowerCase())})` : ""} : ${esc(x.quoi)}</li>`; }).join("")}</ul>`).join("");
   function listeFonctions(d) {
     return d.themes.map((th) => `<h3 class="sous-titre">${esc(th.titre)}</h3><ul class="fonctions">${th.fonctions.map((f) => {
       const e = ETATS_FONCTION[f.etat];
@@ -1395,8 +1398,8 @@
     if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Rechargez la page pour réessayer."}</p>`);
     const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
     // La date à droite du titre, en petit; plus de phrase « Sans étiquette » (Francois, 12 décembre 2026)
-    return section("Fonctionnalités", `À jour le ${esc(jour(x.d.maj + "T12:00:00"))}.`, listeFonctions(x.d)) + // la date sous le titre, comme Brief et Feuille de route (Francois, 12 décembre 2026)
-      (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", listeFonctions(c.d)) : "");
+    return section("Fonctionnalités", `À jour le ${esc(jour(x.d.maj + "T12:00:00"))}.`, `<article class="brief">${fonctionsDoc(x.d)}</article>`) + // la date sous le titre, comme Brief et Feuille de route (Francois, 12 décembre 2026)
+      (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", `<article class="brief">${fonctionsDoc(c.d)}</article>`) : "");
   }
   // ---------- « Brief » de chaque app (11 décembre 2026, demande de Francois) : brief et feuille de route, pour le propriétaire seulement, et les fonctions de l’app
   // (le serveur refuse tout autre compte). Documents internes : jamais dans ce dépôt, gardés ici en mémoire seulement.
@@ -1539,8 +1542,7 @@
     const jourIso = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
     const quoi = "brief, fonctionnalités et feuille de route";
     const sous = [f.brief && `Brief écrit le ${jour(f.brief.modifie)}`, fo && `fonctionnalités à jour le ${jour(fo.maj + "T12:00:00")}`, f.feuille && `feuille de route le ${jour(f.feuille.modifie)}`].filter(Boolean).join(", ") + ". Document interne.";
-    const fonctionsHtml = fo ? fo.themes.map((th) => `<h4>${esc(th.titre)}</h4><ul>${th.fonctions.map((x) => { const e = ETATS_FONCTION[x.etat];
-      return `<li><b>${esc(x.nom)}</b>${e ? ` (${esc(e[0])})` : ""} : ${esc(x.quoi)}</li>`; }).join("")}</ul>`).join("") : "";
+    const fonctionsHtml = fo ? fonctionsDoc(fo).replace(/<(\/?)h3>/g, "<$1h4>") : "";
     const parties = [f.brief && ["Brief", md(f.brief)], fo && ["Fonctionnalités", fonctionsHtml], f.feuille && ["Feuille de route", md(f.feuille)]].filter(Boolean);
     const html = parties.map(([t, h], i) => `<h3${i ? ' class="brief-partie"' : ""}>${t}</h3>` + h).join("");
     const blob = new Blob([briefDocx(`${nom} — ${quoi}`, sous.charAt(0).toUpperCase() + sous.slice(1), html)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
