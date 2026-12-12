@@ -1448,6 +1448,110 @@
     }
     return out.join("");
   }
+  // ---------- « Télécharger en Word » (11 décembre 2026, demande de Francois) : un vrai .docx du brief affiché, fabriqué ici,
+  // dans le navigateur (aucune librairie ni service extérieur). On part du HTML de mdHtml : titres, paragraphes, listes, tableaux,
+  // gras, italique, code et liens https. Le fichier est un zip « sans compression » : Word et Google Docs l’ouvrent tel quel.
+  const ZIP_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function zipStocke(fichiers) {
+    const enc = new TextEncoder(), parts = [], centre = []; let pos = 0;
+    const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    for (const [nom, texte] of fichiers) {
+      const n = enc.encode(nom), d = enc.encode(texte); let c = 0xffffffff;
+      for (const o of d) c = ZIP_CRC[(c ^ o) & 255] ^ (c >>> 8);
+      c = (c ^ 0xffffffff) >>> 0;
+      const commun = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(33), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length)];
+      const local = new Uint8Array([...u32(0x04034b50), ...commun, ...u16(0)]);
+      parts.push(local, n, d);
+      centre.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...commun, ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(pos)]), n);
+      pos += local.length + n.length + d.length;
+    }
+    const taille = centre.reduce((s, x) => s + x.length, 0);
+    return new Blob([...parts, ...centre, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(fichiers.length), ...u16(fichiers.length), ...u32(taille), ...u32(pos), ...u16(0)])]);
+  }
+  function briefDocx(titre, sousTitre, html) {
+    const x = (t) => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const liens = [], nums = [], corps = [], LARGEUR = 9360; // lettre 8,5 po, marges de 1 po : 6,5 po utiles (en vingtièmes de point)
+    const run = (t, f) => t ? `<w:r>${f.b || f.i || f.code || f.lien ? `<w:rPr>${f.lien ? `<w:rStyle w:val="Hyperlink"/>` : f.code ? `<w:rStyle w:val="Code"/>` : ""}${f.b ? "<w:b/>" : ""}${f.i ? "<w:i/>" : ""}</w:rPr>` : ""}<w:t xml:space="preserve">${x(t)}</w:t></w:r>` : "";
+    const runs = (el, f = {}) => [...el.childNodes].map((c) => {
+      if (c.nodeType === 3) return run(c.nodeValue.replace(/\s+/g, " "), f);
+      if (c.nodeType !== 1 || c.classList.contains("brief-col")) return "";
+      const t = c.tagName;
+      if (t === "BR") return "<w:r><w:br/></w:r>";
+      if (t === "B" || t === "STRONG") return runs(c, { ...f, b: true });
+      if (t === "I" || t === "EM") return runs(c, { ...f, i: true });
+      if (t === "CODE") return runs(c, { ...f, code: true });
+      if (t === "A" && /^https:\/\//.test(c.getAttribute("href") || "")) {
+        liens.push(c.getAttribute("href")); return `<w:hyperlink r:id="rLien${liens.length}" w:history="1">${runs(c, { ...f, lien: true })}</w:hyperlink>`;
+      }
+      return runs(c, f);
+    }).join("");
+    const para = (contenu, style, plus = "") => `<w:p>${style || plus ? `<w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ""}${plus}</w:pPr>` : ""}${contenu}</w:p>`;
+    const cellule = (el, entete, l) => `<w:tc><w:tcPr><w:tcW w:w="${l}" w:type="dxa"/>${entete ? `<w:shd w:val="clear" w:color="auto" w:fill="E8EFE9"/>` : ""}</w:tcPr>${para(entete ? runs(el, { b: true }) : runs(el), "Tableau")}</w:tc>`;
+    const bloc = (el) => {
+      const t = el.tagName;
+      if (t === "H3") return para(runs(el), "Heading1", el.classList.contains("brief-partie") ? "<w:pageBreakBefore/>" : "");
+      if (t === "H4") return para(runs(el), "Heading2");
+      if (t === "P") return para(runs(el));
+      if (t === "BLOCKQUOTE") return para(runs(el), "Quote");
+      if (t === "UL" || t === "OL") {
+        let id = 1; if (t === "OL") { nums.push(nums.length + 2); id = nums[nums.length - 1]; }
+        return [...el.children].map((li) => para(runs(li), "ListParagraph", `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${id}"/></w:numPr>`)).join("");
+      }
+      const tab = t === "TABLE" ? el : el.querySelector && el.querySelector("table");
+      if (tab) {
+        const rangs = [...tab.querySelectorAll("tr")], n = Math.max(1, ...rangs.map((r) => r.children.length)), l = Math.floor(LARGEUR / n);
+        return `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="${l * n}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${l}"/>`.repeat(n)}</w:tblGrid>` +
+          rangs.map((r) => { const ent = r.parentElement.tagName === "THEAD", cs = [...r.children];
+            while (cs.length < n) cs.push(document.createElement("td"));
+            return `<w:tr>${ent ? `<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>` : `<w:trPr><w:cantSplit/></w:trPr>`}${cs.map((c) => cellule(c, ent, l)).join("")}</w:tr>`; }).join("") + `</w:tbl>` + para("", "", `<w:spacing w:after="0"/>`);
+      }
+      return [...el.children].map(bloc).join("") || (el.textContent.trim() ? para(runs(el)) : "");
+    };
+    const boite = document.createElement("div"); boite.innerHTML = html;
+    corps.push(para(run(titre, {}), "Title"), para(run(sousTitre, { i: true }), "Subtitle"), ...[...boite.children].map(bloc));
+    const W = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`;
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${corps.join("")}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const style = (type, id, nom, ppr, rpr, plus = "") => `<w:style w:type="${type}" w:styleId="${id}"><w:name w:val="${nom}"/>${plus}${ppr ? `<w:pPr>${ppr}</w:pPr>` : ""}${rpr ? `<w:rPr>${rpr}</w:rPr>` : ""}</w:style>`;
+    const vert = `<w:color w:val="24452E"/>`, base = `<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-CA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
+      `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` +
+      style("paragraph", "Title", "Title", `<w:spacing w:after="60"/>`, `<w:b/>${vert}<w:sz w:val="44"/>`, base) +
+      style("paragraph", "Subtitle", "Subtitle", `<w:spacing w:after="360"/>`, `<w:color w:val="666666"/>`, base) +
+      style("paragraph", "Heading1", "heading 1", `<w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/>`, `<w:b/>${vert}<w:sz w:val="30"/>`, base) +
+      style("paragraph", "Heading2", "heading 2", `<w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="1"/>`, `<w:b/>${vert}<w:sz w:val="24"/>`, base) +
+      style("paragraph", "Quote", "Quote", `<w:ind w:left="567"/>`, `<w:i/><w:color w:val="555555"/>`, base) +
+      style("paragraph", "ListParagraph", "List Paragraph", `<w:spacing w:after="60"/><w:ind w:left="720"/>`, "", `<w:basedOn w:val="Normal"/><w:qFormat/>`) +
+      style("paragraph", "Tableau", "Texte de tableau", `<w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/>`, `<w:sz w:val="19"/><w:szCs w:val="19"/>`, `<w:basedOn w:val="Normal"/>`) +
+      style("character", "Hyperlink", "Hyperlink", "", `<w:color w:val="0563C1"/><w:u w:val="single"/>`) +
+      style("character", "Code", "Code", "", `<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/>`) +
+      `<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((b) => `<w:${b} w:val="single" w:sz="4" w:space="0" w:color="BFC8C1"/>`).join("")}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
+    const niveau = (fmt, texte) => `<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${texte}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr>${fmt === "bullet" ? `<w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol" w:hint="default"/></w:rPr>` : ""}</w:lvl>`;
+    const numerotation = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${W}><w:abstractNum w:abstractNumId="0">${niveau("bullet", "")}</w:abstractNum><w:abstractNum w:abstractNumId="1">${niveau("decimal", "%1.")}</w:abstractNum>` +
+      `<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>${nums.map((id) => `<w:num w:numId="${id}"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`).join("")}</w:numbering>`;
+    const R = `http://schemas.openxmlformats.org/officeDocument/2006/relationships`;
+    const relsDoc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rStyles" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rNum" Type="${R}/numbering" Target="numbering.xml"/>${liens.map((u, n) => `<Relationship Id="rLien${n + 1}" Type="${R}/hyperlink" Target="${x(u)}" TargetMode="External"/>`).join("")}</Relationships>`;
+    const maintenant = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    return zipStocke([
+      ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
+      ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rDoc" Type="${R}/officeDocument" Target="word/document.xml"/><Relationship Id="rCore" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
+      ["docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(titre)}</dc:title><dc:creator>L’Établi</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${maintenant}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${maintenant}</dcterms:modified></cp:coreProperties>`],
+      ["word/document.xml", doc], ["word/styles.xml", styles], ["word/numbering.xml", numerotation], ["word/_rels/document.xml.rels", relsDoc],
+    ]);
+  }
+  // Fichier : « Le Fanion - brief produit - 2026-12-11.docx », daté du jour où le brief a été envoyé dans la console
+  function telechargerBriefWord(k) {
+    const f = (BRIEFS[k] || {}).fiche || {}; if (!f.brief && !f.feuille) return;
+    const nom = nomApp[k] || k, md = (d) => mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""));
+    const jourIso = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+    const quoi = f.brief ? "brief produit" : "feuille de route";
+    const sous = [f.brief && `Brief écrit le ${jour(f.brief.modifie)}`, f.feuille && `feuille de route le ${jour(f.feuille.modifie)}`].filter(Boolean).join(", ") + ". Document interne.";
+    const html = (f.brief ? md(f.brief) : "") + (f.brief && f.feuille ? `<h3 class="brief-partie">Feuille de route</h3>` : "") + (f.feuille ? md(f.feuille) : "");
+    const blob = new Blob([briefDocx(`${nom} — ${quoi}`, sous.charAt(0).toUpperCase() + sous.slice(1), html)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `${nom} - ${quoi} - ${jourIso((f.brief || f.feuille).modifie)}.docx`.replace(/[\\/:*?"<>|]/g, "");
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    return blob;
+  }
   function sectionBrief(k) {
     // Un seul document : le brief (sa section 7 dit déjà ce que fait l’app), puis la feuille de route.
     // Sans brief (pas encore envoyé, illisible, ou compte autre que le propriétaire) : la liste des fonctions, en attendant.
@@ -1461,6 +1565,7 @@
     return `<p class="note">Document interne, visible par vous seulement.</p>` +
       (f.brief ? "" : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Envoyez-le ci-dessous.</p>`) + fonctions()) +
       (f.brief || f.feuille ? section(f.brief ? "Brief" : "Feuille de route", esc(dates.charAt(0).toUpperCase() + dates.slice(1)) + ".",
+        `<div class="gestes" style="margin-bottom: 14px"><button class="btn pale" type="button" data-brief="word" data-k="${esc(k)}">Télécharger en Word</button></div>` +
         `<article class="brief">${f.brief ? md(f.brief) : ""}${f.brief && f.feuille ? `<h3 class="brief-partie">Feuille de route</h3>` : ""}${f.feuille ? md(f.feuille) : ""}</article>`) : "") +
       section("Mettre à jour le brief", "De votre ordinateur : choisissez le dossier « equipe-produit » (dans C:\\Users\\franc\\code). Seuls les briefs et les feuilles de route de chaque app sont envoyés.",
         `<div class="gestes"><button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${briefEnvoi ? esc(briefEnvoi) : "Envoyer les briefs"}</button>${f.brief || f.feuille ? `<button class="lien" type="button" data-brief="retirer" data-k="${esc(k)}">Retirer ce brief de la console</button>` : ""}</div>`);
@@ -1499,6 +1604,7 @@
       champ.addEventListener("change", () => envoyerBriefs([...champ.files])); return champ.click();
     }
     const k = b.dataset.k;
+    if (b.dataset.brief === "word") { try { telechargerBriefWord(k); } catch (err) { toast("Le fichier Word n’a pas pu être créé.", true); } return; }
     if (!(await confirmer({ titre: "Retirer ce brief de la console ?", texte: `Le brief et la feuille de route (${nomApp[k] || k}) sortent de la console. Vos fichiers sur l’ordinateur ne changent pas.`, bouton: "Retirer" }))) return;
     try { await appel({ action: "brief.effacer", app: k }); BRIEFS[k] = { fiche: null }; toast("Brief retiré."); } catch (err) { toast(err.message, true); }
     rendre();
