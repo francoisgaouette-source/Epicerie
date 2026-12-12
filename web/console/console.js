@@ -2757,7 +2757,7 @@
   function vueAujourdhui(d) {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
     const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
-    return fileTaches(d) + suivis + /* « Infra : à faire par vous » retiré : tout est fait (Francois, 12 décembre 2026) */
+    return fileTaches(d) + suivis + sectionInfraAFaire() +
       section("Essais à documenter", "", `<p class="vide">Pas encore branché. Ici paraîtront les essais d’une idée à documenter (ce qu’on a observé, et la décision qui suit), quand le dossier d’une idée existera dans la console.</p>`);
   }
   // Le Fanion : l'événement utile est « première invitation envoyée » (journal des envois, 30 derniers jours, sans les essais)
