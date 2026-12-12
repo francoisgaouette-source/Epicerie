@@ -3168,7 +3168,9 @@
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-dem]"); if (b) gesteDemeler(b); });
   function vueContenu(d) {
-    const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture", titre = `<h2 class="detail-titre">Animations</h2>`;
+    const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture";
+    // Le bouton d’ajout en haut, à droite du titre; le formulaire s’ouvre seulement sur demande (Francois, 12 décembre 2026)
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Animations</h2>${ecrire && !AN.ajout ? `<button class="btn" type="button" data-an-ajout="ouvrir">Ajouter une idée</button>` : ""}</div>`;
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
     const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => (x.etape === "en_attente" ? "produite" : x.etape) === k); // « En attente » retirée le 10 décembre 2026
     const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id) && (!etat.app || cleApp(a.app) === etat.app));
@@ -3177,7 +3179,8 @@
     const HORS = { produite: "a_approuver", publiee: "approuvee", ecartee: "refusee" };
     if (AN.etape === "standards") AN.etape = ""; // Standards : sa propre page (Contenu › Standards) depuis le 12 décembre 2026
     // « À démêler » : une puce de plus dans la rangée des étapes (animations semblables ou contradictoires, Le Fanion)
-    const avecDemeler = !etat.app || etat.app === "fanion", ETAPES = avecDemeler ? [...ONGLETS_ANIM, ["demeler", "À démêler"]] : ONGLETS_ANIM;
+    // « À démêler » ne paraît que s’il y a quelque chose à démêler (Francois, 12 décembre 2026)
+    const avecDemeler = (!etat.app || etat.app === "fanion") && (groupesOuverts().length > 0 || AN.etape === "demeler"), ETAPES = avecDemeler ? [...ONGLETS_ANIM, ["demeler", "À démêler"]] : ONGLETS_ANIM;
     if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
     if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
     if (!AN.etape) AN.etape = ["produite", "creation", "a_produire", "idee"].find((k) => de(k).length) || "recue";
@@ -3186,11 +3189,11 @@
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "")}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
     const nb = (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
-    const ajout = AN.etape === "recue" && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
+    const ajout = AN.ajout && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
       <label>App<select id="in-ia-app"><option value="">Philippe choisit</option>${APPS_TROUV.filter((k) => k !== "holdingai").map((k) => `<option value="${k}">${esc(nomApp[k] || k)}</option>`).join("")}</select></label>
       <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
       <label class="large">Ce qu’elle doit montrer (facultatif)<input id="in-ia-desc" maxlength="4000" placeholder="Une phrase : le geste, la règle ou la situation"></label>
-      <button class="btn" type="submit">Ajouter aux idées reçues</button></form>${blocPhilippe()}` : "";
+      <div class="gestes"><button class="btn" type="submit">Ajouter aux idées reçues</button><button class="lien" type="button" data-an-ajout="fermer">Annuler</button></div></form>${blocPhilippe()}` : "";
     const milieu = (x) => { const an = animDe(x);
       return x.etape === "creation" ? ((etat.iaTexte || {})[x.id] ? "L’IA écrit le texte…" : x.scenario ? "Texte écrit" : `<span class="manque">Texte à écrire</span>`)
         : x.etape === "publiee" ? (an && an.cle && demandeOuverte(c, an.cle) ? "Nouvelle version en préparation" : "") : x.etape === "a_produire" ? (x.note ? "Modifications demandées" : "À fabriquer") : ["produite", "en_attente"].includes(x.etape) ? (an && an.apercu_url ? "Aperçu prêt" : `<span class="manque">Aucune animation rattachée</span>`) : ""; };
@@ -3198,7 +3201,7 @@
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "recue" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
-    return titre + ongletsEtapes("anim", AN, ETAPES, nb) + `<section class="section">${AIDE_ANIM[AN.etape] ? `<p class="sous">${AIDE_ANIM[AN.etape]}</p>` : ""}${ajout}` +
+    return titre + ongletsEtapes("anim", AN, ETAPES, nb) + `<section class="section">${ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
       listeEtapes({ cle: "anim", items, options: versAnim, lot, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
@@ -3940,7 +3943,7 @@
   }
   async function ajouterAnim(f, app) {
     const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: f.titre, section: f.section, description: f.description, source: "equipe", etape: "recue" });
-    etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])]; return r.idee;
+    etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])]; AN.ajout = false; return r.idee;
   }
   async function reponsePhilippe(app) {
     const f = PHIL; PHIL = null; if (!app || !f) return rendre();
@@ -3948,6 +3951,11 @@
     rendre();
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-philippe]"); if (b) reponsePhilippe(b.dataset.philippe); });
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-an-ajout]"); if (!b) return;
+    AN.ajout = b.dataset.anAjout === "ouvrir"; if (AN.ajout) { AN.etape = "recue"; AN.id = null; } else PHIL = null;
+    rendre(); if (AN.ajout) { const i = $("#in-ia-titre"); if (i) i.focus(); }
+  });
   $("#page").addEventListener("change", (e) => { if (e.target.matches && e.target.matches("[data-philippe-autre]") && e.target.value) reponsePhilippe(e.target.value); });
   $("#page").addEventListener("submit", (e) => {
     if (e.target.id !== "f-nouveaute") return;

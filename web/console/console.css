@@ -766,3 +766,5 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .onglets-ligne > .onglets-app { border-bottom: 0; margin: 0; flex: 1 1 auto; min-width: 0; }
 .onglets-ligne > .onglets-word { flex: 0 0 auto; padding: 6px 12px; font-size: 14px; }
 @media (max-width: 560px) { .onglets-ligne { flex-wrap: wrap; } .onglets-ligne > .onglets-word { margin: 6px 0; } }
+.titre-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.titre-ligne .detail-titre { margin-bottom: 0; }
