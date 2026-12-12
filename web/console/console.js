@@ -562,10 +562,10 @@
     // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
     // Depuis le 9 décembre 2026 : un seul onglet « Terrains » (banque et répertoire réunis)
-    const O = [["resume", "Résumé"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"]];
+    const O = ONGLETS_FANION;
     // Les terrains vivent dans Contenu › Terrains depuis le 10 décembre 2026
     const o = etat.appOnglet === "brief" ? "brief" : O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
-    const onglets = `<div class="onglets-app" role="tablist" aria-label="Rubriques du Fanion">${O.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-fanion-onglet="${k}" aria-selected="${o === k}">${m}</button>`).join("")}</div>`;
+    const onglets = ongletsApp("fanion", o);
     if (o === "brief") return sectionBrief("fanion");
     if (o === "sources") return onglets + sectionSources();
     if (o === "envois") {
@@ -1372,12 +1372,9 @@
     const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
     const beta = BETAS[app];
     const lien = (url, mot) => `<a class="btn pale" href="${esc(url)}" target="_blank" rel="noopener">${mot}</a>`;
-    // « Brief » monte à côté de App et Bêta (demande de Francois, 12 décembre 2026); retoucher le bouton ramène à la fiche
-    const ouvert = etat.appOnglet === "brief";
-    const brief = `<button class="btn pale" type="button" data-aller="${ouvert ? app : `${app}/brief`}" aria-pressed="${ouvert}">Brief</button>`;
     // Plus de bouton « Ouvrir le site web » (demande de Francois, 7 décembre 2026) : l'app et la bêta seulement
     const app_ = appli || (site && /^https:\/\/app\./.test(site) ? site : null);
-    return `<div class="ouvrir-app">${app_ ? lien(app_, "App") : ""}${beta ? lien(beta, "Bêta") : ""}${brief}</div>`;
+    return app_ || beta ? `<div class="ouvrir-app">${app_ ? lien(app_, "App") : ""}${beta ? lien(beta, "Bêta") : ""}</div>` : "";
   };
   // ---------- Fonctions de chaque app (demande de Francois, 9 décembre 2026)
   // Une fiche par app : web/console/fonctions/<app>.json, tenue à jour avec la compétence « etabli-fonctions »
@@ -1553,18 +1550,25 @@
   }
   // Trois onglets sous « Brief » : Brief, Fonctionnalités, Feuille de route (demande de Francois, 12 décembre 2026).
   // Le brief et la feuille de route : propriétaire seulement (vérifié par le serveur). Les fonctionnalités : tous les comptes de la console.
+  // Plus de bouton « Brief » en haut (Francois, 12 décembre 2026) : une seule rangée d’onglets sur chaque page d’app,
+  // la page de l’app d’abord (Aperçu; Le Fanion : Résumé, Envois et problèmes, Sources de Samuel), puis ses documents.
+  const ONGLETS_FANION = [["resume", "Résumé"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"]];
+  const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"]] : [["fonctions", "Fonctionnalités"]];
+  function ongletsApp(k, choisi) {
+    const premiers = k === "fanion" ? ONGLETS_FANION.map(([x, m]) => [`data-fanion-onglet="${x}"`, m, x]) : [[`data-aller="${k}"`, "Aperçu", "apercu"]];
+    const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
+    return `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${premiers.map(([a, m, x]) => b(a, m, x)).join("")}${docsApp().map(([x, m]) => b(`data-aller="${k}/${x}"`, m, x)).join("")}</div>`;
+  }
   function sectionBrief(k) {
-    const proprio = etat.role === "proprio";
-    const O = proprio ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"]] : [["fonctions", "Fonctionnalités"]];
+    const O = docsApp();
     const o = O.some(([x]) => x === etat.briefOnglet) ? etat.briefOnglet : O[0][0];
-    const onglets = `<div class="onglets-app" role="tablist" aria-label="Documents de ${esc(nomApp[k] || k)}">${O.map(([x, m]) =>
-      `<button class="onglet-app" role="tab" type="button" data-aller="${k}/${x}" aria-selected="${o === x}">${m}</button>`).join("")}</div>`;
+    const onglets = ongletsApp(k, o);
     if (o === "fonctions") return onglets + sectionFonctions(k);
     const x = BRIEFS[k]; if (!x) setTimeout(() => chargerBrief(k), 0);
     if (!x || x.en) return onglets + `<p class="charge">Lecture du brief…</p>`;
     if (x.erreur) return onglets + section(o === "brief" ? "Brief" : "Feuille de route", "", `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Touchez Actualiser pour réessayer.</p>`);
     const f = x.fiche || {}, md = (d) => mdHtml(d.texte.replace(/^\s*#\s+.*\n/, ""));
-    const note = `<p class="note">Document interne, visible par vous seulement.</p>`;
+    const note = "";
     if (o === "feuille") return onglets + note + (f.feuille
       ? section("Feuille de route", `Écrite le ${esc(jour(f.feuille.modifie))}${f.envoye_le ? `, reçue dans la console le ${esc(jour(f.envoye_le))}` : ""}.`, `<article class="brief">${md(f.feuille)}</article>`)
       : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive toute seule quand une session l’écrit dans equipe-produit.</p>`));
@@ -3764,7 +3768,7 @@
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
-    const contenu = estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : vues[v] ? vues[v](d) : vueAppCompte(d, v))
+    const contenu = estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + bandeauDep() + (estApp ? ouvrirApp(d, v) : "") + contenu;
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
