@@ -1260,13 +1260,13 @@
     const [mot, cls] = STATUTS_ANIM[a.statut] || STATUTS_ANIM.a_approuver;
     return `<article class="fiche">
       <div class="tete"><span class="tampon${cls}">${esc(mot)}</span>${puce(cleApp(a.app))}<b>${esc(a.titre)}</b>${a.section ? `<span>${esc(a.section)}</span>` : ""}<span>${esc(a.statut === "a_approuver" ? "ajoutée " + moment(a.cree_le) : "décidée " + moment(a.decide_le))}</span></div>
-      ${apercu && a.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(a.apercu_url)}" title="Aperçu : ${esc(a.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${apercu && a.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(a.apercu_url))}" title="Aperçu : ${esc(a.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
       ${a.note && a.statut !== "a_approuver" ? `<p class="note"><b>Note :</b> ${esc(a.note)}</p>` : ""}
       ${a.statut === "a_approuver" ? `<label class="anim-note">Note (facultative)<textarea id="anim-note-${esc(a.id)}" rows="2" maxlength="2000" placeholder="ex. Plus lent au début, le texte est trop petit">${esc(a.note || "")}</textarea></label>` : ""}
       <div class="gestes">
         ${a.statut === "a_approuver" ? `<button class="btn" data-animation="${esc(a.id)}" data-statut="approuvee">Approuver</button><button class="btn pale" data-animation="${esc(a.id)}" data-statut="refusee">Refuser</button>`
           : `<button class="btn pale" data-animation="${esc(a.id)}" data-statut="a_approuver">Remettre à approuver</button>`}
-        ${a.apercu_url ? `<a class="lien" href="${esc(a.apercu_url)}" target="_blank" rel="noopener">Ouvrir l'aperçu</a>` : ""}
+        ${a.apercu_url ? `<a class="lien" href="${esc(urlApercu(a.apercu_url))}" target="_blank" rel="noopener">Ouvrir l'aperçu</a>` : ""}
       </div></article>`;
   }
   // Avis de vive voix des testeurs (L’Établi – Compte, avis_testeurs; menu de Philippe dans les apps).
@@ -2854,9 +2854,13 @@
   const ETAPES_ANIM = { recue: "reçue", idee: "dans la banque depuis le", creation: "en création depuis le", a_produire: "à produire depuis le", produite: "produite le", en_attente: "en attente depuis le", publiee: "publiée le", ecartee: "écartée le" };
   const btnIa = (x, etape, mot, pale) => `<button class="btn${pale ? " pale" : ""}" data-idanim="${esc(x.id)}" data-etape="${etape}">${mot}</button>`;
   // Le champ de changements n’apparaît qu’après un clic sur « Demander des changements », avec Envoyer et Annuler (Francois, 12 décembre 2026)
-  const demandeIa = (x, attr, etiquette, exemple, autres) => AN.note === x.id
-    ? { champ: noteIa(x, etiquette, exemple), gestes: `<button class="btn" ${attr}="${esc(x.id)}">Envoyer</button><button class="btn pale" type="button" data-ia-note="">Annuler</button>` }
-    : { champ: "", gestes: `<button class="btn pale" type="button" data-ia-note="${esc(x.id)}">Demander des changements</button>` + autres };
+  // Puis (même jour) : une fenêtre s’ouvre avec le champ, plutôt qu’un champ sur la fiche
+  const demandeIa = (x, attr, mot, autres) => ({ champ: "", gestes: `<button class="btn pale" type="button" ${attr}="${esc(x.id)}">${mot}</button>` + autres });
+  const fenetreChangements = (x) => saisir({ titre: `Changements : « ${x.titre} »`, info: "L’animation retourne à « Création » avec vos changements.", etiquette: "Changements voulus",
+    exemple: "ex. Plus lent au début, le texte est trop petit", bouton: "Envoyer" }).then((r) => (r && r.texte) || null);
+  // L’aperçu passe par le bêta : la vraie app est fermée pendant le bêta (12 décembre 2026)
+  const urlApercu = (u) => String(u || "").replace(/^https:\/\/app\./, "https://beta.");
+  const btnApercu = (an) => an && an.apercu_url ? `<a class="btn pale" href="${esc(urlApercu(an.apercu_url))}" target="_blank" rel="noopener">Aperçu</a>` : "";
   const noteIa = (x, etiquette, exemple) => `<label class="anim-note">${etiquette}<textarea id="ia-note-${esc(x.id)}" rows="2" maxlength="2000" placeholder="${esc(exemple)}"></textarea></label>`;
   // Nouvelle version d’une animation publiée (Francois, 11 décembre 2026) : l’idée publiée ne bouge pas; la demande est une autre idée, reconnue
   // par son « source_detail ». L’animation fabriquée porte la clé « <cle>-v2 » (ou v3…) et remplace l’ancienne une fois publiée.
@@ -2876,7 +2880,7 @@
     let gestes = "", champ = "";
     if (x.etape === "recue") gestes = btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
     else if (x.etape === "idee") gestes = btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
-    else if (x.etape === "creation" && x.scenario && !ecrit) ({ champ, gestes } = demandeIa(x, "data-ia-changer", "Changements voulus", "ex. Montrer le coup de plus près, une seule règle à la fois", btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true)));
+    else if (x.etape === "creation" && x.scenario && !ecrit) ({ champ, gestes } = demandeIa(x, "data-ia-changer", "Demander des changements", btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true)));
     else if (x.etape === "creation") gestes = (x.scenario ? `<button class="btn pale" disabled>Écriture…</button>`
       : `<button class="btn" data-ia-texte="${esc(x.id)}" ${ecrit ? "disabled" : ""}>${ecrit ? "Écriture…" : "Écrire le texte"}</button>`) + btnIa(x, "idee", "Remettre dans la banque", true);
     else if (x.etape === "a_produire") { champ = libres.length ? `<label class="anim-note">Animation fabriquée<select id="ia-anim-${esc(x.id)}">${libres.map((a) => `<option value="${esc(a.id)}">${esc(a.titre)}</option>`).join("")}</select></label>`
@@ -2885,12 +2889,15 @@
     // Sans animation rattachée, rien à regarder : pas de « Publier » (demande de Francois, 9 décembre 2026 : on accepte après avoir vu l’animation)
     else if ((x.etape === "produite" || x.etape === "en_attente") && !(an && an.apercu_url)) { champ = `<p class="note">Aucune animation n’est rattachée à cette idée : il n’y a rien à regarder, donc rien à publier. Renvoyez-la à produire; une fois l’animation fabriquée, choisissez-la et « Marquer produite ».</p>`;
       gestes = btnIa(x, "a_produire", "Renvoyer à produire") + btnIa(x, "ecartee", "Écarter", true); }
-    else if (x.etape === "produite" || x.etape === "en_attente") ({ champ, gestes } = demandeIa(x, "data-ia-modifier", "Changements voulus", "ex. Plus lent au début, le texte est trop petit", btnIa(x, "publiee", "Accepter et publier dans l’app") + btnIa(x, "ecartee", "Écarter", true)));
+    else if (x.etape === "produite" || x.etape === "en_attente") ({ champ, gestes } = demandeIa(x, "data-ia-modifier", "Changement", btnIa(x, "publiee", "Accepter") + btnIa(x, "ecartee", "Écarter", true)));
+    // Fiche produite : Aperçu, Changement, Accepter, Écarter (Francois, 12 décembre 2026)
+    if (x.etape === "produite" || x.etape === "en_attente") gestes = btnApercu(an) + gestes;
     else if (x.etape === "publiee") {
       const ouverte = an && an.cle ? demandeOuverte(c, an.cle) : null;
       if (ouverte) champ = `<p class="note"><b>Nouvelle version en préparation.</b> <button class="lien" type="button" data-ee="anim" data-geste="ouvrir" data-id="${esc(ouverte.id)}">Voir la demande</button></p>`;
-      else if (an && an.cle) ({ champ, gestes } = demandeIa(x, "data-ia-version", "Changements voulus", "ex. Plus lent au début, le texte est trop petit", ""));
-      if (!nonRetirable(x) && AN.note !== x.id) gestes += btnIa(x, "produite", "Retirer de l’app", true); }
+      else if (an && an.cle) ({ champ, gestes } = demandeIa(x, "data-ia-version", "Changement", ""));
+      gestes = btnApercu(an) + gestes;
+      if (!nonRetirable(x)) gestes += btnIa(x, "produite", "Retirer de l’app", true); }
     else gestes = btnIa(x, "idee", "Remettre dans la banque", true);
     return `<article class="fiche" id="ia-${esc(x.id)}">
       <div class="tete"><span class="tampon neutre">${esc(SOURCES_ANIM[x.source] || SOURCES_ANIM.equipe)}</span>${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(ETAPES_ANIM[x.etape] || "")} ${esc(x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
@@ -2898,9 +2905,9 @@
       ${x.description ? `<p>${esc(x.description)}</p>` : ""}
       ${texte}
       ${x.note && x.etape !== "recue" && x.etape !== "idee" ? `<p class="note"><b>Dernière demande :</b> ${esc(x.note)}</p>` : ""}
-      ${an && an.apercu_url && ["produite", "en_attente", "publiee"].includes(x.etape) ? `<div class="anim-apercu"><iframe src="${esc(an.apercu_url)}" title="Aperçu : ${esc(an.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${an && an.apercu_url && ["produite", "en_attente", "publiee"].includes(x.etape) ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(an.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
       ${champ}
-      <div class="gestes">${gestes}${an && an.apercu_url ? `<a class="lien" href="${esc(an.apercu_url)}" target="_blank" rel="noopener">Ouvrir l’aperçu</a>` : ""}${deplacer || ""}</div></article>`;
+      <div class="gestes">${gestes}${deplacer || ""}</div></article>`;
   }
   // L’IA écrit (ou réécrit selon la note) le texte d’une animation, puis il est gardé dans L’Établi – Compte
   async function ecrireTexteAnim(x, note, quandMeme) {
@@ -3142,7 +3149,7 @@
     const b = (g, geste, mot, cls = "btn pale", id = "") => `<button class="${cls}" type="button" data-dem="${geste}" data-g="${esc(g.cle)}" data-id="${esc(id)}" ${DEM.agit ? "disabled" : ""}>${mot}</button>`;
     const cote = (g, x, n) => { const an = animDe(x), choix = g.type !== "contredisent" && ecrire && n > 1;
       return `<div class="dem-cote"><p class="dem-nom"><b>${esc(x.titre)}</b>${g.garder === x.id && choix ? ` <span class="tampon">Samuel garderait celle-ci</span>` : ""}<small>${esc([x.section, nomOnglet(ONGLETS_ANIM, x.etape === "en_attente" ? "produite" : x.etape)].filter(Boolean).join(" · "))}</small></p>
-        ${an && an.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(an.apercu_url)}" title="Aperçu : ${esc(x.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+        ${an && an.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(x.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
         ${x.description ? `<p>${esc(String(x.description).slice(0, 700))}</p>` : ""}${x.scenario ? `<details><summary>Lire le texte</summary><div class="scenario">${esc(x.scenario).replace(/\n/g, "<br>")}</div></details>` : ""}
         <div class="gestes">${choix ? (n === 2 ? b(g, "garder", "Garder celle-ci", "btn", x.id) : b(g, "ecarter", "Écarter celle-ci", "btn pale", x.id)) : ""}${b(g, "fiche", "Voir la fiche", "lien", x.id)}</div></div>`; };
     const fiche = (g) => { const xs = membresDem(g), [mot, cls] = TYPES_DEM[g.type] || TYPES_DEM.recoupent, ouvert = DEM.ouvert === g.cle;
@@ -3933,9 +3940,10 @@
   }
 
   // Petite fenêtre de saisie (réponse à une idée, nouveauté)
-  function saisir({ titre, info, texte, bouton, champTitre, statut, statutActuel }) {
+  function saisir({ titre, info, texte, bouton, champTitre, statut, statutActuel, etiquette, exemple }) {
     return new Promise((res) => {
       const dlg = $("#dlg-saisie");
+      $('label[for="sa-texte"]').textContent = etiquette || "Texte"; $("#sa-texte").placeholder = exemple || "";
       $("#sa-titre").textContent = titre; $("#sa-info").textContent = info || "";
       $("#sa-l-titre").hidden = !champTitre; $("#sa-champ-titre").value = ""; $("#sa-champ-titre").required = !!champTitre;
       $("#sa-texte").value = texte || ""; $("#sa-ok").textContent = bouton;
@@ -4147,19 +4155,16 @@
       if (!ok) b.disabled = false; rendre();
       return;
     }
-    if (b.dataset.iaNote !== undefined) { AN.note = b.dataset.iaNote || null; rendre(); const f = AN.note && document.getElementById(`ia-note-${AN.note}`); if (f) { f.focus(); f.scrollIntoView({ block: "center" }); } return; }
     if (b.dataset.iaTexte || b.dataset.iaChanger) {
       const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === (b.dataset.iaTexte || b.dataset.iaChanger)); if (!x) return;
-      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
-      if (b.dataset.iaChanger && !note) { toast("Écrivez d’abord les changements voulus.", true); champ && champ.focus(); return; }
+      const note = b.dataset.iaChanger ? await fenetreChangements(x) : ""; if (b.dataset.iaChanger && !note) return;
       if (b.dataset.iaChanger) { AN.note = null; toast(`« ${x.titre} » : le texte est réécrit avec vos changements, dans « Création ».`); animSuivanteApres(x.id); }
       ecrireTexteAnim(x, note);
       return;
     }
     if (b.dataset.iaModifier) {
       const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === b.dataset.iaModifier); if (!x) return;
-      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
-      if (!note) { toast("Écrivez d’abord les modifications voulues.", true); champ && champ.focus(); return; }
+      const note = await fenetreChangements(x); if (!note) return;
       b.disabled = true;
       try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "a_produire", note }); Object.assign(x, r.idee); noterReaction(x, "modification", note); AN.note = null;
         toast(`« ${x.titre} » retourne à « Création » avec vos changements.`); animSuivanteApres(x.id); }
@@ -4168,9 +4173,8 @@
     }
     if (b.dataset.iaVersion) {
       const c = d.compte || {}, x = (c.idees_animation || []).find((y) => y.id === b.dataset.iaVersion), an = x && animDe(x); if (!an || !an.cle) return;
-      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
-      if (!note) { toast("Écrivez d’abord les modifications voulues.", true); champ && champ.focus(); return; }
       if (demandeOuverte(c, an.cle)) return rendre();
+      const note = await fenetreChangements(x); if (!note) return;
       b.disabled = true;
       const detail = NOUV_VERSION + an.cle; let n = null;
       try {
