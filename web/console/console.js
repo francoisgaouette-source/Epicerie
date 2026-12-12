@@ -2589,12 +2589,13 @@
   }
   // Infra en quatre blocs, du plus urgent au moins consulté (Francois, 12 décembre 2026) : État des apps, Envois, Courriels reçus,
   // Où vit chaque app. « Reste à faire » va dans À faire (gestes de Francois); « Bon à savoir » et la phrase d’introduction sont retirés.
+  // Une page par bloc, choisie dans le sous-menu d’Infra (Francois, 12 décembre 2026)
   function vueInfra(d) {
-    const bloc = (n, titre) => `<h2 class="detail-titre infra-bloc">${n}. ${titre}</h2>`;
-    return bloc(1, "État des apps") + sectionEtatApps() +
-      bloc(2, "Envois") + sectionEnvoisEchec() + sectionEnvoisApps() + sectionMessagerie() +
-      bloc(3, "Courriels reçus") + vueAiguillage() + sectionBloques(d || etat.d || {}) +
-      bloc(4, "Où vit chaque app") + sectionOuVit();
+    const v = etat.vue;
+    if (v === "infra-envois") return sectionEnvoisEchec() + sectionEnvoisApps() + sectionMessagerie();
+    if (v === "infra-courriels") return vueAiguillage() + sectionBloques(d || etat.d || {});
+    if (v === "infra-ou") return sectionOuVit();
+    return sectionEtatApps();
   }
   function sectionMessagerie() {
     return `<section class="section"><details class="plus"><summary>Comment partent les textos et les courriels</summary>
@@ -2637,8 +2638,9 @@
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   };
   const SOUS = {
-    // « Outils » : une entrée repliable comme Contenu (Francois, 12 décembre 2026). Les deux pages d’Automatisations sont à plat, sans troisième niveau.
-    outils: [["automatisations", "Automatisations"], ["taches", "Tâches planifiées"], ["infra", "Infra"], ["journal", "Journal"], ["acces", "Accès"]],
+    automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
+    // Infra repliable comme Contenu : une page par bloc (Francois, 12 décembre 2026; « Outils » reste un simple titre)
+    infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
@@ -2647,11 +2649,11 @@
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
   // Depuis l’arborescence (8 décembre 2026) : toutes les rubriques à sous-pages, sauf Finance qui garde ses onglets en haut de la page
-  const SOUS_MENU = ["contenu", "gtm", "crm", "outils"];
+  const SOUS_MENU = ["contenu", "gtm", "crm", "automatisations", "infra"];
   const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"]]; // « Ventes et partenariats » : statut d’une entreprise; « Testeurs » : statut d’un utilisateur (Francois, 12 décembre 2026). // Testeurs : déplacé d’Applications (Francois, 11 décembre 2026)
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
-  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra", trouvailles: "vigie", veille: "vigie" };
+  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra-courriels", trouvailles: "vigie", veille: "vigie" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord"] /* Réception IA retirée : elle ne fait pas partie de L’Établi (Francois, 12 décembre 2026) */.map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     standards: "", // phrase retirée (Francois, 12 décembre 2026)
@@ -2670,9 +2672,9 @@
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
-    infra: "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
+    infra: "", "infra-envois": "", "infra-courriels": "", "infra-ou": "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
-  const titreVue = (v) => PARENT[v] === "outils" ? (SOUS.outils.find(([k]) => k === v) || [])[1] : (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
+  const titreVue = (v) => PARENT[v] === "infra" ? "Infra · " + (SOUS.infra.find(([k]) => k === v) || [])[1] : (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
   const filtreApp = (garder) => `<label class="filtre-app">Application <select data-filtre-app><option value="">Toutes les applications</option>${APPS.filter(([k]) => !garder || garder.includes(k)).map(([k, m]) => `<option value="${k}" ${etat.app === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
   const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
@@ -3828,7 +3830,7 @@
     const d = etat.d; if (!d) return;
     const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length
       + problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule).length;
-    const outils = [["outils", "Outils"]];
+    const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
     const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
@@ -3842,7 +3844,7 @@
     // Sous-rubriques repliées : seule la rubrique ouverte montre les siennes; un clic sur une rubrique l’ouvre (Francois, 9 décembre 2026)
     const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${SOUS_MENU.includes(k) ? `aria-expanded="${actif === k}"` : ""} ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${ICONES[k] || ""}<span class="mot">${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}${SOUS_MENU.includes(k) ? `<span class="chevron" aria-hidden="true"></span>` : ""}</button>` + (SOUS_MENU.includes(k) && actif === k ? sousMenu(k, mot) : "");
     $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
-      `<div class="menu-groupe outils" role="group" aria-label="Outils">${outils.map(bouton).join("")}</div>`;
+      `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
     $("#barre-bas").innerHTML = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
@@ -3858,7 +3860,7 @@
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
-      infra: vueInfra, journal: vueJournal, acces: vueAcces,
+      infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
     const contenu = terrains ? ongletsApp("fanion", "operations") + pillsOpsFanion("terrains") + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
