@@ -760,3 +760,5 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 /* Lien vers letabli.ai : le logo de L’Établi puis « site » (Francois, 12 décembre 2026) */
 .lien-cote svg.logo-site { width: 22px; height: 22px; color: var(--nuit); }
 #actualiser[hidden] { display: none; }
+.ouvrir-app .app-indispo { display: inline-flex; align-items: center; gap: 6px; cursor: default; opacity: .65; }
+.ouvrir-app .app-indispo-note { align-self: center; color: var(--gris, #6b6b6b); }
