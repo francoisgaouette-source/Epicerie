@@ -2581,7 +2581,7 @@
   };
   const SOUS = {
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
-    contenu: [["contenu", "Animations"], ["terrains", "Terrains"], ["textes", "Textes"], ["nouvelles", "Nouvelles apps"]],
+    contenu: [["contenu", "Animations"], ["standards", "Standards"], ["terrains", "Terrains"], ["textes", "Textes"], ["nouvelles", "Nouvelles apps"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"]], // trois onglets (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     vigie: [["vigie", "Découvertes"], ["trouvailles", "Trouvailles"]], // les trouvailles quittent Messages pour La Vigie (12 décembre 2026)
@@ -2596,6 +2596,7 @@
   const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"].map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
+    standards: "Ce que l’animateur a appris de vos réactions : les règles qu’il suit pour écrire les animations.",
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées de nouvelles apps, de la première phrase jusqu’à la vraie app.",
@@ -2881,11 +2882,11 @@
     if (ANIM.en) return; ANIM.en = true;
     try { const d = await appelAvis({ action: "animateur_lire" }); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], erreur: d.erreur || "" }); }
     catch (e) { ANIM.erreur = e.message; }
-    ANIM.en = false; ANIM.charge = true; if (etat.vue === "contenu") rendre();
+    ANIM.en = false; ANIM.charge = true; if (["contenu", "standards"].includes(etat.vue)) rendre();
   }
   function sectionAnimateur() {
     if (!ANIM.charge && !ANIM.en) setTimeout(chargerAnimateur, 0);
-    const haut = `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="creation">← Retour aux animations</button></p>`;
+    const haut = ""; // page à part (Contenu › Standards) : plus de lien de retour
     if (ANIM.erreur) return haut + `<div class="bandeau">${esc(ANIM.erreur)} <button class="lien" type="button" data-animateur="relire">Réessayer</button></div>`;
     if (!ANIM.charge && !ANIM.standards.length) return haut + `<p class="charge">Lecture…</p>`;
     const ecrire = etat.role !== "lecture", de = (k) => ANIM.standards.filter((x) => x.statut === k);
@@ -3131,15 +3132,17 @@
     // Les animations ajoutées cachées dans l’app sans passer par les étapes vivent dans les étapes elles-mêmes (Francois, 12 décembre 2026) :
     // à approuver = 5. Produites; approuvées = 6. Publiées; refusées = Écartées (avec « Remettre à approuver »). Rien ne change dans l’app.
     const HORS = { produite: "a_approuver", publiee: "approuvee", ecartee: "refusee" };
-    if (AN.etape === "standards") return `<h2 class="detail-titre">Standards de l’animateur</h2>` + sectionAnimateur();
-    if (AN.etape === "demeler") return `<h2 class="detail-titre">Animations</h2>` + sectionDemeler();
+    if (AN.etape === "standards") AN.etape = ""; // Standards : sa propre page (Contenu › Standards) depuis le 12 décembre 2026
+    // « À démêler » : une puce de plus dans la rangée des étapes (animations semblables ou contradictoires, Le Fanion)
+    const avecDemeler = !etat.app || etat.app === "fanion", ETAPES = avecDemeler ? [...ONGLETS_ANIM, ["demeler", "À démêler"]] : ONGLETS_ANIM;
+    if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
     if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
     if (!AN.etape) AN.etape = ["produite", "creation", "a_produire", "idee"].find((k) => de(k).length) || "recue";
     // Classées par app, l’app sous chaque titre (Francois, 12 décembre 2026)
     const items = de(AN.etape).slice().sort((a, b) => (nomApp[a.app] || a.app || "").localeCompare(nomApp[b.app] || b.app || "", "fr")), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "")}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
-    const nb = (k) => de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
+    const nb = (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
     const ajout = AN.etape === "recue" && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
       <label>App<select id="in-ia-app"><option value="">Philippe choisit</option>${APPS_TROUV.filter((k) => k !== "holdingai").map((k) => `<option value="${k}">${esc(nomApp[k] || k)}</option>`).join("")}</select></label>
       <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
@@ -3152,7 +3155,7 @@
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "recue" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
-    return titre + ongletsEtapes("anim", AN, ONGLETS_ANIM, nb) + (!etat.app || etat.app === "fanion" ? `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="demeler">À démêler${groupesOuverts().length ? ` (${groupesOuverts().length})` : ""}</button> · <button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="standards">Standards de l’animateur du Fanion</button></p>` : "") + `<section class="section">${AIDE_ANIM[AN.etape] ? `<p class="sous">${AIDE_ANIM[AN.etape]}</p>` : ""}${ajout}` +
+    return titre + ongletsEtapes("anim", AN, ETAPES, nb) + `<section class="section">${AIDE_ANIM[AN.etape] ? `<p class="sous">${AIDE_ANIM[AN.etape]}</p>` : ""}${ajout}` +
       listeEtapes({ cle: "anim", items, options: versAnim, lot, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
@@ -3739,7 +3742,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       infra: vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
