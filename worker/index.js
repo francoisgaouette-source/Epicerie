@@ -30,22 +30,24 @@ const HOTES = [
 // Servis par ce Worker-ci : s'il répond, eux aussi (un Worker ne se visite pas lui-même)
 const ICI = ["lecommis.ai", "app.lecommis.ai", "console.letabli.ai"];
 async function visiter(h) {
-  if (ICI.includes(h)) return { h, ok: true, code: 200, ms: 0, ici: true };
+  if (ICI.includes(h)) return { h, ok: true, code: 200, ms: 0, ici: true, fermee: h === "app.lecommis.ai" && APP_FERMEE };
   const debut = Date.now(), ctl = new AbortController(), minuterie = setTimeout(() => ctl.abort(), 8000);
   try {
     const r = await fetch("https://" + h + (h.includes("/") ? "" : "/"), { redirect: "manual", signal: ctl.signal, headers: { "User-Agent": "Console-L-Etabli-etat-des-sites" }, cf: { cacheTtl: 0 } });
     const ms = Date.now() - debut;
-    let version = "";
+    let version = "", fermee = false;
     if ((r.headers.get("content-type") || "").includes("text/html")) {
       const html = (await r.text()).slice(0, 300000);
       // Le script principal (app.js, main.js…) d'abord; sinon la plus récente des versions en forme de date (20261209a)
       const m = html.match(/(?:^|["'\/])(?:app|main|index|bundle|console)[\w.-]*\.js\?v=([\w.-]{1,30})/);
       const dates = [...html.matchAll(/\.js\?v=(20\d{6}[a-z]?)/g)].map((x) => x[1]).sort();
       version = m ? m[1] : dates.pop() || "";
+      // Page « arrive bientôt » des apps fermées jusqu’à la fin du bêta (12 décembre 2026)
+      fermee = /arrive bientôt/i.test(html) && /peaufine/i.test(html);
     } else { try { await r.body?.cancel(); } catch {} }
     if (!version && r.headers.get("last-modified")) version = new Date(r.headers.get("last-modified")).toISOString().slice(0, 10);
     // Une redirection est normale (ex. vers la page de connexion) : le site répond
-    return { h, ok: r.status < 400, code: r.status, ms, version };
+    return { h, ok: r.status < 400, code: r.status, ms, version, fermee };
   } catch (e) {
     return { h, ok: false, code: 0, ms: Date.now() - debut, erreur: ctl.signal.aborted ? "Aucune réponse en 8 secondes" : String(e && e.message || e).slice(0, 120) };
   } finally { clearTimeout(minuterie); }

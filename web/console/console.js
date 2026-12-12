@@ -2528,14 +2528,17 @@
     ["reception", "", "", "Cloudflare Workers (OpenNext), pas encore publié", "Réception IA", "horsligne", "Pas encore en ligne : carte « bientôt en ligne » sur letabli.ai. Comptes propres à l'app, sans compte L’Établi."],
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
+  // Venus de l’ancien « Reste à faire » d’Infra : les gestes qui demandent Francois, affichés dans À faire (12 décembre 2026)
+  const sectionInfraAFaire = () => section("Infra : à faire par vous", `Relevé du ${INFRA_RELEVE}.`,
+    `<ol class="note-liste">${INFRA_A_FAIRE.filter(([, , vous]) => vous).map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`);
   const INFRA_A_FAIRE = [
     ["Étendre le bêta aux autres apps", "Après l'essai du Fanion par Francois : une base de test pour les apps de groupe, la barrière et les messages simulés pour les apps solo."],
-    ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre."],
-    ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
-    ["Entrer le secret des courriels", "Un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet L’Établi – Console et Commis et le projet L’Établi – Compte, plus COURRIEL_ACTIF = 1 dans L’Établi – Compte. Les textos sont prêts depuis le 8 décembre 2026 (secrets Twilio dans L’Établi – Compte et dans le Worker du Fanion)."],
-    ["Envoyer un texto et un courriel d'essai", "Texto : dès maintenant, une invitation du Fanion à son propre numéro (envoyée du +1 438 901-7219). Courriel : dès que son secret est entré, un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console."],
+    ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre.", true],
+    ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre.", true],
+    ["Entrer le secret des courriels", "Un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet L’Établi – Console et Commis et le projet L’Établi – Compte, plus COURRIEL_ACTIF = 1 dans L’Établi – Compte. Les textos sont prêts depuis le 8 décembre 2026 (secrets Twilio dans L’Établi – Compte et dans le Worker du Fanion).", true],
+    ["Envoyer un texto et un courriel d'essai", "Texto : dès maintenant, une invitation du Fanion à son propre numéro (envoyée du +1 438 901-7219). Courriel : dès que son secret est entré, un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console.", true],
     ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
-    ["Laisser expirer holdingai.app", "Décidé le 8 décembre 2026 : désactiver le renouvellement automatique dans Cloudflare (Domain Registration). Les vieux liens et les courriels à @holdingai.app cesseront de fonctionner à l’échéance."],
+    ["Laisser expirer holdingai.app", "Décidé le 8 décembre 2026 : désactiver le renouvellement automatique dans Cloudflare (Domain Registration). Les vieux liens et les courriels à @holdingai.app cesseront de fonctionner à l’échéance.", true],
   ];
   // En direct (demande de Francois, 8 décembre 2026) : le Worker de la console visite chaque adresse (/api/etat-sites,
   // résultat gardé 2 minutes) et dit si elle répond, en combien de temps et quelle version est en ligne.
@@ -2549,63 +2552,54 @@
       .finally(() => { etat.sitesEnCours = false; if (etat.vue === "infra") rendre(); });
   }
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-infra-verifier]")) chargerSites(true); });
-  function sectionEnDirect() {
+  // 1. État des apps (Francois, 12 décembre 2026) : une ligne par app, un point vert ou rouge par adresse, l’app ouverte ou fermée
+  // (lu sur la vraie page : la page « arrive bientôt » des apps fermées jusqu’à la fin du bêta) et la version. Seuls les problèmes ressortent.
+  const sansTitre = (sous, corps) => `<section class="section">${sous ? `<p class="sous">${sous}</p>` : ""}${corps}</section>`;
+  function sectionEtatApps() {
     if (!etat.sites && !etat.sitesEnCours) setTimeout(() => chargerSites(false), 0);
     const bouton = `<button type="button" class="btn pale" data-infra-verifier ${etat.sitesEnCours ? "disabled" : ""}>${etat.sitesEnCours ? "Vérification…" : "Vérifier de nouveau"}</button>`;
     const j = etat.sites;
-    if (!j) return section("En direct", "La console visite chaque site et chaque app.", `<p class="note">Vérification en cours…</p>`);
-    if (j.erreur) return section("En direct", "", `<p class="note">La vérification n'a pas pu se faire (${esc(j.erreur)}).</p>${bouton}`);
+    if (!j) return sansTitre("", `<p class="note">Vérification en cours…</p>`);
+    if (j.erreur) return sansTitre("", `<p class="note">La vérification n'a pas pu se faire (${esc(j.erreur)}).</p>${bouton}`);
     const par = Object.fromEntries(j.sites.map((x) => [x.h, x]));
     const sec = (ms) => (ms / 1000).toLocaleString("fr-CA", { maximumFractionDigits: 1 }) + " s";
-    const pastille = (h, releve) => {
-      const x = releve || par[h]; if (!h) return `<span class="gris">—</span>`; if (!x) return `<span class="gris">non vérifié</span>`;
-      const t = x.ici ? `<span class="tampon">En ligne</span> <small>sert la console</small>`
-        : !x.ok ? `<span class="tampon refus">En panne</span> <small>${esc(x.code ? "code " + x.code : x.erreur || "")}</small>`
-        : x.ms > 3000 ? `<span class="tampon attente">Lent · ${sec(x.ms)}</span>` : `<span class="tampon">En ligne · ${sec(x.ms)}</span>`;
-      return `<span>${t}${x.version ? `<small>version ${esc(x.version)}</small>` : ""}</span>`; // un seul bloc : sur téléphone, la version reste sous l’état
-    };
-    // Colonne « Bêta » : les adresses bêta qui répondent (BETAS, comme le bouton « Bêta »); délai et version viennent de la visite du Worker.
-    // Le Worker ne peut pas visiter une adresse workers.dev du même compte : sans son relevé, on dit seulement « En ligne ».
-    const beta = (k) => { const x = (j.betas || {})[k];
-      return BETAS[k] ? (x ? pastille(x.h, x) : `<span class="tampon">En ligne</span>`) : (etat.d || {}).betasErreur ? `<span class="gris">non vérifié</span>` : `<span class="gris">—</span>`; };
-    const lignes = INFRA.filter(([k, site, app]) => site || app || BETAS[k]).map(([k, site, app]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), pastille(site), pastille(app), beta(k)]);
+    const point = (x, h) => !h ? `<span class="gris">—</span>` : !x ? `<span class="gris">non vérifié</span>`
+      : x.ici ? `<span class="point-etat ok" aria-hidden="true"></span>Répond`
+      : !x.ok ? `<span class="point-etat panne" aria-hidden="true"></span><b>En panne</b> <small>${esc(x.code ? "code " + x.code : x.erreur || "")}</small>`
+      : x.ms > 3000 ? `<span class="point-etat lent" aria-hidden="true"></span>Lent · ${sec(x.ms)}` : `<span class="point-etat ok" aria-hidden="true"></span>Répond`;
+    const ouverte = (x, h) => !h || !x || !x.ok ? `<span class="gris">—</span>` : x.fermee ? `<span class="tampon neutre">Fermée</span>` : `<span class="tampon">Ouverte</span>`;
+    const beta = (k) => { const x = (j.betas || {})[k]; return BETAS[k] ? (x ? point(x, x.h) : `<span class="point-etat ok" aria-hidden="true"></span>Répond`) : `<span class="gris">—</span>`; };
+    const lignes = INFRA.filter(([k, site, app]) => site || app || BETAS[k]).map(([k, site, app]) => { const a = par[app];
+      return [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), point(par[site], site), point(a, app), ouverte(a, app), beta(k), a && a.version ? `<small>${esc(a.version)}</small>` : `<span class="gris">—</span>`]; });
     const en = j.sites.filter((x) => !x.ok), quand = new Date(j.quand).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" });
-    return section("En direct", `${j.sites.length - en.length} adresses sur ${j.sites.length} répondent. Vérifié à ${quand} (gardé 2 minutes).`,
-      (en.length ? `<p class="note"><b>En panne :</b> ${en.map((x) => esc(x.h)).join(", ")}</p>` : "") +
-      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }, { t: "Bêta" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
+    return sansTitre(`Vérifié à ${quand}.`,
+      (en.length ? `<div class="bandeau"><b>En panne :</b> ${en.map((x) => esc(x.h)).join(", ")}</div>` : `<p class="note">Toutes les adresses répondent.</p>`) +
+      table([{ t: "App" }, { t: "Site" }, { t: "App" }, { t: "Ouverte?" }, { t: "Bêta" }, { t: "Version" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
   }
+  // Infra en quatre blocs, du plus urgent au moins consulté (Francois, 12 décembre 2026) : État des apps, Envois, Courriels reçus,
+  // Où vit chaque app. « Reste à faire » va dans À faire (gestes de Francois); « Bon à savoir » et la phrase d’introduction sont retirés.
   function vueInfra(d) {
-    return vueInfraSites() + `<h2 class="brief-partie">Aiguillage des courriels</h2><p class="sous">Le registre technique des courriels transférés (recus+code@letabli.ai) vers Le Débours, L’Escale et Le Gousset.</p>` +
-      vueAiguillage() + sectionEnvoisApps() + sectionEnvoisEchec() + sectionBloques(d || etat.d || {});
+    const bloc = (n, titre) => `<h2 class="detail-titre infra-bloc">${n}. ${titre}</h2>`;
+    return bloc(1, "État des apps") + sectionEtatApps() +
+      bloc(2, "Envois") + sectionEnvoisEchec() + sectionEnvoisApps() + sectionMessagerie() +
+      bloc(3, "Courriels reçus") + vueAiguillage() + sectionBloques(d || etat.d || {}) +
+      bloc(4, "Où vit chaque app") + sectionOuVit();
   }
-  function vueInfraSites() {
-    const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>`, horsligne: `<span class="tampon neutre">Pas en ligne</span>` };
-    const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
-    const prets = INFRA.filter((x) => x[5] === "pret" || x[5] === "corrige").length;
-    return section("Infra", `Où vit chaque app, l'état de son site et ce qui reste à faire. Relevé du ${INFRA_RELEVE}.`,
-        chiffres([[INFRA.filter((x) => x[1]).length, "sites"], [prets, "prêts"], [INFRA.filter((x) => x[5] === "corrige").length, "corrigés le 27-28 nov."], [INFRA_A_FAIRE.length, "à faire"]])) +
-      sectionEnDirect() +
-      section("Reste à faire", "Dans l'ordre où je les ferais.",
-        `<ol class="note-liste">${INFRA_A_FAIRE.map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`) +
-      section("Les sites", "Vérifiés sur ordinateur (1280 px) et sur téléphone (375 px) : mise en page, images, liens de l'accueil et bouton « Se connecter ».",
-        table([{ t: "App" }, { t: "Site" }, { t: "État" }, { t: "Note" }],
-          INFRA.map(([k, site, , , , e, note]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), lien(site), etatSite[e], note ? `<small>${esc(note)}</small>` : ""]), "")) +
-      section("Où vit chaque app", "Domaines achetés et gérés dans Cloudflare. Bases Supabase au Canada (ca-central-1). Connexion commune : compte.letabli.ai.",
-        table([{ t: "App" }, { t: "App en ligne" }, { t: "Hébergement" }, { t: "Projet Supabase" }],
-          INFRA.map(([k, , app, h, sb]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}Compte L'Établi</span>` : puce(k), lien(app), esc(h), esc(sb)]), "")) +
-      section("Messagerie", "Les textos et les courriels que les apps envoient au nom d'une personne (invitations, partages), signés « L'Établi ».",
-        `<ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Secrets en place le 8 décembre 2026 dans L’Établi – Compte et dans le Worker du Fanion (pelland). Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
+  function sectionMessagerie() {
+    return `<section class="section"><details class="plus"><summary>Comment partent les textos et les courriels</summary>
+        <ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
         <li><b>Courriels</b> : depuis bonjour@letabli.ai, par Cloudflare Email Sending (activé le 1er décembre; DNS cf-bounce et DMARC ajoutés). Le Worker lecommis a la liaison EMAIL (console.letabli.ai/api/envoyer).</li>
-        <li><b>Fonction « envoyer »</b> du projet L’Établi – Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent. Tant qu'un canal n'est pas prêt, porte.js laisse l'app ouvrir Messages ou Courriel comme avant.</li>
-        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul>`) +
-      section("Bon à savoir", "",
-        `<ul class="note-liste"><li>Le bêta du Fanion (depuis le 7 décembre) : chaque changement passe d'abord par la branche beta et beta.lefanion.ai, avec sa propre base (« Le Fanion bêta »). Tout ce qui s'y envoie (textos, courriels, notifications) est simulé. « Publie » envoie beta dans main, qui met app.lefanion.ai à jour.</li>
-        <li>20 projets Supabase, tous en santé le 8 décembre, au Canada sauf Scotland Cup (États-Unis, projet à part). LoyaWorld a aussi le sien.</li>
-        <li>Les fonctions Supabase en ligne ont été comparées à GitHub le 28 novembre : elles sont à jour.</li>
-        <li>console-pont tourne dans 6 projets (Commis, Compte, Seuil et Voûte, Gousset, Tiroir, Fanion), avec la même version partout.</li>
-        <li>Fenêtre « Ajouter à mon écran d'accueil » sur les 15 sites, sur téléphone et iPad seulement (1er décembre). Son bouton ouvre l'app, qui montre tout de suite les étapes d'installation (installer.js, ?ecran-accueil). Pour la changer : ecran-accueil.js, le même fichier dans chaque site.</li>
-        <li>holdingai.app ne s'affiche plus nulle part : ses anciennes adresses redirigent vers letabli.ai, console.letabli.ai, compte.letabli.ai et app.lavoute.ai.</li>
-        <li>Plusieurs conversations avec Claude modifient parfois les mêmes dépôts : mieux vaut en avoir une seule à la fois par app.</li></ul>`);
+        <li><b>Fonction « envoyer »</b> du projet L’Établi – Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent.</li>
+        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul></details></section>`;
+  }
+  // Un seul tableau : site, adresse de l’app, hébergement, projet Supabase, et comment rouvrir une app fermée
+  function sectionOuVit() {
+    const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
+    const par = Object.fromEntries(((etat.sites || {}).sites || []).map((x) => [x.h, x]));
+    return `<section class="section">` +
+      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }, { t: "Hébergement" }, { t: "Projet Supabase" }],
+        INFRA.map(([k, site, app, h, sb, , note]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), lien(site), lien(app),
+          esc(h) + ((par[app] || {}).fermee ? `<small>Fermée jusqu’à la fin du bêta. Pour la rouvrir : README de l’app, section « Fermeture ».</small>` : "") + (note ? `<small>${esc(note)}</small>` : ""), esc(sb)]), "") + `</section>`;
   }
 
   // ---------- V3 (brief « Nouvelle console », 6 décembre 2026) : menu principal, puis les outils. Pas de sélecteur global :
@@ -2663,7 +2657,7 @@
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
-    infra: "Où vit chaque app, ce qui reste à faire, l’aiguillage des courriels, les envois des apps et les expéditeurs bloqués.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
+    infra: "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
   const titreVue = (v) => (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
@@ -2764,7 +2758,7 @@
   function vueAujourdhui(d) {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
     const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
-    return fileTaches(d) + suivis +
+    return fileTaches(d) + suivis + sectionInfraAFaire() +
       section("Essais à documenter", "", `<p class="vide">Pas encore branché. Ici paraîtront les essais d’une idée à documenter (ce qu’on a observé, et la décision qui suit), quand le dossier d’une idée existera dans la console.</p>`);
   }
   // Le Fanion : l'événement utile est « première invitation envoyée » (journal des envois, 30 derniers jours, sans les essais)
