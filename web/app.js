@@ -303,12 +303,188 @@
     if (e.target.closest("[data-ajout-retour]")) { choixVisibles(true); return; }
     const c = e.target.closest("[data-ajout-choix]"); if (!c) return;
     const k = c.dataset.ajoutChoix;
+    if (k === "filmer") { fermerAjout(); ouvrirFilmer(); return; }
     if (k === "facture") { showView("produits"); fermerAjout(); return; } // l'étiquette ouvre l'appareil photo
     if (k === "photo") { montrerChampAjout(); fermerAjout(); return; }
     if (k === "nom") { montrerChampAjout(); fermerAjout(); setTimeout(() => { const i = $("#in-pnom"); i.scrollIntoView({ block: "center" }); i.focus(); }, 30); return; }
     if (k === "web") { choixVisibles(false); setTimeout(() => $("#in-ajout-lien").focus(), 30); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#ajout-feuille").hidden) fermerAjout(); });
+  // ---------- « Filmer mon garde-manger » (bêta, décision de Francois du 13 décembre 2026)
+  // Version simple : choisir le rangement, filmer ~10 s (ou 1 à 5 photos). Le téléphone garde au plus 10 images nettes et
+  // différentes (la vidéo ne part jamais); la fonction « filmer » les lit et rend ce qu'elle reconnaît : 🟢 sûr, 🟠 à confirmer.
+  // La personne coche, corrige, retire, puis « Ajouter à ce qu'on a ». Un article déjà à la maison n'est jamais augmenté tout seul.
+  // Ensuite, un geste mène au souper (le souper relié tient compte de ce qui vient d'être ajouté).
+  // Pas encore : dates d'expiration, codes-barres, doublons fins, « refilmer pour mettre à jour ».
+  const FILMER_MAX = 10;
+  let filmer = { rangement: "frigo", articles: [], fait: false };
+  if (cfg.beta) {
+    const c = document.querySelector(".af-filmer"); if (c) c.hidden = false;
+    const intro = document.querySelector("#ajout-feuille .af-intro"); if (intro) intro.textContent = "Cinq façons, au choix. L'article s'ajoute au lieu ouvert.";
+  }
+  const fermerFilmer = () => { $("#filmer-feuille").hidden = true; };
+  function ouvrirFilmer() {
+    filmer = { rangement: filmer.rangement, articles: [], fait: false };
+    $("#fi-depart").hidden = false; $("#fi-etat").textContent = ""; $("#fi-resultats").innerHTML = "";
+    $("#filmer-feuille").hidden = false;
+  }
+  // Une image réduite (au plus 1024 px), en JPEG; null si elle est presque noire
+  function cadreJpeg(src, w, h) {
+    if (!w || !h) return null;
+    const k = Math.min(1, 1024 / Math.max(w, h)), c = document.createElement("canvas");
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const g = c.getContext("2d"); g.drawImage(src, 0, 0, c.width, c.height);
+    // Empreinte 16 × 16 en gris : pour écarter les images noires et celles presque pareilles à la précédente
+    const e = document.createElement("canvas"); e.width = 16; e.height = 16;
+    const ge = e.getContext("2d"); ge.drawImage(c, 0, 0, 16, 16);
+    const px = ge.getImageData(0, 0, 16, 16).data, gris = [];
+    for (let i = 0; i < px.length; i += 4) gris.push((px[i] + px[i + 1] + px[i + 2]) / 3);
+    const moy = gris.reduce((a, b) => a + b, 0) / gris.length;
+    if (moy < 18) return null;
+    return { data: c.toDataURL("image/jpeg", 0.72), gris };
+  }
+  const ecart = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
+  async function imagesDeVideo(fichier) {
+    const url = URL.createObjectURL(fichier);
+    const v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = url;
+    try {
+      await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = () => ko(new Error("lecture")); setTimeout(() => ko(new Error("delai")), 20000); });
+      try { await v.play(); v.pause(); } catch (e) { /* iPhone : certaines vidéos refusent de jouer sans geste; on cherche quand même */ }
+      const duree = isFinite(v.duration) && v.duration > 0 ? v.duration : 10;
+      const n = Math.min(FILMER_MAX + 4, Math.max(4, Math.round(duree / 0.8)));
+      const out = [];
+      for (let k = 0; k < n; k++) {
+        v.currentTime = Math.min(duree - 0.05, duree * (k + 0.5) / n);
+        await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 4000); });
+        const c = cadreJpeg(v, v.videoWidth, v.videoHeight);
+        if (c && !(out.length && ecart(c.gris, out[out.length - 1].gris) < 6)) out.push(c);
+      }
+      // Trop d'images : on en garde FILMER_MAX, réparties sur toute la vidéo
+      const garde = out.length <= FILMER_MAX ? out : Array.from({ length: FILMER_MAX }, (_, i) => out[Math.round(i * (out.length - 1) / (FILMER_MAX - 1))]);
+      return garde.map((x) => x.data);
+    } finally { v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
+  }
+  async function imagesDePhotos(fichiers) {
+    const out = [];
+    for (const f of [...fichiers].slice(0, 5)) {
+      try { const b = await createImageBitmap(f); const c = cadreJpeg(b, b.width, b.height); if (c) out.push(c.data); b.close && b.close(); }
+      catch (e) { console.error(e); }
+    }
+    return out;
+  }
+  async function lireImages(images) {
+    if (!images.length) { $("#fi-etat").textContent = "Les images sont trop sombres ou illisibles. Réessayez avec plus de lumière."; $("#fi-depart").hidden = false; return; }
+    $("#fi-depart").hidden = true;
+    $("#fi-etat").textContent = `Catherine regarde ${images.length} image${images.length > 1 ? "s" : ""}… (10 à 20 secondes)`;
+    const deja = aLaMaisonTout().map((p) => p.nom).slice(0, 150);
+    try {
+      const { data, error } = await sb.functions.invoke("filmer", { body: { images, rangement: filmer.rangement, deja } });
+      let msg = data && data.erreur;
+      if (error && !msg) { try { msg = (await error.context.json()).erreur; } catch (err) { /* réponse illisible */ } }
+      if (error || !data || !Array.isArray(data.articles)) { $("#fi-etat").textContent = msg || "Pas de réponse pour l'instant. Réessayez dans un moment."; $("#fi-depart").hidden = false; return; }
+      $("#fi-etat").textContent = "";
+      filmer.remarque = data.remarque || "";
+      filmer.articles = data.articles.map((a) => {
+        const p = a.deja ? state.prod.find((x) => x.nom === a.deja) : null;
+        const chez = p && dansLieu(p) && Number(p.stock || 0) > 0;
+        return { ...a, produit: p || null, chez, coche: a.confiance === "sure" && !chez };
+      });
+      renderFilmer();
+    } catch (err) { console.error(err); $("#fi-etat").textContent = "Pas de réponse pour l'instant. Vérifiez votre connexion."; $("#fi-depart").hidden = false; }
+  }
+  // Ce qui est noté dans le foyer (tous les produits, pour reconnaître « déjà à la maison » par le nom)
+  const aLaMaisonTout = () => state.prod.filter((p) => !/^restes :/i.test(p.nom));
+  function renderFilmer() {
+    const l = filmer.articles, nb = l.filter((a) => a.coche).length;
+    if (filmer.fait) return;
+    if (!l.length) {
+      $("#fi-resultats").innerHTML = `<p class="fi-honnete">Catherine n'a reconnu aucun article. ${esc(filmer.remarque || "Essayez avec plus de lumière, plus lentement, ou une tablette à la fois.")}</p>
+        <div class="fi-fin"><button class="btn" type="button" data-filmer-refaire>Refilmer</button></div>`;
+      return;
+    }
+    $("#fi-resultats").innerHTML = `<p><b>Catherine a reconnu ${l.length} article${l.length > 1 ? "s" : ""}.</b> Décochez ce qui n'est pas là, corrigez les noms au besoin.</p>
+      <p class="fi-honnete">Catherine se trompe parfois : vérifiez avant d'ajouter. Elle n'invente pas ce qu'elle ne voit pas bien; ce qui manque, ajoutez-le à la main.${filmer.remarque ? " " + esc(filmer.remarque) : ""}</p>
+      <div class="fi-legende"><span><i class="fi-point"></i> Reconnu</span><span><i class="fi-point fi-orange"></i> À confirmer</span></div>
+      <ul class="fi-liste">${l.map((a, i) => `<li class="${a.coche ? "" : "fi-off"}">
+        <input type="checkbox" data-fi-coche="${i}"${a.coche ? " checked" : ""} aria-label="Ajouter ${esc(a.nom)}">
+        <i class="fi-point${a.confiance === "sure" ? "" : " fi-orange"}" title="${a.confiance === "sure" ? "Reconnu" : "À confirmer"}"></i>
+        <input class="fi-nom" data-fi-nom="${i}" value="${esc(a.nom)}" maxlength="80" aria-label="Nom de l'article">
+        ${a.chez ? `<span class="fi-badge">déjà à la maison</span>` : `<select class="fi-q" data-fi-q="${i}" aria-label="Quantité">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option${n === a.quantite ? " selected" : ""}>${n}</option>`).join("")}</select>`}
+      </li>`).join("")}</ul>
+      <div class="fi-fin"><button class="btn so-go" type="button" data-filmer-ajouter${nb ? "" : " disabled"}>Ajouter à ce qu'on a (${nb})</button>
+        <button class="link" type="button" data-filmer-refaire>Refilmer</button></div>`;
+  }
+  async function ajouterFilmer(b) {
+    const lid = idLieu(); if (!lid) return;
+    const choix = filmer.articles.filter((a) => a.coche && a.nom.trim());
+    if (!choix.length) return;
+    b.disabled = true; b.textContent = "Ajout en cours…";
+    const trouver = (nom) => state.prod.find((p) => norm(p.nom) === norm(nom));
+    const nouveaux = [...new Map(choix.filter((a) => !trouver(a.nom)).map((a) => [norm(a.nom), { nom: a.nom.trim(), categorie: CATS.includes(a.categorie) ? a.categorie : "Autre", lieux: [lid] }])).values()];
+    if (nouveaux.length) {
+      const { data, error } = await sb.from("produits").insert(nouveaux).select("*");
+      if (error && error.code !== "23505") { console.error(error); status("L'ajout n'a pas marché. Vérifiez votre connexion et réessayez."); b.disabled = false; renderFilmer(); return; }
+      if (data) state.prod.push(...data); else await load("produits");
+    }
+    const MOTS = { frigo: /frig/, congelateur: /cong/, garde_manger: /garde|armoire|placard|pantry/, tiroir: /tiroir/ };
+    const places = state.espaces.filter((x) => x.lieu_id === lid).sort((x, y) => (x.ordre || 0) - (y.ordre || 0));
+    const espace = (places.find((x) => MOTS[filmer.rangement].test(norm(x.nom))) || {}).id || null;
+    const lignes = [];
+    for (const a of choix) {
+      const p = trouver(a.nom); if (!p) continue;
+      if (!dansLieu(p) || !(Array.isArray(p.lieux) && p.lieux.length)) await ajouterAuLieu(p, lid);
+      const r = state.inv.find((x) => x.produit_id === p.id && x.lieu_id === lid);
+      if (r && Number(r.stock || 0) > 0) continue; // déjà là : jamais d'augmentation automatique
+      lignes.push({ produit_id: p.id, lieu_id: lid, espace_id: (r && r.espace_id) || espace, stock: a.quantite || 1, minimum: r ? r.minimum : null, peremption: null });
+    }
+    if (lignes.length) {
+      const maj = new Date().toISOString();
+      const { error } = await sb.from("inventaire").upsert(lignes.map((l) => ({ ...l, maj })), { onConflict: "produit_id,lieu_id" });
+      if (error) { console.error(error); status("L'ajout n'a pas marché. Vérifiez votre connexion et réessayez."); b.disabled = false; renderFilmer(); return; }
+      try { await sb.from("mouvements").insert(lignes.map((l) => ({ produit_id: l.produit_id, lieu_id: lid, type: "correction", quantite: l.stock, source: "filmer", jour: today() }))); } catch (e) { /* jamais bloquant */ }
+      previsionsPerimees();
+    }
+    await load("inventaire"); appliquerLieu(); render();
+    filmer.fait = true;
+    const deja = choix.length - lignes.length;
+    $("#fi-resultats").innerHTML = `<p class="fi-honnete"><b>C'est classé.</b> ${lignes.length} article${lignes.length > 1 ? "s" : ""} ajouté${lignes.length > 1 ? "s" : ""} à « ${esc(nomLieu(lid))} »${deja ? `; ${deja} déjà noté${deja > 1 ? "s" : ""}, sans changement` : ""}.</p>
+      <div class="fi-fin"><button class="btn so-go" type="button" data-filmer-souper>🍽️ Trouver un souper avec ça</button>
+        <button class="btn ghost" type="button" data-filmer-refaire>Filmer un autre rangement</button>
+        <button class="link" type="button" data-filmer-fermer>Terminer</button></div>`;
+    status(`${lignes.length} article${lignes.length > 1 ? "s" : ""} ajouté${lignes.length > 1 ? "s" : ""} à la maison.`);
+  }
+  $("#in-filmer-video").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    $("#fi-depart").hidden = true; $("#fi-resultats").innerHTML = ""; $("#fi-etat").textContent = "Le téléphone choisit les meilleures images…";
+    let images = [];
+    try { images = await imagesDeVideo(f); } catch (err) { console.error(err); }
+    if (!images.length) { $("#fi-etat").textContent = "Cette vidéo n'a pas pu être lue sur ce téléphone. Essayez « Prendre 1 à 5 photos »."; $("#fi-depart").hidden = false; return; }
+    lireImages(images);
+  });
+  $("#in-filmer-photos").addEventListener("change", async (e) => {
+    const fs = e.target.files ? [...e.target.files] : []; e.target.value = ""; if (!fs.length) return;
+    $("#fi-depart").hidden = true; $("#fi-resultats").innerHTML = ""; $("#fi-etat").textContent = "Préparation des photos…";
+    lireImages(await imagesDePhotos(fs));
+  });
+  $("#filmer-feuille").addEventListener("change", (e) => {
+    const c = e.target.closest("[data-fi-coche]"); if (c) { filmer.articles[Number(c.dataset.fiCoche)].coche = c.checked; renderFilmer(); return; }
+    const q = e.target.closest("[data-fi-q]"); if (q) { filmer.articles[Number(q.dataset.fiQ)].quantite = Number(q.value) || 1; return; }
+  });
+  $("#filmer-feuille").addEventListener("input", (e) => {
+    const n = e.target.closest("[data-fi-nom]"); if (n) filmer.articles[Number(n.dataset.fiNom)].nom = n.value;
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-filmer-ouvrir]")) { ouvrirFilmer(); return; }
+    if ($("#filmer-feuille").hidden) return;
+    if (e.target.closest("[data-filmer-fermer]") || e.target === $("#filmer-feuille")) { fermerFilmer(); return; }
+    const r = e.target.closest("[data-rangement]");
+    if (r) { filmer.rangement = r.dataset.rangement; document.querySelectorAll("[data-rangement]").forEach((x) => { const on = x === r; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); }); return; }
+    if (e.target.closest("[data-filmer-refaire]")) { ouvrirFilmer(); return; }
+    const a = e.target.closest("[data-filmer-ajouter]"); if (a) { ajouterFilmer(a); return; }
+    if (e.target.closest("[data-filmer-souper]")) { fermerFilmer(); ouvrirSouper(); return; }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#filmer-feuille").hidden) fermerFilmer(); });
   document.addEventListener("click", async (e) => {
     const f = e.target.closest("[data-facon]");
     if (f) {

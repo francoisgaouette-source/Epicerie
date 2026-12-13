@@ -1260,3 +1260,24 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .rc-soir-btns .btn{flex:1 1 130px;min-height:48px;max-width:260px}
 @media (max-width:520px){.rc-soir img{aspect-ratio:2/1}.rc-soir-txt{padding:14px;gap:6px}}
 @media (min-width:760px){.rc-soir{grid-template-columns:1.1fr 1fr}.rc-soir-txt{padding:20px 24px}}
+
+/* « Filmer mon garde-manger » (bêta, 13 décembre 2026) */
+.af-filmer{grid-column:1/-1;border-color:var(--accent);border-width:2px}
+.fi-conseils{margin:10px 0;padding-left:20px;color:var(--muted);font-size:.92rem;display:grid;gap:2px}
+.fi-boutons{display:grid;gap:8px;margin:12px 0 6px}
+.fi-boutons .btn{display:flex;align-items:center;justify-content:center;min-height:50px;cursor:pointer}
+.fi-prive,.fi-honnete{font-size:.88rem;color:var(--muted);margin:8px 0 0}
+.fi-honnete{background:var(--bg);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.fi-liste{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.fi-liste li{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--surface)}
+.fi-liste li.fi-off{opacity:.55}
+.fi-liste input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.fi-point{width:12px;height:12px;border-radius:50%;flex:none;background:#3C8D3F}
+.fi-point.fi-orange{background:#D98A1F}
+.fi-nom{flex:1;min-width:0;font:inherit;min-height:40px;border:1px solid transparent;border-radius:8px;padding:4px 6px;background:transparent;color:var(--ink)}
+.fi-nom:focus{border-color:var(--line);background:var(--bg)}
+.fi-q{font:inherit;min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.fi-badge{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.fi-legende{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);align-items:center}
+.fi-legende span{display:inline-flex;align-items:center;gap:6px}
+.fi-fin{display:grid;gap:8px;margin-top:10px}
