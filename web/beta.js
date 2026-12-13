@@ -140,8 +140,10 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
   const fetchVrai = window.fetch.bind(window);
   try { Object.defineProperty(navigator, "share", { configurable: true, value: async () => { pasVrai("Bêta : partage simulé, rien n'est parti."); } }); } catch (e) { /* rien */ }
   document.addEventListener("click", (e) => {
-    const a = e.target.closest && e.target.closest('a[href^="sms:"], a[href^="mailto:"]');
-    if (a) { e.preventDefault(); e.stopPropagation(); pasVrai(a.href.startsWith("sms:") ? "Bêta : texto simulé, rien n'est parti." : "Bêta : courriel simulé, rien n'est parti."); }
+    // WhatsApp aussi (13 décembre 2026) : le message serait prêt à partir de la vraie app WhatsApp
+    const a = e.target.closest && e.target.closest('a[href^="sms:"], a[href^="mailto:"], a[href^="https://wa.me/"], a[href^="https://api.whatsapp.com/"], a[href^="whatsapp:"]');
+    if (a) { e.preventDefault(); e.stopPropagation(); const h = a.getAttribute("href") || "";
+      pasVrai(h.startsWith("sms:") ? "Bêta : texto simulé, rien n'est parti." : h.startsWith("mailto:") ? "Bêta : courriel simulé, rien n'est parti." : "Bêta : WhatsApp simulé, rien n'est parti."); }
   }, true);
   // Envoi par L'Établi (porte.js → compte.letabli.ai/functions/v1/envoyer) : la fenêtre « Envoyer » ou « Inviter quelqu'un »
   // pourrait envoyer un vrai texto ou courriel au nom du testeur. Dans le bêta, le service répond « pas prêt » : la fenêtre
