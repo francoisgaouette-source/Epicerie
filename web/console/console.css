@@ -775,3 +775,4 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .pastilles-pm { margin: 14px 0 4px; } .onglets-ligne > .onglets-word + .onglets-word { margin-left: 8px; }
 .tt-fichiers { display: grid; gap: 4px; margin: 12px 0; } .tt-fichiers .tu-ligne { grid-template-columns: 1fr auto; }
 .filtres-beta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 12px; } .filtres-beta label { display: grid; gap: 2px; font-size: .85rem; } .beta-chrono, .beta-reponses { display: grid; gap: 4px; padding-left: 1.2em; } .beta-chrono small, .beta-reponses small { color: var(--doux, #6b6258); }
+.statut-pastilles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; } .statut-pastilles .statut-mot { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gris, #6b6b6b); margin-right: 4px; } .tete-ligne .ouvrir-app { margin: 0 0 0 auto; }

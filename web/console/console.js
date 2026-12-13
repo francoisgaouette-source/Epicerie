@@ -1754,7 +1754,8 @@
     // Le statut se change ici, sur l’Aperçu de chaque app (« Statut des apps » quitte la page Applications, Francois, 12 décembre 2026)
     const st = statutsApps(d)[k], fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k);
     const expl = fiche ? (STATUTS_APP.find(([v]) => v === (fiche.statut || "")) || ["", "", ""])[2] : "";
-    return `<section class="section"><p class="statut-app">${fiche && etat.role !== "lecture" ? choixStatut(fiche) : `Statut : ${st ? tamponStatut(st) : `<span class="tampon neutre">Sans statut</span>`}`}${expl ? ` <small>${esc(expl)}</small>` : ""}</p></section>` + fileTaches(d, k);
+    // Le statut est en pastilles sous le nom de l’app (en-tête de la page), plus ici (Francois, 13 décembre 2026)
+    return fileTaches(d, k);
   }
   // Trois onglets sous « Brief » : Brief, Fonctionnalités, Feuille de route (demande de Francois, 12 décembre 2026).
   // Le brief et la feuille de route : propriétaire seulement (vérifié par le serveur). Les fonctionnalités : tous les comptes de la console.
@@ -1771,10 +1772,12 @@
     const D = docsApp(), pm = D.some(([x]) => x === choisi);
     const maj = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="choisir" title="Choisissez le dossier equipe-produit de votre ordinateur">Mettre à jour les briefs</button>` : "";
     const pastilles = pm ? `<div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>` : "";
-    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${pm ? maj + word : ""}</div>${pastilles}`;
+    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Programme bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${pm ? maj + word : ""}</div>${pastilles}`;
   }
   function sectionBrief(k) {
     if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);
+    // Programme bêta : entre Product management et Opérations, filtré sur l’app de la page (Francois, 13 décembre 2026)
+    if (etat.briefOnglet === "programme-beta") return ongletsApp(k, "programme-beta") + vueProgrammeBeta(etat.d || {}, k);
     const O = docsApp();
     const o = O.some(([x]) => x === etat.briefOnglet) ? etat.briefOnglet : O[0][0];
     const onglets = ongletsApp(k, o);
@@ -1863,6 +1866,16 @@
     if (b.dataset.brief === "word") { try { b.disabled = true; await telechargerBriefWord(k); } catch (err) { toast("Le fichier Word n’a pas pu être créé.", true); } b.disabled = false; return; }
     if (!(await confirmer({ titre: "Retirer ce brief de la console ?", texte: `Le brief et la feuille de route (${nomApp[k] || k}) sortent de la console. Vos fichiers sur l’ordinateur ne changent pas.`, bouton: "Retirer" }))) return;
     try { await appel({ action: "brief.effacer", app: k }); BRIEFS[k] = { fiche: null }; toast("Brief retiré."); } catch (err) { toast(err.message, true); }
+    rendre();
+  });
+  // Statut d’une app en pastilles : « En ligne » libère les envois vers la vraie app, donc il se confirme d’abord
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-statut-choix]"); if (!b || b.getAttribute("aria-pressed") === "true") return;
+    const app = (((etat.d || {}).compte || {}).apps || []).find((a) => a.slug === b.dataset.statutChoix); if (!app) return;
+    const v = b.dataset.v || null, mot = (STATUTS_APP.find(([x]) => x === (v || "")) || ["", "?"])[1];
+    if (!v && !(await confirmer({ titre: `Mettre ${app.nom} « En ligne » ?`, texte: "Les nouveautés pourront alors partir vers la vraie app, une à une, sur « publie ». Le × sur le bouton « App » disparaît.", bouton: "Mettre en ligne" }))) return;
+    b.disabled = true;
+    try { await pontApp("compte", { action: "statut_app", slug: app.slug, statut: v }); app.statut = v; toast(`${app.nom} : ${mot}.`); } catch (err) { toast(err.message, true); }
     rendre();
   });
   // Statut d’une app : le choix (liste Applications et page de l’app) l’enregistre dans le compte commun
@@ -2838,7 +2851,7 @@
     infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
-    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"], ["programme-beta", "Programme bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
+    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
@@ -2864,7 +2877,6 @@
     atraiter: "Tout ce qui arrive : courriels, idées, trouvailles, problèmes et avis des testeurs. Ce qui est traité sort de la liste.",
     courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
     problemes: "Questions et problèmes signalés par les membres dans les apps.",
-    "programme-beta": "Le pilote du Fanion : qui entre, qui réussit seul ou avec aide, où on perd les gens, ce qu’ils en disent.",
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
@@ -3004,6 +3016,13 @@
     const parCle = Object.fromEntries(((d.compte || {}).apps || []).filter((a) => a.slug !== "holdingai").map((a) => [cleApp(a.slug), a]));
     return Object.fromEntries(APPS.map(([k]) => { const a = parCle[k];
       return [k, !a ? "dev" : MOT_STATUT[a.statut] ? a.statut : a.statut == null && a.active !== false ? "enligne" : "dev"]; }));
+  }
+  function pastillesStatut(d, k) {
+    const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k), st = statutsApps(d)[k];
+    if (!fiche || etat.role === "lecture") return `<div class="statut-pastilles"><span class="statut-mot">Statut</span>${st ? tamponStatut(st) : `<span class="tampon neutre">Sans statut</span>`}</div>`;
+    const ordre = [["beta", "Bêta"], ["", "En ligne"], ["veille", "En veille"], ["ne_pas_batir", "Ne pas bâtir"]], courant = fiche.statut || "";
+    return `<div class="statut-pastilles" role="group" aria-label="Statut de ${esc(nomApp[k] || k)}"><span class="statut-mot">Statut</span>${ordre.map(([v, m]) =>
+      `<button class="filtre" type="button" data-statut-choix="${esc(fiche.slug)}" data-v="${v}" aria-pressed="${courant === v}" title="${esc((STATUTS_APP.find(([x]) => x === v) || ["", "", ""])[2])}">${m}</button>`).join("")}</div>`;
   }
   const choixStatut = (a) => `<label class="choix-app">Statut <select data-statut-app="${esc(a.slug)}">${STATUTS_APP.map(([v, m]) => `<option value="${v}" ${(a.statut || "") === v ? "selected" : ""}>${m}</option>`).join("")}</select></label>`;
   function vueActivation(d) {
@@ -3675,13 +3694,15 @@
   async function chargerBeta(app) {
     BETA[app] = { en: true };
     try { BETA[app] = { d: await pontApp("compte", { action: "beta_programme", app }) }; } catch (e) { BETA[app] = { erreur: e.message }; }
-    if (etat.vue === "programme-beta") rendre();
+    if (pageApp(etat.vue) && etat.briefOnglet === "programme-beta") rendre();
   }
-  function vueProgrammeBeta(d) {
-    const apps = (((d.compte || {}).apps) || []).filter((a) => nomApp[cleApp(a.slug)]);
-    const app = etat.betaApp || "fanion", x = BETA[app], cfg = MISSIONS_BETA[cleApp(app)];
+  function vueProgrammeBeta(d, k) {
+    const ficheApp = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k);
+    if (!ficheApp) return section("Programme bêta", "", `<p class="vide">Cette app n’est pas encore dans le compte commun : pas de programme bêta.</p>`);
+    const app = ficheApp.slug, x = BETA[app], cfg = MISSIONS_BETA[k];
+    if (etat.betaApp !== app) { etat.betaApp = app; etat.betaFiltres = {}; etat.betaFiche = null; etat.betaRegler = null; }
     if (!x) setTimeout(() => chargerBeta(app), 0);
-    const choixApp = `<label>App<select data-beta-choix="app">${apps.map((a) => `<option value="${esc(a.slug)}"${a.slug === app ? " selected" : ""}>${esc(nomApp[cleApp(a.slug)])}</option>`).join("")}</select></label>`;
+    const choixApp = "";
     if (!x || x.en) return `<div class="filtres-beta">${choixApp}</div><p class="charge">Lecture du programme…</p>`;
     if (x.erreur) return `<div class="filtres-beta">${choixApp}</div><p class="vide alerte">Données indisponibles : ${esc(x.erreur)}</p>`;
     const D = x.d, F = etat.betaFiltres || {}, vals = (k) => [...new Set(D.testeurs.map((t) => t[k]).filter(Boolean))].sort();
@@ -3694,6 +3715,7 @@
     const parCode = new Map(), evs = D.evenements.filter((e) => e.mode !== "pratique");
     for (const e of evs) { if (!parCode.has(e.code)) parCode.set(e.code, []); parCode.get(e.code).push(e); }
     const roleDe = (c) => { const l = parCode.get(c) || []; const r = [...l].reverse().find((e) => e.role); return r ? r.role : (D.testeurs.find((t) => t.code === c) || {}).profil === "joueur-invite" ? "participant" : "organisateur"; };
+    if (!cfg && !D.testeurs.some((tt) => tt.app === app) && !D.evenements.length) return section("Programme bêta", "", `<p class="vide">Pas de programme bêta pour ${esc(nomApp[k] || k)} pour l’instant. Il paraîtra ici quand l’app aura des missions et des codes testeur à son nom.</p>`);
     const T = D.testeurs.filter((t) => !t.interne && ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || t[k] === F[k]) && (!F.role || roleDe(t.code) === F.role));
     const codes = new Set(T.map((t) => t.code)), a = (nom, c) => (parCode.get(c) || []).filter((e) => e.nom === nom);
     const entres = T.filter((t) => t.utilise_le || a("first_login", t.code).length);
@@ -3743,7 +3765,7 @@
           table([{ t: "Mission" }, { t: "Commencée" }, { t: "Réussie en tout" }, { t: "Réussie seule" }, { t: "Réussie avec aide" }, { t: "Indice demandé" }, { t: "Remise à plus tard" }, { t: "Proposée, jamais commencée", n: 1 }], lignesMission("organisateur"), "")) +
         section("Mission du participant", "Les participants sans invitation ne comptent pas tant qu’ils ne peuvent pas agir.",
           table([{ t: "Mission" }, { t: "Commencée" }, { t: "Réussie en tout" }, { t: "Réussie seule" }, { t: "Réussie avec aide" }, { t: "Indice demandé" }, { t: "Remise à plus tard" }, { t: "Proposée, jamais commencée", n: 1 }], lignesMission("participant"), ""))
-        : section("Missions", "", `<p class="vide">Aucune mission définie pour cette app.</p>`)) +
+        : section("Missions", "", `<p class="vide">Aucune mission définie pour cette app pour l’instant.</p>`)) +
       section("Questions de sortie", moyenne ? `Facilité : ${moyenne} sur 5 (${pl(notes.length, "note", "notes")}).` : "Aucune note de facilité pour l’instant.",
         QUESTIONS_BETA.map(([q, mot]) => { const l = rep.filter((r) => r.question === q && r.texte);
           return `<h3>${esc(mot)} <small>${pl(l.length, "réponse", "réponses")}</small></h3>${l.length ? `<ul class="beta-reponses">${l.map((r) => `<li>${esc(r.texte)} <small>${esc(r.code)} · ${esc(jour(r.maj))}</small></li>`).join("")}</ul>` : `<p class="vide">Aucune réponse.</p>`}`; }).join("")) +
@@ -3778,11 +3800,11 @@
     if (b.dataset.betaFiche) { etat.betaFiche = etat.betaFiche === b.dataset.betaFiche ? null : b.dataset.betaFiche; return rendre(); }
     if (b.dataset.betaRegler) { etat.betaRegler = b.dataset.betaRegler; return rendre(); }
     if (b.dataset.betaGeste === "fermer") { etat.betaRegler = null; return rendre(); }
-    if (b.dataset.betaGeste === "relire") { delete BETA[etat.betaApp || "fanion"]; return rendre(); }
+    if (b.dataset.betaGeste === "relire") { delete BETA[etat.betaApp]; return rendre(); }
   });
   $("#page").addEventListener("submit", async (e) => {
     const f = e.target; if (f.id !== "f-beta-regler" && f.id !== "f-beta-aide") return;
-    e.preventDefault(); const v = (n) => (f.elements[n] || {}).value || "", app = etat.betaApp || "fanion", bouton = f.querySelector("button[type=submit]"); bouton.disabled = true;
+    e.preventDefault(); const v = (n) => (f.elements[n] || {}).value || "", app = etat.betaApp, bouton = f.querySelector("button[type=submit]"); bouton.disabled = true;
     try {
       if (f.id === "f-beta-regler") {
         const r = await pontApp("compte", { action: "testeur_regler", code: f.dataset.code, profil: v("profil"), aisance: v("aisance"), cohorte: v("cohorte"), campagne: v("campagne"), interne: f.elements.interne.checked });
@@ -4198,16 +4220,17 @@
       : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div>${estApp ? "" : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
+    // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${estApp ? ouvrirApp(d, va) : ""}</div>${estApp ? pastillesStatut(d, va) : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
-      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, "programme-beta": vueProgrammeBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
     const contenu = terrains ? ongletsApp("fanion", "operations") + pillsOpsFanion("terrains") + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
-    $("#page").innerHTML = tete + bandeauDep() + (estApp ? ouvrirApp(d, va) : "") + contenu;
+    $("#page").innerHTML = tete + bandeauDep() + contenu;
     // Les boutons marqués « data-monter » vont en haut à droite, à côté du titre de la page (CRM, Francois, 12 décembre 2026)
     $("#page").querySelectorAll("[data-monter]").forEach((el) => { const l = $("#page .tete-ligne"); if (l) l.appendChild(el); });
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
@@ -4227,8 +4250,9 @@
     let [vue, sous] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
     if (!vue) return false;
     if (vue === "testeurs") [vue, sous] = ["crm", "testeurs"]; // ancienne adresse (avant le 11 décembre 2026)
+    if (vue === "programme-beta") [vue, sous] = ["fanion", "programme-beta"]; // ancienne adresse (Messages, avant le 13 décembre 2026)
     etat.vue = ANCIENNES[vue] || vue;
-    etat.appOnglet = ["fonctions", "brief", "feuille", "docs", "operations"].includes(sous) ? "brief" : ""; if (etat.appOnglet) etat.briefOnglet = sous;
+    etat.appOnglet = ["fonctions", "brief", "feuille", "docs", "programme-beta", "operations"].includes(sous) ? "brief" : ""; if (etat.appOnglet) etat.briefOnglet = sous;
     if (etat.vue === "crm" && sous === "suivis") { etat.vue = "aujourdhui"; return true; }
     if (etat.vue === "crm" && sous === "ventes") sous = "organisations";
     if (etat.vue === "crm" && sous === "testeurs") { sous = "utilisateurs"; etat.crmFiltre = "testeurs"; }
@@ -4373,9 +4397,10 @@
     if (vue === "crm/testeurs") { vue = "crm/utilisateurs"; etat.crmFiltreVoulu = "testeurs"; }
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
     // Page d’une app : « commis/fonctions » ouvre son onglet Brief
-    const sousBrief = (/\/(fonctions|brief|feuille|docs|operations)$/.exec(vue) || [])[1];
+    if (vue === "programme-beta") vue = "fanion/programme-beta"; // Programme bêta : quitte Messages pour la page de chaque app (Francois, 13 décembre 2026)
+    const sousBrief = (/\/(fonctions|brief|feuille|docs|programme-beta|operations)$/.exec(vue) || [])[1];
     etat.appOnglet = sousBrief ? "brief" : ""; if (sousBrief) etat.briefOnglet = sousBrief;
-    vue = vue.replace(/\/(fonctions|brief|feuille|docs|operations)$/, "");
+    vue = vue.replace(/\/(fonctions|brief|feuille|docs|programme-beta|operations)$/, "");
     vue = ANCIENNES[vue] || vue;
     // Changer de rubrique par le menu remet les filtres à zéro; un sous-onglet garde le filtre d'application
     if (PARENT[vue] !== PARENT[etat.vue] || !PARENT[vue]) etat.app = "";
