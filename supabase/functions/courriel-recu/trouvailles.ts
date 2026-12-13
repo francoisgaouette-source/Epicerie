@@ -213,9 +213,10 @@ async function dejaRecue(admin: SupabaseClient, urls: string[], sujet: string, t
 
 // Tout le traitement d'une trouvaille. Renvoie ce qui a été fait (pour le journal de la fonction).
 // deno-lint-ignore no-explicit-any
-export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: string, texteBrut: string) {
+// « permis » : l'envoi vient du bouton de partage, dont la clé a déjà été vérifiée (trouvaille-partage).
+export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: string, texteBrut: string, o: { permis?: boolean } = {}) {
   const entetes = (m.headers || []) as { key: string; value: string }[];
-  const permis = await expediteurPermis(admin, de, entetes);
+  const permis = o.permis ? { ok: true, raison: "" } : await expediteurPermis(admin, de, entetes);
   if (!permis.ok) { console.error(`Trouvailles : ${de} ignoré (${permis.raison})`); return { ignore: true }; }
 
   const idMsg = String(m.messageId || "").trim().slice(0, 500) || null;

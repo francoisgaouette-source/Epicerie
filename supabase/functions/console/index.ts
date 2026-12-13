@@ -20,6 +20,7 @@ import { listeBetas } from "./betas.ts";
 import { actionBrief } from "./briefs.ts";
 import { deplacer, listeClassement } from "./classement.ts";
 import { actionTrouvaille, listeTrouvailles } from "./trouvailles.ts";
+import { actionPartage } from "./partage.ts";
 
 // ---------- Firebase (Fanion) ----------
 const PROJET = "pelland";
@@ -182,6 +183,8 @@ Deno.serve(async (req: Request) => {
 
     // ---------- Trouvailles ----------
     if (action.startsWith("trouvaille.")) return json(await actionTrouvaille(action, b, admin, noter, jeton));
+    // Bouton de partage « L'Établi » (raccourci Apple) : la clé du compte qui appelle
+    if (action.startsWith("partage.")) return json(await actionPartage(action, admin, uid, noter));
 
     if (action === "classement.deplacer") return json(await deplacer(b, admin, uid, noter));
 

@@ -286,8 +286,58 @@
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
         (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="nouvelle">← Retour aux trouvailles à traiter</button></p>`
           : traitees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Voir les trouvailles traitées (${traitees.length})</button></p>` : "") +
-        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : ""));
+        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "")) + sectionPartage();
   }
+  // ---------- Bouton de partage « L’Établi » (raccourci Apple, menu Partager de l’iPhone et de l’iPad) : la clé du compte, montrée une seule fois
+  const ADRESSE_PARTAGE = `${URL_SB}/functions/v1/trouvaille-partage`;
+  async function chargerPartage(action = "partage.etat") {
+    if (etat.partageEnCours) return;
+    etat.partageEnCours = true;
+    try { const r = await appel({ action }); etat.partage = r.cle || null; etat.partageNouvelle = r.nouvelle || ""; etat.partageErreur = ""; }
+    catch (e) { etat.partage = etat.partage || null; etat.partageErreur = e.message; }
+    etat.partageEnCours = false;
+    if (etat.vue === "trouvailles") rendre();
+  }
+  function sectionPartage() {
+    if (etat.role === "lecture") return "";
+    if (etat.partage === undefined) { chargerPartage(); return ""; }
+    const k = etat.partage, quand = (x) => new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(x));
+    const cle = etat.partageNouvelle || "VOTRE-CLÉ";
+    const etatCle = etat.partageNouvelle
+      ? `<div class="bandeau">Votre clé (elle ne sera plus montrée : copiez-la maintenant dans le raccourci) :</div>
+         <p><input class="champ" readonly value="${esc(etat.partageNouvelle)}" aria-label="Clé du raccourci" style="width:100%;font-family:monospace" onclick="this.select()"></p>
+         <p><button class="btn" type="button" data-partage="copier">Copier la clé</button></p>`
+      : k ? `<p>Clé active (se termine par <b>${esc(k.fin)}</b>), créée le ${esc(quand(k.cree))}. ${k.utilisee ? `Dernier envoi : ${esc(quand(k.utilisee))}.` : "Aucun envoi pour l’instant."}</p>
+         <p><button class="btn pale" type="button" data-partage="creer">Nouvelle clé</button> <button class="lien" type="button" data-partage="annuler">Annuler la clé</button></p>`
+      : `<p>Aucune clé pour l’instant.</p><p><button class="btn" type="button" data-partage="creer">Créer la clé</button></p>`;
+    return section("Bouton de partage « L’Établi »", "Sur l’iPhone et l’iPad : Partager › L’Établi, et la trouvaille arrive ici, rangée comme un courriel. Une seule clé à la fois ; l’annuler coupe le bouton tout de suite.",
+      (etat.partageErreur ? `<div class="bandeau">${esc(etat.partageErreur)}</div>` : "") + etatCle +
+      `<details class="plus"><summary>Installer le raccourci (5 minutes, une fois par appareil)</summary><ol class="lettre">
+        <li>Ouvrez cette page sur l’iPhone, créez la clé et copiez-la (ou faites-le ici et envoyez-la-vous par AirDrop).</li>
+        <li>Ouvrez l’app <b>Raccourcis</b>, touchez <b>+</b>, puis nommez le raccourci <b>L’Établi</b>.</li>
+        <li>Touchez <b>ⓘ</b> (en bas) et activez <b>Afficher dans la feuille de partage</b>. Dans « Reçoit », gardez <b>URL</b>, <b>Texte</b>, <b>Images</b> et <b>Fichiers</b>.</li>
+        <li>Ajoutez l’action <b>Obtenir les images de l’entrée</b> (entrée : <i>Entrée du raccourci</i>).</li>
+        <li>Ajoutez l’action <b>Obtenir le contenu de l’URL</b>. Adresse : <code>${esc(ADRESSE_PARTAGE)}</code>. Touchez la flèche pour voir plus :
+          <ul><li>Méthode : <b>POST</b></li>
+          <li>En-têtes : ajoutez <b>Authorization</b>, valeur <code>Bearer ${esc(cle)}</code> (le mot Bearer, une espace, puis la clé)</li>
+          <li>Corps de la requête : <b>Formulaire</b>. Champ <b>texte</b> (Texte) = <i>Entrée du raccourci</i>. Champ <b>image</b> (Fichier) = <i>Images</i>.</li></ul></li>
+        <li>Ajoutez l’action <b>Afficher la notification</b> avec <i>Contenu de l’URL</i> : elle dira « Trouvaille envoyée à L’Établi ✓ ».</li>
+        <li>Essayez : dans Instagram, Partager › (plus d’options) › <b>L’Établi</b>. La trouvaille apparaît ici en quelques secondes.</li>
+        <li>Pour ajouter un mot ou une dictée : dupliquez le raccourci (« L’Établi + note »), ajoutez au début <b>Demander une entrée</b> (Texte), et dans le formulaire un champ <b>note</b> (Texte) = <i>Entrée demandée</i>. Le micro du clavier permet de dicter.</li>
+      </ol><p class="note">Sur l’iPad, refaites les mêmes étapes avec la même clé. Si un appareil est perdu, touchez « Nouvelle clé » : l’ancienne cesse de fonctionner.</p></details>`);
+  }
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-partage]"); if (!b) return;
+    const geste = b.dataset.partage;
+    if (geste === "copier") {
+      try { await navigator.clipboard.writeText(etat.partageNouvelle); toast("Clé copiée."); } catch { toast("La copie n’a pas fonctionné : touchez la clé pour la sélectionner.", true); }
+      return;
+    }
+    if (geste === "annuler" && !(await confirmer({ titre: "Annuler la clé?", texte: "Le bouton de partage cessera de fonctionner sur tous vos appareils, jusqu’à ce que vous créiez une nouvelle clé.", bouton: "Annuler la clé" }))) return;
+    if (geste === "creer" && etat.partage && !(await confirmer({ titre: "Créer une nouvelle clé?", texte: "L’ancienne cesse de fonctionner tout de suite : il faudra coller la nouvelle dans le raccourci de chaque appareil.", bouton: "Nouvelle clé" }))) return;
+    b.disabled = true;
+    await chargerPartage(geste === "annuler" ? "partage.annuler" : "partage.creer");
+  });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-filtre-trouv],[data-statut-trouv],[data-trouv]"); if (!b) return;
     if (b.dataset.filtreTrouv) { etat.filtreTrouv = b.dataset.filtreTrouv; return rendre(); }
