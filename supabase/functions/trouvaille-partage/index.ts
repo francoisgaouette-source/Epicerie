@@ -1,6 +1,6 @@
 // Bouton de partage « L'Établi » : le raccourci Apple (menu Partager de l'iPhone et de l'iPad) envoie ici un lien, un texte ou une image.
 // La trouvaille suit exactement le même chemin qu'un courriel à trouvailles@letabli.ai (même rangement par app, mêmes doublons, même titre).
-// Appelée sans jeton Supabase (verify_jwt = false) : elle exige la clé créée dans la console (Messages › Trouvailles), dont on ne garde
+// Appelée sans jeton Supabase (verify_jwt = false) : elle exige la clé créée dans la console (La Vigie › Trouvailles), dont on ne garde
 // que l'empreinte, et que la console peut annuler. La réponse est une phrase courte : le raccourci l'affiche telle quelle.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -43,12 +43,12 @@ async function lire(req: Request) {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return phrase("Méthode non permise.", 405);
   const cle = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
-  if (!/^etabli_[A-Za-z0-9_-]{30,80}$/.test(cle)) return phrase("Clé absente ou invalide : recopiez-la depuis la console (Messages › Trouvailles).", 401);
+  if (!/^etabli_[A-Za-z0-9_-]{30,80}$/.test(cle)) return phrase("Clé absente ou invalide : recopiez-la depuis la console (La Vigie › Trouvailles).", 401);
   if (Number(req.headers.get("content-length") || 0) > MAX) return phrase("Trop gros : 15 Mo au plus.", 413);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: k } = await admin.from("console_cles_partage").select("id, admin").eq("empreinte", await empreinte(cle)).is("annulee", null).maybeSingle();
-  if (!k) return phrase("Cette clé a été annulée : créez-en une nouvelle dans la console (Messages › Trouvailles).", 401);
+  if (!k) return phrase("Cette clé a été annulée : créez-en une nouvelle dans la console (La Vigie › Trouvailles).", 401);
   // La clé appartient toujours à un compte de la console avec plein accès
   const { data: qui } = await admin.from("console_admins").select("role").eq("user_id", k.admin).maybeSingle();
   if (!qui || !["proprio", "gestion"].includes(String(qui.role))) return phrase("Ce compte n'a plus accès à la console.", 403);

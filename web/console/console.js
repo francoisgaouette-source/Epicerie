@@ -296,7 +296,7 @@
     try { const r = await appel({ action }); etat.partage = r.cle || null; etat.partageNouvelle = r.nouvelle || ""; etat.partageErreur = ""; }
     catch (e) { etat.partage = etat.partage || null; etat.partageErreur = e.message; }
     etat.partageEnCours = false;
-    if (etat.vue === "trouvailles") rendre();
+    if (["trouvailles", "vigie"].includes(etat.vue)) rendre();
   }
   function sectionPartage() {
     if (etat.role === "lecture") return "";
