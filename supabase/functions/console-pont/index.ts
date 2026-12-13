@@ -8,7 +8,7 @@
 //   Le Seuil et La Voûte : lecture seulement (« tout »)
 //   HoldingAI Compte : { action: "statut_app", slug, statut: "beta" | "veille" | "ne_pas_batir" | null (En ligne) } (gestion)
 //   HoldingAI Compte, testeurs bêta : « tout » ajoute testeurs (console_testeurs);
-//     { action: "testeurs_creer", nombre, prefixe } et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
+//     { action: "testeurs_creer", nombre, prefixe, app? } et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
 //   HoldingAI Compte, avis de vive voix des testeurs : « tout » ajoute avis_testeurs (console_avis_testeurs);
 //     { action: "avis_statut", id, statut: "nouveau" | "fait" | "ecarte" } (gestion)
 //   HoldingAI Compte, animations à approuver : « tout » ajoute animations (console_animations);
@@ -187,9 +187,11 @@ Deno.serve(async (req: Request) => {
       if (action === "testeurs_creer") {
         const nombre = Number(b.nombre); if (!Number.isInteger(nombre) || nombre < 1 || nombre > 100) return json({ erreur: "Entre 1 et 100 codes à la fois." }, 400);
         const prefixe = String(b.prefixe || "BETA").trim().toUpperCase(); if (!/^[A-Z0-9]{2,12}$/.test(prefixe)) return json({ erreur: "Le début du code : 2 à 12 lettres ou chiffres, sans espace." }, 400);
-        const { data, error } = await db.rpc("console_testeurs_creer", { p_nombre: nombre, p_prefixe: prefixe, p_nom: "Testeur" });
-        if (error) return json({ erreur: error.message }, 500);
-        crees = data; await noter("testeurs", `${nombre} codes`, { prefixe, codes: data });
+        // L'app du code (13 décembre 2026) : une étiquette et le lien à envoyer; le code ouvre toujours toutes les apps
+        const app = String(b.app || "").trim(); if (app && !/^[a-z-]{2,30}$/.test(app)) return json({ erreur: "App invalide." }, 400);
+        const { data, error } = await db.rpc("console_testeurs_creer", { p_nombre: nombre, p_prefixe: prefixe, p_nom: "Testeur", p_app: app || null });
+        if (error) return json({ erreur: /app_invalide/.test(error.message) ? "Cette app n'existe pas dans le compte." : error.message }, error.message.includes("app_invalide") ? 400 : 500);
+        crees = data; await noter("testeurs", `${nombre} codes`, { prefixe, app: app || null, codes: data });
       } else {
         const code = String(b.code || ""); if (!/^[A-Z0-9]{2,12}-[A-Z0-9]{4,8}$/.test(code)) return json({ erreur: "Code invalide." }, 400);
         const { data, error } = await db.rpc("console_testeur_actif", { p_code: code, p_actif: !!b.actif });

@@ -1489,11 +1489,14 @@
       chiffres([[ts.length, ts.length > 1 ? "codes" : "code"], [pris, pris > 1 ? "utilisés" : "utilisé"], [ts.filter((x) => !x.uid && x.actif).length, "libres"], [ts.filter((x) => !x.actif).length, ts.filter((x) => !x.actif).length > 1 ? "retirés" : "retiré"]]) +
       `<form class="invite" id="f-testeurs"><label>Combien de codes<input id="in-nb-codes" type="number" min="1" max="100" value="${n}" required></label>
         <label>Début du code<input id="in-prefixe" maxlength="12" value="${esc(etat.prefixeCodes || "BETA")}" pattern="[A-Za-z0-9]{2,12}" autocomplete="off"></label>
-        <button class="btn" type="submit" id="b-creer-codes">Créer ${n} code${n > 1 ? "s" : ""}</button></form>` +
-      table([{ t: "Code" }, { t: "Testeur" }, { t: "Utilisé" }, { t: "Mode par app" }, { t: "État" }],
+        <label>Pour quelle app<select id="in-app-codes"><option value="">Toutes (sans app précise)</option>${(c.apps || []).filter((a) => nomApp[cleApp(a.slug)]).sort((a, b) => nomApp[cleApp(a.slug)].localeCompare(nomApp[cleApp(b.slug)], "fr")).map((a) => `<option value="${esc(a.slug)}"${etat.appCodes === a.slug ? " selected" : ""}>${esc(nomApp[cleApp(a.slug)])}</option>`).join("")}</select></label>
+        <button class="btn" type="submit" id="b-creer-codes">Créer ${n} code${n > 1 ? "s" : ""}</button></form>
+      <p class="note">L’app sert d’étiquette et de lien : « Copier » donne le code avec l’adresse de l’app. Le code ouvre quand même toutes les apps.</p>` +
+      table([{ t: "Code" }, { t: "App" }, { t: "Testeur" }, { t: "Utilisé" }, { t: "Mode par app" }, { t: "État" }],
         ts.map((x) => {
           const p = x.personne, modes = Object.entries(x.modes || {});
-          return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}">Copier</button>`,
+          return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}" data-copier-app="${esc(x.app || "")}">Copier</button>`,
+            x.app ? puce(cleApp(x.app)) : `<small>Toutes</small>`,
             `<div><span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>${gens.filter((g) => memePersonne(x, g)).map((g) => `<small>Fiche CRM : ${ficheBtn(g)}</small>`).join("")}${(() => { const av = (c.avis_testeurs || []).filter((a) => a.code === x.code).length; return av ? `<small><button class="lien" data-vue="problemes">${pl(av, "avis envoyé", "avis envoyés")}</button></small>` : ""; })()}</div>`,
             esc(x.utilise_le ? jour(x.utilise_le) : "–"),
             modes.length ? `<span class="puces">${modes.map(([a, m]) => `<span class="puce-app">${mini(cleApp(a))}${esc(nomApp[cleApp(a)] || a)} : ${esc(MODES_BETA[m] || m)}</span>`).join("")}</span>` : (x.uid ? "aucun choisi" : "–"),
@@ -3655,7 +3658,9 @@
       sectionAvisTesteurs(d.compte || {}) +
       section("Envoyés depuis un bêta", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…). L’app est sur chaque commentaire.",
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
-        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.")));
+        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.")) +
+      // Les codes testeur reviennent ici (13 décembre 2026) : ils n’étaient plus visibles depuis le retrait de la pastille Testeurs du CRM
+      sectionTesteurs(d.compte || {}, personnesCrm(d)));
   }
   // L'aiguillage des courriels (recus+<code>@letabli.ai), lu dans HoldingAI Compte (console_aiguillage) à l'ouverture de la rubrique.
   // Le journal ne garde que l'expéditeur, l'objet, les apps et le résultat, pendant 90 jours : jamais le contenu du courriel.
@@ -4161,9 +4166,9 @@
   $("#page").addEventListener("submit", async (e) => {
     if (e.target.id !== "f-testeurs") return;
     e.preventDefault();
-    const nombre = Number($("#in-nb-codes").value), prefixe = $("#in-prefixe").value.trim().toUpperCase() || "BETA", b = $("#b-creer-codes");
-    etat.nbCodes = nombre; etat.prefixeCodes = prefixe; b.disabled = true;
-    try { const r = await pontApp("compte", { action: "testeurs_creer", nombre, prefixe }); etat.d.compte.testeurs = r.testeurs; rendre(); toast(`${(r.crees || []).length} codes créés.`); }
+    const nombre = Number($("#in-nb-codes").value), prefixe = $("#in-prefixe").value.trim().toUpperCase() || "BETA", b = $("#b-creer-codes"), app = $("#in-app-codes").value;
+    etat.nbCodes = nombre; etat.prefixeCodes = prefixe; etat.appCodes = app; b.disabled = true;
+    try { const r = await pontApp("compte", { action: "testeurs_creer", nombre, prefixe, app }); etat.d.compte.testeurs = r.testeurs; rendre(); toast(`${(r.crees || []).length} codes créés.`); }
     catch (err) { b.disabled = false; toast(err.message, true); }
   });
   // Banque d’idées d’animation : ajouter une idée
@@ -4433,7 +4438,10 @@
       return analyserAvisTesteurs([a], !!(etat.avisIdees || {})[cleAvisTesteur(a)]);
     }
     if (b.dataset.copierCode) {
-      try { await navigator.clipboard.writeText(b.dataset.copierCode); toast(`Code ${b.dataset.copierCode} copié.`); } catch (err) { toast("La copie n'a pas fonctionné : sélectionnez le code à la main.", true); }
+      // Un code pour une app : le code et l’adresse à essayer (le bêta s’il répond, sinon le site), prêts à envoyer
+      const k = b.dataset.copierApp ? cleApp(b.dataset.copierApp) : "", url = k ? BETAS[k] || SITES[k] || "" : "";
+      const texte = url ? `Ton code testeur pour ${nomApp[k] || k} : ${b.dataset.copierCode}\n${url}` : b.dataset.copierCode;
+      try { await navigator.clipboard.writeText(texte); toast(url ? `Code ${b.dataset.copierCode} copié avec l’adresse de ${nomApp[k] || k}.` : `Code ${b.dataset.copierCode} copié.`); } catch (err) { toast("La copie n'a pas fonctionné : sélectionnez le code à la main.", true); }
       return;
     }
     if (b.dataset.testeurActif) {
