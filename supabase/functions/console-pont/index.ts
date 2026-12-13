@@ -8,7 +8,8 @@
 //   Le Seuil et La Voûte : lecture seulement (« tout »)
 //   HoldingAI Compte : { action: "statut_app", slug, statut: "beta" | "veille" | "ne_pas_batir" | null (En ligne) } (gestion)
 //   HoldingAI Compte, testeurs bêta : « tout » ajoute testeurs (console_testeurs);
-//     { action: "testeurs_creer", nombre, prefixe, app? } et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
+//     { action: "testeurs_creer", nombre, prefixe, app? }, { action: "testeur_regler", code, campagne, cohorte, profil, aisance, interne } (gestion)
+//   Programme bêta : { action: "beta_programme", app } (lecture) et { action: "beta_aide", code, app, mission, role } (gestion) et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
 //   HoldingAI Compte, avis de vive voix des testeurs : « tout » ajoute avis_testeurs (console_avis_testeurs);
 //     { action: "avis_statut", id, statut: "nouveau" | "fait" | "ecarte" } (gestion)
 //   HoldingAI Compte, animations à approuver : « tout » ajoute animations (console_animations);
@@ -97,6 +98,13 @@ Deno.serve(async (req: Request) => {
           idees: id.error ? null : id.data, idees_erreur: id.error ? id.error.message : null });
       }
       return json({ ...data, role });
+    }
+    // Programme bêta (13 décembre 2026) : événements et réponses d'une app, lus par la console (tous les comptes de la console)
+    if (APP === "compte" && action === "beta_programme") {
+      const app = String(b.app || ""); if (!/^[a-z0-9-]{2,40}$/.test(app)) return json({ erreur: "App invalide." }, 400);
+      const { data, error } = await db.rpc("console_beta", { p_app: app });
+      if (error) return json({ erreur: error.message }, 500);
+      return json(data);
     }
     if (action === "viralite") {
       const { data, error } = await db.rpc("console_viralite");
@@ -201,6 +209,31 @@ Deno.serve(async (req: Request) => {
       const { data: testeurs, error } = await db.rpc("console_testeurs");
       if (error) return json({ erreur: error.message }, 500);
       return json({ ok: true, crees, testeurs });
+    }
+    // Réglages d'un code testeur (campagne, cohorte, profil, aisance, interne) et aide de l'animateur notée à la main
+    if (APP === "compte" && action === "testeur_regler") {
+      const code = String(b.code || ""); if (!/^[A-Z0-9]{2,12}-[A-Z0-9]{4,8}$/.test(code)) return json({ erreur: "Code invalide." }, 400);
+      const cle = (v: unknown) => String(v ?? "").trim().toLowerCase();
+      const campagne = cle(b.campagne), profil = cle(b.profil), aisance = cle(b.aisance), cohorte = String(b.cohorte ?? "").trim().slice(0, 40);
+      if (campagne && !/^[a-z0-9-]{2,40}$/.test(campagne)) return json({ erreur: "Campagne : lettres, chiffres et tirets (ex. pilote-19-dec)." }, 400);
+      if (profil && !/^[a-z0-9-]{2,40}$/.test(profil)) return json({ erreur: "Profil invalide." }, 400);
+      if (aisance && !["a-l-aise", "moyenne", "peu-a-l-aise"].includes(aisance)) return json({ erreur: "Aisance invalide." }, 400);
+      const { error } = await db.rpc("console_testeur_regler", { p_code: code, p_campagne: campagne, p_cohorte: cohorte, p_profil: profil, p_aisance: aisance, p_interne: !!b.interne });
+      if (error) return json({ erreur: /code_inconnu/.test(error.message) ? "Code introuvable." : error.message }, 400);
+      await noter("testeur", code, { geste: "reglages", campagne, cohorte, profil, aisance, interne: !!b.interne });
+      const { data: testeurs, error: e2 } = await db.rpc("console_testeurs");
+      if (e2) return json({ erreur: e2.message }, 500);
+      return json({ ok: true, testeurs });
+    }
+    if (APP === "compte" && action === "beta_aide") {
+      const code = String(b.code || ""), app = String(b.app || ""), mission = String(b.mission || ""), r = String(b.role || "");
+      if (!/^[A-Z0-9]{2,12}-[A-Z0-9]{4,8}$/.test(code) || !/^[a-z0-9-]{2,40}$/.test(app) || !/^[a-z0-9-]{2,40}$/.test(mission)) return json({ erreur: "Aide invalide." }, 400);
+      const { error } = await db.rpc("console_beta_aide", { p_code: code, p_app: app, p_mission: mission, p_role: ["organisateur", "participant"].includes(r) ? r : null });
+      if (error) return json({ erreur: /code_inconnu/.test(error.message) ? "Ce code n'est pas encore utilisé." : error.message }, 400);
+      await noter("beta", code, { geste: "aide_animateur", app, mission });
+      const { data, error: e2 } = await db.rpc("console_beta", { p_app: app });
+      if (e2) return json({ erreur: e2.message }, 500);
+      return json(data);
     }
     if (APP === "compte" && action === "avis_statut") {
       const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Avis invalide." }, 400);

@@ -774,3 +774,4 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .point-etat { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: #2F7D4F; } .point-etat.panne { background: #C0392B; } .point-etat.lent { background: #D9662F; }
 .pastilles-pm { margin: 14px 0 4px; } .onglets-ligne > .onglets-word + .onglets-word { margin-left: 8px; }
 .tt-fichiers { display: grid; gap: 4px; margin: 12px 0; } .tt-fichiers .tu-ligne { grid-template-columns: 1fr auto; }
+.filtres-beta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 12px; } .filtres-beta label { display: grid; gap: 2px; font-size: .85rem; } .beta-chrono, .beta-reponses { display: grid; gap: 4px; padding-left: 1.2em; } .beta-chrono small, .beta-reponses small { color: var(--doux, #6b6258); }

@@ -2838,7 +2838,7 @@
     infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
-    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
+    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"], ["programme-beta", "Programme bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
@@ -2864,6 +2864,7 @@
     atraiter: "Tout ce qui arrive : courriels, idées, trouvailles, problèmes et avis des testeurs. Ce qui est traité sort de la liste.",
     courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
     problemes: "Questions et problèmes signalés par les membres dans les apps.",
+    "programme-beta": "Le pilote du Fanion : qui entre, qui réussit seul ou avec aide, où on perd les gens, ce qu’ils en disent.",
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
@@ -3649,6 +3650,150 @@
     return vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question" && x.source !== "beta") } });
   }
   // Bêta : les commentaires des testeurs (Francois, 12 décembre 2026) : avis de vive voix (menu de Philippe) et idées envoyées depuis un bêta
+  // ---------- Programme bêta (brief de Francois, pilote Le Fanion du 19 décembre 2026; lot 1, 13 décembre 2026)
+  // Missions et profils du pilote : configuration dans le code (version « pilote-1 »), comme le permet le lot 1 du brief.
+  const PROFILS_BETA = [["organisateur-gang", "Organisateur de gang"], ["joueur-invite", "Joueur invité"], ["joueur-ligue", "Joueur de ligue ou de club"], ["pro-club", "Pro ou gérant de club"]];
+  const AISANCE_BETA = [["a-l-aise", "À l’aise avec le numérique"], ["moyenne", "Moyennement à l’aise"], ["peu-a-l-aise", "Peu à l’aise"]];
+  const MISSIONS_BETA = {
+    fanion: { version: "pilote-1", organisateur: [["profil", "Complète ton profil"], ["gang", "Prépare ta gang"], ["sortie", "Prépare ta prochaine sortie", "succes"],
+      ["jeu", "Choisis le jeu"], ["quatuors", "Forme les quatuors"], ["labo", "Explore le Laboratoire", "facultative"]],
+      participant: [["reponse", "Réponds à une invitation", "succes"]] },
+  };
+  const QUESTIONS_BETA = [["expliquer", "Comment expliquerais-tu l’app à un ami ?"], ["aide", "Qu’est-ce qui t’a le plus aidé ?"], ["hesite", "Où as-tu hésité ou décidé d’arrêter ?"], ["pourquoi", "Pourquoi ?"]];
+  const EVENEMENTS_BETA = { invite_sent: "invitation envoyée", invite_delivered: "invitation livrée", invite_failed: "invitation en échec", first_login: "première connexion",
+    role_selected: "rôle choisi", video_shown: "vidéo proposée", video_started: "vidéo commencée", video_progress: "vidéo en cours", video_completed: "vidéo terminée",
+    video_skipped: "vidéo passée", video_error: "vidéo en erreur", tour_started: "visite commencée", step_viewed: "étape vue", step_completed: "étape réussie",
+    step_skipped: "étape passée", tour_paused: "visite en pause", tour_resumed: "visite reprise", tour_completed: "visite terminée", mission_offered: "mission proposée",
+    mission_started: "mission commencée", help_requested: "indice demandé", facilitator_help: "aide de l’animateur", mission_deferred: "mission remise à plus tard",
+    mission_succeeded: "mission réussie", outing_saved: "partie enregistrée", attendance_confirmed: "présence confirmée", teams_saved: "quatuors enregistrés",
+    invitation_confirmed: "invitation confirmée", meaningful_action: "action utile", feedback_submitted: "avis envoyé", survey_answered: "sondage répondu",
+    reminder_sent: "relance envoyée", reminder_opened: "relance ouverte", app_error: "erreur de l’app" };
+  const BETA = {};
+  const nSur = (n, sur) => (sur ? `${n}/${sur} (${Math.round((100 * n) / sur)} %)` : "Non mesurable");
+  const quantile = (l, q) => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.ceil(q * s.length) - 1)]; };
+  const dureeBeta = (ms) => ms == null ? "–" : ms < 3600000 ? `${Math.round(ms / 60000)} min` : `${(ms / 3600000).toFixed(1).replace(".", ",")} h`;
+  async function chargerBeta(app) {
+    BETA[app] = { en: true };
+    try { BETA[app] = { d: await pontApp("compte", { action: "beta_programme", app }) }; } catch (e) { BETA[app] = { erreur: e.message }; }
+    if (etat.vue === "programme-beta") rendre();
+  }
+  function vueProgrammeBeta(d) {
+    const apps = (((d.compte || {}).apps) || []).filter((a) => nomApp[cleApp(a.slug)]);
+    const app = etat.betaApp || "fanion", x = BETA[app], cfg = MISSIONS_BETA[cleApp(app)];
+    if (!x) setTimeout(() => chargerBeta(app), 0);
+    const choixApp = `<label>App<select data-beta-choix="app">${apps.map((a) => `<option value="${esc(a.slug)}"${a.slug === app ? " selected" : ""}>${esc(nomApp[cleApp(a.slug)])}</option>`).join("")}</select></label>`;
+    if (!x || x.en) return `<div class="filtres-beta">${choixApp}</div><p class="charge">Lecture du programme…</p>`;
+    if (x.erreur) return `<div class="filtres-beta">${choixApp}</div><p class="vide alerte">Données indisponibles : ${esc(x.erreur)}</p>`;
+    const D = x.d, F = etat.betaFiltres || {}, vals = (k) => [...new Set(D.testeurs.map((t) => t[k]).filter(Boolean))].sort();
+    const sel = (k, mot, l) => `<label>${mot}<select data-beta-choix="${k}"><option value="">Tous</option>${l.map(([v, m]) => `<option value="${esc(v)}"${F[k] === v ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
+    const nomProfil = (v) => (PROFILS_BETA.find(([k]) => k === v) || [v, v || "–"])[1], nomAisance = (v) => (AISANCE_BETA.find(([k]) => k === v) || [v, v || "–"])[1];
+    const filtres = `<div class="filtres-beta">${choixApp}${sel("campagne", "Campagne", vals("campagne").map((v) => [v, v]))}${sel("cohorte", "Cohorte", vals("cohorte").map((v) => [v, v]))}` +
+      `${sel("profil", "Profil", PROFILS_BETA)}${sel("aisance", "Aisance", AISANCE_BETA)}${sel("role", "Rôle", [["organisateur", "Organisateur"], ["participant", "Participant"]])}</div>`;
+    // Les testeurs retenus : ni internes, ni hors des filtres. Les événements du mode pratique restent à part.
+    const internes = D.testeurs.filter((t) => t.interne).length;
+    const parCode = new Map(), evs = D.evenements.filter((e) => e.mode !== "pratique");
+    for (const e of evs) { if (!parCode.has(e.code)) parCode.set(e.code, []); parCode.get(e.code).push(e); }
+    const roleDe = (c) => { const l = parCode.get(c) || []; const r = [...l].reverse().find((e) => e.role); return r ? r.role : (D.testeurs.find((t) => t.code === c) || {}).profil === "joueur-invite" ? "participant" : "organisateur"; };
+    const T = D.testeurs.filter((t) => !t.interne && ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || t[k] === F[k]) && (!F.role || roleDe(t.code) === F.role));
+    const codes = new Set(T.map((t) => t.code)), a = (nom, c) => (parCode.get(c) || []).filter((e) => e.nom === nom);
+    const entres = T.filter((t) => t.utilise_le || a("first_login", t.code).length);
+    const avec = (nom, m) => [...codes].filter((c) => (parCode.get(c) || []).some((e) => e.nom === nom && (!m || e.mission === m)));
+    // Par mission : commencée, réussie seule ou avec aide (indice ou animateur avant la première réussite), remise, jamais commencée
+    const lignesMission = (role) => (cfg ? cfg[role] : []).map(([m, mot, sorte]) => {
+      const debut = [...codes].filter((c) => (parCode.get(c) || []).some((e) => e.mission === m && ["mission_started", "mission_succeeded", "help_requested"].includes(e.nom)));
+      const exposes = avec("mission_offered", m), jamais = exposes.filter((c) => !debut.includes(c));
+      let seuls = 0, aides = 0, inconnue = 0;
+      for (const c of debut) {
+        const l = parCode.get(c), ok = l.find((e) => e.nom === "mission_succeeded" && e.mission === m); if (!ok) continue;
+        const aide = l.some((e) => e.mission === m && ["help_requested", "facilitator_help"].includes(e.nom) && t(e.le) <= t(ok.le));
+        if (aide) aides++; else seuls++;
+      }
+      const demandes = debut.filter((c) => parCode.get(c).some((e) => e.mission === m && e.nom === "help_requested")).length;
+      const remises = debut.filter((c) => parCode.get(c).some((e) => e.mission === m && e.nom === "mission_deferred")).length;
+      return [`${esc(mot)}${sorte === "succes" ? ` <span class="tampon">Premier succès</span>` : sorte === "facultative" ? ` <small>facultative</small>` : ""}`,
+        nSur(debut.length, codes.size), nSur(seuls + aides, debut.length), nSur(seuls, debut.length), nSur(aides, debut.length), nSur(demandes, debut.length), nSur(remises, debut.length), String(jamais.length)];
+    });
+    // Premier succès réel : temps écoulé entre la première connexion et la réussite (pas encore le temps actif)
+    const temps = [], succesM = cfg ? [...cfg.organisateur, ...cfg.participant].filter(([, , s]) => s === "succes").map(([m]) => m) : [];
+    let seuls24 = 0, admissibles = 0;
+    for (const c of codes) {
+      const l = parCode.get(c) || [], login = l.find((e) => e.nom === "first_login"), ok = l.find((e) => e.nom === "mission_succeeded" && succesM.includes(e.mission));
+      if (login && Date.now() - t(login.le) >= JOUR) { admissibles++; if (ok && t(ok.le) - t(login.le) <= JOUR && !l.some((e) => ["help_requested", "facilitator_help"].includes(e.nom) && e.mission === ok.mission && t(e.le) <= t(ok.le))) seuls24++; }
+      if (login && ok) temps.push(t(ok.le) - t(login.le));
+    }
+    const vid = (n) => avec(n).length, tour = (n) => avec(n).length, erreurs = avec("app_error").length;
+    const rep = D.reponses.filter((r) => codes.has(r.code)), notes = rep.filter((r) => r.question === "facilite" && r.note);
+    const moyenne = notes.length ? (notes.reduce((s, r) => s + r.note, 0) / notes.length).toFixed(1).replace(".", ",") : null;
+    const fiche = etat.betaFiche && codes.has(etat.betaFiche) ? etat.betaFiche : null;
+    const derniere = (c) => { const l = parCode.get(c) || []; return l.length ? l[l.length - 1] : null; };
+    const etatTesteur = (tt) => { const l = parCode.get(tt.code) || [], der = derniere(tt.code);
+      if (!tt.utilise_le && !l.length) return "Jamais connecté";
+      if (l.some((e) => e.nom === "mission_succeeded" && succesM.includes(e.mission))) return "Premier succès";
+      if (der && ["app_error", "help_requested"].includes(der.nom)) return "Bloqué ?";
+      return der && Date.now() - t(der.le) > JOUR ? "Interrompu" : "En cours"; };
+    const regler = etat.betaRegler && D.testeurs.find((tt) => tt.code === etat.betaRegler);
+    return filtres +
+      `<p class="note">Lu ${esc(moment(D.lu_le))}. ${pl(T.length, "testeur retenu", "testeurs retenus")}${internes ? `, ${pl(internes, "compte interne écarté", "comptes internes écartés")}` : ""}. Les événements du mode pratique sont comptés à part. <button class="lien" type="button" data-beta-geste="relire">Relire</button></p>` +
+      section("Vue d’ensemble", "Toujours en nombre sur total. « Non mesurable » quand personne n’est encore concerné.",
+        chiffres([[nSur(entres.length, T.length), "sont entrés (code utilisé)"], [nSur(seuls24, admissibles), "premier succès seuls en 24 h"],
+          [temps.length ? `${dureeBeta(quantile(temps, 0.5))} · ${dureeBeta(quantile(temps, 0.9))}` : "–", "médiane · 90e percentile jusqu’au premier succès"],
+          [nSur(erreurs, entres.length), "ont eu une erreur de l’app"]]) +
+        `<p class="note">Vidéo : ${nSur(vid("video_completed"), vid("video_started"))} terminées, ${vid("video_skipped")} passées, ${vid("video_error")} en erreur. Visite (facultative) : ${nSur(tour("tour_completed"), tour("tour_started"))} terminées. Le temps est le temps écoulé, pas encore le temps actif.</p>`) +
+      (cfg ? section("Missions de l’organisateur", `Parcours ${esc(cfg.version)}. Une réussite après un indice ou l’aide de l’animateur compte comme « avec aide ».`,
+          table([{ t: "Mission" }, { t: "Commencée" }, { t: "Réussie en tout" }, { t: "Réussie seule" }, { t: "Réussie avec aide" }, { t: "Indice demandé" }, { t: "Remise à plus tard" }, { t: "Proposée, jamais commencée", n: 1 }], lignesMission("organisateur"), "")) +
+        section("Mission du participant", "Les participants sans invitation ne comptent pas tant qu’ils ne peuvent pas agir.",
+          table([{ t: "Mission" }, { t: "Commencée" }, { t: "Réussie en tout" }, { t: "Réussie seule" }, { t: "Réussie avec aide" }, { t: "Indice demandé" }, { t: "Remise à plus tard" }, { t: "Proposée, jamais commencée", n: 1 }], lignesMission("participant"), ""))
+        : section("Missions", "", `<p class="vide">Aucune mission définie pour cette app.</p>`)) +
+      section("Questions de sortie", moyenne ? `Facilité : ${moyenne} sur 5 (${pl(notes.length, "note", "notes")}).` : "Aucune note de facilité pour l’instant.",
+        QUESTIONS_BETA.map(([q, mot]) => { const l = rep.filter((r) => r.question === q && r.texte);
+          return `<h3>${esc(mot)} <small>${pl(l.length, "réponse", "réponses")}</small></h3>${l.length ? `<ul class="beta-reponses">${l.map((r) => `<li>${esc(r.texte)} <small>${esc(r.code)} · ${esc(jour(r.maj))}</small></li>`).join("")}</ul>` : `<p class="vide">Aucune réponse.</p>`}`; }).join("")) +
+      section("Testeurs", "Le code sert de pseudonyme. Cliquez un code pour voir sa chronologie; « Régler » pour son profil, sa cohorte et sa campagne.",
+        (regler ? `<form id="f-beta-regler" class="crm-form" data-code="${esc(regler.code)}"><b>Régler ${esc(regler.code)}</b>
+          <label>Profil<select name="profil"><option value="">–</option>${PROFILS_BETA.map(([v, m]) => `<option value="${v}"${regler.profil === v ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+          <label>Aisance<select name="aisance"><option value="">–</option>${AISANCE_BETA.map(([v, m]) => `<option value="${v}"${regler.aisance === v ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+          <label>Cohorte<input name="cohorte" maxlength="40" value="${esc(regler.cohorte || "")}" placeholder="ex. accueil, acces-direct"></label>
+          <label>Campagne<input name="campagne" maxlength="40" value="${esc(regler.campagne || "")}" placeholder="ex. pilote-19-dec" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <label><input type="checkbox" name="interne"${regler.interne ? " checked" : ""}> Compte interne (écarté des chiffres)</label>
+          <div class="dlg-actions"><button class="btn" type="submit">Enregistrer</button><button class="lien" type="button" data-beta-geste="fermer">Annuler</button></div></form>` : "") +
+        table([{ t: "Code" }, { t: "Profil" }, { t: "Aisance" }, { t: "Cohorte" }, { t: "Campagne" }, { t: "État" }, { t: "Dernière activité" }, { t: "" }],
+          D.testeurs.filter((tt) => ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || tt[k] === F[k])).map((tt) => { const der = derniere(tt.code);
+            return [`<button class="lien" type="button" data-beta-fiche="${esc(tt.code)}">${esc(tt.code)}</button>${tt.interne ? ` <span class="tampon neutre">Interne</span>` : ""}`,
+              esc(nomProfil(tt.profil)), esc(nomAisance(tt.aisance)), esc(tt.cohorte || "–"), esc(tt.campagne || "–"), esc(etatTesteur(tt)),
+              der ? `${esc(EVENEMENTS_BETA[der.nom] || der.nom)} <small>${esc(moment(der.le))}</small>` : "–",
+              etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>` : ""]; }),
+          "Aucun code testeur pour cette app. Créez-en dans Soutien › Bêta.")) +
+      (fiche ? section(`Chronologie de ${esc(fiche)}`, "Heure de Montréal. Les gestes du mode pratique sont marqués.",
+          `<ol class="beta-chrono">${D.evenements.filter((e) => e.code === fiche).map((e) => `<li><small>${esc(moment(e.le))}</small> ${esc(EVENEMENTS_BETA[e.nom] || e.nom)}${e.mission ? ` · ${esc(e.mission)}` : ""}${e.mode === "pratique" ? " · pratique" : ""}${e.source === "console" ? " · noté dans la console" : ""}${e.erreur ? ` · ${esc(e.erreur)}` : ""}</li>`).join("") || "<li>Aucun événement.</li>"}</ol>
+          ${cfg && etat.role !== "lecture" ? `<form id="f-beta-aide" class="crm-form" data-code="${esc(fiche)}"><b>Noter une aide de l’animateur</b>
+            <label>Mission<select name="mission">${[...cfg.organisateur.map((m) => [m[0], m[1], "organisateur"]), ...cfg.participant.map((m) => [m[0], m[1], "participant"])].map(([m, mot, r]) => `<option value="${m}|${r}">${esc(mot)}</option>`).join("")}</select></label>
+            <div class="dlg-actions"><button class="btn" type="submit">Noter l’aide</button></div></form>` : ""}`) : "");
+  }
+  $("#page").addEventListener("change", (e) => {
+    const k = e.target.dataset && e.target.dataset.betaChoix; if (!k) return;
+    if (k === "app") { etat.betaApp = e.target.value; etat.betaFiltres = {}; etat.betaFiche = null; } else etat.betaFiltres = { ...(etat.betaFiltres || {}), [k]: e.target.value };
+    rendre();
+  });
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-beta-geste],[data-beta-fiche],[data-beta-regler]"); if (!b) return;
+    if (b.dataset.betaFiche) { etat.betaFiche = etat.betaFiche === b.dataset.betaFiche ? null : b.dataset.betaFiche; return rendre(); }
+    if (b.dataset.betaRegler) { etat.betaRegler = b.dataset.betaRegler; return rendre(); }
+    if (b.dataset.betaGeste === "fermer") { etat.betaRegler = null; return rendre(); }
+    if (b.dataset.betaGeste === "relire") { delete BETA[etat.betaApp || "fanion"]; return rendre(); }
+  });
+  $("#page").addEventListener("submit", async (e) => {
+    const f = e.target; if (f.id !== "f-beta-regler" && f.id !== "f-beta-aide") return;
+    e.preventDefault(); const v = (n) => (f.elements[n] || {}).value || "", app = etat.betaApp || "fanion", bouton = f.querySelector("button[type=submit]"); bouton.disabled = true;
+    try {
+      if (f.id === "f-beta-regler") {
+        const r = await pontApp("compte", { action: "testeur_regler", code: f.dataset.code, profil: v("profil"), aisance: v("aisance"), cohorte: v("cohorte"), campagne: v("campagne"), interne: f.elements.interne.checked });
+        if (etat.d && etat.d.compte) etat.d.compte.testeurs = r.testeurs; etat.betaRegler = null; delete BETA[app]; toast("Réglages enregistrés.");
+      } else {
+        const [mission, role] = v("mission").split("|");
+        BETA[app] = { d: await pontApp("compte", { action: "beta_aide", code: f.dataset.code, app, mission, role }) }; toast("Aide de l’animateur notée.");
+      }
+      rendre();
+    } catch (err) { bouton.disabled = false; toast(err.message, true); }
+  });
   function vueBeta(d) {
     const r = d.retour || { idees: [] }, F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["tous", "Toutes"]];
     const ids = (r.idees || []).filter((x) => x.type !== "question" && x.source === "beta"), av = (d.compte || {}).avis_testeurs || [];
@@ -4056,7 +4201,7 @@
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div>${estApp ? "" : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
-      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, "programme-beta": vueProgrammeBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
