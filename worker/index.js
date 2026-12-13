@@ -99,10 +99,12 @@ async function lireBrut(flux, max) {
   return { tout, tronque };
 }
 async function recevoir(message, env) {
+  // in.letabli.ai (sous-domaine resté chez Cloudflare, 13 décembre 2026) : traité comme letabli.ai (ex. trouvailles@in.letabli.ai)
+  const a = String(message.to || "").replace(/@in\.letabli\.ai$/i, "@letabli.ai");
   const { tout, tronque } = await lireBrut(message.raw, MAX_BRUT);
   let copie = false, erreurCopie = "";
   // Une trouvaille (trouvailles@letabli.ai) vient de vous : pas de copie dans votre boîte personnelle
-  const trouvaille = /^trouvailles@letabli\.ai$/i.test(message.to || "");
+  const trouvaille = /^trouvailles@letabli\.ai$/i.test(a);
   if (env.COPIE_COURRIEL && !trouvaille) {
     try { await message.forward(env.COPIE_COURRIEL); copie = true; } catch (e) { erreurCopie = String(e && e.message || e); console.error("Copie non transmise :", erreurCopie); }
   }
@@ -111,7 +113,7 @@ async function recevoir(message, env) {
     try {
       const r = await fetch(`${SUPABASE}/functions/v1/courriel-recu`, {
         method: "POST", body: tout,
-        headers: { "Content-Type": "message/rfc822", "X-Courriel-Secret": env.COURRIEL_SECRET, "X-Enveloppe-De": encodeURIComponent(message.from || ""), "X-Enveloppe-A": encodeURIComponent(message.to || ""), "X-Tronque": tronque ? "1" : "0", "X-Copie": copie ? "1" : "0" },
+        headers: { "Content-Type": "message/rfc822", "X-Courriel-Secret": env.COURRIEL_SECRET, "X-Enveloppe-De": encodeURIComponent(message.from || ""), "X-Enveloppe-A": encodeURIComponent(a), "X-Tronque": tronque ? "1" : "0", "X-Copie": copie ? "1" : "0" },
       });
       note = r.ok;
       if (!r.ok) console.error("Console :", r.status, (await r.text()).slice(0, 300));
@@ -152,7 +154,9 @@ async function envoyer(request, env) {
 // L'aiguillage : recus+<code>@letabli.ai est l'adresse où chaque personne renvoie ses confirmations, factures et promos.
 // Ces courriels ne vont pas à la console : ils passent au Worker « aiguillage », qui les remet aux apps (Le Débours, L'Escale…).
 // Cloudflare peut retirer le « +code » de l'enveloppe : on regarde aussi les en-têtes, et l'aiguillage retrouve le code.
-const pourAiguillage = (message) => /^recus(\+[a-z0-9]{8})?@letabli\.ai$/i.test(message.to || "");
+// Depuis le 13 décembre 2026, la nouvelle adresse est recus+<code>@in.letabli.ai : le sous-domaine reste chez Cloudflare
+// quand letabli.ai passe à Google Workspace. L'ancienne adresse marche tant que le MX de letabli.ai pointe ici.
+const pourAiguillage = (message) => /^recus(\+[a-z0-9]{8})?@(in\.)?letabli\.ai$/i.test(message.to || "");
 async function aiguiller(message, env) {
   if (!env.AIGUILLAGE) return message.setReject("Cette adresse ne reçoit pas encore de courriels. Réessayez bientôt.");
   if (message.rawSize > 15 * 1024 * 1024) return message.setReject("Courriel trop gros : 15 Mo au plus.");
