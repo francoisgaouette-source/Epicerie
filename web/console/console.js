@@ -1561,7 +1561,7 @@
   let BRIEFS = {}, briefEnvoi = "";
   async function chargerBrief(k) {
     BRIEFS[k] = { en: true };
-    try { BRIEFS[k] = { fiche: (await appel({ action: "brief.lire", app: k })).fiche }; } catch (e) { BRIEFS[k] = { erreur: e.message }; }
+    try { const r = await appel({ action: "brief.lire", app: k }); BRIEFS[k] = { fiche: r.fiche, documents: r.documents || [] }; } catch (e) { BRIEFS[k] = { erreur: e.message }; }
     if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
   }
   // Page « Engins » (sous Outils, propriétaire seulement) : les engins réutilisables entre les apps, document interne d’equipe-produit
@@ -1759,7 +1759,7 @@
   // la page de l’app d’abord (Aperçu; Le Fanion : Résumé, Envois et problèmes, Sources de Samuel), puis ses documents.
   // Standard de Francois (12 décembre 2026) : Aperçu · Brief · Fonctionnalités · Feuille de route · Opérations, pour chaque app (Le Fanion compris)
   const OPS_FANION = [["envois", "Envois et problèmes"], ["terrains", "Terrains"], ["sources", "Sources de Samuel"]]; // Sources après Terrains (Francois, 12 décembre 2026)
-  const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"]] : [["fonctions", "Fonctionnalités"]];
+  const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"], ["docs", "Idées et documents reçus"]] : [["fonctions", "Fonctionnalités"]];
   function ongletsApp(k, choisi) {
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
     const word = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="word" data-k="${esc(k)}">Télécharger en Word</button>` : "";
@@ -1779,6 +1779,7 @@
     const x = BRIEFS[k]; if (!x) setTimeout(() => chargerBrief(k), 0);
     if (!x || x.en) return onglets + `<p class="charge">Lecture du brief…</p>`;
     if (x.erreur) return onglets + section(o === "brief" ? "Brief" : "Feuille de route", "", `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`);
+    if (o === "docs") return onglets + sectionDocuments(k, x);
     const f = x.fiche || {}, md = (d) => mdHtml(sansEntete(d, d === f.feuille));
     const note = "";
     if (o === "feuille") return onglets + note + (f.feuille
@@ -1789,12 +1790,37 @@
         `<article class="brief">${md(f.brief)}</article>`)
       : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » (onglet Product management) et choisissez le dossier equipe-produit.</p>`));
   }
+  // « Idées et documents reçus » (Francois, 13 décembre 2026) : les autres fichiers .md du dossier de l’app, en lecture seule.
+  // Ceux de Francois portent une date dans leur nom (ex. clubs-tournois-ligues-2026-12-12.md) et passent en tête.
+  const DOC_LU = {};
+  const dateNomDoc = (nom) => (/-(\d{4}-\d{2}-\d{2})\.md$/i.exec(nom) || [])[1] || "";
+  const titreDoc = (d) => d.titre || (d.nom.replace(/\.md$/i, "").replace(/-\d{4}-\d{2}-\d{2}$/, "").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase()));
+  function sectionDocuments(k, x) {
+    const l = x.documents || [], ouvert = etat.docOuvert && etat.docOuvert.k === k ? l.find((d) => d.nom === etat.docOuvert.nom) : null;
+    if (ouvert) {
+      const cle = `${k}/${ouvert.nom}`, lu = DOC_LU[cle];
+      if (!lu) { DOC_LU[cle] = { en: true }; appel({ action: "brief.document", app: k, nom: ouvert.nom }).then((r) => { DOC_LU[cle] = { texte: r.document.texte }; }, (e) => { DOC_LU[cle] = { erreur: e.message }; }).finally(rendre); }
+      const corps = !lu || lu.en ? `<p class="charge">Lecture…</p>` : lu.erreur ? `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(lu.erreur)}</p>` : `<article class="brief">${mdHtml(lu.texte)}</article>`;
+      return `<p><button class="lien" type="button" data-doc-fermer>← Tous les documents</button></p>` +
+        section(esc(titreDoc(ouvert)), `${dateNomDoc(ouvert.nom) ? "Envoyé par Francois · " : ""}${esc(ouvert.nom)} · ${esc(jour(ouvert.modifie))}.`, corps);
+    }
+    if (!l.length) return section("Idées et documents reçus", "", `<p class="vide">Aucun document reçu pour cette app.</p>`);
+    const date = (d) => dateNomDoc(d.nom) || String(d.modifie || "").slice(0, 10);
+    const tri = (a, b) => date(b).localeCompare(date(a)) || String(b.modifie).localeCompare(String(a.modifie));
+    const deF = l.filter((d) => dateNomDoc(d.nom)).sort(tri), equipe = l.filter((d) => !dateNomDoc(d.nom)).sort(tri);
+    const ligne = (d) => `<div class="tu-ligne"><span><button class="lien" type="button" data-doc-ouvrir="${esc(d.nom)}">${esc(titreDoc(d))}</button><small>${dateNomDoc(d.nom) ? "Envoyé par Francois · " : ""}${esc(d.nom)} · ${esc(jour(d.modifie))}</small></span></div>`;
+    return section("Idées et documents reçus", "Les autres documents du dossier de l’app dans equipe-produit, à jour au dernier « Mettre à jour les briefs ». Lecture seulement.",
+      (deF.length ? `<h3>Envoyés par Francois</h3><div class="tt-fichiers">${deF.map(ligne).join("")}</div>` : "") +
+      (equipe.length ? `<h3>Documents de l’équipe</h3><div class="tt-fichiers">${equipe.map(ligne).join("")}</div>` : ""));
+  }
   // Les fichiers « produits/<app>/brief.md » et « feuille-de-route.md » d’un dossier choisi; tout le reste est ignoré
   function briefsDuDossier(fichiers) {
     const parApp = {}, inconnus = new Set();
     for (const f of fichiers) {
       // « Engins » (13 décembre 2026) : engins-reutilisables.md à la racine du dossier part avec les briefs, au même endroit privé
       if (/^[^/]+\/engins-reutilisables\.md$/.test(f.webkitRelativePath || "")) { parApp.engins = { brief: f }; continue; }
+      const a = /(?:^|\/)produits\/([a-z]+)\/([a-z0-9][a-z0-9._-]{0,90}\.md)$/i.exec(f.webkitRelativePath || "");
+      if (a && !/^(brief|feuille-de-route)\.md$/.test(a[2])) { if (pageApp(a[1])) ((parApp[a[1]] = parApp[a[1]] || {}).autres = parApp[a[1]].autres || []).push(f); continue; }
       const m = /(?:^|\/)produits\/([a-z]+)\/(brief|feuille-de-route)\.md$/.exec(f.webkitRelativePath || ""); if (!m) continue;
       if (!pageApp(m[1])) { inconnus.add(m[1]); continue; }
       (parApp[m[1]] = parApp[m[1]] || {})[m[2] === "brief" ? "brief" : "feuille"] = f;
@@ -1804,21 +1830,27 @@
   async function envoyerBriefs(fichiers) {
     const { parApp, inconnus } = briefsDuDossier(fichiers), apps = Object.keys(parApp);
     if (!apps.length) return toast("Aucun brief trouvé dans ce dossier. Choisissez le dossier « equipe-produit ».", true);
-    const n = apps.reduce((s, k) => s + Object.keys(parApp[k]).length, 0);
+    const n = apps.reduce((s, k) => s + Object.keys(parApp[k]).filter((x) => x !== "autres").length + (parApp[k].autres || []).length, 0);
     if (!(await confirmer({ titre: "Envoyer les briefs dans la console ?", texte: `${pl(n, "document", "documents")} pour ${pl(apps.length, "app", "apps")}. Ils quittent votre ordinateur pour le stockage privé de la console, lisible par vous seulement.${inconnus.length ? ` Sans page dans la console, donc laissés de côté : ${inconnus.join(", ")}.` : ""}`, bouton: "Envoyer" }))) return;
     const rates = [];
     for (const [i, k] of apps.entries()) {
       briefEnvoi = `Envoi… ${i + 1} sur ${apps.length}`; if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
       try {
-        const docs = {};
-        for (const [s, f] of Object.entries(parApp[k])) docs[s] = { texte: await f.text(), modifie: new Date(f.lastModified).toISOString() };
-        BRIEFS[k] = { fiche: (await appel({ action: "brief.envoyer", app: k, docs })).fiche };
+        const docs = {}, { autres, ...principaux } = parApp[k], avant = BRIEFS[k] || {};
+        for (const [s, f] of Object.entries(principaux)) docs[s] = { texte: await f.text(), modifie: new Date(f.lastModified).toISOString() };
+        const fiche = Object.keys(docs).length ? (await appel({ action: "brief.envoyer", app: k, docs })).fiche : avant.fiche;
+        // Les autres documents : la liste envoyée remplace celle de la console (un fichier retiré du dossier sort aussi)
+        let documents = avant.documents;
+        if (k !== "engins") documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
+        BRIEFS[k] = { fiche, documents }; for (const c of Object.keys(DOC_LU)) if (c.startsWith(k + "/")) delete DOC_LU[c];
       } catch (e) { rates.push(nomApp[k] || k); }
     }
     briefEnvoi = ""; if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
     toast(rates.length ? `Pas envoyés : ${rates.join(", ")}. Recommencez.` : `Briefs à jour : ${pl(apps.length, "app", "apps")}.`, !!rates.length);
   }
   $("#page").addEventListener("click", async (e) => {
+    const dz = e.target.closest("[data-doc-ouvrir], [data-doc-fermer]");
+    if (dz) { etat.docOuvert = dz.dataset.docOuvrir ? { k: etat.vue, nom: dz.dataset.docOuvrir } : null; rendre(); return window.scrollTo(0, 0); }
     const b = e.target.closest("[data-brief]"); if (!b) return;
     if (b.dataset.brief === "choisir") {
       const champ = document.createElement("input"); champ.type = "file"; champ.webkitdirectory = true; champ.multiple = true;
@@ -4046,7 +4078,7 @@
     if (!vue) return false;
     if (vue === "testeurs") [vue, sous] = ["crm", "testeurs"]; // ancienne adresse (avant le 11 décembre 2026)
     etat.vue = ANCIENNES[vue] || vue;
-    etat.appOnglet = ["fonctions", "brief", "feuille", "operations"].includes(sous) ? "brief" : ""; if (etat.appOnglet) etat.briefOnglet = sous;
+    etat.appOnglet = ["fonctions", "brief", "feuille", "docs", "operations"].includes(sous) ? "brief" : ""; if (etat.appOnglet) etat.briefOnglet = sous;
     if (etat.vue === "crm" && sous === "suivis") { etat.vue = "aujourdhui"; return true; }
     if (etat.vue === "crm" && sous === "ventes") sous = "organisations";
     if (etat.vue === "crm" && sous === "testeurs") { sous = "utilisateurs"; etat.crmFiltre = "testeurs"; }
@@ -4191,9 +4223,9 @@
     if (vue === "crm/testeurs") { vue = "crm/utilisateurs"; etat.crmFiltreVoulu = "testeurs"; }
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
     // Page d’une app : « commis/fonctions » ouvre son onglet Brief
-    const sousBrief = (/\/(fonctions|brief|feuille|operations)$/.exec(vue) || [])[1];
+    const sousBrief = (/\/(fonctions|brief|feuille|docs|operations)$/.exec(vue) || [])[1];
     etat.appOnglet = sousBrief ? "brief" : ""; if (sousBrief) etat.briefOnglet = sousBrief;
-    vue = vue.replace(/\/(fonctions|brief|feuille|operations)$/, "");
+    vue = vue.replace(/\/(fonctions|brief|feuille|docs|operations)$/, "");
     vue = ANCIENNES[vue] || vue;
     // Changer de rubrique par le menu remet les filtres à zéro; un sous-onglet garde le filtre d'application
     if (PARENT[vue] !== PARENT[etat.vue] || !PARENT[vue]) etat.app = "";
