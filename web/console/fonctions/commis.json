@@ -1,14 +1,14 @@
 {
   "app": "commis",
-  "maj": "2026-12-12",
+  "maj": "2026-12-13",
   "depot": "epicerie",
-  "commit": "0dd2db5a09",
+  "commit": "a39d809c41",
   "themes": [
     { "titre": "Liste d’épicerie", "fonctions": [
       {"nom": "Liste partagée en direct", "quoi": "Toute la maison voit la même liste ; ce que l’un ajoute paraît aussitôt chez l’autre.", "etat": "ligne"},
       {"nom": "Plusieurs listes et plusieurs lieux", "quoi": "Maison, chalet : chaque lieu a ses listes, ses rangements et ses épiceries.", "etat": "ligne"},
       {"nom": "Liste préparée le samedi", "quoi": "Le samedi à 8 h, Catherine ajoute ce qui va probablement manquer bientôt.", "etat": "ligne"},
-      {"nom": "Comparaison du panier", "quoi": "Le total de la liste dans chaque épicerie, et la moins chère.", "etat": "ligne"},
+      {"nom": "Comparaison du panier", "quoi": "Le total de la liste dans chaque épicerie, et la moins chère. Au bêta : seule une épicerie qui a tous les prix peut être la moins chère.", "etat": "ligne"},
       {"nom": "Prix qui ont monté", "quoi": "L’app signale les articles dont le prix régulier a augmenté.", "etat": "ligne"}
     ] },
     { "titre": "Produits et inventaire", "fonctions": [
@@ -45,7 +45,9 @@
       {"nom": "Le meilleur trajet", "quoi": "Une épicerie ou deux : combien on épargne, pour un arrêt de plus.", "etat": "prevu"},
       {"nom": "Un remplacement en cours de route", "quoi": "Il manque un ingrédient : il propose autre chose et ajuste la recette.", "etat": "prevu"},
       {"nom": "La cuisine à la voix", "quoi": "Une étape à la fois, les mains libres.", "etat": "prevu"},
-      {"nom": "Les restes prévus", "quoi": "Cuire un peu plus pour le lendemain ; les restes comptent dans les suggestions.", "etat": "prevu"}
+      {"nom": "Les restes prévus", "quoi": "Cuire un peu plus pour le lendemain ; les restes comptent dans les suggestions.", "etat": "prevu"},
+      {"nom": "Souper relié", "quoi": "Un premier choix et deux options avec ce qu’on a à la maison (ou rien), en 20 minutes s’il le faut : ce qu’on a, ce qu’il faut vérifier, ce qui manque. On remplace un ingrédient (poulet → pois chiches); « On l’a cuisiné » met la maison à jour et note les restes.", "etat": "beta"},
+      {"nom": "Filmer mon garde-manger", "quoi": "Quelques secondes de vidéo (ou 1 à 5 photos) du frigo, du garde-manger ou d’un tiroir : Catherine dit ce qu’elle reconnaît, on confirme ou corrige, et tout s’ajoute à ce qu’on a. La vidéo reste sur le téléphone. Facultatif.", "etat": "beta"}
     ] },
     { "titre": "Idées à décider", "fonctions": [
       {"nom": "Invité au chalet", "quoi": "Un lien de 48 heures pour ajouter à la liste, sans compte de plus.", "etat": "idee"},
