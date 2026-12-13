@@ -3,7 +3,8 @@
 // - Seuls les testeurs bêta (code de testeur actif, créé dans la console de L'Établi) passent la porte.
 //   Les autres voient « réservé aux testeurs », avec : me connecter (ou créer mon compte), puis entrer mon code. Pas de lien vers app.lecommis.ai, fermée jusqu'à la fin du bêta.
 // - Une pastille « BÊTA » reste en haut : elle ouvre un menu pour recommencer le foyer d'essai et pour donner son avis.
-// - Rien ne part pour vrai : textos, courriels et partages sont simulés (filet ici), y compris la fenêtre « Envoyer » de L'Établi.
+// - Rien ne part pour vrai : textos, courriels, partages, WhatsApp et paiements sont simulés (filet ici), y compris la fenêtre « Envoyer » de L'Établi
+//   et le portail Stripe des Réglages.
 // - Tout est bidon : le bêta a sa propre base (« Le Commis bêta », config.js), où chaque testeur a son foyer d'essai
 //   (« Foyer de <prénom> », avec Julie, deux lieux, des produits, des spéciaux et une liste), créé à sa première visite
 //   par beta_accueillir() et remis à neuf par « Recommencer ».
@@ -157,8 +158,23 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
       return Promise.resolve(new Response(JSON.stringify(etat ? { texto: false, courriel: false } : { ok: true, simule: true }),
         { status: 200, headers: { "Content-Type": "application/json" } }));
     }
+    // Paiement (13 décembre 2026) : le portail Stripe du compte commun (« Gérer », « Annuler » dans Réglages) agirait sur le vrai
+    // forfait du testeur. Dans le bêta, on le simule; la lecture des factures reste permise (rien n'y change).
+    if (/\/functions\/v1\/paiement(\?|$)/.test(url)) {
+      let corps = {}; try { corps = JSON.parse((init && init.body) || "{}"); } catch (e) { /* rien */ }
+      if (corps.action !== "factures") {
+        pasVrai("Bêta : paiement simulé, rien n'a changé.");
+        return Promise.resolve(new Response(JSON.stringify({ url: location.href.split("#")[0] + "#beta-paiement-simule" }),
+          { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
+    }
     return fetchVrai(entree, init);
   };
+  // Liens d'achat (page d'achat du site, Stripe) : simulés aussi
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href*="/achat.html"], a[href*="buy.stripe.com"], a[href*="checkout.stripe.com"], a[href*="billing.stripe.com"]');
+    if (a) { e.preventDefault(); e.stopPropagation(); pasVrai("Bêta : paiement simulé, rien n'a changé."); }
+  }, true);
 
   // Au retour de la page de connexion, l'adresse porte ?code=…&state=… : l'app échange le code contre les jetons un peu plus tard
   const revient = /[?&]state=/.test(location.search) && /[?&](code|error)=/.test(location.search);

@@ -3990,6 +3990,7 @@
     if (ssGet("apres") === "acheter") {
       ssSet("apres", null);
       if (etatForfait().type === "ouvert") status("Rien à acheter pour l'instant : Le Commis est gratuit.");
+      else if (cfg.beta) status("Bêta : paiement simulé, rien n'a changé.");
       else if (estProprio()) { location.href = lienAchat(); return; }
       else status(`Seul le propriétaire du foyer peut acheter l'app. Demandez à ${prenom(((state.membres || []).find((m) => m.role === "proprio") || {}).nom || "lui")}.`);
     }
