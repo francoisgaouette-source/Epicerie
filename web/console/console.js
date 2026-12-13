@@ -305,7 +305,7 @@
     const cle = etat.partageNouvelle || "VOTRE-CLÉ";
     const etatCle = etat.partageNouvelle
       ? `<div class="bandeau">Votre clé (elle ne sera plus montrée : copiez-la maintenant dans le raccourci) :</div>
-         <p><input class="champ" readonly value="${esc(etat.partageNouvelle)}" aria-label="Clé du raccourci" style="width:100%;font-family:monospace" onclick="this.select()"></p>
+         <p><input class="champ" readonly value="${esc(etat.partageNouvelle)}" aria-label="Clé du raccourci" style="display:block;box-sizing:border-box;width:100%;max-width:40rem;font-family:monospace" onclick="this.select()"></p>
          <p><button class="btn" type="button" data-partage="copier">Copier la clé</button></p>`
       : k ? `<p>Clé active (se termine par <b>${esc(k.fin)}</b>), créée le ${esc(quand(k.cree))}. ${k.utilisee ? `Dernier envoi : ${esc(quand(k.utilisee))}.` : "Aucun envoi pour l’instant."}</p>
          <p><button class="btn pale" type="button" data-partage="creer">Nouvelle clé</button> <button class="lien" type="button" data-partage="annuler">Annuler la clé</button></p>`
