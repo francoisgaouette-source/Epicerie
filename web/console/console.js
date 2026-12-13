@@ -3006,21 +3006,22 @@
   const pageApp = (k) => k === "album" || APPS.some(([a]) => a === k);
   // Statut d’une app (décision de Francois, 12 décembre 2026) : une seule vérité, apps.statut du compte commun.
   // Vide = En ligne. Le verrou de publication suit le statut (ce que dit la 3e colonne).
-  const STATUTS_APP = [["beta", "Bêta", "Rien ne part vers la vraie app, même sur « publie »."],
+  // « Dev » ajouté et « Ne pas bâtir » retiré (Francois, 13 décembre 2026)
+  const STATUTS_APP = [["dev", "Dev", "En développement, pas encore de bêta ouvert aux testeurs. Rien ne part vers la vraie app, même sur « publie »."],
+    ["beta", "Bêta", "Rien ne part vers la vraie app, même sur « publie »."],
     ["", "En ligne", "Les nouveautés passent une à une, sur « publie »."],
-    ["veille", "En veille", "Seulement une correction (texte faux, sécurité, coût), sur « publie »."],
-    ["ne_pas_batir", "Ne pas bâtir", "On ne bâtit pas cette app."]];
-  const MOT_STATUT = { beta: ["Bêta", " attente"], enligne: ["En ligne", ""], veille: ["En veille", " neutre"], ne_pas_batir: ["Ne pas bâtir", " neutre"], dev: ["Sans statut", " neutre"] };
+    ["veille", "En veille", "Seulement une correction (texte faux, sécurité, coût), sur « publie »."]];
+  const MOT_STATUT = { dev: ["Dev", " attente"], beta: ["Bêta", " attente"], enligne: ["En ligne", ""], veille: ["En veille", " neutre"], sans: ["Sans statut", " neutre"] };
   const tamponStatut = (s) => `<span class="tampon${MOT_STATUT[s][1]}">${MOT_STATUT[s][0]}</span>`;
   function statutsApps(d) {
     const parCle = Object.fromEntries(((d.compte || {}).apps || []).filter((a) => a.slug !== "holdingai").map((a) => [cleApp(a.slug), a]));
     return Object.fromEntries(APPS.map(([k]) => { const a = parCle[k];
-      return [k, !a ? "dev" : MOT_STATUT[a.statut] ? a.statut : a.statut == null && a.active !== false ? "enligne" : "dev"]; }));
+      return [k, !a ? "sans" : MOT_STATUT[a.statut] ? a.statut : a.statut == null && a.active !== false ? "enligne" : "sans"]; }));
   }
   function pastillesStatut(d, k) {
     const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k), st = statutsApps(d)[k];
     if (!fiche || etat.role === "lecture") return `<div class="statut-pastilles"><span class="statut-mot">Statut</span>${st ? tamponStatut(st) : `<span class="tampon neutre">Sans statut</span>`}</div>`;
-    const ordre = [["beta", "Bêta"], ["", "En ligne"], ["veille", "En veille"], ["ne_pas_batir", "Ne pas bâtir"]], courant = fiche.statut || "";
+    const ordre = [["dev", "Dev"], ["beta", "Bêta"], ["", "En ligne"], ["veille", "En veille"]], courant = fiche.statut || "";
     return `<div class="statut-pastilles" role="group" aria-label="Statut de ${esc(nomApp[k] || k)}"><span class="statut-mot">Statut</span>${ordre.map(([v, m]) =>
       `<button class="filtre" type="button" data-statut-choix="${esc(fiche.slug)}" data-v="${v}" aria-pressed="${courant === v}" title="${esc((STATUTS_APP.find(([x]) => x === v) || ["", "", ""])[2])}">${m}</button>`).join("")}</div>`;
   }
@@ -3031,7 +3032,7 @@
     // « Bêta » seulement pour une app qui a une vraie version bêta (BETAS); les autres sont « En cours », sauf celles marquées disponibles (Francois, 10 décembre 2026)
     const statut = statutsApps(d);
     const toutes = APPS.map(([k]) => [k, chiffresApp(d, k)]);
-    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["beta", "Bêta", ([k]) => statut[k] === "beta"], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["veille", "En veille", ([k]) => statut[k] === "veille"], ["ne_pas_batir", "Ne pas bâtir", ([k]) => statut[k] === "ne_pas_batir"], ["dev", "Sans statut", ([k]) => statut[k] === "dev"]].filter(([k], n) => n < 2 || APPS.some(([a]) => statut[a] === k));
+    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["dev", "Dev", ([k]) => statut[k] === "dev"], ["beta", "Bêta", ([k]) => statut[k] === "beta"], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["veille", "En veille", ([k]) => statut[k] === "veille"], ["sans", "Sans statut", ([k]) => statut[k] === "sans"]].filter(([k], n) => n < 2 || APPS.some(([a]) => statut[a] === k));
     const f = F.find(([k]) => k === etat.filtreApps) || F[0];
     const carte = ([k, x]) => {
       const fa = k === "fanion" ? activationFanion() : null;
@@ -4221,7 +4222,7 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${estApp ? ouvrirApp(d, va) : ""}</div>${estApp ? pastillesStatut(d, va) : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,

@@ -6,7 +6,7 @@
 //   Le Tiroir  : { action: "foyer", id, geste: "activer" | "retirer", paiement? } → forfait 12 mois (gestion)
 //   Le Gousset : { action: "demande", id, statut: "approved" | "declined" | "pending" } → demande d'accès (gestion)
 //   Le Seuil et La Voûte : lecture seulement (« tout »)
-//   HoldingAI Compte : { action: "statut_app", slug, statut: "beta" | "veille" | "ne_pas_batir" | null (En ligne) } (gestion)
+//   HoldingAI Compte : { action: "statut_app", slug, statut: "dev" | "beta" | "veille" | null (En ligne) } (gestion)
 //   HoldingAI Compte, testeurs bêta : « tout » ajoute testeurs (console_testeurs);
 //     { action: "testeurs_creer", nombre, prefixe, app? }, { action: "testeur_regler", code, campagne, cohorte, profil, aisance, interne } (gestion)
 //   Programme bêta : { action: "beta_programme", app } (lecture) et { action: "beta_aide", code, app, mission, role } (gestion) et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
     }
     if (APP === "compte" && action === "statut_app") {
       const slug = String(b.slug || ""); if (!/^[a-z0-9-]{2,40}$/.test(slug)) return json({ erreur: "App invalide." }, 400);
-      const statut = ["beta", "veille", "ne_pas_batir"].includes(b.statut) ? b.statut : null; // vide = En ligne
+      const statut = ["dev", "beta", "veille"].includes(b.statut) ? b.statut : null; // vide = En ligne
       const { data, error } = await db.rpc("console_statut_app", { p_slug: slug, p_statut: statut });
       if (error) return json({ erreur: /introuvable/.test(error.message) ? "App introuvable." : error.message }, 400);
       await noter("statut", data.nom, { statut: statut || "en_ligne" });
