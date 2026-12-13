@@ -884,7 +884,7 @@
     const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
       : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
       : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
-      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-web", "Samuel cherche la carte sur le web", "btn pale claude") + g("tu-web-fiche", "Samuel prépare la photo et le descriptif", "btn pale claude") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
+      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-web", "Samuel cherche la carte sur le web", "btn pale claude") + g("tu-web-fiche", "Samuel prépare la photo et le descriptif", "btn pale claude") + g("tu-qr", "Lire un code QR") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
     const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
     return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
       <h3 tabindex="-1">${esc(c.nom)}</h3>
@@ -979,6 +979,29 @@
   // Le choix fait dans « Déplacer vers… » d’une ligne, d’une fiche ou de la barre des cochés
   const suivanteTerr = (file, id, ici) => { const y = suivante(file, id, (k) => { const c = REP.clubs.find((z) => z.id === k); return !!c && etapeTerr(c) === ici; });
     if (!y) setTimeout(() => finEtape(nomOnglet(ETAPES_TERR, ici)), 2500); return y; };
+  // Lecture d’un code QR dans une photo (caméra du téléphone ou fichier de l’ordinateur), avec jsQR 1.4.0 gardé dans vendor/
+  function lireCodeQr() {
+    return new Promise((res) => {
+      const champ = document.createElement("input"); champ.type = "file"; champ.accept = "image/*"; champ.setAttribute("capture", "environment");
+      champ.addEventListener("change", async () => {
+        const f = champ.files && champ.files[0]; if (!f) return res(null);
+        if (!/^image\//.test(f.type) || f.size > 15e6) { toast("Choisissez une photo (15 Mo au plus).", true); return res(null); }
+        try {
+          if (!window.jsQR) await new Promise((ok, non) => { const sc = document.createElement("script"); sc.src = "vendor/jsqr-1.4.0.js"; sc.onload = ok; sc.onerror = () => non(new Error("lecteur de codes QR introuvable")); document.head.appendChild(sc); });
+          const img = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+          const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, cv.width, cv.height);
+          const code = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+          const t = code && String(code.data || "").trim();
+          if (!t) { toast("Aucun code QR trouvé dans cette photo. Rapprochez-vous du code et réessayez.", true); return res(null); }
+          if (!/^https?:\/\/[^\s<>"`]+$/i.test(t)) { toast(`Ce code QR ne mène pas à une page web : « ${t.slice(0, 80)} ».`, true); return res(null); }
+          if (t.length > 120) { toast("L’adresse de ce code QR est trop longue pour Samuel (120 caractères au plus).", true); return res(null); }
+          res(t);
+        } catch (err) { toast(`La photo n’a pas pu être lue : ${err.message}.`, true); res(null); }
+      });
+      champ.click();
+    });
+  }
   async function choisirTerr(id, etape) {
     if (id === "lot") { if (await deplacerTerrs([...TU.coches].filter((x) => REP.clubs.some((y) => y.id === x && etapeTerr(y) === TT.etape)), etape)) TU.coches.clear(); return rendre(); }
     const c = REP.clubs.find((x) => x.id === id); if (!c) return;
@@ -1047,6 +1070,16 @@
       return repertorierRegions([r], true);
     }
     if (!c) return;
+    // « Lire un code QR » : le code est lu ici, dans le navigateur (la photo n’est ni envoyée ni gardée); l’adresse trouvée est montrée,
+    // puis Samuel l’ouvre en premier pour trouver la carte, après votre accord (Francois, 12 décembre 2026)
+    if (g === "tu-qr") {
+      const url = await lireCodeQr(); if (!url) return;
+      if (!(await confirmer({ titre: "Samuel ouvre cette adresse ?", texte: `Adresse trouvée dans le code QR : ${url}. Samuel la lit pour trouver la carte de pointage; vous vérifiez la carte avant de publier.`, bouton: "Ouvrir avec Samuel" }))) return;
+      const l = (c.carte || {}).parcours || [], p = l[0] || null;
+      ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, holes: p ? p.holes : [], tees: p ? p.tees : [] }, null);
+      TERR.edit.repertoireCarte = { id: c.id, index: 0, nom: p ? p.nom || "" : "", autres: l.length - 1 }; TERR.edit.qr = url; rendre();
+      return gesteTerrain({ dataset: { terr: "samuel-carte" }, disabled: false });
+    }
     if (g === "tu-corriger" || g === "tu-web" || g === "tu-web-fiche") {
       const l = (c.carte || {}).parcours || [], p = l[0] || null;
       ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, holes: p ? p.holes : [], tees: p ? p.tees : [] }, null);
@@ -1088,7 +1121,7 @@
       b.disabled = true; TERR.samuel = g === "samuel-carte" ? "Samuel lit le site du club et les sites de cartes de pointage… (jusqu’à une minute)" : "Samuel cherche une photo et écrit un descriptif… (jusqu’à une minute)"; rendre();
       try {
         if (g === "samuel-carte") {
-          const d = await samuelTerrain({ action: "carte", nom: e.name, ville: e.city, region: e.region, frais: true });
+          const d = await samuelTerrain({ action: "carte", nom: e.name, ville: e.city, region: e.region, frais: true, ...(e.qr ? { site: e.qr } : {}) });
           const h = (d.holes || []).slice(0, 18);
           if (h.length === 9 || h.length === 18) e.holes = h.map((x) => ({ par: x.par ?? "", si: x.si ?? "" }));
           if ((d.tees || []).length) e.tees = d.tees.map((t) => ({ name: t.name || "", rating: t.rating ?? "", slope: t.slope ?? "" }));
