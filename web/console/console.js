@@ -223,7 +223,7 @@
       `<div class="filtres" role="group" aria-label="Filtrer les courriels">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre="${c}" aria-pressed="${k === c}">${mot}</button>`).join("")}</div>` + liste(vus.slice(0, 100).map(ficheCourriel), vide));
   }
 
-  // ---------- Trouvailles : ce que vous envoyez à trouvailles@letabli.ai, rangé sous une app (lu seulement à l'ouverture de l'onglet)
+  // ---------- Trouvailles : ce que vous envoyez à trouvailles@in.letabli.ai (l'ancienne @letabli.ai marche encore), rangé sous une app (lu seulement à l'ouverture de l'onglet)
   const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "bobine", "accord", "album", "chef", "holdingai"];
   const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], utilisee: ["Utilisée", ""], ecartee: ["Écartée", "neutre"] };
   async function chargerTrouvailles() {
@@ -279,9 +279,9 @@
     // Plus de puces d’app ni d’état (Francois, 12 décembre 2026) : seulement ce qui reste à traiter; l’app est sur chaque carte.
     // Les trouvailles traitées (utilisées, écartées) restent consultables par un lien discret en bas.
     const traitees = tout.filter((x) => x.statut !== "nouvelle"), vus = etat.trouvTraitees ? traitees : tout.filter((x) => x.statut === "nouvelle");
-    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Envoyez un courriel à trouvailles@letabli.ai (le partage « Courriel » d'Instagram, un lien, une capture, une note) : il arrivera ici." : etat.trouvTraitees ? "Aucune trouvaille traitée." : "Rien à traiter : toutes les trouvailles ont été traitées.";
+    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Envoyez un courriel à trouvailles@in.letabli.ai (le partage « Courriel » d'Instagram, un lien, une capture, une note) : il arrivera ici." : etat.trouvTraitees ? "Aucune trouvaille traitée." : "Rien à traiter : toutes les trouvailles ont été traitées.";
     return (etat.trouvErreur ? `<div class="bandeau">Les trouvailles n'ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>` : "") +
-      section("Trouvailles", "Écrivez à trouvailles@letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
+      section("Trouvailles", "Écrivez à trouvailles@in.letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
         (etat.trouvTraitees ? `<p class="sous">Les trouvailles traitées : utilisées ou écartées.</p>` : "") +
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
         (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="nouvelle">← Retour aux trouvailles à traiter</button></p>`
