@@ -358,58 +358,150 @@
     finally { b.disabled = false; }
   });
 
-  // ---------- « Qu'est-ce qu'on mange ce soir? » : trois soupers à partir de ce qu'on a (fonction soupers, limite par jour)
-  // Ce qui passe date bientôt est proposé d'office (cases cochées); ce qui manque s'ajoute à la liste ouverte.
+  // ---------- « Qu'est-ce qu'on mange ce soir? » : le souper relié (bêta, 13 décembre 2026)
+  // Catherine reçoit le temps, le nombre de personnes, ce qui passe date bientôt, ce qui est noté à la maison (lieu ouvert,
+  // y compris ce que « Filmer mon garde-manger » a ajouté) et ce qu'on écrit. Ça marche aussi avec une maison vide.
+  // Elle rend un premier choix et deux options : temps, ce qu'on a, ce qu'il faut vérifier, ce qui manque.
+  // On peut remplacer un ingrédient (poulet → pois chiches), ajouter ce qui manque à la liste (un geste, donc avec accord),
+  // et « On l'a cuisiné » enlève ce qui a servi de la maison et note les restes (à finir dans 3 jours).
   let soupers = [];
+  let souperOuvert = null; // { i, mode: "remplacer" | "cuisine" }
   const fermerSouper = () => { $("#souper-feuille").hidden = true; };
+  const aLaMaison = () => prodLieu().filter((p) => Number(p.stock || 0) > 0);
   function ouvrirSouper() {
-    const exp = bientot();
-    $("#so-finir").innerHTML = exp.length ? `<p class="ex-label">À finir bientôt :</p><div class="so-chips">${exp.slice(0, 12).map((p) =>
-      `<label class="fchip on so-chip"><input type="checkbox" value="${esc(p.nom)}" checked> ${esc(p.nom)}</label>`).join("")}</div>` : "";
+    const exp = bientot(), dejaExp = new Set(exp.map((p) => p.id));
+    const maison = aLaMaison().filter((p) => !dejaExp.has(p.id));
+    $("#so-finir").innerHTML = (exp.length ? `<p class="ex-label">À finir bientôt :</p><div class="so-chips">${exp.slice(0, 12).map((p) =>
+      `<label class="fchip on so-chip"><input type="checkbox" value="${esc(p.nom)}" checked> ${esc(p.nom)}</label>`).join("")}</div>` : "") +
+      `<p class="so-maison">${maison.length
+        ? `🏠 Catherine tient compte de ce que vous avez à la maison (${maison.length} produit${maison.length > 1 ? "s" : ""}).`
+        : "🏠 Rien n'est noté à la maison : Catherine propose des soupers simples, avec peu d'achats. Vous pouvez aussi écrire ce que vous avez."}</p>`;
     const pers = lsGet("souper.personnes"); if (pers) $("#so-personnes").value = pers;
     $("#so-etat").textContent = "";
     renderSoupers();
     $("#souper-feuille").hidden = false;
-    if (!exp.length) setTimeout(() => $("#so-ingredients").focus(), 30);
+  }
+  // Un nom de recette → le produit de la maison qui lui correspond (nom exact, sinon l'un contient l'autre)
+  function produitPour(nom) {
+    const n = norm(nom); if (!n) return null;
+    const l = aLaMaison();
+    return l.find((p) => norm(p.nom) === n) || l.find((p) => { const q = norm(p.nom); return q.length > 2 && (n.includes(q) || q.includes(n)); }) || null;
   }
   function renderSoupers() {
     const lid = idListeActive(), nomL = lid ? nomListe(lid) : "la liste";
-    $("#so-resultats").innerHTML = soupers.map((s, i) => `<article class="so-carte">
+    const pers = Number($("#so-personnes").value) || 2;
+    $("#so-resultats").innerHTML = soupers.map((s, i) => {
+      const ouvert = souperOuvert && souperOuvert.i === i ? souperOuvert.mode : "";
+      const ingr = [...new Set([...(s.utilise || []), ...(s.a_verifier || []), ...(s.manque || [])])];
+      const utilises = [...new Map((s.utilise || []).map(produitPour).filter(Boolean).map((p) => [p.id, p])).values()];
+      const restes = Math.max(0, (Number(s.portions) || 0) - pers);
+      return `<article class="so-carte${i === 0 ? " so-premier" : ""}">
+      <p class="so-rang">${i === 0 ? "⭐ Premier choix" : "Autre option"}</p>
       <h3>${esc(s.titre)}</h3>
-      <p class="so-meta">${Number(s.minutes) || "?"} min · ${Number(s.portions) || "?"} portion${Number(s.portions) > 1 ? "s" : ""}</p>
+      <p class="so-meta">⏱ ${Number(s.minutes) || "?"} min · ${Number(s.portions) || "?"} portion${Number(s.portions) > 1 ? "s" : ""}</p>
       <p>${esc(s.pourquoi)}</p>
-      ${s.utilise.length ? `<p class="so-a"><b>Vous avez :</b> ${s.utilise.map(esc).join(", ")}</p>` : ""}
-      ${s.manque.length ? `<p class="so-m"><b>À acheter :</b> ${s.manque.map(esc).join(", ")}</p>
+      ${(s.utilise || []).length ? `<p class="so-a"><b>Vous avez :</b> ${s.utilise.map(esc).join(", ")}</p>` : ""}
+      ${(s.a_verifier || []).length ? `<p class="so-v"><b>À vérifier :</b> ${s.a_verifier.map(esc).join(", ")}</p>` : ""}
+      ${(s.manque || []).length ? `<p class="so-m"><b>À acheter :</b> ${s.manque.map(esc).join(", ")}</p>
         <button class="btn ghost so-manque" type="button" data-souper-manque="${i}"${s.ajoute ? " disabled" : ""}>${s.ajoute ? "✓ Ajouté à « " + esc(nomL) + " »" : "＋ Ajouter ce qui manque à « " + esc(nomL) + " »"}</button>`
         : `<p class="so-m">✓ Rien à acheter.</p>`}
-      <details class="so-etapes"><summary>Les étapes</summary><ol>${s.etapes.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>
-    </article>`).join("");
+      <details class="so-etapes"><summary>Les étapes</summary><ol>${(s.etapes || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>
+      <div class="so-actions">
+        <button class="link" type="button" data-souper-mode="remplacer" data-i="${i}" aria-expanded="${ouvert === "remplacer"}">🔁 Remplacer un ingrédient</button>
+        <button class="link" type="button" data-souper-mode="cuisine" data-i="${i}" aria-expanded="${ouvert === "cuisine"}"${s.cuisine ? " disabled" : ""}>${s.cuisine ? "✓ Cuisiné" : "🍳 On l'a cuisiné"}</button>
+      </div>
+      ${ouvert === "remplacer" ? `<div class="so-panneau">
+        <label>Remplacer <select id="so-rem-a">${ingr.map((x) => `<option>${esc(x)}</option>`).join("")}</select></label>
+        <label>par <input id="so-rem-par" type="text" autocomplete="off" placeholder="Ex. pois chiches" maxlength="60"></label>
+        <button class="btn" type="button" data-souper-remplacer="${i}">Refaire ce souper</button>
+      </div>` : ""}
+      ${ouvert === "cuisine" ? `<div class="so-panneau">
+        ${utilises.length ? `<p class="ex-label">Ce qui a servi (on enlève 1 de chaque à la maison) :</p>
+        <div class="so-chips">${utilises.map((p) => `<label class="fchip on so-chip"><input type="checkbox" data-souper-utilise="${p.id}" checked> ${esc(p.nom)} <span class="so-q">(${fmtQ(p.stock)})</span></label>`).join("")}</div>`
+        : `<p class="hint">Aucun produit de la maison n'a servi : rien à enlever.</p>`}
+        <label class="so-restes">Restes <select id="so-restes">${[0, 1, 2, 3, 4, 5, 6, 8].map((n) => `<option value="${n}"${n === Math.min(restes, 8) ? " selected" : ""}>${n ? n + " portion" + (n > 1 ? "s" : "") : "aucun"}</option>`).join("")}</select></label>
+        <button class="btn" type="button" data-souper-cuisine="${i}">C'est ça, mettre la maison à jour</button>
+      </div>` : ""}
+    </article>`; }).join("");
+  }
+  async function demanderSouper(corps) {
+    const { data, error } = await sb.functions.invoke("soupers", { body: corps });
+    let msg = data && data.erreur;
+    if (error && !msg) { try { msg = (await error.context.json()).erreur; } catch (err) { /* réponse illisible */ } }
+    return { data: error ? null : data, msg };
+  }
+  function corpsSouper() {
+    const aFinir = [...document.querySelectorAll("#so-finir input:checked")].map((x) => x.value);
+    const exp = new Set(aFinir.map(norm));
+    return { personnes: Number($("#so-personnes").value), minutes: Number($("#so-minutes").value), ingredients: $("#so-ingredients").value.trim(),
+      a_finir: aFinir, maison: aLaMaison().map((p) => p.nom).filter((n) => !exp.has(norm(n))).slice(0, 80) };
   }
   $("#f-souper").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const aFinir = [...document.querySelectorAll("#so-finir input:checked")].map((x) => x.value);
-    const ingredients = $("#so-ingredients").value.trim();
-    if (!ingredients && !aFinir.length) { $("#so-etat").textContent = "Écrivez quelques ingrédients que vous avez."; $("#so-ingredients").focus(); return; }
-    const personnes = Number($("#so-personnes").value), minutes = Number($("#so-minutes").value);
-    lsSet("souper.personnes", String(personnes));
+    const corps = corpsSouper();
+    lsSet("souper.personnes", String(corps.personnes));
     const btn = e.target.querySelector(".so-go"); btn.disabled = true;
-    $("#so-etat").textContent = "Catherine cherche trois soupers…"; soupers = []; renderSoupers();
+    $("#so-etat").textContent = "Catherine cherche votre souper…"; soupers = []; souperOuvert = null; renderSoupers();
     try {
-      const { data, error } = await sb.functions.invoke("soupers", { body: { personnes, minutes, ingredients, a_finir: aFinir } });
-      let msg = data && data.erreur;
-      if (error && !msg) { try { msg = (await error.context.json()).erreur; } catch (err) { /* réponse illisible */ } }
-      if (error || !data || !Array.isArray(data.soupers)) { $("#so-etat").textContent = msg || "Pas de réponse pour l'instant. Réessayez dans un moment."; return; }
+      const { data, msg } = await demanderSouper(corps);
+      if (!data || !Array.isArray(data.soupers)) { $("#so-etat").textContent = msg || "Pas de réponse pour l'instant. Réessayez dans un moment."; return; }
       soupers = data.soupers; $("#so-etat").textContent = "";
       renderSoupers();
       $("#so-resultats").scrollIntoView({ block: "start", behavior: "smooth" });
     } catch (err) { console.error(err); $("#so-etat").textContent = "Pas de réponse pour l'instant. Vérifiez votre connexion."; }
     finally { btn.disabled = false; }
   });
+  async function remplacerIngredient(i, b) {
+    const s = soupers[i], ingredient = $("#so-rem-a").value, par = $("#so-rem-par").value.trim();
+    if (!s || !ingredient) return;
+    if (!par) { $("#so-rem-par").focus(); return; }
+    b.disabled = true; b.textContent = "Catherine refait le souper…";
+    try {
+      const { data, msg } = await demanderSouper({ ...corpsSouper(), remplacer: { souper: s, ingredient, par } });
+      if (!data || !data.souper) { status(msg || "Le remplacement n'a pas marché. Réessayez dans un moment."); b.disabled = false; b.textContent = "Refaire ce souper"; return; }
+      soupers[i] = data.souper; souperOuvert = null; renderSoupers();
+      status(`« ${ingredient} » remplacé par « ${par} ».`);
+    } catch (err) { console.error(err); status("Pas de réponse pour l'instant. Vérifiez votre connexion."); b.disabled = false; b.textContent = "Refaire ce souper"; }
+  }
+  async function souperCuisine(i, b) {
+    const s = soupers[i], lid = idLieu(); if (!s || !lid) return;
+    b.disabled = true;
+    const ids = [...document.querySelectorAll("[data-souper-utilise]:checked")].map((x) => x.dataset.souperUtilise);
+    const nbRestes = Number(($("#so-restes") || {}).value || 0);
+    const conso = [];
+    for (const id of ids) {
+      const p = state.prod.find((x) => x.id === id); if (!p) continue;
+      const q = Math.min(1, Number(p.stock || 0)); if (q <= 0) continue;
+      await ajusterStock(id, -q); conso.push({ produit_id: id, lieu_id: lid, type: "conso", quantite: q, source: "souper", jour: today() });
+    }
+    if (conso.length) { try { await sb.from("mouvements").insert(conso); } catch (e) { /* le registre ne bloque jamais */ } previsionsPerimees(); }
+    if (nbRestes > 0) {
+      const nom = `Restes : ${String(s.titre || "souper").slice(0, 60)}`;
+      let p = state.prod.find((x) => norm(x.nom) === norm(nom));
+      if (!p) {
+        const { data, error } = await sb.from("produits").insert({ nom, categorie: "Autre", format: "portions", lieux: [lid] }).select("*");
+        if (error && error.code !== "23505") { console.error(error); status("Les restes n'ont pas été notés. Vérifiez votre connexion."); b.disabled = false; return; }
+        if (data && data[0]) { p = data[0]; state.prod.push(p); } else { await load("produits"); p = state.prod.find((x) => norm(x.nom) === norm(nom)); }
+      }
+      if (p) {
+        const d = new Date(); d.setDate(d.getDate() + 3);
+        const peremption = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        p.stock = Number(p.stock || 0) + nbRestes; p.peremption = peremption;
+        await majInv(p.id, { stock: p.stock, peremption });
+      }
+    }
+    s.cuisine = true; souperOuvert = null; render(); renderSoupers();
+    status(`Bon appétit! ${conso.length ? `${conso.length} produit${conso.length > 1 ? "s" : ""} mis à jour à la maison` : "Rien à enlever à la maison"}${nbRestes ? `, ${nbRestes} portion${nbRestes > 1 ? "s" : ""} de restes à finir d'ici 3 jours` : ""}.`);
+  }
   document.addEventListener("click", async (e) => {
     if (e.target.closest("[data-souper-ouvrir]")) { ouvrirSouper(); return; }
     if (e.target.closest("[data-journee-ouvrir]")) { ouvrirBilan(); return; }
     if (e.target.closest("[data-recettes-ouvrir]")) { showView("recettes"); Recettes.ouvrir(); return; }
     if (e.target.closest("[data-souper-fermer]") || e.target === $("#souper-feuille")) { fermerSouper(); return; }
+    const mo = e.target.closest("[data-souper-mode]");
+    if (mo) { const i = Number(mo.dataset.i), m = mo.dataset.souperMode; souperOuvert = souperOuvert && souperOuvert.i === i && souperOuvert.mode === m ? null : { i, mode: m }; renderSoupers(); if (m === "remplacer" && souperOuvert) setTimeout(() => $("#so-rem-par") && $("#so-rem-par").focus(), 30); return; }
+    const rb = e.target.closest("[data-souper-remplacer]"); if (rb) { remplacerIngredient(Number(rb.dataset.souperRemplacer), rb); return; }
+    const cb = e.target.closest("[data-souper-cuisine]"); if (cb) { souperCuisine(Number(cb.dataset.souperCuisine), cb); return; }
     const b = e.target.closest("[data-souper-manque]"); if (!b) return;
     const s = soupers[Number(b.dataset.souperManque)]; const lid = idListeActive(); if (!s || !lid) return;
     const deja = new Set(state.liste.filter((i) => !i.fait && i.liste_id === lid).map((i) => norm(i.nom)));
@@ -420,6 +512,7 @@
     else b.disabled = false;
     renderSoupers();
   });
+  $("#so-resultats").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "so-rem-par") { e.preventDefault(); const b = document.querySelector("[data-souper-remplacer]"); if (b) b.click(); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#souper-feuille").hidden) fermerSouper(); });
   // Le nom d'un produit à partir de sa page web : le titre de la page, sinon les mots de l'adresse (ex. …/lait-2--/p/… → « Lait 2 »)
   function nomDepuisWeb(titre, lien) {
@@ -728,7 +821,7 @@
     const t2 = tuile("🏠", "À la maison", exp.length ? esc(exp[0].nom) : sansInventaire ? "Rien de noté" : "Tout est frais",
       (exp.length ? `À manger en premier : ${quand(exp[0])}.${exp.length > 1 ? ` Et ${exp.length - 1} autre${exp.length > 2 ? "s" : ""}.` : ""}` : sansInventaire ? "Et c'est correct : tout le reste marche sans ça." : "Rien ne passe date d'ici 3 jours.") + (epuises ? ` ${epuises} ${pluriel(epuises, "produit épuisé", "produits épuisés")}.` : ""),
       sansInventaire ? "Ouvrir l'inventaire" : "Voir ce qu'on a", 'data-acc-vue="maison"');
-    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Trois soupers avec ce qui passe date bientôt (${exp.length}).` : "Trois soupers avec ce que vous avez à la maison.", "Trouver un souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Voir les recettes</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
+    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui passe date bientôt (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver un souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Voir les recettes</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
     // 4. Les trois petites cartes
     const mois = today().slice(0, 7), ecoMois = state.eco.filter((e) => String(e.date_achat || "").startsWith(mois)).reduce((t, e) => t + (num(e.montant) || 0), 0);
     const mini = (ic, gros, txt, attr, ton) => `<button class="acc-mini ${ton}" type="button" ${attr}><span class="acc-mini-ic" aria-hidden="true">${ic}</span><span class="acc-mini-gros">${gros}</span><span class="acc-mini-txt">${txt}</span></button>`;

@@ -803,6 +803,18 @@ body[data-vue="produits"] #lieu-global{display:none}
 .so-manque{min-height:44px;margin-top:4px}
 .so-etapes summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;display:flex;align-items:center}
 .so-etapes ol{margin:4px 0 0;padding-left:22px;display:grid;gap:4px}
+/* Souper relié (bêta, 13 décembre 2026) */
+.so-maison{margin:8px 0 0;color:var(--muted);font-size:.92rem}
+.so-premier{border-color:var(--accent);border-width:2px}
+.so-rang{margin:0 0 2px!important;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.so-premier .so-rang{color:var(--accent)}
+.so-v{color:var(--ink)}
+.so-actions{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+.so-actions .link{min-height:44px}
+.so-panneau{display:grid;gap:10px;margin-top:8px;padding:12px;border-radius:12px;background:var(--bg)}
+.so-panneau label{display:flex;align-items:center;gap:8px;font-weight:600;flex-wrap:wrap}
+.so-panneau select,.so-panneau input[type=text]{font:inherit;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);flex:1;min-width:0}
+.so-q{color:var(--muted);font-weight:400}
 
 /* « Envoyer cette liste à quelqu'un » : sous la liste ouverte */
 .liste-partager{width:100%;min-height:48px;margin:10px 0 4px}

@@ -619,15 +619,15 @@
   <section class="ajout-boite souper-boite" role="dialog" aria-modal="true" aria-labelledby="so-titre">
     <div class="af-tete"><h2 id="so-titre">Qu'est-ce qu'on mange ce soir?</h2><button class="icon" type="button" data-souper-fermer aria-label="Fermer">✕</button></div>
     <form id="f-souper" class="so-form">
-      <p class="hint">Dites ce que vous avez : Catherine propose trois soupers, et ce qui manque va sur la liste en un geste.</p>
+      <p class="hint">Catherine regarde ce que vous avez à la maison et propose un premier choix, plus deux autres options. Ce qui manque va sur la liste en un geste.</p>
       <div class="so-ligne">
         <label>Personnes <select id="so-personnes"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
-        <label>Temps <select id="so-minutes"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></label>
+        <label>Temps <select id="so-minutes"><option value="15">15 min</option><option value="20">20 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></label>
       </div>
       <div id="so-finir"></div>
-      <label class="ex-label" for="so-ingredients">Ce que vous avez sous la main :</label>
+      <label class="ex-label" for="so-ingredients">Autre chose sous la main? (facultatif)</label>
       <textarea id="so-ingredients" class="ex-saisie" rows="3" autocomplete="off" placeholder="Ex. poulet, riz, brocoli, fromage, œufs"></textarea>
-      <button class="btn so-go" type="submit">Trouver 3 soupers</button>
+      <button class="btn so-go" type="submit">Trouver mon souper</button>
     </form>
     <p class="so-etat" id="so-etat" aria-live="polite"></p>
     <div id="so-resultats"></div>

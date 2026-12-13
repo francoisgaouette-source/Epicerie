@@ -1,9 +1,9 @@
 // beta.js — la version bêta du Commis (beta.lecommis.ai), réservée aux testeurs (décision de Francois, 9 décembre 2026).
 // Le serveur du bêta (worker/beta.js) ajoute ce fichier à la page ; sur app.lecommis.ai, il n'est jamais chargé.
 // - Seuls les testeurs bêta (code de testeur actif, créé dans la console de L'Établi) passent la porte.
-//   Les autres voient « réservé aux testeurs », avec : me connecter, entrer mon code, ou aller à la vraie app.
+//   Les autres voient « réservé aux testeurs », avec : me connecter (ou créer mon compte), puis entrer mon code. Pas de lien vers app.lecommis.ai, fermée jusqu'à la fin du bêta.
 // - Une pastille « BÊTA » reste en haut : elle ouvre un menu pour recommencer le foyer d'essai et pour donner son avis.
-// - Rien ne part pour vrai : textos, courriels et partages sont simulés (filet ici).
+// - Rien ne part pour vrai : textos, courriels et partages sont simulés (filet ici), y compris la fenêtre « Envoyer » de L'Établi.
 // - Tout est bidon : le bêta a sa propre base (« Le Commis bêta », config.js), où chaque testeur a son foyer d'essai
 //   (« Foyer de <prénom> », avec Julie, deux lieux, des produits, des spéciaux et une liste), créé à sa première visite
 //   par beta_accueillir() et remis à neuf par « Recommencer ».
@@ -143,20 +143,33 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     const a = e.target.closest && e.target.closest('a[href^="sms:"], a[href^="mailto:"]');
     if (a) { e.preventDefault(); e.stopPropagation(); pasVrai(a.href.startsWith("sms:") ? "Bêta : texto simulé, rien n'est parti." : "Bêta : courriel simulé, rien n'est parti."); }
   }, true);
+  // Envoi par L'Établi (porte.js → compte.letabli.ai/functions/v1/envoyer) : la fenêtre « Envoyer » ou « Inviter quelqu'un »
+  // pourrait envoyer un vrai texto ou courriel au nom du testeur. Dans le bêta, le service répond « pas prêt » : la fenêtre
+  // retombe sur les liens sms:/mailto: et le partage, simulés plus haut. Un envoi demandé quand même est simulé (13 décembre 2026).
+  window.fetch = function (entree, init) {
+    const url = String((entree && entree.url) || entree || "");
+    if (/\/functions\/v1\/envoyer(\?|$)/.test(url)) {
+      let corps = {}; try { corps = JSON.parse((init && init.body) || "{}"); } catch (e) { /* rien */ }
+      const etat = corps.action === "etat";
+      if (!etat) pasVrai(corps.canal === "courriel" ? "Bêta : courriel simulé, rien n'est parti." : "Bêta : texto simulé, rien n'est parti.");
+      return Promise.resolve(new Response(JSON.stringify(etat ? { texto: false, courriel: false } : { ok: true, simule: true }),
+        { status: 200, headers: { "Content-Type": "application/json" } }));
+    }
+    return fetchVrai(entree, init);
+  };
 
   // Au retour de la page de connexion, l'adresse porte ?code=…&state=… : l'app échange le code contre les jetons un peu plus tard
   const revient = /[?&]state=/.test(location.search) && /[?&](code|error)=/.test(location.search);
-  const lienVraie = `<a class="b sec" href="${VRAIE}">Aller à l'app du Commis</a>`;
 
   function demanderConnexion() {
     const d = porte(`<div class="carte"><p>Cette version sert à essayer les nouveautés avant tout le monde. Elle est réservée aux testeurs invités par l'équipe.</p>
-<p>Vous êtes testeur ? Connectez-vous avec votre compte habituel.</p></div><button type="button" id="beta-connexion">Continuer</button>${lienVraie}`);
-    d.querySelector("#beta-connexion").addEventListener("click", () => { HoldingAI.connecter().catch(() => { location.href = VRAIE; }); });
+<p>Vous avez reçu un code de testeur ? Touchez « Continuer » : créez votre compte avec votre cellulaire (ou connectez-vous), puis entrez votre code.</p></div><button type="button" id="beta-connexion">Continuer</button>`);
+    d.querySelector("#beta-connexion").addEventListener("click", () => { HoldingAI.connecter().catch(() => { porte(`<div class="carte"><p>Le compte ne répond pas. Réessayez dans un moment.</p></div>`); }); });
   }
   function demanderCode(erreur) {
     const d = porte(`<div class="carte"><p>Cette version est réservée aux testeurs. Si l'équipe vous a donné un code de testeur, entrez-le ici (une seule fois).</p>
 <input id="beta-code" type="text" autocapitalize="characters" autocomplete="off" placeholder="ex. BETA-7K2Q" aria-label="Code de testeur">
-${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="beta-activer">Activer mon code</button></div>${lienVraie}`);
+${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="beta-activer">Activer mon code</button></div>`);
     const champ = d.querySelector("#beta-code");
     const activer = async () => {
       try { const t = await HoldingAI.activerTesteur(champ.value); if (t && t.testeur) { location.reload(); } else demanderCode("Ce code n'est pas actif."); }
@@ -170,7 +183,7 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     porte(`<div class="carte"><p>Un instant…</p></div>`);
     // holdingai.js se charge avant ce fichier ; on attend la fin d'un retour de connexion éventuel
     for (let i = 0; i < 50 && !window.HoldingAI; i++) await new Promise((r) => setTimeout(r, 100));
-    if (!window.HoldingAI) { porte(`<div class="carte"><p>Le compte ne répond pas. Réessayez dans un moment.</p></div>${lienVraie}`); return; }
+    if (!window.HoldingAI) { porte(`<div class="carte"><p>Le compte ne répond pas. Réessayez dans un moment.</p></div>`); return; }
     let session = null;
     for (let i = 0; i < (revient ? 60 : 1); i++) {
       try { session = await vraieSession(); } catch (e) { /* rien */ }
