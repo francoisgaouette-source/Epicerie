@@ -884,11 +884,13 @@
     const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
       : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
       : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
-      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-web", "Samuel cherche la carte sur le web", "btn pale claude") + g("tu-web-fiche", "Samuel prépare la photo et le descriptif", "btn pale claude") + g("tu-qr", "Lire un code QR") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
+      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-web", "Samuel cherche la carte sur le web", "btn pale claude") + g("tu-web-fiche", "Samuel prépare la photo et le descriptif", "btn pale claude") + g("tu-qr", "Lire un code QR") + g("tu-deposer", "Ajouter une carte de pointage") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
     const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
     return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
       <h3 tabindex="-1">${esc(c.nom)}</h3>
       <dl class="tt-infos">${infos.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
+      ${(c.fichiers || []).length ? `<div class="tt-fichiers"><b>Cartes déposées</b>${c.fichiers.map((f) => `<div class="tu-ligne"><span>${esc(f.nom)}<small>${f.type === "application/pdf" ? "PDF" : "Photo"} · ${esc(jour(f.le))}</small></span><span class="gestes">
+        <button class="lien" type="button" data-terr="tu-fichier-voir" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Voir</button>${ecrire ? `<button class="btn pale claude" type="button" data-terr="tu-fichier-lire" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Lire avec Claude</button><button class="lien" type="button" data-terr="tu-fichier-retirer" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Retirer</button>` : ""}</span></div>`).join("")}</div>` : ""}
       ${c.correction ? `<p class="note"><b>Dernière demande :</b> ${esc(c.correction.note)}</p>${prepFinie(c) && c.prep.note ? `<p class="note"><b>Réponse de Samuel :</b> ${esc(c.prep.note)}</p>` : ""}` : ""}
       ${encours ? `<div class="bandeau">Samuel ${c.correction ? "fait vos corrections" : "prépare la fiche"}${REP.prep && REP.prep.pause ? " : il est en pause, lancez-le depuis la liste" : ". Quelques minutes suffisent d’habitude"}.</div>` : ""}
       ${!encours && c.prep && !complet ? `<div class="bandeau">Pas encore publiable : ${l.length ? "la carte est incomplète" : "aucune carte de pointage trouvée"}. Demandez des corrections à Samuel ou complétez-la à la main.</div>` : ""}
@@ -979,6 +981,26 @@
   // Le choix fait dans « Déplacer vers… » d’une ligne, d’une fiche ou de la barre des cochés
   const suivanteTerr = (file, id, ici) => { const y = suivante(file, id, (k) => { const c = REP.clubs.find((z) => z.id === k); return !!c && etapeTerr(c) === ici; });
     if (!y) setTimeout(() => finEtape(nomOnglet(ETAPES_TERR, ici)), 2500); return y; };
+  // Une carte de pointage à déposer : photo (remise en JPEG, 2400 px au plus) ou PDF, 10 Mo au plus
+  function choisirFichierCarte() {
+    return new Promise((res) => {
+      const champ = document.createElement("input"); champ.type = "file"; champ.accept = "image/*,application/pdf";
+      champ.addEventListener("change", async () => {
+        const f = champ.files && champ.files[0]; if (!f) return res(null);
+        if (f.type === "application/pdf") { if (f.size > 10485760) { toast("Ce PDF dépasse 10 Mo.", true); return res(null); } return res(f); }
+        if (!/^image\//.test(f.type)) { toast("Choisissez une photo ou un PDF.", true); return res(null); }
+        try {
+          const img = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(img.width, img.height));
+          const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          const blob = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.85));
+          if (!blob || blob.size > 10485760) { toast("Cette photo est trop grosse.", true); return res(null); }
+          res(new File([blob], "carte.jpg", { type: "image/jpeg" }));
+        } catch (err) { toast("Cette photo n’a pas pu être ouverte (format HEIC?) : prenez-la en JPEG, ou faites une capture d’écran.", true); res(null); }
+      });
+      champ.click();
+    });
+  }
   // Lecture d’un code QR dans une photo (caméra du téléphone ou fichier de l’ordinateur), avec jsQR 1.4.0 gardé dans vendor/
   function lireCodeQr() {
     return new Promise((res) => {
@@ -1072,6 +1094,47 @@
     if (!c) return;
     // « Lire un code QR » : le code est lu ici, dans le navigateur (la photo n’est ni envoyée ni gardée); l’adresse trouvée est montrée,
     // puis Samuel l’ouvre en premier pour trouver la carte, après votre accord (Francois, 12 décembre 2026)
+    // Cartes de pointage déposées (12 décembre 2026) : dépôt privé du Fanion; Claude lit la carte et pré-remplit « Entrer la carte à la main »
+    if (g === "tu-deposer") {
+      const f = await choisirFichierCarte(); if (!f) return;
+      const r0 = await saisir({ titre: "Nom de cette carte", info: "Un nom par parcours, par exemple « Parcours Rouge ». Le fichier va dans un espace privé, réservé à l’équipe.", etiquette: "Nom", exemple: "ex. Parcours Rouge", bouton: "Envoyer la carte" });
+      if (!r0) return;
+      try {
+        toast("Envoi de la carte…");
+        const { chemin, jeton } = await pontApp("fanion", { action: "repertoire_fichier_envoi", id: c.id, nom: r0.texte, type: f.type, taille: f.size });
+        const fd = new FormData(); fd.append("cacheControl", "3600"); fd.append("", f);
+        const rr = await fetch(`${PROJETS.fanion}/storage/v1/object/upload/sign/cartes-pointage/${chemin}?token=${encodeURIComponent(jeton)}`, { method: "PUT", body: fd, headers: { "x-upsert": "false" } });
+        if (!rr.ok) throw new Error(`l’envoi a échoué (${rr.status})`);
+        const d = await pontApp("fanion", { action: "repertoire_fichier_ajoute", id: c.id, chemin, nom: r0.texte });
+        c.fichiers = d.fichiers; toast("Carte déposée. Cliquez « Lire avec Claude » pour remplir la carte."); rendre();
+      } catch (err) { toast(`La carte n’a pas pu être déposée : ${err.message}`, true); }
+      return;
+    }
+    if (g === "tu-fichier-voir" || g === "tu-fichier-lire" || g === "tu-fichier-retirer") {
+      const chemin = b.dataset.chemin, f = (c.fichiers || []).find((x) => x.chemin === chemin); if (!f) return;
+      if (g === "tu-fichier-retirer") {
+        if (!(await confirmer({ titre: `Retirer « ${f.nom} » ?`, texte: "Le fichier est effacé de l’espace privé. La carte déjà remplie ne change pas.", bouton: "Retirer" }))) return;
+        try { c.fichiers = (await pontApp("fanion", { action: "repertoire_fichier_retirer", id: c.id, chemin })).fichiers; toast("Carte retirée."); rendre(); } catch (err) { toast(err.message, true); }
+        return;
+      }
+      const onglet = g === "tu-fichier-voir" ? window.open("", "_blank") : null; // ouvert tout de suite, sinon le navigateur le bloque
+      try {
+        const { url } = await pontApp("fanion", { action: "repertoire_fichier_lien", id: c.id, chemin });
+        if (onglet) { onglet.opener = null; onglet.location.href = url; return; }
+        b.disabled = true; b.textContent = "Claude lit la carte…";
+        const lu = await appelAvis({ action: "carte_lire", url, type: f.type, nom: `${c.nom}${f.nom ? ` – ${f.nom}` : ""}` });
+        const p = (lu.parcours || [])[0];
+        if (!p) { b.disabled = false; b.textContent = "Lire avec Claude"; return toast(`Claude n’a pas pu lire de carte complète.${lu.notes ? " " + lu.notes : ""}`, true); }
+        const l = (c.carte || {}).parcours || [], nomP = f.nom || p.nom || "";
+        const i = l.findIndex((x) => (x.nom || "").toLowerCase() === nomP.toLowerCase()), index = i >= 0 ? i : l.length;
+        ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, holes: p.holes.map((h) => ({ par: h.par ?? "", si: h.si ?? "" })),
+          tees: p.tees.map((t) => ({ name: t.name, rating: t.rating ?? "", slope: t.slope ?? "", ...(t.yards ? { yards: t.yards } : {}) })) }, null);
+        TERR.edit.repertoireCarte = { id: c.id, index, nom: nomP, autres: Math.max(l.length - 1, 0) };
+        TERR.samuel = `Claude a lu « ${f.nom} » (confiance ${lu.confiance}). Vérifiez chaque trou et chaque tertre avant d’enregistrer.${(lu.parcours || []).length > 1 ? ` La carte a ${lu.parcours.length} parcours : celui-ci est le premier.` : ""}${lu.notes ? " " + lu.notes : ""}`;
+        rendre(); hautFiche();
+      } catch (err) { if (onglet) onglet.close(); b.disabled = false; b.textContent = "Lire avec Claude"; toast(err.message, true); }
+      return;
+    }
     if (g === "tu-qr") {
       const url = await lireCodeQr(); if (!url) return;
       if (!(await confirmer({ titre: "Samuel ouvre cette adresse ?", texte: `Adresse trouvée dans le code QR : ${url}. Samuel la lit pour trouver la carte de pointage; vous vérifiez la carte avant de publier.`, bouton: "Ouvrir avec Samuel" }))) return;
