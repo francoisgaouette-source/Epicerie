@@ -1522,8 +1522,8 @@
     // Un X sur « App » tant que l’app n’est pas « En ligne » : elle ne sera disponible qu’une fois le bêta complété (Francois, 12 décembre 2026).
     // Le X part tout seul quand le statut passe à « En ligne ». Rien ne change aux vraies adresses.
     const dispo = statutsApps(d)[app] === "enligne";
-    const ferme = `<span class="btn pale app-indispo" role="img" aria-label="App pas encore disponible"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>App</span><small class="app-indispo-note">Pas encore disponible : elle le sera quand le bêta sera complété.</small>`;
-    return app_ || beta ? `<div class="ouvrir-app">${beta ? lien(beta, "Bêta") : ""}${app_ ? (dispo ? lien(app_, "App") : ferme) : ""}</div>` : "";
+    const ferme = `<span class="btn pale app-indispo" role="img" aria-label="App pas encore disponible : elle le sera quand le bêta sera complété" title="Pas encore disponible : elle le sera quand le bêta sera complété."><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>App</span>`;
+    return app_ || beta ? `<div class="ouvrir-app">${beta ? lien(beta, "Bêta").replace('class="btn pale"', `class="btn pale${statutsApps(d)[app] === "beta" ? " lien-beta-actif" : ""}"`) : ""}${app_ ? (dispo ? lien(app_, "App") : ferme) : ""}</div>` : "";
   };
   // ---------- Fonctions de chaque app (demande de Francois, 9 décembre 2026)
   // Une fiche par app : web/console/fonctions/<app>.json, tenue à jour avec la compétence « etabli-fonctions »
