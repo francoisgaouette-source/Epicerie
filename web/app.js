@@ -1126,7 +1126,7 @@
     const lid = idListeActive();
     $("#in-liste").placeholder = `Ajouter à « ${state.listes.length ? nomListe(lid) : "la liste"} »`;
     // Rangée par rayon (ordre des rayons de CATS), les articles achetés à la fin
-    const rayonDe = (i) => { const p = pm.get(norm(i.nom)); const c = (p && p.categorie && p.categorie !== "Autre") ? p.categorie : devinerCategorie(i.nom); return c || "Autre"; };
+    const rayonDe = (i) => { const p = pm.get(norm(i.nom)); const c = (p && p.categorie && p.categorie !== "Autre" && CATS.includes(p.categorie)) ? p.categorie : devinerCategorie(i.nom); return c || "Autre"; };
     const rangRayon = (i) => { const k = CATS.indexOf(rayonDe(i)); return k < 0 ? CATS.length : k; };
     const liste = state.liste.filter((i) => i.liste_id === lid || (!i.liste_id && lid === (listesTriees()[0] || {}).id)).sort((a, b) => (a.fait - b.fait) || (a.fait ? 0 : rangRayon(a) - rangRayon(b)) || (a.cree < b.cree ? -1 : 1));
     let rayonCourant = null;
@@ -1276,16 +1276,19 @@
       box.innerHTML = `<div class="compare"><h2>Où acheter cette semaine</h2><p class="hint">Aucun prix connu pour les articles de la liste. L'agent ajoute les prix chaque jeudi; vous pouvez aussi les inscrire dans l'onglet Produits.</p></div>`;
       return;
     }
-    const maxFound = Math.max(...priced.map((r) => r.found));
-    const bestTotal = Math.min(...priced.filter((r) => r.found === maxFound).map((r) => r.total));
+    // Panier (bêta, 13 décembre 2026) : seule une épicerie qui a le prix de tous les articles peut être « la moins chère ».
+    // Un panier incomplet paraît moins cher seulement parce qu'il lui manque des articles : il n'est jamais mis en vert.
+    const complets = priced.filter((r) => r.miss === 0);
+    const bestTotal = complets.length ? Math.min(...complets.map((r) => r.total)) : null;
     const maxTotal = Math.max(...priced.map((r) => r.total)) || 1;
     let mix = 0, mixMiss = 0; const perStore = {};
     restants.forEach((i) => { const p = pm.get(norm(i.nom)); const b = p && bestOf(p); if (b) { mix += b.val * qty(i); perStore[b.store] = (perStore[b.store] || 0) + 1; } else mixMiss++; });
     const sorted = [...rows].sort((a, b) => (b.found - a.found) || (a.total - b.total));
     box.innerHTML = `<div class="compare">
       <div class="compare-head"><h2>Où acheter cette semaine</h2><span class="hint">${restants.length} article${restants.length > 1 ? "s" : ""} à acheter</span></div>
+      ${bestTotal === null ? `<p class="hint">Aucune épicerie n'a le prix de tous les articles : comparez avec prudence.</p>` : ""}
       <div class="bars">${sorted.map((r) => {
-        const isBest = r.found === maxFound && r.total === bestTotal;
+        const isBest = r.miss === 0 && bestTotal !== null && r.total === bestTotal;
         return `<div class="bar${isBest ? " best" : ""}"><span class="store-name">${esc(r.s)}</span>
           <span class="track"><span class="fill" style="display:block;width:${r.found ? Math.max(4, Math.round(r.total / maxTotal * 100)) : 0}%"></span></span>
           <span class="amt">${r.found ? money(r.total) : "—"}${r.miss ? `<br><span class="miss">${r.miss} sans prix</span>` : ""}</span></div>`;

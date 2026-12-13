@@ -63,6 +63,18 @@ COMPTE ET PRIX
 - Connexion : un seul compte pour toutes les apps de L'Établi, sur compte.letabli.ai, avec le cellulaire et un mot de passe. La première fois, on crée son compte, puis « Créer mon foyer gratuitement ». Une personne invitée se connecte avec le cellulaire inscrit par le membre qui l'a invitée : elle rejoint ce foyer. Mot de passe oublié ou nouveau cellulaire : sur compte.letabli.ai.
 - Écran d'accueil : iPhone, dans Safari, bouton Partager puis « Sur l'écran d'accueil ». Android, dans Chrome, menu ⋮ puis « Installer l'application ».`;
 
+// Plafond par foyer et par jour (bêta de décembre 2026, 12 testeurs) : appels des dernières 24 heures dans couts_ia
+async function depasseLimite(fonction: string, foyer_id: string | null, limite: number) {
+  if (!foyer_id) return false;
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await admin.from("couts_ia").select("id", { count: "exact", head: true })
+      .eq("app", "commis").eq("fonction", fonction).eq("foyer_id", foyer_id).gte("cree", depuis);
+    return (count || 0) >= limite;
+  } catch { return false; }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erreur: "Méthode non permise" }, 405);
@@ -70,6 +82,7 @@ Deno.serve(async (req: Request) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
   const { data: m } = await sb.from("membres").select("id, foyer_id").limit(1);
   if (!m || !m.length) return json({ erreur: "Accès réservé aux membres." }, 403);
+  if (await depasseLimite("rosalie", m[0].foyer_id || null, 30)) return json({ erreur: "Vous avez beaucoup parlé avec Catherine aujourd'hui (30 questions). Elle vous retrouve demain!" }, 429);
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ erreur: "Catherine n'est pas encore configurée." }, 503);
 
