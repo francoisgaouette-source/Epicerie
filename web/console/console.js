@@ -1512,7 +1512,17 @@
   async function chargerBrief(k) {
     BRIEFS[k] = { en: true };
     try { BRIEFS[k] = { fiche: (await appel({ action: "brief.lire", app: k })).fiche }; } catch (e) { BRIEFS[k] = { erreur: e.message }; }
-    if (etat.appOnglet === "brief") rendre();
+    if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
+  }
+  // Page « Engins » (sous Outils, propriétaire seulement) : les engins réutilisables entre les apps, document interne d’equipe-produit
+  function vueEngins() {
+    const x = BRIEFS.engins; if (!x) setTimeout(() => chargerBrief("engins"), 0);
+    const maj = `<button class="btn pale" type="button" data-brief="choisir" data-monter title="Choisissez le dossier equipe-produit de votre ordinateur">Mettre à jour</button>`;
+    if (!x || x.en) return `<p class="charge">Lecture…</p>`;
+    if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
+    const f = (x.fiche || {}).brief;
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour » et choisissez le dossier equipe-produit : il part avec les briefs, dans le stockage privé.</p>`;
+    return maj + section("Engins réutilisables", `Dernière mise à jour : ${esc(jour(f.modifie))}.`, `<article class="brief">${mdHtml(sansEntete(f))}</article>`);
   }
   // Markdown simple vers HTML : tout est échappé d'abord, puis seuls les titres, listes, tableaux, gras, code et liens https sont reconnus
   function mdHtml(source) {
@@ -1723,16 +1733,18 @@
     const note = "";
     if (o === "feuille") return onglets + note + (f.feuille
       ? section("Feuille de route", `Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, `<article class="brief">${md(f.feuille)}</article>`)
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive toute seule quand une session l’écrit dans equipe-produit.</p>`));
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » (onglet Product management) et choisissez le dossier equipe-produit.</p>`));
     return onglets + note + (f.brief
       ? section("Brief", `Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, /* même phrase pour Brief, Fonctionnalités et Feuille de route (Francois, 12 décembre 2026) */
         `<article class="brief">${md(f.brief)}</article>`)
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive tout seul quand une session l’écrit dans equipe-produit.</p>`));
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » (onglet Product management) et choisissez le dossier equipe-produit.</p>`));
   }
   // Les fichiers « produits/<app>/brief.md » et « feuille-de-route.md » d’un dossier choisi; tout le reste est ignoré
   function briefsDuDossier(fichiers) {
     const parApp = {}, inconnus = new Set();
     for (const f of fichiers) {
+      // « Engins » (13 décembre 2026) : engins-reutilisables.md à la racine du dossier part avec les briefs, au même endroit privé
+      if (/^[^/]+\/engins-reutilisables\.md$/.test(f.webkitRelativePath || "")) { parApp.engins = { brief: f }; continue; }
       const m = /(?:^|\/)produits\/([a-z]+)\/(brief|feuille-de-route)\.md$/.exec(f.webkitRelativePath || ""); if (!m) continue;
       if (!pageApp(m[1])) { inconnus.add(m[1]); continue; }
       (parApp[m[1]] = parApp[m[1]] || {})[m[2] === "brief" ? "brief" : "feuille"] = f;
@@ -1746,14 +1758,14 @@
     if (!(await confirmer({ titre: "Envoyer les briefs dans la console ?", texte: `${pl(n, "document", "documents")} pour ${pl(apps.length, "app", "apps")}. Ils quittent votre ordinateur pour le stockage privé de la console, lisible par vous seulement.${inconnus.length ? ` Sans page dans la console, donc laissés de côté : ${inconnus.join(", ")}.` : ""}`, bouton: "Envoyer" }))) return;
     const rates = [];
     for (const [i, k] of apps.entries()) {
-      briefEnvoi = `Envoi… ${i + 1} sur ${apps.length}`; if (etat.appOnglet === "brief") rendre();
+      briefEnvoi = `Envoi… ${i + 1} sur ${apps.length}`; if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
       try {
         const docs = {};
         for (const [s, f] of Object.entries(parApp[k])) docs[s] = { texte: await f.text(), modifie: new Date(f.lastModified).toISOString() };
         BRIEFS[k] = { fiche: (await appel({ action: "brief.envoyer", app: k, docs })).fiche };
       } catch (e) { rates.push(nomApp[k] || k); }
     }
-    briefEnvoi = ""; if (etat.appOnglet === "brief") rendre();
+    briefEnvoi = ""; if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
     toast(rates.length ? `Pas envoyés : ${rates.join(", ")}. Recommencez.` : `Briefs à jour : ${pl(apps.length, "app", "apps")}.`, !!rates.length);
   }
   $("#page").addEventListener("click", async (e) => {
@@ -2716,7 +2728,7 @@
   // Arborescence de Francois (document « Arborescence », 8 décembre 2026) : Messages juste sous Aujourd’hui; CRM et Finance au menu principal;
   // Outils = Automatisations, Infra, Journal, Accès
   const SECTIONS = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
-  const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]];
+  const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]]; // + Engins et Accès pour le propriétaire
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
     aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -2725,6 +2737,7 @@
     vigie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
     gtm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19l6-6 4 4 6-8"/></svg>',
     outils: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.6-.6-.6-2.6z"/></svg>',
+    engins: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
     automatisations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>',
     crm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.7c1.7.8 2.7 2.5 3 5.3"/></svg>',
     soutien: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg>',
@@ -2769,9 +2782,9 @@
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
-    infra: "", "infra-envois": "", "infra-courriels": "", "infra-ou": "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
+    engins: "Les morceaux de code qu’une app peut prendre à une autre : où ils vivent, s’ils sont déjà partagés, qui en profiterait.", infra: "", "infra-envois": "", "infra-courriels": "", "infra-ou": "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
-  const titreVue = (v) => PARENT[v] === "infra" ? "Infra · " + (SOUS.infra.find(([k]) => k === v) || [])[1] : (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
+  const titreVue = (v) => PARENT[v] === "infra" ? "Infra · " + (SOUS.infra.find(([k]) => k === v) || [])[1] : (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
   const filtreApp = (garder) => `<label class="filtre-app">Application <select data-filtre-app><option value="">Toutes les applications</option>${APPS.filter(([k]) => !garder || garder.includes(k)).map(([k, m]) => `<option value="${k}" ${etat.app === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
   const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
@@ -3927,7 +3940,7 @@
     const d = etat.d; if (!d) return;
     const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length
       + problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule).length;
-    const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
+    const outils = etat.role === "proprio" ? [...OUTILS, ["engins", "Engins"], ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
     const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
@@ -3957,7 +3970,7 @@
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
-      infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
+      engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
     const contenu = terrains ? ongletsApp("fanion", "operations") + pillsOpsFanion("terrains") + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
