@@ -1838,6 +1838,142 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     return blob;
   }
+  // ---------- Engin commun : le circuit d’ajout de contenu (14 décembre 2026, demande de Francois) ----------
+  // Le même circuit que Le Fanion › Terrains, réutilisable par app : Reçus → Banque → Création → Produits → Publiés, ou Écartés.
+  // Chaque app donne ses champs (fiche), sa règle « ce qui manque », son agent qui prépare la fiche et son pont vers sa base.
+  // Rien n’arrive dans l’app sans le geste « Publier » de Francois. Première app : La Donne (jeux), base d’essai du bêta.
+  const ETAPES_CIRCUIT = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produits"], ["publie", "5. Publiés"], ["ecarte", "Écartés"]];
+  const CIRC = {}; // état par app : { etape, id, items, existants, charge, en, erreur, travail: Set, ajout }
+  const circ = (k) => (CIRC[k] = CIRC[k] || { etape: "", id: "", items: [], existants: [], charge: false, en: false, erreur: "", travail: new Set(), ajout: false });
+  function vueCircuit(k, C) {
+    const S = circ(k), ecrire = etat.role !== "lecture";
+    if (!S.charge && !S.en) setTimeout(() => chargerCircuit(k, C), 0);
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">${esc(C.titre)}</h2>${ecrire && !S.ajout ? `<button class="btn" type="button" data-circ="ajout-ouvrir" data-app="${k}">Ajouter</button>` : ""}</div>`
+      + (C.avis ? `<p class="note">${C.avis}</p>` : "");
+    if (S.erreur) return titre + `<div class="bandeau"><b>${esc(C.titre)} : lecture impossible.</b> ${esc(S.erreur)} <button class="lien" type="button" data-circ="relire" data-app="${k}">Réessayer</button></div>`;
+    if (!S.charge) return titre + `<p class="charge">Lecture…</p>`;
+    const nb = (e) => S.items.filter((x) => x.etape === e).length;
+    if (!S.etape) S.etape = ["produit", "creation", "recu", "banque"].find((e) => nb(e)) || "banque";
+    const onglets = `<div class="tt-etapes" role="group" aria-label="Étapes">${ETAPES_CIRCUIT.map(([e, m]) => `<button class="filtre" type="button" data-circ="etape-voir" data-app="${k}" data-k="${e}" aria-pressed="${S.etape === e}">${m} (${nb(e)})</button>`).join("")}</div>`;
+    const ajout = S.ajout ? `<form class="carte circ-ajout" data-circ-form="${k}"><label>${esc(C.mot)} à ajouter<input id="circ-nom-${k}" maxlength="80" required placeholder="${esc(C.exemple)}"></label>
+      <label>Site de l’éditeur (facultatif)<input id="circ-site-${k}" type="url" maxlength="500" placeholder="https://…"></label>
+      <div class="gestes"><button class="btn" type="submit">Mettre dans la banque</button><button class="btn pale" type="button" data-circ="ajout-fermer" data-app="${k}">Annuler</button></div></form>` : "";
+    const ouvert = S.id && S.items.find((x) => x.id === S.id);
+    if (ouvert) return titre + `<p><button class="lien" type="button" data-circ="fermer" data-app="${k}">← ${ETAPES_CIRCUIT.find(([e]) => e === ouvert.etape)[1].replace(/^\d\. /, "")}</button></p>` + ficheCircuit(k, C, ouvert, ecrire);
+    const items = S.items.filter((x) => x.etape === S.etape).sort((a, b) => String(b.maj).localeCompare(String(a.maj)));
+    const ligne = (x) => { const m = (x.prep || {}).manque || [], tr = S.travail.has(x.id);
+      return `<div class="tu-ligne circ-ligne"><span><button class="lien" type="button" data-circ="ouvrir" data-app="${k}" data-id="${esc(x.id)}"><b>${esc(x.nom)}</b></button><small>${x.demande ? "Demandé par un organisateur" : "Ajouté par l’équipe"} · ${jour(x.cree)}</small></span>
+        <span>${tr ? `<span class="tampon attente">L’agent prépare la fiche…</span>` : x.etape === "creation" && m.length ? `<span class="manque">Il manque : ${esc(m.join(", "))}</span>` : x.fiche ? esc(C.resume(x.fiche)) : "<small>Pas encore de fiche</small>"}</span>
+        <span class="gestes">${ecrire ? C.gestes(x, tr).map(([g, mot]) => `<button class="lien" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("") : ""}</span></div>`; };
+    return titre + ajout + onglets + `<section class="section">${items.length ? `<div class="tu-liste">${items.map(ligne).join("")}</div>` : `<p class="vide">${C.vide[S.etape] || "Rien à cette étape."}</p>`}</section>`;
+  }
+  function ficheCircuit(k, C, x, ecrire) {
+    const S = circ(k), p = x.prep || {}, f = x.fiche, tr = S.travail.has(x.id), m = p.manque || [];
+    const encadre = tr ? `<div class="bandeau">L’agent prépare la fiche : une à deux minutes. Gardez la console ouverte.</div>`
+      : x.etape === "creation" && !f ? `<div class="bandeau">Pas encore de fiche. Lancez l’agent : il cherche les règles sur le web et les réécrit dans ses mots.</div>`
+      : m.length ? `<div class="bandeau"><b>Pas encore publiable.</b> Il manque : ${esc(m.join(", "))}. Demandez des corrections à l’agent ou relancez-le.</div>`
+      : x.etape === "produit" ? `<div class="bandeau ok">Rien ne manque. Relisez la fiche, puis publiez-la : elle paraîtra dans l’app.</div>` : "";
+    const corr = x.correction ? `<p class="note"><b>Dernière demande :</b> ${esc(x.correction.note)}</p>` : "";
+    const agent = p.note || (p.doutes || []).length || p.cout ? `<div class="carte"><h4>Ce que l’agent en dit</h4>${p.note ? `<p>${esc(p.note)}</p>` : ""}${(p.doutes || []).length ? `<p><b>Doutes :</b></p><ul>${p.doutes.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
+      ${p.cout ? `<p class="note">Coût de la dernière préparation : ${p.cout.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} $ US${p.cout_total > p.cout ? ` (total pour ce ${esc(C.mot.toLowerCase())} : ${p.cout_total.toLocaleString("fr-CA", { maximumFractionDigits: 3 })} $ US)` : ""}.</p>` : ""}</div>` : "";
+    const corrForm = ecrire && !tr && ["creation", "produit"].includes(x.etape) && f ? `<label class="anim-note">Ce qu’il faut corriger<textarea id="circ-corr-${esc(x.id)}" rows="3" maxlength="2000" placeholder="ex. Le pointage du crib se compte aussi pendant le jeu; ajoute la règle du talon"></textarea></label>` : "";
+    const gestes = ecrire ? `<div class="gestes">${C.gestes(x, tr, true).map(([g, mot, pale]) => `<button class="btn${pale ? " pale" : ""}" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("")}</div>` : "";
+    return `<article class="fiche circ-fiche"><div class="tete"><b>${esc(x.nom)}</b><span>${ETAPES_CIRCUIT.find(([e]) => e === x.etape)[1].replace(/^\d\. /, "")}</span>${x.site ? `<a class="lien" href="${esc(x.site)}" target="_blank" rel="noopener">Site donné</a>` : ""}</div>
+      ${encadre}${corr}${f ? C.fiche(f) : ""}${agent}${corrForm}${gestes}</article>`;
+  }
+  async function chargerCircuit(k, C) {
+    const S = circ(k); S.en = true;
+    try { const d = await C.pont({ action: "circuit" }); S.items = d.jeux || d.items || []; S.existants = d.existants || []; S.erreur = ""; }
+    catch (e) { S.erreur = e.message; }
+    finally { S.en = false; S.charge = true; if (pageApp(etat.vue)) rendre(); }
+  }
+  const remplacer = (S, x) => { const i = S.items.findIndex((y) => y.id === x.id); if (i >= 0) S.items[i] = x; else S.items.push(x); };
+  async function gesteCircuit(b) {
+    const k = b.dataset.app, C = CIRCUITS[k], S = circ(k), g = b.dataset.circ, id = b.dataset.id;
+    if (!C) return;
+    if (g === "relire") { S.charge = false; S.erreur = ""; return rendre(); }
+    if (g === "ajout-ouvrir") { S.ajout = true; rendre(); return setTimeout(() => { const i = $(`#circ-nom-${k}`); if (i) i.focus(); }, 0); }
+    if (g === "ajout-fermer") { S.ajout = false; return rendre(); }
+    if (g === "etape-voir") { S.etape = b.dataset.k; S.id = ""; return rendre(); }
+    if (g === "ouvrir") { S.id = id; return rendre(); }
+    if (g === "fermer") { S.id = ""; return rendre(); }
+    const x = S.items.find((y) => y.id === id); if (!x) return;
+    b.disabled = true;
+    try {
+      if (g === "preparer") return await preparerCircuit(k, C, x);
+      if (g === "corriger") {
+        const note = (document.getElementById(`circ-corr-${id}`) || {}).value || "";
+        if (!note.trim()) { toast("Écrivez d’abord ce qu’il faut corriger.", true); return; }
+        const d = await C.pont({ action: "corriger", id, note }); remplacer(S, d.jeu); S.etape = "creation";
+        return await preparerCircuit(k, C, d.jeu, note);
+      }
+      if (g === "publier" && !confirm(`Publier « ${x.nom} » ? ${C.publierPhrase}`)) return;
+      const corps = g === "publier" ? { action: "publier", id } : g === "retirer" ? { action: "retirer", id } : { action: "etape", id, etape: g.replace(/^vers-/, "") };
+      const d = await C.pont(corps); remplacer(S, d.jeu);
+      toast(g === "publier" ? `« ${x.nom} » est dans l’app.` : g === "retirer" ? `« ${x.nom} » est retiré de l’app.` : `« ${x.nom} » : ${ETAPES_CIRCUIT.find(([e]) => e === d.jeu.etape)[1].replace(/^\d\. /, "")}.`);
+      rendre();
+    } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+  }
+  async function preparerCircuit(k, C, x, correction) {
+    const S = circ(k);
+    try {
+      if (x.etape !== "creation") { const d = await C.pont({ action: "etape", id: x.id, etape: "creation" }); remplacer(S, d.jeu); x = d.jeu; }
+      S.travail.add(x.id); rendre();
+      const r = await C.agent({ nom: x.nom, site: x.site || "", deja: [...C.deja, ...S.existants.map((e) => e.nom)].filter(Boolean), ancienne: x.fiche || undefined, correction: correction || (x.correction || {}).note || "" });
+      const d = await C.pont({ action: "fiche", id: x.id, fiche: r.fiche, prep: { doutes: r.doutes, note: r.note, cout: r.cout } });
+      remplacer(S, d.jeu); S.etape = d.jeu.etape;
+      toast(d.jeu.etape === "produit" ? `La fiche de « ${x.nom} » est prête à relire (Produits).` : `La fiche de « ${x.nom} » est incomplète : voir ce qui manque.`);
+    } catch (e) { toast(`${x.nom} : ${e.message}`, true); }
+    finally { S.travail.delete(x.id); rendre(); }
+  }
+  // La Donne : les jeux (base d’essai du bêta tant que La Donne n’a pas de circuit en ligne)
+  const DONNE_PONT = "https://yeunemayvjikivhykzjg.supabase.co/functions/v1/console-jeux";
+  const JEUX_DE_BASE = ["Rami", "Petit train mexicain", "Dame de pique", "Huit américain", "Cribbage", "Bataille", "Uno", "Canasta", "Yahtzee (Yum)", "Poker Texas Hold’em", "Président", "Paquet voleur", "Pêche", "Solitaire (Klondike)", "Dominos classiques", "Skip-Bo", "Sky Team", "Toy Battle", "7 Wonders Duel", "Bomb Busters", "Heat", "Kronologic : Paris 1920", "Dorfromantik", "Azul", "Trio", "The Gang", "5 Crowns"];
+  async function appelFonction(url, corps, cle) {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw new Error("Connexion requise.");
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(cle ? { apikey: CLE_SB } : {}), Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erreur || d.message || `Erreur ${r.status}`);
+    return d;
+  }
+  const paras = (v) => String(v || "").split(/\n+/).map((s) => s.trim()).filter(Boolean).map((s) => `<p>${esc(s)}</p>`).join("");
+  const CIRCUITS = {
+    donne: {
+      titre: "Jeux", mot: "Jeu", exemple: "ex. Rummikub",
+      avis: "Base d’essai du bêta de La Donne : un jeu publié ici paraît seulement dans beta.ladonne.ai. Les 27 jeux de base de l’app ne passent pas par ici.",
+      publierPhrase: "Il paraîtra dans La Donne (bêta) pour tous les joueurs.",
+      pont: (corps) => appelFonction(DONNE_PONT, corps, false),
+      agent: (corps) => appelFonction(`${URL_SB}/functions/v1/console-jeu-fiche`, corps, true),
+      deja: JEUX_DE_BASE,
+      resume: (f) => [f.kind, f.min && f.max ? (f.min === f.max ? `${f.min} joueurs` : `${f.min} à ${f.max} joueurs`) : "", f.time].filter(Boolean).join(" · "),
+      vide: { recu: "Aucune demande reçue. Les demandes des organisateurs (Banque de jeux de l’app) arrivent ici.", banque: "La banque est vide. Ajoutez un jeu avec le bouton « Ajouter ».",
+        creation: "Aucune fiche en préparation.", produit: "Aucune fiche à relire.", publie: "Aucun jeu publié par ce circuit.", ecarte: "Aucun jeu écarté." },
+      gestes: (x, tr, fiche) => tr ? [] : ({
+        recu: [["vers-banque", "Mettre dans la banque"], ["vers-ecarte", "Écarter", true]],
+        banque: [["preparer", "Préparer la fiche"], ["vers-ecarte", "Écarter", true]],
+        creation: [["preparer", x.fiche ? "Relancer l’agent" : "Lancer l’agent"], ...(fiche && x.fiche ? [["corriger", "Demander des corrections", true]] : []), ["vers-ecarte", "Écarter", true]],
+        produit: [["publier", "Publier dans l’app"], ...(fiche ? [["corriger", "Demander des corrections", true]] : []), ["vers-ecarte", "Écarter", true]],
+        publie: [["retirer", "Retirer de l’app", true]],
+        ecarte: [["vers-banque", "Remettre dans la banque"]],
+      })[x.etape] || [],
+      fiche: (f) => `<div class="circ-jeu"><p class="note">${esc([f.kind, f.min && f.max ? `${f.min} à ${f.max} joueurs` : "", f.time, f.score === "high" ? "le plus de points gagne" : f.score === "low" ? "le moins de points gagne" : ""].filter(Boolean).join(" · "))}</p>
+        ${f.quick ? `<p><b>${esc(f.quick)}</b></p>` : ""}${f.gear ? `<p><b>Matériel :</b> ${esc(f.gear)}</p>` : ""}
+        <div class="fx-grille">${[["Mise en place", f.setup], ["Déroulement", f.play], ["Fin et points", f.end]].map(([h, v]) => `<article class="brief fx-carte"><h4>${h}</h4>${paras(v) || `<p class="manque">À compléter</p>`}</article>`).join("")}</div>
+        ${f.tip ? `<p><b>Conseil :</b> ${esc(f.tip)}</p>` : ""}
+        ${(f.sources || []).length ? `<p><b>Sources :</b> ${f.sources.map((s) => `<a class="lien" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.titre || s.url)}</a>`).join(" · ")}</p>` : ""}</div>`,
+    },
+  };
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-circ]"); if (b) { e.preventDefault(); gesteCircuit(b); } });
+  $("#page").addEventListener("submit", async (e) => {
+    const f = e.target.closest("[data-circ-form]"); if (!f) return; e.preventDefault();
+    const k = f.dataset.circForm, C = CIRCUITS[k], S = circ(k), nom = $(`#circ-nom-${k}`).value.trim(), site = $(`#circ-site-${k}`).value.trim();
+    if (!nom) return;
+    const deja = [...C.deja, ...S.items.map((x) => x.nom)].find((n) => sansAccent(n) === sansAccent(nom));
+    if (deja && !confirm(`« ${deja} » existe déjà. L’ajouter quand même ?`)) return;
+    try { const d = await C.pont({ action: "ajouter", nom, site }); S.items.push(d.jeu); S.ajout = false; S.etape = "banque"; toast(`« ${nom} » est dans la banque.`); rendre(); }
+    catch (er) { toast(er.message, true); }
+  });
   // Opérations : ce qui fait tourner l’app au quotidien, seulement ce qui existe vraiment pour elle
   function sectionOperations(k) {
     const d = etat.d || {};
@@ -1852,6 +1988,7 @@
     const an = (((d.compte || {}).idees_animation) || []).filter((x) => x.app === k);
     const parEtape = ONGLETS_ANIM.map(([e, m]) => [m.replace(/^\d\. /, ""), an.filter((x) => ongletAnim(x.etape) === e).length]).filter(([, n]) => n);
     const parts = [
+      CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k]) : "", // La Donne : le circuit des jeux (engin commun, 14 décembre 2026)
       env.length || pbs.length ? section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur.",
         (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir À faire.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
       trouv.length ? section("Trouvailles à traiter", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).", liste(trouv.map((x) => ficheTrouvaille(x)), "")) : "",

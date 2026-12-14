@@ -850,3 +850,11 @@ th .tri-col:hover { text-decoration: underline; }
 .fx-doc h4 { margin: 0 0 2px; }
 .fx-doc h4 .lien { font-size: 16px; color: var(--encre); padding: 0; text-align: left; }
 .fx-doc p { margin: 4px 0 8px; }
+/* Engin commun : circuit d’ajout de contenu (La Donne › Opérations › Jeux, 14 décembre 2026) */
+.circ-ajout { display: grid; gap: 10px; max-width: 560px; margin: 0 0 14px; }
+.circ-ajout label { display: grid; gap: 4px; font-weight: 600; }
+.circ-ligne { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(160px, 1.4fr); }
+.circ-fiche .bandeau.ok { background: #EAF4EC; border-color: #B9D9C0; }
+.circ-jeu { margin: 10px 0; }
+.circ-jeu .manque { color: #B3302A; }
+@media (max-width: 720px) { .circ-ligne { grid-template-columns: minmax(0, 1fr); } }
