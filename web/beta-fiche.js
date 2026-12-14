@@ -43,6 +43,7 @@
       version: "pilote-1",
       // Un seul rôle : pas de question, celui-ci d'office
       roles: { organisateur: "Faire l’épicerie et les soupers du foyer" },
+      // Pas de vidéo : les phrases animées de l'enveloppe; plus tard une animation de Catherine (engin 20 du Fanion), décision du 14 décembre 2026
       video: {
         src: "", sousTitres: "", affiche: "",
         titre: "Une minute avec Catherine",
