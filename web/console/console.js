@@ -4210,12 +4210,13 @@
     const vues = toutes.filter((x) => groupe(x) === f);
     const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
     // Une seule page qui se lit de haut en bas : Missions, Découvertes, Trouvailles, Sources (Francois, 12 décembre 2026)
-    return sectionBriefsVigie() + (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
+    return (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
       `<section class="section">${tuilesListe((() => {
         const juges = toutes.filter((x) => x.statut === "pertinent" || x.statut === "non_pertinent"), bons = toutes.filter((x) => x.statut === "pertinent");
         return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
           ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
           ["Sources en erreur", 0, "aucune source réelle raccordée", ""]] /* « Coût par découverte utile » retirée (Francois, 12 décembre 2026) : les coûts sont dans Finance */; })())}</section>` +
+      sectionBriefsVigie() + // sous les tuiles, avant Missions (Francois, 14 décembre 2026)
       section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
         table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
           missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
