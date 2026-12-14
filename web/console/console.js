@@ -1611,11 +1611,11 @@
   // Page « Engins » (sous Outils, propriétaire seulement) : les engins réutilisables entre les apps, document interne d’equipe-produit
   function vueEngins() {
     const x = BRIEFS.engins; if (!x) setTimeout(() => chargerBrief("engins"), 0);
-    const maj = `<button class="btn pale" type="button" data-brief="choisir" data-monter title="Choisissez le dossier equipe-produit de votre ordinateur : les briefs, les documents reçus et cette page partent ensemble">Mettre à jour les briefs</button>`;
+    const maj = ""; // le bouton « Mettre à jour les briefs » est dans La Vigie (Francois, 14 décembre 2026)
     if (!x || x.en) return `<p class="charge">Lecture…</p>`;
     if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
     const f = (x.fiche || {}).brief;
-    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » et choisissez le dossier equipe-produit : il part avec les briefs, dans le stockage privé.</p>`;
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans La Vigie : il part avec les briefs, dans le stockage privé.</p>`;
     return maj + section("Engins réutilisables", `Dernière mise à jour : ${esc(jour(f.modifie))}.`, `<article class="brief">${mdHtml(sansEntete(f))}</article>`);
   }
   // Markdown simple vers HTML : tout est échappé d'abord, puis seuls les titres, listes, tableaux, gras, code et liens https sont reconnus
@@ -1831,11 +1831,11 @@
     const note = "";
     if (o === "feuille") return onglets + note + (f.feuille
       ? section("Feuille de route", `Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, `<article class="brief">${md(f.feuille)}</article>`)
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » (Outils › Engins) et choisissez le dossier equipe-produit.</p>`));
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
     return onglets + note + (f.brief
       ? section("Brief", `Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, /* même phrase pour Brief, Fonctionnalités et Feuille de route (Francois, 12 décembre 2026) */
         `<article class="brief">${md(f.brief)}</article>`)
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » (Outils › Engins) et choisissez le dossier equipe-produit.</p>`));
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
   }
   // « Idées et documents reçus » (Francois, 13 décembre 2026) : les autres fichiers .md du dossier de l’app, en lecture seule.
   // Ceux de Francois portent une date dans leur nom (ex. clubs-tournois-ligues-2026-12-12.md) et passent en tête.
@@ -1856,7 +1856,7 @@
     const tri = (a, b) => date(b).localeCompare(date(a)) || String(b.modifie).localeCompare(String(a.modifie));
     const deF = l.filter((d) => dateNomDoc(d.nom)).sort(tri), equipe = l.filter((d) => !dateNomDoc(d.nom)).sort(tri);
     const ligne = (d) => `<div class="tu-ligne"><span><button class="lien" type="button" data-doc-ouvrir="${esc(d.nom)}">${esc(titreDoc(d))}</button><small>${dateNomDoc(d.nom) ? "Envoyé par Francois · " : ""}${esc(d.nom)} · ${esc(jour(d.modifie))}</small></span></div>`;
-    return section("Idées et documents reçus", "Les autres documents du dossier de l’app dans equipe-produit, à jour au dernier « Mettre à jour les briefs » (Outils › Engins). Lecture seulement.",
+    return section("Idées et documents reçus", "Les autres documents du dossier de l’app dans equipe-produit, à jour au dernier « Mettre à jour les briefs » (La Vigie). Lecture seulement.",
       (deF.length ? `<h3>Envoyés par Francois</h3><div class="tt-fichiers">${deF.map(ligne).join("")}</div>` : "") +
       (equipe.length ? `<h3>Documents de l’équipe</h3><div class="tt-fichiers">${equipe.map(ligne).join("")}</div>` : ""));
   }
@@ -1874,6 +1874,51 @@
     }
     return { parApp, inconnus: [...inconnus] };
   }
+  // Un seul « Mettre à jour les briefs », dans La Vigie (Francois, 14 décembre 2026). Le navigateur garde l’accès au dossier
+  // equipe-produit choisi (Chrome : « Autoriser à chaque visite »); la console compare alors les dates des fichiers au dernier envoi
+  // et met une ligne dans « À faire » quand un brief a changé. Rien du dossier ne part sans le clic sur le bouton.
+  const BASE_DOSSIER = "etabli-console", CLE_DERNIER = "console.briefs.dernier";
+  const idb = (mode, f) => new Promise((res, rej) => { const o = indexedDB.open(BASE_DOSSIER, 1); o.onupgradeneeded = () => o.result.createObjectStore("dossiers");
+    o.onerror = () => rej(o.error); o.onsuccess = () => { let t, q; try { t = o.result.transaction("dossiers", mode); q = f(t.objectStore("dossiers")); } catch (e) { return rej(e); } t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }; });
+  const dossierGarde = () => idb("readonly", (st) => st.get("equipe-produit")).catch(() => null);
+  async function fichiersDuDossier(dir) {
+    const l = [], prendre = async (h, chemin) => { const f = await h.getFile(); l.push({ name: f.name, lastModified: f.lastModified, webkitRelativePath: chemin, text: () => f.text() }); };
+    for await (const [nom, h] of dir.entries()) {
+      if (h.kind === "file" && nom === "engins-reutilisables.md") await prendre(h, `${dir.name}/${nom}`);
+      if (h.kind === "directory" && nom === "produits") for await (const [app, ha] of h.entries()) if (ha.kind === "directory")
+        for await (const [n, hf] of ha.entries()) if (hf.kind === "file" && /\.md$/i.test(n)) await prendre(hf, `${dir.name}/produits/${app}/${n}`);
+    }
+    return l;
+  }
+  const plusRecent = (fichiers) => Math.max(0, ...briefsFichiers(fichiers).map((f) => f.lastModified));
+  const briefsFichiers = (fichiers) => { const { parApp } = briefsDuDossier(fichiers); return Object.values(parApp).flatMap((x) => [x.brief, x.feuille, ...(x.autres || [])].filter(Boolean)); };
+  let briefsEtat = null; // null : pas vérifié; "change", "ajour", "autoriser" (accès à redonner), "aucun" (dossier jamais choisi)
+  async function verifierBriefs() {
+    if (briefsEtat !== null || etat.role !== "proprio") return; briefsEtat = "…";
+    try {
+      const dir = window.showDirectoryPicker && await dossierGarde();
+      if (!dir) { briefsEtat = "aucun"; return; }
+      if (await dir.queryPermission({ mode: "read" }) !== "granted") { briefsEtat = "autoriser"; return; }
+      briefsEtat = plusRecent(await fichiersDuDossier(dir)) > Number(localStorage.getItem(CLE_DERNIER) || 0) ? "change" : "ajour";
+    } catch { briefsEtat = "aucun"; }
+    if (["change", "autoriser"].includes(briefsEtat)) rendre();
+  }
+  async function choisirEtEnvoyerBriefs() {
+    if (!window.showDirectoryPicker) {
+      const champ = document.createElement("input"); champ.type = "file"; champ.webkitdirectory = true; champ.multiple = true;
+      champ.addEventListener("change", () => envoyerBriefs([...champ.files])); return champ.click();
+    }
+    let dir = await dossierGarde();
+    if (dir && await dir.requestPermission({ mode: "read" }) !== "granted") dir = null;
+    if (!dir) { try { dir = await window.showDirectoryPicker({ id: "equipe-produit", mode: "read" }); } catch { return; } await idb("readwrite", (st) => st.put(dir, "equipe-produit")).catch(() => {}); }
+    return envoyerBriefs(await fichiersDuDossier(dir));
+  }
+  function sectionBriefsVigie() {
+    if (etat.role !== "proprio") return "";
+    const dernier = Number(localStorage.getItem(CLE_DERNIER) || 0);
+    return section("Briefs des apps", `Envoie les briefs, les feuilles de route, les documents reçus de chaque app et les engins réutilisables du dossier equipe-produit vers le stockage privé de la console (lisible par vous seulement).${briefsEtat === "change" ? " <b>Un brief a changé depuis le dernier envoi.</b>" : ""}`,
+      `<div class="gestes"><button class="btn${briefsEtat === "change" ? "" : " pale"}" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour les briefs")}</button>${dernier ? `<small>Fichier le plus récent envoyé : ${esc(moment(new Date(dernier).toISOString()))}</small>` : ""}</div>`);
+  }
   async function envoyerBriefs(fichiers) {
     const { parApp, inconnus } = briefsDuDossier(fichiers), apps = Object.keys(parApp);
     if (!apps.length) return toast("Aucun brief trouvé dans ce dossier. Choisissez le dossier « equipe-produit ».", true);
@@ -1881,7 +1926,7 @@
     if (!(await confirmer({ titre: "Envoyer les briefs dans la console ?", texte: `${pl(n, "document", "documents")} pour ${pl(apps.length, "app", "apps")}. Ils quittent votre ordinateur pour le stockage privé de la console, lisible par vous seulement.${inconnus.length ? ` Sans page dans la console, donc laissés de côté : ${inconnus.join(", ")}.` : ""}`, bouton: "Envoyer" }))) return;
     const rates = [];
     for (const [i, k] of apps.entries()) {
-      briefEnvoi = `Envoi… ${i + 1} sur ${apps.length}`; if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
+      briefEnvoi = `Envoi… ${i + 1} sur ${apps.length}`; rendre();
       try {
         const docs = {}, { autres, ...principaux } = parApp[k], avant = BRIEFS[k] || {};
         for (const [s, f] of Object.entries(principaux)) docs[s] = { texte: await f.text(), modifie: new Date(f.lastModified).toISOString() };
@@ -1892,17 +1937,15 @@
         BRIEFS[k] = { fiche, documents }; for (const c of Object.keys(DOC_LU)) if (c.startsWith(k + "/")) delete DOC_LU[c];
       } catch (e) { rates.push(nomApp[k] || k); }
     }
-    briefEnvoi = ""; if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
+    if (!rates.length) { localStorage.setItem(CLE_DERNIER, String(plusRecent(fichiers))); briefsEtat = "ajour"; }
+    briefEnvoi = ""; rendre();
     toast(rates.length ? `Pas envoyés : ${rates.join(", ")}. Recommencez.` : `Briefs à jour : ${pl(apps.length, "app", "apps")}.`, !!rates.length);
   }
   $("#page").addEventListener("click", async (e) => {
     const dz = e.target.closest("[data-doc-ouvrir], [data-doc-fermer]");
     if (dz) { etat.docOuvert = dz.dataset.docOuvrir ? { k: etat.vue, nom: dz.dataset.docOuvrir } : null; rendre(); return window.scrollTo(0, 0); }
     const b = e.target.closest("[data-brief]"); if (!b) return;
-    if (b.dataset.brief === "choisir") {
-      const champ = document.createElement("input"); champ.type = "file"; champ.webkitdirectory = true; champ.multiple = true;
-      champ.addEventListener("change", () => envoyerBriefs([...champ.files])); return champ.click();
-    }
+    if (b.dataset.brief === "choisir") return choisirEtEnvoyerBriefs();
     const k = b.dataset.k;
     if (b.dataset.brief === "word") { try { b.disabled = true; await telechargerBriefWord(k); } catch (err) { toast("Le fichier Word n’a pas pu être créé.", true); } b.disabled = false; return; }
     if (!(await confirmer({ titre: "Retirer ce brief de la console ?", texte: `Le brief et la feuille de route (${nomApp[k] || k}) sortent de la console. Vos fichiers sur l’ordinateur ne changent pas.`, bouton: "Retirer" }))) return;
@@ -2993,6 +3036,9 @@
     if (d.autoErreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Réessayer", vue: "actualiser" });
     if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
+    if (!appSeule) { verifierBriefs();
+      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: "Les briefs ont changé : mettre à jour", detail: "Un fichier du dossier equipe-produit est plus récent que le dernier envoi.", gestes: `<button class="btn" type="button" data-brief="choisir">Mettre à jour les briefs</button>` });
+      if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir">Vérifier et mettre à jour</button>` }); }
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
     // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
     const decouvertes = vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner" && garde(x)).map((x) => {
@@ -4147,7 +4193,7 @@
     const vues = toutes.filter((x) => groupe(x) === f);
     const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
     // Une seule page qui se lit de haut en bas : Missions, Découvertes, Trouvailles, Sources (Francois, 12 décembre 2026)
-    return (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
+    return sectionBriefsVigie() + (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
       `<section class="section">${tuilesListe((() => {
         const juges = toutes.filter((x) => x.statut === "pertinent" || x.statut === "non_pertinent"), bons = toutes.filter((x) => x.statut === "pertinent");
         return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
