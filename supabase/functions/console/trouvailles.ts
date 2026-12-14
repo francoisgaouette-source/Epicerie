@@ -66,13 +66,14 @@ async function envoyerNouvelle(b: Record<string, unknown>, admin: SupabaseClient
   if (!UUID.test(id)) throw new Refus("Idée invalide.");
   if (!["idee", "texte", "animation"].includes(sorte)) throw new Refus("Choix invalide.");
   if (!/^[a-z]{2,20}$/.test(app) || ["nouvelle", "aclasser"].includes(app)) throw new Refus("Choisissez une app.");
-  const lire = async () => (await admin.from("console_trouvailles").select(COLS).eq("id", id).eq("app", "nouvelle").maybeSingle()).data;
+  // Une idée d'app nouvelle, ou une idée pour une app actuelle notée dans Contenu › Apps (Francois, 13 décembre 2026)
+  const lire = async () => (await admin.from("console_trouvailles").select(COLS).eq("id", id).or("app.eq.nouvelle,destination.eq.amelioration").maybeSingle()).data;
   let x = await lire();
   if (!x) throw new Refus("Idée introuvable.", 404);
   if (/^app:/.test(x.contenu)) throw new Refus("Cette idée est déjà devenue une app.");
   // Réservé d'un seul coup : deux fenêtres ou deux clics ne l'envoient pas deux fois
   const { data: pris, error: e0 } = await admin.from("console_trouvailles").update({ contenu: `envoye:${sorte}:${app}`, maj: new Date().toISOString() })
-    .eq("id", id).eq("app", "nouvelle").eq("contenu", x.contenu).not("contenu", "like", "envoye:%").select("id");
+    .eq("id", id).or("app.eq.nouvelle,destination.eq.amelioration").eq("contenu", x.contenu).not("contenu", "like", "envoye:%").select("id");
   if (e0) throw new Refus(e0.message, 500);
   if (!pris?.length) {
     x = await lire();
@@ -97,7 +98,7 @@ async function envoyerNouvelle(b: Record<string, unknown>, admin: SupabaseClient
 async function annulerNouvelle(b: Record<string, unknown>, admin: SupabaseClient, noter: Noter) {
   const id = String(b.id || "").toLowerCase(), cle = `nouvelle:${id}`;
   if (!UUID.test(id)) throw new Refus("Idée invalide.");
-  const { data: x } = await admin.from("console_trouvailles").select("titre, contenu").eq("id", id).eq("app", "nouvelle").maybeSingle();
+  const { data: x } = await admin.from("console_trouvailles").select("titre, contenu").eq("id", id).or("app.eq.nouvelle,destination.eq.amelioration").maybeSingle();
   if (!x) throw new Refus("Idée introuvable.", 404);
   const m = /^envoye:(idee|texte|animation):([a-z]+)$/.exec(x.contenu);
   if (!m) return { ok: true, contenu: x.contenu };
