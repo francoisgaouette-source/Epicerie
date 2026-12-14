@@ -780,3 +780,5 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .tete-ligne .ouvrir-app { margin-left: auto; justify-content: flex-end; } .ouvrir-app .lien-beta-actif { background: #2F7D3A; border-color: #2F7D3A; color: #fff; } .ouvrir-app .app-indispo { opacity: 1; background: #FBE9E7; border-color: #B3261E; color: #B3261E; }
 /* Boutons Bêta / App à droite, sur la ligne des pastilles de statut (Francois, 13 décembre 2026) */
 .ligne-statut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .ligne-statut .statut-pastilles { margin: 8px 0 4px; } .ligne-statut .ouvrir-app { margin: 0 0 0 auto; justify-content: flex-end; }
+th .tri-col { padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none; white-space: nowrap; }
+th .tri-col:hover { text-decoration: underline; }

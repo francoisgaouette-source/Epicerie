@@ -426,7 +426,7 @@
   const liste = (items, vide) => (items.length ? `<div class="liste">${items.join("")}</div>` : `<p class="vide">${vide}</p>`);
   const chiffres = (paires) => `<div class="chiffres">${paires.map(([n, mot]) => `<div class="chiffre"><b>${n}</b><span>${mot}</span></div>`).join("")}</div>`;
   const table = (entetes, lignes, vide) => (lignes.length
-    ? `<div class="table-boite"><table><thead><tr>${entetes.map((h) => `<th${h.n ? ' class="n"' : ""}>${h.t}</th>`).join("")}</tr></thead><tbody>${lignes.map((l) => `<tr>${l.map((c, i) => `<td data-t="${esc(entetes[i].t)}" class="${i === 0 ? "principal" : ""}${entetes[i].n ? " n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+    ? `<div class="table-boite"><table><thead><tr>${entetes.map((h) => `<th${h.n ? ' class="n"' : ""}>${h.html || h.t}</th>`).join("")}</tr></thead><tbody>${lignes.map((l) => `<tr>${l.map((c, i) => `<td data-t="${esc(entetes[i].t)}" class="${i === 0 ? "principal" : ""}${entetes[i].n ? " n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
     : `<p class="vide">${vide}</p>`);
 
   // ---------- idées, sondages et nouveautés du Commis
@@ -1520,12 +1520,39 @@
     maj(); dlg.showModal(); f.prenom.focus();
   }
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-inviter]"); if (!b) return; e.preventDefault(); ouvrirInvitation({ code: b.dataset.inviter, app: b.dataset.app, profil: b.dataset.profil }); });
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-tst-tri]"); if (!b) return;
+    const c = b.dataset.tstTri, T = etat.tstTri = etat.tstTri || { col: "", sens: 1 };
+    if (c === "effacer") etat.tstF = {}; else if (T.col === c) T.sens = -T.sens; else { T.col = c; T.sens = c === "utilise" ? -1 : 1; }
+    rendre(); });
+  $("#page").addEventListener("input", (e) => { const f = e.target.closest("[data-tst-f]"); if (!f) return;
+    (etat.tstF = etat.tstF || {})[f.dataset.tstF] = f.value; const fin = f.selectionEnd; rendre();
+    if (f.id === "tst-cherche") { const n = document.getElementById("tst-cherche"); if (n) { n.focus(); try { n.setSelectionRange(fin, fin); } catch {} } } });
   function sectionTesteurs(c, gens = []) {
     const ts = c.testeurs;
     const sous = "Donnez un code à chaque testeur. Il crée son compte normalement (« Continuer »), entre le code une fois dans l'app, puis choisit dans son profil un « Mode bêta » : gratuit, payant, organisateur ou pro. Il peut en changer en tout temps. Un code retiré redonne l'app normale à la personne.";
     if (!ts) return section("Testeurs bêta", sous, `<div class="bandeau">Les codes n'ont pas pu être lus${c.testeurs_erreur ? ` : ${esc(c.testeurs_erreur)}` : ""}.</div>`);
     const n = Math.max(1, Math.min(100, Number(etat.nbCodes) || 10));
     const pris = ts.filter((x) => x.uid).length;
+    // Trier (clic sur un titre de colonne) et filtrer (Francois, 14 décembre 2026)
+    const F = etat.tstF = etat.tstF || {}, T = etat.tstTri = etat.tstTri || { col: "", sens: 1 };
+    const nomT = (x) => (x.personne ? x.personne.nom || "Sans nom" : x.nom || "").toLowerCase();
+    const modesT = (x) => Object.values(x.modes || {}).map((m) => MODES_BETA[m] || m);
+    const cles = { code: (x) => x.code, app: (x) => x.app ? nomApp[cleApp(x.app)] || x.app : "~", testeur: nomT, utilise: (x) => x.utilise_le || "", mode: (x) => modesT(x).join(", ") || "~", etat: (x) => x.actif ? "0" : "1" };
+    const cherche = String(F.cherche || "").toLowerCase().trim();
+    const vus = ts.filter((x) => (!F.app || (F.app === "toutes" ? !x.app : cleApp(x.app || "") === F.app)) && (!F.usage || (F.usage === "oui") === !!x.uid)
+      && (!F.etat || (F.etat === "actif") === !!x.actif) && (!F.mode || modesT(x).includes(F.mode))
+      && (!cherche || [x.code, nomT(x), x.nom, x.personne && x.personne.courriel].filter(Boolean).join(" ").toLowerCase().includes(cherche)));
+    if (T.col && cles[T.col]) vus.sort((a, b) => T.sens * String(cles[T.col](a)).localeCompare(String(cles[T.col](b)), "fr", { numeric: true }));
+    const appsT = [...new Set(ts.filter((x) => x.app).map((x) => cleApp(x.app)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const modesTous = [...new Set(ts.flatMap(modesT))].sort((a, b) => a.localeCompare(b, "fr"));
+    const opt = (v, mot, cur) => `<option value="${esc(v)}"${cur === v ? " selected" : ""}>${esc(mot)}</option>`;
+    const tri = (col, mot) => ({ t: mot, html: `<button class="lien tri-col" type="button" data-tst-tri="${col}" aria-label="Trier par ${esc(mot)}">${esc(mot)}${T.col === col ? (T.sens > 0 ? " ▲" : " ▼") : ""}</button>` });
+    const filtres = `<div class="filtres terr-outils"><input type="search" data-tst-f="cherche" id="tst-cherche" placeholder="Chercher un code, un nom ou un courriel" value="${esc(F.cherche || "")}" aria-label="Chercher un testeur">
+      <select data-tst-f="app" aria-label="App">${opt("", "Toutes les apps", F.app || "")}${appsT.map((k) => opt(k, nomApp[k] || k, F.app)).join("")}${ts.some((x) => !x.app) ? opt("toutes", "Sans app précise", F.app) : ""}</select>
+      <select data-tst-f="usage" aria-label="Utilisé">${opt("", "Utilisés ou non", F.usage || "")}${opt("oui", "Utilisés", F.usage)}${opt("non", "Pas encore utilisés", F.usage)}</select>
+      ${modesTous.length ? `<select data-tst-f="mode" aria-label="Mode">${opt("", "Tous les modes", F.mode || "")}${modesTous.map((m) => opt(m, m, F.mode)).join("")}</select>` : ""}
+      <select data-tst-f="etat" aria-label="État">${opt("", "Actifs et retirés", F.etat || "")}${opt("actif", "Actifs", F.etat)}${opt("retire", "Retirés", F.etat)}</select>
+      ${vus.length !== ts.length ? `<small>${vus.length} sur ${ts.length}</small> <button class="lien" type="button" data-tst-tri="effacer">Tout afficher</button>` : ""}</div>`;
     return section("Testeurs bêta", sous,
       chiffres([[ts.length, ts.length > 1 ? "codes" : "code"], [pris, pris > 1 ? "utilisés" : "utilisé"], [ts.filter((x) => !x.uid && x.actif).length, "libres"], [ts.filter((x) => !x.actif).length, ts.filter((x) => !x.actif).length > 1 ? "retirés" : "retiré"]]) +
       `<form class="invite" id="f-testeurs"><label>Combien de codes<input id="in-nb-codes" type="number" min="1" max="100" value="${n}" required></label>
@@ -1533,8 +1560,8 @@
         <label>Pour quelle app<select id="in-app-codes"><option value="">Toutes (sans app précise)</option>${(c.apps || []).filter((a) => nomApp[cleApp(a.slug)]).sort((a, b) => nomApp[cleApp(a.slug)].localeCompare(nomApp[cleApp(b.slug)], "fr")).map((a) => `<option value="${esc(a.slug)}"${etat.appCodes === a.slug ? " selected" : ""}>${esc(nomApp[cleApp(a.slug)])}</option>`).join("")}</select></label>
         <button class="btn" type="submit" id="b-creer-codes">Créer ${n} code${n > 1 ? "s" : ""}</button></form>
       <p class="note">L’app sert d’étiquette et de lien : « Copier » donne le code avec l’adresse de l’app. Le code ouvre quand même toutes les apps.</p>` +
-      table([{ t: "Code" }, { t: "App" }, { t: "Testeur" }, { t: "Utilisé" }, { t: "Mode par app" }, { t: "État" }],
-        ts.map((x) => {
+      filtres + table([tri("code", "Code"), tri("app", "App"), tri("testeur", "Testeur"), tri("utilise", "Utilisé"), tri("mode", "Mode par app"), tri("etat", "État")],
+        vus.map((x) => {
           const p = x.personne, modes = Object.entries(x.modes || {});
           return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}" data-copier-app="${esc(x.app || "")}">Copier</button>${btnInviter(x)}`,
             x.app ? puce(cleApp(x.app)) : `<small>Toutes</small>`,
@@ -1543,7 +1570,7 @@
             modes.length ? `<span class="puces">${modes.map(([a, m]) => `<span class="puce-app">${mini(cleApp(a))}${esc(nomApp[cleApp(a)] || a)} : ${esc(MODES_BETA[m] || m)}</span>`).join("")}</span>` : (x.uid ? "aucun choisi" : "–"),
             `<span>${x.actif ? `<span class="tampon">Actif</span>` : `<span class="tampon neutre">Retiré</span>`} <button class="lien" data-testeur-actif="${esc(x.code)}" data-actif="${x.actif ? "0" : "1"}">${x.actif ? "Retirer" : "Réactiver"}</button></span>`];
         }),
-        "Aucun code pour l'instant. Créez-en ci-dessus."));
+        ts.length ? "Aucun code ne correspond aux filtres." : "Aucun code pour l'instant. Créez-en ci-dessus."));
   }
   // Le site et l'app de chaque app de L'Établi, pour les ouvrir depuis sa page de la console
   const SITES = { echange: "https://app.lechange.ai/", gousset: "https://legousset.ai/", pourquoi: "https://lepourquoi.ai/", commis: "https://lecommis.ai/",
