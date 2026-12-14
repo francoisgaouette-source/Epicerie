@@ -1570,11 +1570,11 @@
   // Page « Engins » (sous Outils, propriétaire seulement) : les engins réutilisables entre les apps, document interne d’equipe-produit
   function vueEngins() {
     const x = BRIEFS.engins; if (!x) setTimeout(() => chargerBrief("engins"), 0);
-    const maj = `<button class="btn pale" type="button" data-brief="choisir" data-monter title="Choisissez le dossier equipe-produit de votre ordinateur">Mettre à jour</button>`;
+    const maj = `<button class="btn pale" type="button" data-brief="choisir" data-monter title="Choisissez le dossier equipe-produit de votre ordinateur : les briefs, les documents reçus et cette page partent ensemble">Mettre à jour les briefs</button>`;
     if (!x || x.en) return `<p class="charge">Lecture…</p>`;
     if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
     const f = (x.fiche || {}).brief;
-    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour » et choisissez le dossier equipe-produit : il part avec les briefs, dans le stockage privé.</p>`;
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » et choisissez le dossier equipe-produit : il part avec les briefs, dans le stockage privé.</p>`;
     return maj + section("Engins réutilisables", `Dernière mise à jour : ${esc(jour(f.modifie))}.`, `<article class="brief">${mdHtml(sansEntete(f))}</article>`);
   }
   // Markdown simple vers HTML : tout est échappé d'abord, puis seuls les titres, listes, tableaux, gras, code et liens https sont reconnus
@@ -1766,13 +1766,13 @@
   const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"], ["docs", "Idées et documents reçus"]] : [["fonctions", "Fonctionnalités"]];
   function ongletsApp(k, choisi) {
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
-    const word = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="word" data-k="${esc(k)}">Télécharger en Word</button>` : "";
+    const word = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="word" data-k="${esc(k)}" title="Brief, fonctionnalités et feuille de route dans un seul fichier Word">Word</button>` : "";
     // « Télécharger en Word » au bout de la rangée d’onglets : brief, fonctionnalités et feuille de route dans un seul document (Francois, 12 décembre 2026)
     // Brief, Fonctionnalités et Feuille de route regroupés sous « Product management », en pastilles (Francois, 12 décembre 2026)
     const D = docsApp(), pm = D.some(([x]) => x === choisi);
-    const maj = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="choisir" title="Choisissez le dossier equipe-produit de votre ordinateur">Mettre à jour les briefs</button>` : "";
+    // « Mettre à jour les briefs » quitte cet onglet pour Outils › Engins (Francois, 13 décembre 2026); « Télécharger en Word » devient « Word »
     const pastilles = pm ? `<div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>` : "";
-    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Programme bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${pm ? maj + word : ""}</div>${pastilles}`;
+    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Programme bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${pm ? word : ""}</div>${pastilles}`;
   }
   function sectionBrief(k) {
     if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);
@@ -1790,11 +1790,11 @@
     const note = "";
     if (o === "feuille") return onglets + note + (f.feuille
       ? section("Feuille de route", `Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, `<article class="brief">${md(f.feuille)}</article>`)
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » (onglet Product management) et choisissez le dossier equipe-produit.</p>`));
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » (Outils › Engins) et choisissez le dossier equipe-produit.</p>`));
     return onglets + note + (f.brief
       ? section("Brief", `Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, /* même phrase pour Brief, Fonctionnalités et Feuille de route (Francois, 12 décembre 2026) */
         `<article class="brief">${md(f.brief)}</article>`)
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » (onglet Product management) et choisissez le dossier equipe-produit.</p>`));
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » (Outils › Engins) et choisissez le dossier equipe-produit.</p>`));
   }
   // « Idées et documents reçus » (Francois, 13 décembre 2026) : les autres fichiers .md du dossier de l’app, en lecture seule.
   // Ceux de Francois portent une date dans leur nom (ex. clubs-tournois-ligues-2026-12-12.md) et passent en tête.
@@ -1815,7 +1815,7 @@
     const tri = (a, b) => date(b).localeCompare(date(a)) || String(b.modifie).localeCompare(String(a.modifie));
     const deF = l.filter((d) => dateNomDoc(d.nom)).sort(tri), equipe = l.filter((d) => !dateNomDoc(d.nom)).sort(tri);
     const ligne = (d) => `<div class="tu-ligne"><span><button class="lien" type="button" data-doc-ouvrir="${esc(d.nom)}">${esc(titreDoc(d))}</button><small>${dateNomDoc(d.nom) ? "Envoyé par Francois · " : ""}${esc(d.nom)} · ${esc(jour(d.modifie))}</small></span></div>`;
-    return section("Idées et documents reçus", "Les autres documents du dossier de l’app dans equipe-produit, à jour au dernier « Mettre à jour les briefs ». Lecture seulement.",
+    return section("Idées et documents reçus", "Les autres documents du dossier de l’app dans equipe-produit, à jour au dernier « Mettre à jour les briefs » (Outils › Engins). Lecture seulement.",
       (deF.length ? `<h3>Envoyés par Francois</h3><div class="tt-fichiers">${deF.map(ligne).join("")}</div>` : "") +
       (equipe.length ? `<h3>Documents de l’équipe</h3><div class="tt-fichiers">${equipe.map(ligne).join("")}</div>` : ""));
   }
