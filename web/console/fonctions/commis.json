@@ -1,8 +1,8 @@
 {
   "app": "commis",
-  "maj": "2026-12-13",
+  "maj": "2026-12-14",
   "depot": "epicerie",
-  "commit": "a39d809c41",
+  "commit": "9d899f3da2",
   "themes": [
     { "titre": "Liste d’épicerie", "fonctions": [
       {"nom": "Liste partagée en direct", "quoi": "Toute la maison voit la même liste ; ce que l’un ajoute paraît aussitôt chez l’autre.", "etat": "ligne"},
@@ -40,11 +40,10 @@
     ] },
     { "titre": "À venir", "fonctions": [
       {"nom": "Catherine prévoit sans repas notés", "quoi": "Elle estime ce qui va probablement manquer par le rythme des achats, même sans inventaire ; un article coché compte comme un achat. Mêmes noms sur l’Accueil et dans la liste du samedi.", "etat": "beta"},
-      {"nom": "Raconter sa journée de vive voix", "quoi": "Marqué « Bientôt » dans l’app.", "etat": "prevu"},
+      {"nom": "Raconter sa journée de vive voix", "quoi": "Plus tard; plus de bouton « Bientôt » dans l’app depuis le 14 décembre 2026.", "etat": "prevu"},
       {"nom": "Ajouter à la voix", "quoi": "« Catherine, ajoute du lait. »", "etat": "prevu"},
       {"nom": "Le meilleur trajet", "quoi": "Une épicerie ou deux : combien on épargne, pour un arrêt de plus.", "etat": "prevu"},
       {"nom": "Un remplacement en cours de route", "quoi": "Il manque un ingrédient : il propose autre chose et ajuste la recette.", "etat": "prevu"},
-      {"nom": "La cuisine à la voix", "quoi": "Une étape à la fois, les mains libres.", "etat": "prevu"},
       {"nom": "Les restes prévus", "quoi": "Cuire un peu plus pour le lendemain ; les restes comptent dans les suggestions.", "etat": "prevu"},
       {"nom": "Souper relié", "quoi": "Un premier choix et deux options avec ce qu’on a à la maison (ou rien), en 20 minutes s’il le faut : ce qu’on a, ce qu’il faut vérifier, ce qui manque. On remplace un ingrédient (poulet → pois chiches); « On l’a cuisiné » met la maison à jour et note les restes.", "etat": "beta"},
       {"nom": "Filmer mon garde-manger", "quoi": "Quelques secondes de vidéo (ou 1 à 5 photos) du frigo, du garde-manger ou d’un tiroir : Catherine dit ce qu’elle reconnaît, on confirme ou corrige, et tout s’ajoute à ce qu’on a. La vidéo reste sur le téléphone. Facultatif.", "etat": "beta"}
