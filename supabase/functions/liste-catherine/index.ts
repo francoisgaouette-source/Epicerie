@@ -76,6 +76,10 @@ function prevoir(prods: Prod[], inv: Inv[], mvts: Mvt[], lid: string, auj: strin
   return out.sort((a, b) => a.jours - b.jours);
 }
 
+// Envoyée depuis la base d'essai (bêta) : le titre le dit, pour que le testeur ne la confonde pas avec la vraie app (13 décembre 2026)
+const BETA = (Deno.env.get("SUPABASE_URL") || "").includes("ziexohcbdaisjosfqxwi");
+const marquerBeta = (p: Record<string, unknown>) => BETA ? { ...p, title: "Bêta du Commis · " + String(p.title || "Le Commis") } : p;
+
 async function pousserFoyer(foyerId: string, payload: Record<string, unknown>) {
   const { data: k } = await admin.from("push_cles").select("nom, valeur");
   const m = new Map((k || []).map((r) => [r.nom, r.valeur]));
@@ -84,7 +88,7 @@ async function pousserFoyer(foyerId: string, payload: Record<string, unknown>) {
   const { data: subs } = await admin.from("abonnements").select("id, endpoint, p256dh, auth").eq("foyer_id", foyerId);
   let ok = 0;
   for (const s of subs || []) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600 }); ok++; }
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(marquerBeta(payload)), { TTL: 3600 }); ok++; }
     catch (e) { const c = (e as { statusCode?: number }).statusCode; if (c === 404 || c === 410) await admin.from("abonnements").delete().eq("id", s.id); }
   }
   return ok;
