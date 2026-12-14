@@ -1503,9 +1503,9 @@
   function ouvrirInvitation(x) {
     const k = cleApp(x.app), nom = nomApp[k] || k, lien = lienInvitation(x);
     const texteDe = (prenom) => `Salut${prenom ? " " + prenom : ""}! Tu testes ${nom} avec moi samedi. Ton lien (ton code est dedans) : ${lien} Deux minutes, rien ne part pour vrai.`;
-    const dlg = document.createElement("dialog"); dlg.className = "dlg-inviter"; dlg.style.width = "min(520px, calc(100vw - 32px))";
-    dlg.innerHTML = `<form method="dialog" style="padding:24px;display:grid;gap:12px">
-      <b style="font-size:19px">Inviter avec le code ${esc(x.code)}</b>
+    const dlg = document.createElement("dialog"); dlg.className = "dlg-inviter";
+    dlg.innerHTML = `<form method="dialog" class="dlg-inviter-f">
+      <b class="dlg-inviter-titre">Inviter avec le code ${esc(x.code)}</b>
       <p class="note">Le message part de votre téléphone ou de votre courriel. Vérifiez-le, puis appuyez sur Envoyer dans l’app qui s’ouvre. Rien n’est gardé ici.</p>
       <label>Prénom du testeur<input name="prenom" maxlength="40" autocomplete="off"></label>
       <label>Message<textarea name="texte" rows="5" maxlength="600">${esc(texteDe(""))}</textarea></label>
@@ -1666,7 +1666,7 @@
       html: `<div class="fx-grille">${(cd.themes || []).map((th) => cartesFonctions({ titre: "", themes: [th] }, true).cartes).join("")}</div>` } : null;
     const nom = nomApp[k] || k, fond = `var(--fond-${k}, var(--marque))`, accent = `var(--${k}, var(--marque))`;
     const aller = (b) => `data-fx-aller="${esc(b.id)}"`;
-    return `<section class="section fx" style="--app-fond:${fond};--app:${accent}">
+    return `<section class="section fx" data-fx-app="${esc(k)}">
       <header class="fx-tete"><h2>Fonctionnalités</h2><p>${esc(nom)} : ce qui marche aujourd’hui, puis ce qui s’en vient. Dernière mise à jour : ${esc(jour(d.maj + "T12:00:00"))}.</p>
         <div class="fx-etapes">${blocs.map((b) => `<button type="button" ${aller(b)}><b>${b.nb}</b><span>${esc(b.titre)}${b.court ? ` · ${esc(b.court)}` : ""}</span></button>`).join("")}</div></header>
       <nav class="fx-liens" aria-label="Sections des fonctionnalités">${[...blocs, ...(commun ? [commun] : [])].map((b) => `<button type="button" ${aller(b)}>${esc(b.titre)}</button>`).join("")}</nav>
@@ -2010,7 +2010,7 @@
     if (etat.role !== "proprio") return "";
     const dernier = Number(localStorage.getItem(CLE_DERNIER) || 0);
     return section("Briefs des apps", `Envoie les briefs, les feuilles de route, les documents reçus de chaque app et les engins réutilisables du dossier equipe-produit vers le stockage privé de la console (lisible par vous seulement).${briefsEtat === "change" ? ` <b>Changé depuis le dernier envoi : ${esc(nomsApps(briefsApps))}.</b>` : ""} Seuls les briefs nouveaux ou changés partent.`,
-      `<div class="gestes"><button class="btn${briefsEtat === "change" ? "" : " pale"}" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour")}</button>${dernier ? `<small style="margin-left:10px">Fichier le plus récent envoyé : ${esc(moment(new Date(dernier).toISOString()))}</small>` : ""}</div>`);
+      `<div class="gestes"><button class="btn${briefsEtat === "change" ? "" : " pale"}" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour")}</button>${dernier ? `<small class="espace-g">Fichier le plus récent envoyé : ${esc(moment(new Date(dernier).toISOString()))}</small>` : ""}</div>`);
   }
   // Les lignes du fichier : « - Quoi faire → Endroit » (l’endroit est un nom du menu, « Contenu › Textes » ou le nom d’une app).
   // « Fait » retire la ligne : la liste des lignes faites est gardée avec le fichier, dans le stockage privé (place « feuille » de sa fiche).

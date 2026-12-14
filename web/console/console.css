@@ -815,3 +815,28 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .ligne-statut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .ligne-statut .statut-pastilles { margin: 8px 0 4px; } .ligne-statut .ouvrir-app { margin: 0 0 0 auto; justify-content: flex-end; }
 th .tri-col { padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none; white-space: nowrap; }
 th .tri-col:hover { text-decoration: underline; }
+/* La couleur de l’app sur le bandeau Fonctionnalités : par règle, pas par attribut style (bloqué par la politique de sécurité de la console) */
+.fx { --app-fond: var(--marque); --app: var(--marque); }
+.fx[data-fx-app="accord"] { --app-fond: var(--fond-accord); --app: var(--accord, var(--marque)); }
+.fx[data-fx-app="bobine"] { --app-fond: var(--fond-bobine); --app: var(--bobine, var(--marque)); }
+.fx[data-fx-app="commis"] { --app-fond: var(--fond-commis); --app: var(--commis, var(--marque)); }
+.fx[data-fx-app="coupdemain"] { --app-fond: var(--fond-coupdemain); --app: var(--coupdemain, var(--marque)); }
+.fx[data-fx-app="debours"] { --app-fond: var(--fond-debours); --app: var(--debours, var(--marque)); }
+.fx[data-fx-app="donne"] { --app-fond: var(--fond-donne); --app: var(--donne, var(--marque)); }
+.fx[data-fx-app="echange"] { --app-fond: var(--fond-echange); --app: var(--echange, var(--marque)); }
+.fx[data-fx-app="escale"] { --app-fond: var(--fond-escale); --app: var(--escale, var(--marque)); }
+.fx[data-fx-app="fanion"] { --app-fond: var(--fond-fanion); --app: var(--fanion, var(--marque)); }
+.fx[data-fx-app="gousset"] { --app-fond: var(--fond-gousset); --app: var(--gousset, var(--marque)); }
+.fx[data-fx-app="nostalgie"] { --app-fond: var(--fond-nostalgie); --app: var(--nostalgie, var(--marque)); }
+.fx[data-fx-app="plumeau"] { --app-fond: var(--fond-plumeau); --app: var(--plumeau, var(--marque)); }
+.fx[data-fx-app="pourquoi"] { --app-fond: var(--fond-pourquoi); --app: var(--pourquoi, var(--marque)); }
+.fx[data-fx-app="reception"] { --app-fond: var(--fond-reception); --app: var(--reception, var(--marque)); }
+.fx[data-fx-app="remise"] { --app-fond: var(--fond-remise); --app: var(--remise, var(--marque)); }
+.fx[data-fx-app="seuil"] { --app-fond: var(--fond-seuil); --app: var(--seuil, var(--marque)); }
+.fx[data-fx-app="tiroir"] { --app-fond: var(--fond-tiroir); --app: var(--tiroir, var(--marque)); }
+.fx[data-fx-app="vestibule"] { --app-fond: var(--fond-vestibule); --app: var(--vestibule, var(--marque)); }
+.fx[data-fx-app="voute"] { --app-fond: var(--fond-voute); --app: var(--voute, var(--marque)); }
+.dlg-inviter { width: min(520px, calc(100vw - 32px)); }
+.dlg-inviter-f { padding: 24px; display: grid; gap: 12px; }
+.dlg-inviter-titre { font-size: 19px; }
+.espace-g { margin-left: 10px; }
