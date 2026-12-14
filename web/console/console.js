@@ -1877,7 +1877,20 @@
   // Un seul « Mettre à jour les briefs », dans La Vigie (Francois, 14 décembre 2026). Le navigateur garde l’accès au dossier
   // equipe-produit choisi (Chrome : « Autoriser à chaque visite »); la console compare alors les dates des fichiers au dernier envoi
   // et met une ligne dans « À faire » quand un brief a changé. Rien du dossier ne part sans le clic sur le bouton.
-  const BASE_DOSSIER = "etabli-console", CLE_DERNIER = "console.briefs.dernier";
+  // Seulement les briefs qui ont changé (Francois, 14 décembre 2026) : la console retient, dans ce navigateur, la date de chaque fichier
+  // envoyé; une app part si un de ses fichiers est nouveau, changé ou retiré. Le premier envoi d’un navigateur envoie tout.
+  const BASE_DOSSIER = "etabli-console", CLE_DERNIER = "console.briefs.dernier", CLE_FICHIERS = "console.briefs.fichiers";
+  const relatif = (f) => String(f.webkitRelativePath || "").replace(/^[^/]+\//, "");
+  const prefixeApp = (k) => k === "engins" ? "engins-reutilisables.md" : `produits/${k}/`;
+  const envoyes = () => { try { return JSON.parse(localStorage.getItem(CLE_FICHIERS) || "{}"); } catch { return {}; } };
+  const fichiersApp = (x) => [x.brief, x.feuille, ...(x.autres || [])].filter(Boolean);
+  function appsChangees(parApp) {
+    const vu = envoyes();
+    return Object.keys(parApp).filter((k) => { const l = fichiersApp(parApp[k]), chemins = new Set(l.map(relatif));
+      return l.some((f) => vu[relatif(f)] !== f.lastModified) || Object.keys(vu).some((c) => c.startsWith(prefixeApp(k)) && !chemins.has(c)); });
+  }
+  const nomsApps = (l) => l.map((k) => k === "engins" ? "Engins" : nomApp[k] || k).join(", ");
+  let briefsApps = [];
   const idb = (mode, f) => new Promise((res, rej) => { const o = indexedDB.open(BASE_DOSSIER, 1); o.onupgradeneeded = () => o.result.createObjectStore("dossiers");
     o.onerror = () => rej(o.error); o.onsuccess = () => { let t, q; try { t = o.result.transaction("dossiers", mode); q = f(t.objectStore("dossiers")); } catch (e) { return rej(e); } t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }; });
   const dossierGarde = () => idb("readonly", (st) => st.get("equipe-produit")).catch(() => null);
@@ -1899,7 +1912,7 @@
       const dir = window.showDirectoryPicker && await dossierGarde();
       if (!dir) { briefsEtat = "aucun"; return; }
       if (await dir.queryPermission({ mode: "read" }) !== "granted") { briefsEtat = "autoriser"; return; }
-      briefsEtat = plusRecent(await fichiersDuDossier(dir)) > Number(localStorage.getItem(CLE_DERNIER) || 0) ? "change" : "ajour";
+      briefsApps = appsChangees(briefsDuDossier(await fichiersDuDossier(dir)).parApp); briefsEtat = briefsApps.length ? "change" : "ajour";
     } catch { briefsEtat = "aucun"; }
     if (["change", "autoriser"].includes(briefsEtat)) rendre();
   }
@@ -1916,14 +1929,16 @@
   function sectionBriefsVigie() {
     if (etat.role !== "proprio") return "";
     const dernier = Number(localStorage.getItem(CLE_DERNIER) || 0);
-    return section("Briefs des apps", `Envoie les briefs, les feuilles de route, les documents reçus de chaque app et les engins réutilisables du dossier equipe-produit vers le stockage privé de la console (lisible par vous seulement).${briefsEtat === "change" ? " <b>Un brief a changé depuis le dernier envoi.</b>" : ""}`,
+    return section("Briefs des apps", `Envoie les briefs, les feuilles de route, les documents reçus de chaque app et les engins réutilisables du dossier equipe-produit vers le stockage privé de la console (lisible par vous seulement).${briefsEtat === "change" ? ` <b>Changé depuis le dernier envoi : ${esc(nomsApps(briefsApps))}.</b>` : ""} Seuls les briefs nouveaux ou changés partent.`,
       `<div class="gestes"><button class="btn${briefsEtat === "change" ? "" : " pale"}" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour les briefs")}</button>${dernier ? `<small>Fichier le plus récent envoyé : ${esc(moment(new Date(dernier).toISOString()))}</small>` : ""}</div>`);
   }
   async function envoyerBriefs(fichiers) {
-    const { parApp, inconnus } = briefsDuDossier(fichiers), apps = Object.keys(parApp);
-    if (!apps.length) return toast("Aucun brief trouvé dans ce dossier. Choisissez le dossier « equipe-produit ».", true);
+    const { parApp, inconnus } = briefsDuDossier(fichiers);
+    if (!Object.keys(parApp).length) return toast("Aucun brief trouvé dans ce dossier. Choisissez le dossier « equipe-produit ».", true);
+    const apps = appsChangees(parApp);
+    if (!apps.length) { briefsEtat = "ajour"; briefsApps = []; rendre(); return toast("Rien de nouveau : les briefs de la console sont à jour."); }
     const n = apps.reduce((s, k) => s + Object.keys(parApp[k]).filter((x) => x !== "autres").length + (parApp[k].autres || []).length, 0);
-    if (!(await confirmer({ titre: "Envoyer les briefs dans la console ?", texte: `${pl(n, "document", "documents")} pour ${pl(apps.length, "app", "apps")}. Ils quittent votre ordinateur pour le stockage privé de la console, lisible par vous seulement.${inconnus.length ? ` Sans page dans la console, donc laissés de côté : ${inconnus.join(", ")}.` : ""}`, bouton: "Envoyer" }))) return;
+    if (!(await confirmer({ titre: "Envoyer les briefs dans la console ?", texte: `Changés : ${nomsApps(apps)} (${pl(n, "document", "documents")}). Ils quittent votre ordinateur pour le stockage privé de la console, lisible par vous seulement.${inconnus.length ? ` Sans page dans la console, donc laissés de côté : ${inconnus.join(", ")}.` : ""}`, bouton: "Envoyer" }))) return;
     const rates = [];
     for (const [i, k] of apps.entries()) {
       briefEnvoi = `Envoi… ${i + 1} sur ${apps.length}`; rendre();
@@ -1935,11 +1950,13 @@
         let documents = avant.documents;
         if (k !== "engins") documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
         BRIEFS[k] = { fiche, documents }; for (const c of Object.keys(DOC_LU)) if (c.startsWith(k + "/")) delete DOC_LU[c];
+        const vu = envoyes(); for (const c of Object.keys(vu)) if (c.startsWith(prefixeApp(k))) delete vu[c];
+        for (const f of fichiersApp(parApp[k])) vu[relatif(f)] = f.lastModified; localStorage.setItem(CLE_FICHIERS, JSON.stringify(vu));
       } catch (e) { rates.push(nomApp[k] || k); }
     }
-    if (!rates.length) { localStorage.setItem(CLE_DERNIER, String(plusRecent(fichiers))); briefsEtat = "ajour"; }
+    if (!rates.length) { localStorage.setItem(CLE_DERNIER, String(plusRecent(fichiers))); briefsEtat = "ajour"; briefsApps = []; }
     briefEnvoi = ""; rendre();
-    toast(rates.length ? `Pas envoyés : ${rates.join(", ")}. Recommencez.` : `Briefs à jour : ${pl(apps.length, "app", "apps")}.`, !!rates.length);
+    toast(rates.length ? `Pas envoyés : ${rates.join(", ")}. Recommencez.` : `${pl(apps.length, "brief mis à jour", "briefs mis à jour")} : ${nomsApps(apps)}.`, !!rates.length);
   }
   $("#page").addEventListener("click", async (e) => {
     const dz = e.target.closest("[data-doc-ouvrir], [data-doc-fermer]");
@@ -3037,7 +3054,7 @@
     if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (!appSeule) { verifierBriefs();
-      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: "Les briefs ont changé : mettre à jour", detail: "Un fichier du dossier equipe-produit est plus récent que le dernier envoi.", gestes: `<button class="btn" type="button" data-brief="choisir">Mettre à jour les briefs</button>` });
+      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir">Mettre à jour les briefs</button>` });
       if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir">Vérifier et mettre à jour</button>` }); }
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
     // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
