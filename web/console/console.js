@@ -3117,8 +3117,8 @@
       if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir">Vérifier et mettre à jour</button>` }); }
     // « Plateforme » (Francois, 14 décembre 2026) : ce qui touche toutes les apps, à part, en haut de « À faire »
     const plateforme = appSeule ? [] : [...erreurs.filter((x) => x.app === "holdingai"), ...r.filter((x) => x.app === "holdingai"),
-      ...lignesPlateforme().map((l) => ({ app: "holdingai", sorte: "Plateforme", raison: l.texte, detail: l.ou && !l.vue ? `Où : ${l.ou}` : "",
-        gestes: `${l.vue ? `<button class="btn pale" data-aller="${esc(l.vue)}">Ouvrir ${esc(l.ou.split("›").pop().trim())}</button>` : ""}<button class="btn pale" type="button" data-plateforme-fait="${esc(l.texte)}">Fait</button>` }))];
+      ...lignesPlateforme().map((l) => ({ app: "holdingai", sorte: "Plateforme", raison: l.texte, detail: l.ou ? `Où : ${l.ou}` : "", // plus de bouton « Ouvrir … » (Francois, 14 décembre 2026)
+        gestes: `<button class="btn pale" type="button" data-plateforme-fait="${esc(l.texte)}">Fait</button>` }))];
     if (!appSeule) { for (let i = r.length - 1; i >= 0; i--) if (r[i].app === "holdingai") r.splice(i, 1); for (let i = erreurs.length - 1; i >= 0; i--) if (erreurs[i].app === "holdingai") erreurs.splice(i, 1); }
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
     // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
