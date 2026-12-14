@@ -3,7 +3,9 @@
 // Tout est gardé dans une ligne de console_idees_avis (app « demeler », idee_id « fanion ») : groupes, décisions, paires « pas pareilles »,
 // et l'empreinte de chaque texte, pour ne redemander à Claude que ce qui a changé.
 //   { action: "demeler_lire" }                                  → { groupes, en_cours, erreur, fait_le }
-//   { action: "demeler", sujets: [{ id, titre, section, etape, description, scenario }], cible? } → lance l'analyse en arrière-plan
+//   { action: "demeler", sujets: [{ id, titre, section, etape, description, scenario }], cible?, cibles? } → lance l'analyse en arrière-plan
+//     cibles : un lot d'au plus 20 sujets comparés à tous les autres (« Démêler toute la banque » en lots, 14 décembre 2026 :
+//     d'un seul coup, la réponse de Samuel pour 135 animations dépassait la limite et était coupée)
 //   { action: "demeler_decider", groupe, decision: "different"|"serie"|"regle"|"garde"|"fusion"|"ouvrir", neuf? }
 // deno-lint-ignore-file no-explicit-any
 const TYPES = ["contredisent", "pareilles", "recoupent", "completent"];
@@ -133,12 +135,14 @@ export async function gesteDemeler(b: Record<string, unknown>, db: any, role: st
       if (s.id && s.titre && !sujets.some((y) => y.id === s.id)) sujets.push({ ...s, empreinte: await empreinte([s.titre, s.description, s.scenario].join("\n")) });
     }
     if (sujets.length < 2) return json({ erreur: "Il faut au moins deux animations." }, 400);
-    const cible = net(b.cible, 80), changes = new Set(sujets.filter((s) => e.empreintes[s.id] !== s.empreinte && (!cible || s.id === cible)).map((s) => s.id));
+    const cible = net(b.cible, 80), lot = new Set((Array.isArray(b.cibles) ? b.cibles : []).slice(0, 20).map((i) => net(i, 80)).filter(Boolean));
+    const visee = (id: string) => cible ? id === cible : lot.size ? lot.has(id) : true;
+    const changes = new Set(sujets.filter((s) => e.empreintes[s.id] !== s.empreinte && visee(s.id)).map((s) => s.id));
     if (!changes.size) return json({ ...reponse(e), inchange: true });
     const key = Deno.env.get("ANTHROPIC_API_KEY_CONSOLE") || Deno.env.get("ANTHROPIC_API_KEY");
     if (!key) return json({ erreur: "Claude n'est pas branché à la console (clé ANTHROPIC_API_KEY absente)." }, 503);
     // Beaucoup de nouveautés : on relit tout au complet
-    if (!cible && changes.size > 25) for (const s of sujets) changes.add(s.id);
+    if (!cible && !lot.size && changes.size > 25) for (const s of sujets) changes.add(s.id);
     e.en_cours = new Date().toISOString(); e.erreur = "";
     await garder(db, e, modele, uid);
     // L'analyse peut durer deux minutes : elle continue après la réponse, la console relit l'état

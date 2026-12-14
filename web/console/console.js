@@ -3764,9 +3764,9 @@
       if (DEM.enCours) { DEM.enCours = false; DEM.erreur = "L’analyse est plus longue que prévu. Réessayez dans un moment."; }
     } finally { suiviDem = null; if (etat.vue === "contenu" && AN.etape === "demeler") rendre(); }
   })());
-  async function demeler(cible) {
+  async function demeler(cible, cibles) {
     if (suiviDem) await suiviDem;
-    const r = await appelAvis({ action: "demeler", cible, sujets: animsFanion().map((x) => ({ id: x.id, titre: x.titre, section: x.section, etape: x.etape, description: x.description, scenario: x.scenario })) });
+    const r = await appelAvis({ action: "demeler", cible, cibles, sujets: animsFanion().map((x) => ({ id: x.id, titre: x.titre, section: x.section, etape: x.etape, description: x.description, scenario: x.scenario })) });
     poserDem(r); if (r.inchange) return r;
     if (DEM.enCours) { if (etat.vue === "contenu" && AN.etape === "demeler") rendre(); await suivreDemeler(); }
     if (DEM.erreur) throw new Error(DEM.erreur);
@@ -3835,7 +3835,7 @@
     const ligne = (g) => `<article class="fiche"><div class="tete"><span class="tampon neutre">${esc(DECISIONS_DEM[g.decision] || g.decision)}</span><b>${g.ids.map((i) => esc(titreDe(i))).join(" · ")}</b></div>${ecrire ? `<div class="gestes">${b(g, "rouvrir", "Remettre à démêler", "lien")}</div>` : ""}</article>`;
     const series = tranches.filter((g) => g.decision === "serie"), reste = tranches.filter((g) => g.decision !== "serie");
     return haut + section("À démêler", "Samuel compare les animations du Fanion sur le sens. Il propose, vous décidez. Rien n’est effacé, et rien ne quitte l’app sans votre accord.",
-      (DEM.enCours ? `<p class="charge">Samuel compare les animations… Cela peut prendre deux ou trois minutes. Vous pouvez continuer ailleurs.</p>` : ecrire ? `<p><button class="btn${ouverts.length ? " pale" : ""}" type="button" data-dem="tout">Démêler toute la banque</button></p>` : "") +
+      (DEM.enCours || DEM.lot ? `<p class="charge">Samuel compare les animations${DEM.lot ? ` (lot ${esc(DEM.lot)})` : ""}… Cela peut prendre quelques minutes. Vous pouvez continuer ailleurs.</p>` : ecrire ? `<p><button class="btn${ouverts.length ? " pale" : ""}" type="button" data-dem="tout">Démêler toute la banque</button></p>` : "") +
       (DEM.erreur ? `<div class="bandeau">${esc(DEM.erreur)}</div>` : "") + (DEM.faitLe ? `<p class="note">Dernière comparaison : ${esc(moment(DEM.faitLe))}</p>` : "") +
       liste(ouverts.map(fiche), DEM.faitLe ? "Rien à démêler." : "Samuel n’a pas encore comparé la banque.")) +
       (series.length ? section("Séries", "Des animations à montrer ensemble.", liste(series.map(ligne), "")) : "") +
@@ -3843,16 +3843,24 @@
   }
   async function gesteDemeler(b) {
     const geste = b.dataset.dem, g = DEM.groupes.find((y) => y.cle === b.dataset.g), xs = g ? membresDem(g) : [], id = b.dataset.id, x = xs.find((y) => y.id === id);
-    if (DEM.agit || (geste !== "tout" && !g)) return;
+    if (DEM.agit || (geste !== "tout" && !g) || (geste === "tout" && DEM.lot)) return;
     if (geste === "ouvrir") { DEM.ouvert = DEM.ouvert === g.cle ? "" : g.cle; return rendre(); }
     if (geste === "fiche") { if (!x) return; AN.etape = x.etape === "en_attente" ? "produite" : x.etape; AN.id = id; rendre(); return window.scrollTo({ top: 0 }); }
     const decider = async (decision, neuf) => poserDem(await appelAvis({ action: "demeler_decider", groupe: g.cle, decision, neuf }));
     DEM.agit = true;
     try {
       if (geste === "tout") {
-        if (!(await confirmer({ titre: "Démêler toute la banque ?", texte: "Samuel compare toutes les animations du Fanion. La première fois coûte environ 0,30 $; ensuite, seulement ce qui a changé.", bouton: "Démêler" }))) return;
+        if (!(await confirmer({ titre: "Démêler toute la banque ?", texte: "Samuel compare toutes les animations du Fanion, 15 à la fois. Environ 6 ¢ par lot qui a changé (jusqu’à 60 ¢ si tout a changé); ce qui n’a pas changé ne coûte rien.", bouton: "Démêler" }))) return;
         DEM.agit = false;
-        const r = await demeler(); toast(r.inchange ? "Rien de nouveau depuis la dernière comparaison." : "Samuel a fini de comparer.");
+        // En lots de 15, chacun comparé à toutes les autres : d’un seul coup, la réponse pour 135 animations était coupée (Francois, 14 décembre 2026)
+        const ids = animsFanion().map((y) => y.id), lots = []; for (let i = 0; i < ids.length; i += 15) lots.push(ids.slice(i, i + 15));
+        let neuf = 0;
+        for (let i = 0; i < lots.length; i++) {
+          DEM.lot = `${i + 1} sur ${lots.length}`; if (etat.vue === "contenu" && AN.etape === "demeler") rendre();
+          try { const r = await demeler(undefined, lots[i]); if (!r.inchange) neuf++; }
+          catch (e) { DEM.lot = ""; toast(`Samuel s’est arrêté au lot ${i + 1} sur ${lots.length} : ${e.message} Relancez : les lots déjà faits ne coûtent plus rien.`, true); return; }
+        }
+        DEM.lot = ""; toast(neuf ? "Samuel a fini de comparer toute la banque." : "Rien de nouveau depuis la dernière comparaison.");
       } else if (geste === "garder" || geste === "ecarter") {
         const p = geste === "garder" ? xs.find((y) => y.id !== id) : x, garde = xs.find((y) => y !== p); if (!p || !garde) return;
         const mot = `Doublon de « ${garde.titre} ».`;
