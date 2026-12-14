@@ -1,35 +1,104 @@
 {
   "app": "donne",
-  "maj": "2026-12-09",
+  "maj": "2026-12-14",
   "depot": "la-donne",
-  "commit": "0d46e6d225",
+  "commit": "32f2a7001b",
+  "etapes": [
+    {"id":"aujourdhui","sous":"Codé et visible sur beta.ladonne.ai. La vraie app est fermée jusqu’à la fin du bêta. Les règles, Mireille et le carnet marchent sans compte."},
+    {"id":"avant","titre":"Avant les testeurs","court":"avant l’étape A","sous":"Ce qui manque pour recevoir les 6 premiers testeurs (plan du bêta : du 5 au 15 janvier, séances du 25 janvier au 5 février)."},
+    {"id":"pendant","titre":"Pendant le bêta","court":"avant les vraies gangs","sous":"À finir pendant l’étape A, avant d’ouvrir à de vraies gangs (étape B, en mars)."},
+    {"id":"apres","titre":"Après le bêta","court":"phase 1","sous":"Décidé, mais rien n’entre avant le bilan des vraies gangs (2 avril 2027)."},
+    {"id":"plustard","titre":"Plus tard","court":"phases 2 et 3","sous":"Dans la vision du 12 décembre 2026, pas encore décidé. Phase 2 visée à l’hiver 2028, phase 3 ensuite."}
+  ],
   "themes": [
     { "titre": "Les jeux", "fonctions": [
-      {"nom": "Règles en deux minutes", "quoi": "27 jeux, avec une animation pas à pas.", "etat": "ligne"},
-      {"nom": "Mireille, tranche ça", "quoi": "La règle officielle pour les disputes (Uno, Dame de pique, Yahtzee, Azul).", "etat": "ligne"},
-      {"nom": "Banque de jeux", "quoi": "Ajouter les règles d’un jeu ou demander qu’on l’ajoute.", "etat": "ligne"},
-      {"nom": "Carnet de points", "quoi": "Le pointage et les manches, gardés sur l’appareil.", "etat": "ligne"}
+      {"nom":"Les règles en deux minutes","quoi":"27 jeux de cartes, de dés et de société, chacun avec une animation pas à pas, les règles par section et une astuce.","etat":"beta"},
+      {"nom":"Mireille, tranche ça","quoi":"La réponse officielle aux questions qui causent des chicanes, avec sa source : Uno, Dame de pique, Yahtzee et Azul.","etat":"beta"},
+      {"nom":"La banque de jeux","quoi":"Chaque jeu en carte : photo, joueurs, durée. Recherche, filtre par type et par nombre de joueurs.","etat":"beta"},
+      {"nom":"Demander un nouveau jeu","quoi":"Un organisateur envoie le nom du jeu et des photos du livret; l’équipe écrit les règles ou refuse.","etat":"beta"},
+      {"nom":"Partager les règles d’un jeu","quoi":"Toute personne connectée écrit les règles d’un jeu. Elles restent « À approuver » jusqu’au oui de l’équipe.","etat":"beta","etiquette":"nouveau"},
+      {"nom":"Fiche préparée par Mireille","quoi":"Pour l’équipe : le descriptif et la photo d’un jeu trouvés sur le web, avec leur source (IA). Pas sur la base d’essai du bêta.","etat":"pret"}
     ] },
-    { "titre": "Les amis", "fonctions": [
-      {"nom": "Groupes", "quoi": "Inviter par texto, plusieurs groupes, des organisateurs.", "etat": "ligne"},
-      {"nom": "Banque de joueurs", "quoi": "Importer d’Excel, anciens joueurs.", "etat": "ligne"}
+    { "titre": "Les parties et les points", "fonctions": [
+      {"nom":"Le carnet de points","quoi":"Sur la fiche de chaque jeu : les joueurs, les manches, le total. Gardé sur l’appareil.","etat":"beta"},
+      {"nom":"Les parties","quoi":"Le pointage en grand, « Ajouter une manche », l’historique et « Annuler la dernière ».","etat":"beta"},
+      {"nom":"Une partie d’exemple","quoi":"À la première visite, une partie de Rami déjà commencée pour essayer le pointage.","etat":"beta"}
+    ] },
+    { "titre": "La gang", "fonctions": [
+      {"nom":"Créer son groupe","quoi":"Plusieurs groupes par compte, jusqu’à 64 joueurs; le propriétaire nomme des organisateurs.","etat":"beta"},
+      {"nom":"Inviter par texto","quoi":"Chaque ami reçoit son lien et arrive directement dans le groupe.","etat":"beta"},
+      {"nom":"La banque de joueurs","quoi":"Importer d’Excel, doublons signalés, retrait en lot, anciens joueurs à remettre.","etat":"beta"}
     ] },
     { "titre": "Les soirées", "fonctions": [
-      {"nom": "Proposer une soirée", "quoi": "Plusieurs dates, un lieu et les jeux ; chacun répond.", "etat": "ligne"},
-      {"nom": "Date limite et rappels", "quoi": "Relancer ceux qui n’ont pas répondu.", "etat": "ligne"},
-      {"nom": "Former les tables", "quoi": "Les joueurs répartis au hasard.", "etat": "ligne"},
-      {"nom": "Ajout au calendrier", "quoi": "Pour chacun.", "etat": "ligne"}
+      {"nom":"Proposer une soirée","quoi":"Une ou plusieurs dates, le lieu, les jeux au programme et une note.","etat":"beta"},
+      {"nom":"Répondre en un geste","quoi":"Oui, peut-être ou non pour chaque date; les réponses arrivent en direct.","etat":"beta"},
+      {"nom":"Date limite et rappels","quoi":"Après la date limite, les réponses sont fermées. Un texto à ceux qui n’ont pas répondu.","etat":"beta"},
+      {"nom":"Former les tables","quoi":"Les « oui » de la date retenue répartis en tables selon le jeu, puis déplacés à la main au besoin.","etat":"beta"},
+      {"nom":"Ajout au calendrier","quoi":"Pour chacun, et le partage de l’invitation.","etat":"beta"}
     ] },
-    { "titre": "À venir", "fonctions": [
-      {"nom": "Revanche en un clic", "quoi": "Le résultat partagé, puis une nouvelle partie.", "etat": "prevu"},
-      {"nom": "Notifications", "quoi": "Quand une soirée est proposée ou qu’une date est choisie.", "etat": "prevu"},
-      {"nom": "Plus de questions tranchées", "quoi": "Pour d’autres jeux : Rami, 5 Crowns, Skip-Bo.", "etat": "prevu"}
+    { "titre": "Le compte et l’app", "fonctions": [
+      {"nom":"Un seul compte","quoi":"La connexion par cellulaire du compte commun, dans le navigateur, sans installer l’app.","etat":"beta"},
+      {"nom":"Idées et questions","quoi":"L’ampoule et le point d’interrogation, en haut : le message va directement à l’équipe.","etat":"beta"},
+      {"nom":"Les réglages","quoi":"Le nom, le forfait, « Télécharger mes données » et les étapes pour l’ajouter à l’écran d’accueil.","etat":"beta"}
+    ] },
+    { "titre": "Le bêta", "fonctions": [
+      {"nom":"La porte des testeurs","quoi":"Connexion, puis code de testeur : les autres ne passent pas.","etat":"beta","etiquette":"nouveau"},
+      {"nom":"Le filet","quoi":"Aucun texto, partage ni paiement ne part pour vrai pendant le bêta.","etat":"beta","etiquette":"nouveau"},
+      {"nom":"Le monde d’essai","quoi":"Chaque testeur reçoit sa gang, des amis fictifs et une soirée déjà proposée.","etat":"beta","etiquette":"nouveau"},
+      {"nom":"La pastille BÊTA","quoi":"« Recommencer à neuf » (n’efface que ses essais) et « Donner mon avis ».","etat":"beta","etiquette":"nouveau"}
+    ] },
+    { "titre": "À faire par toi", "fonctions": [
+      {"nom":"Passer La Donne à « Bêta »","quoi":"Dans la console. Rien ne commence avant.","etat":"prevu","etape":"avant","etiquette":"toi"},
+      {"nom":"Créer les codes de testeur","quoi":"Dans la console, un par personne.","etat":"prevu","etape":"avant","etiquette":"toi"},
+      {"nom":"Recruter 6 testeurs","quoi":"Des gens qui sortent les cartes avec leur gang, sur iPhone et sur Android.","etat":"prevu","etape":"avant","etiquette":"toi"},
+      {"nom":"Essai complet","quoi":"Avec un compte neuf, sur un iPhone et un Android, avant les séances.","etat":"prevu","etape":"avant","etiquette":"toi"}
+    ] },
+    { "titre": "À construire", "fonctions": [
+      {"nom":"La minute avec Mireille et les missions","quoi":"Apprendre la Dame de pique, trancher les deux +2 au Uno, compter une partie, fixer une soirée; puis 3 questions.","etat":"prevu","etape":"avant"},
+      {"nom":"Les avis classés sous La Donne","quoi":"Les avis et idées envoyés du bêta, rangés sous La Donne dans la console.","etat":"prevu","etape":"avant"},
+      {"nom":"L’équipe de la base d’essai","quoi":"Pour approuver les jeux partagés par les testeurs.","etat":"prevu","etape":"avant"}
+    ] },
+    { "titre": "Ce qui fait la différence", "fonctions": [
+      {"nom":"La partie vue par toute la gang","quoi":"Le pointage en direct sur le téléphone de chacun, et une page d’invité sans compte.","etat":"prevu","etape":"pendant"}
+    ] },
+    { "titre": "Ce qui protège les gens", "fonctions": [
+      {"nom":"Pages légales et sécurité","quoi":"Une vérification complète : une gang ne voit jamais les données d’une autre.","etat":"prevu","etape":"pendant"},
+      {"nom":"Garder ses essais","quoi":"Avec son accord, le testeur retrouve sa gang dans la vraie app.","etat":"prevu","etape":"pendant"},
+      {"nom":"Visite de Mireille","quoi":"Trois étapes sur les vrais écrans, à refaire par la pastille.","etat":"prevu","etape":"pendant"}
+    ] },
+    { "titre": "Compter et se souvenir", "fonctions": [
+      {"nom":"Pointage propre à chaque jeu","quoi":"5 à 8 jeux, dont le 500 : bonus, pénalités, qui donne ensuite.","etat":"prevu","etape":"apres"},
+      {"nom":"Palmarès et revanche","quoi":"Qui gagne le plus, les rivalités, et « La revanche vous attend ».","etat":"prevu","etape":"apres"},
+      {"nom":"Les règles de la maison","quoi":"La gang garde ses variantes d’une soirée à l’autre.","etat":"prevu","etape":"apres"}
+    ] },
+    { "titre": "Mireille", "fonctions": [
+      {"nom":"Mireille arbitre","quoi":"Elle répond aux questions de règles à partir de nos fiches seulement, avec la source (IA).","etat":"prevu","etape":"apres"},
+      {"nom":"Plus de questions tranchées","quoi":"Pour d’autres jeux : Rami, 5 Crowns, Skip-Bo.","etat":"prevu","etape":"apres"}
+    ] },
+    { "titre": "Partager", "fonctions": [
+      {"nom":"Envoyer les règles à la gang","quoi":"Un lien vers la fiche d’un jeu, avant la soirée.","etat":"prevu","etape":"apres"},
+      {"nom":"Notifications","quoi":"Quand une soirée est proposée ou qu’une date est choisie.","etat":"prevu","etape":"apres"},
+      {"nom":"Se désabonner des textos","quoi":"Ceux qui ne veulent plus recevoir de textos n’en reçoivent plus.","etat":"prevu","etape":"apres"}
+    ] },
+    { "titre": "La soirée devient une histoire", "fonctions": [
+      {"nom":"La chronique de la soirée","quoi":"Un résumé drôle de la soirée, à partager avec les absents.","etat":"idee","etape":"plustard"},
+      {"nom":"Le pointage à la voix","quoi":"« Mireille, André et moi avons fait 120 points. »","etat":"idee","etape":"plustard"},
+      {"nom":"Un jeu pour la soirée","quoi":"Trois jeux proposés selon le nombre, la durée et l’humeur.","etat":"idee","etape":"plustard"},
+      {"nom":"Championnats et trophée","quoi":"Ligue du vendredi, tournoi annuel, classement, trophée qui passe d’un gagnant à l’autre.","etat":"idee","etape":"plustard"},
+      {"nom":"Ma ludothèque","quoi":"Photographier ses jeux pour que Mireille les connaisse.","etat":"idee","etape":"plustard"},
+      {"nom":"Forfait Maître de jeu","quoi":"Un forfait payant, à mettre à l’essai.","etat":"idee","etape":"plustard"}
+    ] },
+    { "titre": "Plus loin", "fonctions": [
+      {"nom":"Compter en photographiant les cartes","quoi":"D’abord le cribbage, après un essai sur de vraies photos.","etat":"idee","etape":"plustard"},
+      {"nom":"Le tableau sur la télé","quoi":"Le classement en grand, comme l’écran télé du Fanion.","etat":"idee","etape":"plustard"},
+      {"nom":"Les photos vers L’album","quoi":"Avec permission, les photos et la chronique de la soirée.","etat":"idee","etape":"plustard"},
+      {"nom":"Les éditeurs de jeux","quoi":"Des partenariats.","etat":"idee","etape":"plustard"}
     ] },
     { "titre": "Idées à décider", "fonctions": [
-      {"nom": "Les règles de la maison", "quoi": "Le groupe garde ses variantes d’une soirée à l’autre.", "etat": "idee"},
-      {"nom": "Pointage selon le jeu", "quoi": "Bonus, pénalités et qui donne ensuite.", "etat": "idee"},
-      {"nom": "Première manche guidée", "quoi": "La mise en place et le premier tour, une action à la fois.", "etat": "idee"},
-      {"nom": "Un jeu pour la soirée", "quoi": "Selon les jeux qu’on possède, le temps et l’expérience.", "etat": "idee"}
+      {"nom":"Première manche guidée","quoi":"Mireille fait faire la mise en place et le premier tour, une action à la fois.","etat":"idee"}
     ] }
+  ],
+  "a_trancher": [
+    {"titre":"La mission « fixer une soirée » et la gang d’essai ne s’accordent pas","quoi":"La mission demande au testeur de créer sa gang, mais le bêta lui en donne une toute faite, avec une soirée. Deux choix : la mission devient « invite tes amis, fixe la date et forme les tables » dans la gang fournie, ou le bêta part vide et le testeur crée tout."}
   ]
 }

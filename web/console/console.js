@@ -1609,27 +1609,75 @@
     } catch (e) { FONCTIONS[k] = { erreur: true }; }
     if (etat.appOnglet === "brief") rendre();
   }
-  // Les fonctionnalités comme un document, avec le même habit que le brief et la feuille de route (Francois, 12 décembre 2026); aussi dans le Word
-  const fonctionsDoc = (d) => d.themes.map((th) => `<h3>${esc(th.titre)}</h3><ul>${th.fonctions.map((x) => { const e = ETATS_FONCTION[x.etat];
-    return `<li><b>${esc(x.nom)}</b>${e ? ` (${esc(e[0].toLowerCase())})` : ""} : ${esc(x.quoi)}</li>`; }).join("")}</ul>`).join("");
-  function listeFonctions(d) {
-    return d.themes.map((th) => `<h3 class="sous-titre">${esc(th.titre)}</h3><ul class="fonctions">${th.fonctions.map((f) => {
-      const e = ETATS_FONCTION[f.etat];
-      return `<li><b>${esc(f.nom)}</b>${e ? ` <span class="tampon${e[1]}">${e[0]}</span>` : ""}<span>${esc(f.quoi)}</span></li>`;
-    }).join("")}</ul>`).join("");
+  // Les étapes de l’onglet (Francois, 14 décembre 2026 : « la présentation est magnifique, utilise cela dans la console ») :
+  // chaque fonction tombe dans une étape selon son état. Une fiche peut ajouter ses propres étapes (« etapes », puis « etape » sur la fonction),
+  // ou changer le titre et la phrase d’une étape par défaut en reprenant son id. Voir la compétence « etabli-fonctions ».
+  const ETAPES_FONCTION = [
+    { id: "aujourdhui", titre: "Aujourd’hui", court: "en place", sous: "Codé et visible dans l’app.", etats: ["ligne", "beta", "pret", "confirmer"] },
+    { id: "avenir", titre: "À venir", court: "décidé", sous: "Décidé, pas encore codé.", etats: ["prevu"] },
+    { id: "idees", titre: "Idées à décider", court: "en attente d’un oui", sous: "Proposées, pas encore décidées.", etats: ["idee"] }];
+  const ETIQUETTES_FONCTION = { toi: ["toi", " toi"], nouveau: ["nouveau", " nouveau"] };
+  // Les étapes d’une fiche, dans l’ordre : Aujourd’hui, les étapes propres à la fiche, À venir, Idées à décider; seulement celles qui ont du contenu
+  function etapesFonctions(d) {
+    const propres = (d.etapes || []).filter((e) => e && e.id), parId = Object.fromEntries(propres.map((e) => [e.id, e]));
+    const base = ETAPES_FONCTION.map((e) => ({ ...e, ...(parId[e.id] || {}), etats: e.etats }));
+    const liste = [base[0], ...propres.filter((e) => !ETAPES_FONCTION.some((b) => b.id === e.id)), base[1], base[2]].map((e) => ({ ...e, themes: [] }));
+    const ou = (f) => liste.find((e) => e.id === f.etape) || liste.find((e) => (e.etats || []).includes(f.etat)) || liste[0];
+    for (const th of d.themes || []) for (const f of th.fonctions || []) {
+      const e = ou(f); let t = e.themes.find((x) => x.titre === th.titre);
+      if (!t) e.themes.push(t = { titre: th.titre, fonctions: [] });
+      t.fonctions.push(f);
+    }
+    return liste.filter((e) => e.themes.length);
   }
-  // La liste des fonctions (fonctions/<app>.json) : seulement quand le brief n’est pas là, sans compteurs
+  // L’état le plus courant d’une étape : dit une fois, pas sur chaque fonction
+  const etatDominant = (e) => { const n = {}; e.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
+    return { n, total: Object.values(n).reduce((a, b) => a + b, 0), dominant: Object.keys(n).sort((a, b) => n[b] - n[a])[0] }; };
+  // Pour le Word : une étape par titre, puis ses thèmes et ses fonctions; les points à trancher à la fin
+  const fonctionsDoc = (d) => etapesFonctions(d).map((e) => { const { dominant } = etatDominant(e); return `<h3>${esc(e.titre)}</h3>${e.themes.map((th) => `${th.titre !== e.titre ? `<p><b>${esc(th.titre)}</b></p>` : ""}<ul>${th.fonctions.map((x) => {
+    const m = [ETATS_FONCTION[x.etat] && x.etat !== dominant && x.etat !== "prevu" && x.etat !== "idee" && ETATS_FONCTION[x.etat][0].toLowerCase(), ETIQUETTES_FONCTION[x.etiquette] && ETIQUETTES_FONCTION[x.etiquette][0]].filter(Boolean);
+    return `<li><b>${esc(x.nom)}</b>${m.length ? ` (${esc(m.join(", "))})` : ""} : ${esc(x.quoi)}</li>`; }).join("")}</ul>`).join("")}`; }).join("") +
+    ((d.a_trancher || []).length ? `<h3>À trancher</h3><ul>${d.a_trancher.map((a) => `<li><b>${esc(a.titre)}</b> : ${esc(a.quoi)}</li>`).join("")}</ul>` : "");
+  // Les thèmes d’une étape en cartes côte à côte. L’état le plus courant de l’étape est dit une fois sous son titre; seuls les autres sont écrits sur la fonction.
+  function cartesFonctions(e, commun) {
+    const { n, total, dominant } = etatDominant(e);
+    const carte = (th) => `<div class="fx-theme">${th.titre !== e.titre ? `<h4>${esc(th.titre)}</h4>` : ""}<ul>${th.fonctions.map((f) => {
+      const et = ETATS_FONCTION[f.etat], eq = ETIQUETTES_FONCTION[f.etiquette];
+      const tags = (et && f.etat !== dominant && f.etat !== "prevu" && f.etat !== "idee" ? `<span class="fx-et${et[1]}">${esc(et[0].toLowerCase())}</span>` : "") + (eq ? `<span class="fx-et${eq[1]}">${esc(eq[0])}</span>` : "");
+      return `<li><b>${esc(f.nom)}</b>${tags}<p>${esc(f.quoi)}</p></li>`; }).join("")}</ul></div>`;
+    // La phrase par défaut d’« Aujourd’hui » dit où se trouvent les fonctions quand ce n’est pas la vraie app (une fiche qui écrit sa propre phrase le dit elle-même)
+    const ou = dominant === "beta" ? "sur l’adresse bêta" : ETATS_FONCTION[dominant] ? ETATS_FONCTION[dominant][0].toLowerCase() : "";
+    const tousDit = !commun && e.id === "aujourdhui" && dominant !== "ligne" && ou && e.sous === ETAPES_FONCTION[0].sous ? ` ${n[dominant] === total ? "Tout" : "Sauf mention, tout"} est ${esc(ou)}.` : "";
+    return { sous: esc(e.sous || "") + tousDit, cartes: e.themes.map(carte).join("") };
+  }
+  // L’onglet Fonctionnalités : bandeau à la couleur de l’app (une tuile par étape), liens vers les sections, cartes par thème, encadré « À trancher »
   function sectionFonctions(k) {
     const x = FONCTIONS[k], c = k === "reception" || k === "accord" ? null : FONCTIONS.commun;
     if (!x) setTimeout(() => chargerFonctions(k), 0);
     if (c === undefined) setTimeout(() => chargerFonctions("commun"), 0);
     if (!x || x.en) return `<p class="charge">Lecture des fonctions…</p>`;
     if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Rechargez la page pour réessayer."}</p>`);
-    const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
-    // La date à droite du titre, en petit; plus de phrase « Sans étiquette » (Francois, 12 décembre 2026)
-    return section("Fonctionnalités", `Dernière mise à jour : ${esc(jour(x.d.maj + "T12:00:00"))}.`, `<article class="brief">${fonctionsDoc(x.d)}</article>`) + // la date sous le titre, comme Brief et Feuille de route (Francois, 12 décembre 2026)
-      (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", `<article class="brief">${fonctionsDoc(c.d)}</article>`) : "");
+    const d = x.d, E = etapesFonctions(d), trancher = (d.a_trancher || []).filter((a) => a && a.titre);
+    const nbF = (e) => e.themes.reduce((s, th) => s + th.fonctions.length, 0);
+    const blocs = [...E.map((e) => ({ id: e.id, titre: e.titre, court: e.court || "", nb: nbF(e), ...((c) => ({ sous: c.sous, html: `<div class="fx-grille">${c.cartes}</div>` }))(cartesFonctions(e)) })),
+      ...(trancher.length ? [{ id: "trancher", titre: "À trancher", court: trancher.length > 1 ? "points à décider" : "point à décider", nb: trancher.length, sous: "Les questions ouvertes.",
+        html: trancher.map((a) => `<div class="fx-alerte"><h4>${esc(a.titre)}</h4><p>${esc(a.quoi)}</p></div>`).join("") }] : [])];
+    const cd = c && c.d, commun = cd ? { id: "commun", titre: "Dans toutes les apps", sous: "Ce que le compte commun donne à chaque app de L’Établi.",
+      html: `<div class="fx-grille">${(cd.themes || []).map((th) => cartesFonctions({ titre: "", themes: [th] }, true).cartes).join("")}</div>` } : null;
+    const nom = nomApp[k] || k, fond = `var(--fond-${k}, var(--marque))`, accent = `var(--${k}, var(--marque))`;
+    const aller = (b) => `data-fx-aller="${esc(b.id)}"`;
+    return `<section class="section fx" style="--app-fond:${fond};--app:${accent}">
+      <header class="fx-tete"><h2>Fonctionnalités</h2><p>${esc(nom)} : ce qui marche aujourd’hui, puis ce qui s’en vient. Dernière mise à jour : ${esc(jour(d.maj + "T12:00:00"))}.</p>
+        <div class="fx-etapes">${blocs.map((b) => `<button type="button" ${aller(b)}><b>${b.nb}</b><span>${esc(b.titre)}${b.court ? ` · ${esc(b.court)}` : ""}</span></button>`).join("")}</div></header>
+      <nav class="fx-liens" aria-label="Sections des fonctionnalités">${[...blocs, ...(commun ? [commun] : [])].map((b) => `<button type="button" ${aller(b)}>${esc(b.titre)}</button>`).join("")}</nav>
+      ${[...blocs, ...(commun ? [commun] : [])].map((b) => `<div class="fx-section${b.id === "commun" ? " fx-commun" : ""}" id="fx-${esc(b.id)}"><h3>${esc(b.titre)}</h3>${b.sous ? `<p class="sous">${b.sous}</p>` : ""}${b.html}</div>`).join("")}
+    </section>`;
   }
+  // Les tuiles et les liens mènent à leur section sans toucher à l’adresse (le # sert déjà à la navigation de la console)
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-fx-aller]"); if (!b) return;
+    const s = document.getElementById("fx-" + b.dataset.fxAller); if (!s) return;
+    s.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    const h = s.querySelector("h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
   // ---------- « Brief » de chaque app (11 décembre 2026, demande de Francois) : brief et feuille de route, pour le propriétaire seulement, et les fonctions de l’app
   // (le serveur refuse tout autre compte). Documents internes : jamais dans ce dépôt, gardés ici en mémoire seulement.
   let BRIEFS = {}, briefEnvoi = "";

@@ -6,6 +6,8 @@
   --marque: #2A4B26; --marque-fonce: #1E3A1B; --orange: #D9662F; --sur-marque: #F7F1E3;
   --tampon: #2A4B26; --tampon-pale: #E4ECDD; --refus: #B5332A; --refus-pale: #F8E5E3; --attente: #8A5A00; --attente-pale: #FBEFD6;
   --commis: #575E21; --fanion: #2D562B; --plumeau: #8A4E5F; --tiroir: #8E5A15; --gousset: #741D2B; --seuil: #5D2842; --voute: #19524D; --echange: #1D4A2C; --pourquoi: #0A3179; --vestibule: #0E4C4B; --donne: #89111E; --nostalgie: #A63E25; --escale: #172A52; --debours: #282563; --coupdemain: #3D5A73; --remise: #5A4632; --bobine: #7A0C22; --accord: #6B6257; --reception: #1D5C63;
+  /* La couleur foncée de chaque app, la même le jour et la nuit : le bandeau de l’onglet Fonctionnalités (texte blanc dessus) */
+  --fond-commis: #575E21; --fond-fanion: #2D562B; --fond-plumeau: #8A4E5F; --fond-tiroir: #8E5A15; --fond-gousset: #741D2B; --fond-seuil: #5D2842; --fond-voute: #19524D; --fond-echange: #1D4A2C; --fond-pourquoi: #0A3179; --fond-vestibule: #0E4C4B; --fond-donne: #89111E; --fond-nostalgie: #A63E25; --fond-escale: #172A52; --fond-debours: #282563; --fond-coupdemain: #3D5A73; --fond-remise: #5A4632; --fond-bobine: #7A0C22; --fond-accord: #6B6257; --fond-reception: #1D5C63;
   --f: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --titre: Fraunces, Georgia, "Times New Roman", serif; --mono: 'DM Mono', ui-monospace, Menlo, Consolas, monospace;
 }
@@ -641,13 +643,44 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
   .tu-carte td::before { content: none; }
 }
 
-/* Fonctions d’une app : une liste par thème */
-.fonctions { list-style: none; margin: 8px 0 0; padding: 0; max-width: 78ch; }
-.fonctions li { padding: 9px 0; border-top: 1px solid var(--ligne); }
-.fonctions li > span:not(.tampon) { display: block; color: var(--gris); font-size: 14.5px; }
 .app-carte > .lien { align-self: flex-start; min-height: 44px; margin: -6px 0 -8px; }
-.onglets-app + .section:has(> .fonctions) { margin-top: 22px; }
-.section:has(> .fonctions) > .chiffres { margin-top: 14px; }
+/* Fonctionnalités d’une app (14 décembre 2026, d’après la page de revue de La Donne) : bandeau à la couleur de l’app avec une tuile par étape,
+   liens vers les sections, thèmes en cartes côte à côte, encadré « À trancher ». --app-fond et --app sont posés sur .fx par console.js. */
+.fx { margin-top: 18px; }
+.fx-tete { background: radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,.14), transparent 60%), linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.22)), var(--app-fond); color: #fff; border-radius: 16px; padding: 26px 22px 22px; }
+.fx .fx-tete h2 { color: #fff; margin: 0 0 6px; font-family: var(--titre); font-size: clamp(26px, 4.5vw, 36px); line-height: 1.08; font-weight: 800; letter-spacing: -.01em; }
+.fx-tete p { margin: 0; max-width: 64ch; opacity: .93; }
+.fx-etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+.fx-etapes button { appearance: none; font: inherit; text-align: left; cursor: pointer; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.28); border-radius: 14px; padding: 12px 14px; color: #fff; min-height: 44px; }
+.fx-etapes button:hover { background: rgba(255,255,255,.2); }
+.fx-etapes button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.fx-etapes b { display: block; font-size: 32px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.fx-etapes span { font-size: 14px; }
+.fx-liens { display: flex; gap: 6px; overflow-x: auto; padding: 10px 2px 8px; border-bottom: 2px solid var(--ligne); scrollbar-width: thin; }
+.fx-liens button { appearance: none; flex: none; font: inherit; font-size: 14px; font-weight: 600; background: none; border: 0; border-radius: 99px; padding: 8px 12px; color: var(--encre); cursor: pointer; white-space: nowrap; min-height: 40px; }
+.fx-liens button:hover { background: var(--ligne); }
+.fx-section { padding-top: 26px; scroll-margin-top: 130px; }
+.fx-section > h3 { margin: 0 0 4px; font-family: var(--titre); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.12; color: var(--app); }
+.fx-section > h3:focus { outline: none; }
+.fx-section > .sous { margin: 0 0 14px; color: var(--gris); font-size: 15px; max-width: 70ch; }
+.fx-commun > h3 { color: var(--encre); }
+.fx-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; align-items: start; }
+.fx-theme { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 16px; padding: 14px 18px 8px; }
+.fx-theme h4 { margin: 0 0 4px; font-size: 17px; }
+.fx-theme ul { list-style: none; margin: 0; padding: 0; }
+.fx-theme li { padding: 9px 0; border-top: 1px solid var(--ligne); }
+.fx-theme li:first-child { border-top: 0; }
+.fx-theme li b { font-weight: 650; }
+.fx-theme li p { margin: 2px 0 0; color: var(--gris); font-size: 14.5px; }
+.fx-et { display: inline-block; font-size: 12.5px; font-weight: 650; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; background: var(--ligne); color: var(--encre); white-space: nowrap; }
+.fx-et.attente { background: var(--attente-pale); color: var(--attente); }
+.fx-et.toi { background: #B5481A; color: #fff; }
+.fx-et.nouveau { background: var(--tampon); color: var(--feuille); }
+.fx-alerte { background: var(--feuille); border: 2px solid var(--orange); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; max-width: 80ch; }
+.fx-alerte h4 { margin: 0 0 4px; font-size: 17px; color: #B5481A; }
+.fx-alerte p { margin: 0; }
+@media (prefers-color-scheme: dark) { .fx-alerte h4 { color: var(--orange); } }
+@media (max-width: 560px) { .fx-tete { padding: 20px 16px 16px; border-radius: 14px; } .fx-etapes { grid-template-columns: 1fr 1fr; gap: 8px; } .fx-etapes b { font-size: 26px; } .fx-theme { padding: 12px 14px 6px; } }
 /* Contenu › Terrains : étapes, liste et fiche avant publication (10 décembre 2026) */
 .tt-etapes { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
 .tu-ligne.tt-ligne { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr) auto; align-items: center; }
