@@ -3534,7 +3534,8 @@
     // Sans animation rattachée, rien à regarder : pas de « Publier » (demande de Francois, 9 décembre 2026 : on accepte après avoir vu l’animation)
     else if ((x.etape === "produite" || x.etape === "en_attente") && !(an && an.apercu_url)) { champ = `<p class="note">Aucune animation n’est rattachée à cette idée : il n’y a rien à regarder, donc rien à publier. Renvoyez-la à produire; une fois l’animation fabriquée, choisissez-la et « Marquer produite ».</p>`;
       gestes = btnIa(x, "a_produire", "Renvoyer à produire") + btnIa(x, "ecartee", "Écarter", true); }
-    else if (x.etape === "produite" || x.etape === "en_attente") ({ champ, gestes } = demandeIa(x, "data-ia-modifier", "Changement", btnIa(x, "publiee", "Accepter") + btnIa(x, "ecartee", "Écarter", true)));
+    else if (x.etape === "produite" || x.etape === "en_attente") ({ champ, gestes } = demandeIa(x, "data-ia-modifier", "Changement", btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true)));
+    // Animation produite : « Envoyer à Publié » et « Retour à la création » (Francois, 14 décembre 2026)
     // Fiche produite : Aperçu, Changement, Accepter, Écarter (Francois, 12 décembre 2026)
     if (x.etape === "produite" || x.etape === "en_attente") gestes = btnApercu(an) + gestes;
     else if (x.etape === "publiee") {
@@ -3888,7 +3889,7 @@
       if (x.etape === "recue") return btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Envoyer à la création", true) + btnIa(x, "ecartee", "Écarter", true);
       if (x.etape === "idee") return btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
       if (x.etape === "creation") return ecrit ? "" : x.scenario ? btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true) : `<button class="btn" data-ia-texte="${esc(x.id)}">Écrire le texte</button>` + btnIa(x, "idee", "Remettre dans la banque", true);
-      if (x.etape === "produite" || x.etape === "en_attente") return an && an.apercu_url ? btnApercu(an) + btnIa(x, "publiee", "Accepter") + btnIa(x, "ecartee", "Écarter", true) : btnIa(x, "ecartee", "Écarter", true);
+      if (x.etape === "produite" || x.etape === "en_attente") return an && an.apercu_url ? btnApercu(an) + btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true) : btnIa(x, "ecartee", "Écarter", true);
       if (x.etape === "publiee") return btnApercu(an) + (nonRetirable(x) ? "" : btnIa(x, "ecartee", "Écarter", true));
       if (x.etape === "ecartee") return btnIa(x, "idee", "Remettre dans la banque", true);
       return ""; };
