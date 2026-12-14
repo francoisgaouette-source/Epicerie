@@ -1866,6 +1866,8 @@
     for (const f of fichiers) {
       // « Engins » (13 décembre 2026) : engins-reutilisables.md à la racine du dossier part avec les briefs, au même endroit privé
       if (/^[^/]+\/engins-reutilisables\.md$/.test(f.webkitRelativePath || "")) { parApp.engins = { brief: f }; continue; }
+      // « Plateforme » (14 décembre 2026) : la liste de ce qui touche toutes les apps, tenue par la session My Prompt
+      if (/^[^/]+\/plateforme-a-faire\.md$/.test(f.webkitRelativePath || "")) { parApp.plateforme = { brief: f }; continue; }
       const a = /(?:^|\/)produits\/([a-z]+)\/([a-z0-9][a-z0-9._-]{0,90}\.md)$/i.exec(f.webkitRelativePath || "");
       if (a && !/^(brief|feuille-de-route)\.md$/.test(a[2])) { if (pageApp(a[1])) ((parApp[a[1]] = parApp[a[1]] || {}).autres = parApp[a[1]].autres || []).push(f); continue; }
       const m = /(?:^|\/)produits\/([a-z]+)\/(brief|feuille-de-route)\.md$/.exec(f.webkitRelativePath || ""); if (!m) continue;
@@ -1881,7 +1883,7 @@
   // envoyé; une app part si un de ses fichiers est nouveau, changé ou retiré. Le premier envoi d’un navigateur envoie tout.
   const BASE_DOSSIER = "etabli-console", CLE_DERNIER = "console.briefs.dernier", CLE_FICHIERS = "console.briefs.fichiers";
   const relatif = (f) => String(f.webkitRelativePath || "").replace(/^[^/]+\//, "");
-  const prefixeApp = (k) => k === "engins" ? "engins-reutilisables.md" : `produits/${k}/`;
+  const prefixeApp = (k) => k === "engins" ? "engins-reutilisables.md" : k === "plateforme" ? "plateforme-a-faire.md" : `produits/${k}/`;
   const envoyes = () => { try { return JSON.parse(localStorage.getItem(CLE_FICHIERS) || "{}"); } catch { return {}; } };
   const fichiersApp = (x) => [x.brief, x.feuille, ...(x.autres || [])].filter(Boolean);
   function appsChangees(parApp) {
@@ -1889,7 +1891,7 @@
     return Object.keys(parApp).filter((k) => { const l = fichiersApp(parApp[k]), chemins = new Set(l.map(relatif));
       return l.some((f) => vu[relatif(f)] !== f.lastModified) || Object.keys(vu).some((c) => c.startsWith(prefixeApp(k)) && !chemins.has(c)); });
   }
-  const nomsApps = (l) => l.map((k) => k === "engins" ? "Engins" : nomApp[k] || k).join(", ");
+  const nomsApps = (l) => l.map((k) => k === "engins" ? "Engins" : k === "plateforme" ? "Plateforme" : nomApp[k] || k).join(", ");
   let briefsApps = [];
   const idb = (mode, f) => new Promise((res, rej) => { const o = indexedDB.open(BASE_DOSSIER, 1); o.onupgradeneeded = () => o.result.createObjectStore("dossiers");
     o.onerror = () => rej(o.error); o.onsuccess = () => { let t, q; try { t = o.result.transaction("dossiers", mode); q = f(t.objectStore("dossiers")); } catch (e) { return rej(e); } t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }; });
@@ -1897,7 +1899,7 @@
   async function fichiersDuDossier(dir) {
     const l = [], prendre = async (h, chemin) => { const f = await h.getFile(); l.push({ name: f.name, lastModified: f.lastModified, webkitRelativePath: chemin, text: () => f.text() }); };
     for await (const [nom, h] of dir.entries()) {
-      if (h.kind === "file" && nom === "engins-reutilisables.md") await prendre(h, `${dir.name}/${nom}`);
+      if (h.kind === "file" && ["engins-reutilisables.md", "plateforme-a-faire.md"].includes(nom)) await prendre(h, `${dir.name}/${nom}`);
       if (h.kind === "directory" && nom === "produits") for await (const [app, ha] of h.entries()) if (ha.kind === "directory")
         for await (const [n, hf] of ha.entries()) if (hf.kind === "file" && /\.md$/i.test(n)) await prendre(hf, `${dir.name}/produits/${app}/${n}`);
     }
@@ -1932,6 +1934,33 @@
     return section("Briefs des apps", `Envoie les briefs, les feuilles de route, les documents reçus de chaque app et les engins réutilisables du dossier equipe-produit vers le stockage privé de la console (lisible par vous seulement).${briefsEtat === "change" ? ` <b>Changé depuis le dernier envoi : ${esc(nomsApps(briefsApps))}.</b>` : ""} Seuls les briefs nouveaux ou changés partent.`,
       `<div class="gestes"><button class="btn${briefsEtat === "change" ? "" : " pale"}" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour les briefs")}</button>${dernier ? `<small>Fichier le plus récent envoyé : ${esc(moment(new Date(dernier).toISOString()))}</small>` : ""}</div>`);
   }
+  // Les lignes du fichier : « - Quoi faire → Endroit » (l’endroit est un nom du menu, « Contenu › Textes » ou le nom d’une app).
+  // « Fait » retire la ligne : la liste des lignes faites est gardée avec le fichier, dans le stockage privé (place « feuille » de sa fiche).
+  const cleLigne = (t) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  function endroitPlateforme(mot) {
+    const m = cleLigne(String(mot || "").split("›").pop()); if (!m) return "";
+    const l = [...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"], ...Object.values(SOUS).flat(), ...Object.entries(nomApp)];
+    return (l.find(([, mot2]) => cleLigne(mot2) === m) || [])[0] || "";
+  }
+  function lignesPlateforme() {
+    if (etat.role !== "proprio") return [];
+    const x = BRIEFS.plateforme; if (!x) { setTimeout(() => chargerBrief("plateforme").then(rendre), 0); return []; }
+    const f = (x.fiche || {}).brief; if (!f) return [];
+    let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
+    return String(f.texte).split(/\r?\n/).map((l) => /^\s*[-*]\s+(?:\[ \]\s+)?(.+)$/.exec(l)).filter(Boolean).map((m) => {
+      const [quoi, ou] = m[1].split(/\s+(?:→|->)\s+/); return { texte: quoi.trim(), vue: endroitPlateforme(ou), ou: (ou || "").trim() };
+    }).filter((l) => l.texte && !faits.includes(cleLigne(l.texte)));
+  }
+  async function plateformeFait(texte) {
+    const x = BRIEFS.plateforme || {}, f = (x.fiche || {}).brief; if (!f) return;
+    let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
+    const dans = new Set(String(f.texte).split(/\r?\n/).map((l) => cleLigne(l.replace(/^\s*[-*]\s+(?:\[ \]\s+)?/, "").split(/\s+(?:→|->)\s+/)[0])));
+    faits = [...new Set([...faits.filter((t) => dans.has(t)), cleLigne(texte)])];
+    const r = await appel({ action: "brief.envoyer", app: "plateforme", docs: { feuille: { texte: JSON.stringify(faits), modifie: new Date().toISOString() } } });
+    BRIEFS.plateforme = { ...x, fiche: r.fiche }; rendre(); toast("C’est noté comme fait.");
+  }
+  $("#page").addEventListener("click", async (e) => { const b = e.target.closest("[data-plateforme-fait]"); if (!b) return; b.disabled = true;
+    try { await plateformeFait(b.dataset.plateformeFait); } catch (err) { b.disabled = false; toast(err.message, true); } });
   async function envoyerBriefs(fichiers) {
     const { parApp, inconnus } = briefsDuDossier(fichiers);
     if (!Object.keys(parApp).length) return toast("Aucun brief trouvé dans ce dossier. Choisissez le dossier « equipe-produit ».", true);
@@ -1944,11 +1973,11 @@
       briefEnvoi = `Envoi… ${i + 1} sur ${apps.length}`; rendre();
       try {
         const docs = {}, { autres, ...principaux } = parApp[k], avant = BRIEFS[k] || {};
-        for (const [s, f] of Object.entries(principaux)) docs[s] = { texte: await f.text(), modifie: new Date(f.lastModified).toISOString() };
+        for (const [s, f] of Object.entries(principaux)) docs[s] = { texte: (await f.text()) || "<!-- vide -->", modifie: new Date(f.lastModified).toISOString() };
         const fiche = Object.keys(docs).length ? (await appel({ action: "brief.envoyer", app: k, docs })).fiche : avant.fiche;
         // Les autres documents : la liste envoyée remplace celle de la console (un fichier retiré du dossier sort aussi)
         let documents = avant.documents;
-        if (k !== "engins") documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
+        if (k !== "engins" && k !== "plateforme") documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
         BRIEFS[k] = { fiche, documents }; for (const c of Object.keys(DOC_LU)) if (c.startsWith(k + "/")) delete DOC_LU[c];
         const vu = envoyes(); for (const c of Object.keys(vu)) if (c.startsWith(prefixeApp(k))) delete vu[c];
         for (const f of fichiersApp(parApp[k])) vu[relatif(f)] = f.lastModified; localStorage.setItem(CLE_FICHIERS, JSON.stringify(vu));
@@ -3056,6 +3085,11 @@
     if (!appSeule) { verifierBriefs();
       if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir">Mettre à jour les briefs</button>` });
       if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir">Vérifier et mettre à jour</button>` }); }
+    // « Plateforme » (Francois, 14 décembre 2026) : ce qui touche toutes les apps, à part, en haut de « À faire »
+    const plateforme = appSeule ? [] : [...erreurs.filter((x) => x.app === "holdingai"), ...r.filter((x) => x.app === "holdingai"),
+      ...lignesPlateforme().map((l) => ({ app: "holdingai", sorte: "Plateforme", raison: l.texte, detail: l.ou && !l.vue ? `Où : ${l.ou}` : "",
+        gestes: `${l.vue ? `<button class="btn pale" data-aller="${esc(l.vue)}">Ouvrir ${esc(l.ou.split("›").pop().trim())}</button>` : ""}<button class="btn pale" type="button" data-plateforme-fait="${esc(l.texte)}">Fait</button>` }))];
+    if (!appSeule) { for (let i = r.length - 1; i >= 0; i--) if (r[i].app === "holdingai") r.splice(i, 1); for (let i = erreurs.length - 1; i >= 0; i--) if (erreurs[i].app === "holdingai") erreurs.splice(i, 1); }
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
     // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
     const decouvertes = vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner" && garde(x)).map((x) => {
@@ -3070,7 +3104,7 @@
     const ok = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const pour = etat.app ? ` pour ${esc(nomApp[etat.app])}` : "";
     const aJour = [
-      [!errs.length, "Aucune erreur : toutes les sources ont été lues."],
+      [!errs.length && !plateforme.some((x) => x.sorte === "Erreur"), "Aucune erreur : toutes les sources ont été lues."],
       [!demandes.some((x) => x.sorte === "Avis"), "Aucun avis à approuver."],
       [!demandes.some((x) => x.sorte === "Courriel" || x.sorte === "Idée" || x.sorte === "Bêta" || x.sorte === "Problème"), "Aucun courriel, idée, commentaire du bêta ou problème en attente."],
       [!demandes.some((x) => x.sorte === "Envoi"), "Aucun envoi en échec."],
@@ -3079,7 +3113,9 @@
     ].filter(([v]) => v);
     if (appSeule) return section(`Ce qui vous attend${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "",
       tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien n’attend de geste pour cette app.</span></p></div>`);
-    return section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Le geste est sur la ligne.",
+    const secPlateforme = etat.app ? "" : section(`Plateforme${plateforme.length ? ` <span class="compte-titre">${plateforme.length}</span>` : ""}`, "Ce qui touche toutes les apps : le compte commun, l’enveloppe des testeurs, les courriels, les briefs, la console.",
+      plateforme.length ? `<div class="taches">${plateforme.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien à faire pour la plateforme.</span></p></div>`);
+    return secPlateforme + section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
         tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
       (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "");
   }
