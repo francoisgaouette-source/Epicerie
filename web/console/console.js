@@ -1890,8 +1890,9 @@
     // Brief, Fonctionnalités et Feuille de route regroupés sous « Product management », en pastilles (Francois, 12 décembre 2026)
     const D = docsApp(), pm = D.some(([x]) => x === choisi);
     // « Mettre à jour les briefs » quitte cet onglet pour Outils › Engins (Francois, 13 décembre 2026); « Télécharger en Word » devient « Word »
-    const pastilles = pm ? `<div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>` : "";
-    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${pm ? word : ""}</div>${pastilles}`;
+    // « Word » descend sur la rangée des pastilles, à droite (Francois, 14 décembre 2026)
+    const pastilles = pm ? `<div class="ligne-pastilles-pm"><div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>${word}</div>` : "";
+    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div></div>${pastilles}`;
   }
   function sectionBrief(k) {
     if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);
@@ -1934,7 +1935,7 @@
     const tri = (a, b) => date(b).localeCompare(date(a)) || String(b.modifie).localeCompare(String(a.modifie));
     const deF = l.filter((d) => dateNomDoc(d.nom)).sort(tri), equipe = l.filter((d) => !dateNomDoc(d.nom)).sort(tri);
     const ligne = (d) => `<div class="tu-ligne"><span><button class="lien" type="button" data-doc-ouvrir="${esc(d.nom)}">${esc(titreDoc(d))}</button><small>${dateNomDoc(d.nom) ? "Envoyé par Francois · " : ""}${esc(d.nom)} · ${esc(jour(d.modifie))}</small></span></div>`;
-    return section("Idées et documents reçus", "Les autres documents du dossier de l’app dans equipe-produit, à jour au dernier « Mettre à jour les briefs » (La Vigie). Lecture seulement.",
+    return section("Idées et documents reçus", "",
       (deF.length ? `<h3>Envoyés par Francois</h3><div class="tt-fichiers">${deF.map(ligne).join("")}</div>` : "") +
       (equipe.length ? `<h3>Documents de l’équipe</h3><div class="tt-fichiers">${equipe.map(ligne).join("")}</div>` : ""));
   }

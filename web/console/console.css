@@ -840,3 +840,6 @@ th .tri-col:hover { text-decoration: underline; }
 .dlg-inviter-f { padding: 24px; display: grid; gap: 12px; }
 .dlg-inviter-titre { font-size: 19px; }
 .espace-g { margin-left: 10px; }
+.ligne-pastilles-pm { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ligne-pastilles-pm > .pastilles-pm { flex: 1 1 auto; }
+.ligne-pastilles-pm > .onglets-word { flex: 0 0 auto; padding: 6px 12px; font-size: 14px; margin-top: 10px; }
