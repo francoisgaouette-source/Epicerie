@@ -1142,7 +1142,7 @@ body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lie
 .ep-gousset{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft,#f3efdd);font-size:.9rem}
 .ep-gousset a{color:var(--accent);font-weight:700}
 /* De l'air entre « Une autre épicerie » et la note du Gousset (Francois, 14 décembre 2026) */
-#f-ep-autre + .ep-gousset{margin-top:18px!important}
+#f-ep-autre + .ep-gousset{margin-top:28px!important}
 .ep-ok{width:100%;margin-top:14px;min-height:52px}
 .stores-cp{margin:4px 0 8px;font-size:.92rem}
 
