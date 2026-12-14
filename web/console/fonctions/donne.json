@@ -44,7 +44,7 @@
     { "titre": "Le bêta", "fonctions": [
       {"nom":"La porte des testeurs","quoi":"Connexion, puis code de testeur : les autres ne passent pas.","etat":"beta","etiquette":"nouveau"},
       {"nom":"Le filet","quoi":"Aucun texto, partage ni paiement ne part pour vrai pendant le bêta.","etat":"beta","etiquette":"nouveau"},
-      {"nom":"Le monde d’essai","quoi":"Chaque testeur reçoit sa gang, des amis fictifs et une soirée déjà proposée.","etat":"beta","etiquette":"nouveau"},
+      {"nom":"Le monde d’essai","quoi":"Chaque testeur trouve sa gang toute faite : 5 amis fictifs et une soirée proposée à deux dates.","etat":"beta","etiquette":"nouveau"},
       {"nom":"La pastille BÊTA","quoi":"« Recommencer à neuf » (n’efface que ses essais) et « Donner mon avis ».","etat":"beta","etiquette":"nouveau"}
     ] },
     { "titre": "À faire par toi", "fonctions": [
@@ -54,9 +54,8 @@
       {"nom":"Essai complet","quoi":"Avec un compte neuf, sur un iPhone et un Android, avant les séances.","etat":"prevu","etape":"avant","etiquette":"toi"}
     ] },
     { "titre": "À construire", "fonctions": [
-      {"nom":"La minute avec Mireille et les missions","quoi":"Apprendre la Dame de pique, trancher les deux +2 au Uno, compter une partie, fixer une soirée; puis 3 questions.","etat":"prevu","etape":"avant"},
-      {"nom":"Les avis classés sous La Donne","quoi":"Les avis et idées envoyés du bêta, rangés sous La Donne dans la console.","etat":"prevu","etape":"avant"},
-      {"nom":"L’équipe de la base d’essai","quoi":"Pour approuver les jeux partagés par les testeurs.","etat":"prevu","etape":"avant"}
+      {"nom":"La minute avec Mireille et les missions","quoi":"Apprendre la Dame de pique, trancher les deux +2 au Uno, compter une partie, puis la soirée dans la gang fournie : relancer les amis, choisir la date, former les tables, toucher « Jouer ». Ensuite, 3 questions.","etat":"prevu","etape":"avant"},
+      {"nom":"Les avis classés sous La Donne","quoi":"Les avis et idées envoyés du bêta, rangés sous La Donne dans la console.","etat":"prevu","etape":"avant"}
     ] },
     { "titre": "Ce qui fait la différence", "fonctions": [
       {"nom":"La partie vue par toute la gang","quoi":"Le pointage en direct sur le téléphone de chacun, et une page d’invité sans compte.","etat":"prevu","etape":"pendant"}
@@ -97,8 +96,5 @@
     { "titre": "Idées à décider", "fonctions": [
       {"nom":"Première manche guidée","quoi":"Mireille fait faire la mise en place et le premier tour, une action à la fois.","etat":"idee"}
     ] }
-  ],
-  "a_trancher": [
-    {"titre":"La mission « fixer une soirée » et la gang d’essai ne s’accordent pas","quoi":"La mission demande au testeur de créer sa gang, mais le bêta lui en donne une toute faite, avec une soirée. Deux choix : la mission devient « invite tes amis, fixe la date et forme les tables » dans la gang fournie, ou le bêta part vide et le testeur crée tout."}
   ]
 }
