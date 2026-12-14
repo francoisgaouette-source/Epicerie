@@ -1908,13 +1908,38 @@
     if (o === "docs") return onglets + sectionDocuments(k, x);
     const f = x.fiche || {}, md = (d) => mdHtml(sansEntete(d, d === f.feuille));
     const note = "";
+    const nomA = esc(nomApp[k] || k);
     if (o === "feuille") return onglets + note + (f.feuille
-      ? section("Feuille de route", `Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, `<article class="brief">${md(f.feuille)}</article>`)
+      ? ((r) => pageFx(k, "Feuille de route", `${nomA} : ce qui s’en vient, étape par étape. Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.feuille, true), true))
       : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
     return onglets + note + (f.brief
-      ? section("Brief", `Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, /* même phrase pour Brief, Fonctionnalités et Feuille de route (Francois, 12 décembre 2026) */
-        `<article class="brief">${md(f.brief)}</article>`)
+      ? ((r) => pageFx(k, "Brief", `${nomA} : l’idée, pour qui, et comment on la bâtit. Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.brief), false))
       : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
+  }
+  // Brief, Feuille de route et Idées : même habit que Fonctionnalités (Francois, 14 décembre 2026) : bandeau à la couleur de l’app,
+  // une tuile par partie, liens vers les parties, puis les parties en cartes. Le texte des documents ne change pas.
+  function pageFx(k, titre, phrase, blocs, avant = "") {
+    const aller = (b) => `data-fx-aller="${esc(b.id)}"`;
+    return `<section class="section fx" data-fx-app="${esc(k)}">
+      <header class="fx-tete"><h2>${esc(titre)}</h2><p>${phrase}</p>
+        ${blocs.length ? `<div class="fx-etapes">${blocs.map((b) => `<button type="button" ${aller(b)}><b>${esc(b.nb)}</b><span>${esc(b.titre)}${b.court ? ` · ${esc(b.court)}` : ""}</span></button>`).join("")}</div>` : ""}</header>
+      ${blocs.length > 1 ? `<nav class="fx-liens" aria-label="Parties">${blocs.map((b) => `<button type="button" ${aller(b)}>${esc(b.titre)}</button>`).join("")}</nav>` : ""}
+      ${avant}${blocs.map((b) => `<div class="fx-section" id="fx-${esc(b.id)}"><h3>${esc(b.titre)}</h3>${b.sous ? `<p class="sous">${b.sous}</p>` : ""}${b.html}</div>`).join("")}
+    </section>`;
+  }
+  // Un document en parties « ## », chaque partie en cartes « ### »; le texte avant la première partie va dans une carte « En bref »
+  function blocsDocument(texte, feuille) {
+    const parts = String(texte || "").split(/\n(?=## )/), intro = /^## /.test(parts[0]) ? "" : parts.shift();
+    const carte = (t, corps) => corps.trim() || t ? `<article class="brief fx-carte">${t ? `<h4>${esc(t)}</h4>` : ""}${mdHtml(corps)}</article>` : "";
+    const blocs = parts.map((p, i) => {
+      const [tete, ...reste] = p.split("\n"), brut = tete.replace(/^##\s+/, "").trim(), m = /^(\d{1,2})[.)]\s*(.+)$/.exec(brut);
+      const corps = reste.join("\n"), sous = corps.split(/\n(?=### )/), debut = /^### /.test(sous[0]) ? "" : sous.shift();
+      const items = (corps.match(/^\s*(?:[-*]|\d+[.)])\s+/gm) || []).length;
+      const cartes = [carte("", debut || ""), ...sous.map((x) => { const [t, ...r] = x.split("\n"); return carte(t.replace(/^###\s+/, "").trim(), r.join("\n")); })].filter(Boolean);
+      return { id: `p${i + 1}`, titre: m ? m[2] : brut, nb: feuille ? items : m ? m[1] : i + 1, court: feuille ? (items > 1 ? "points" : "point") : "",
+        html: cartes.length > 1 ? `<div class="fx-grille">${cartes.join("")}</div>` : cartes.join("") };
+    });
+    return { blocs, avant: intro && intro.trim() ? `<div class="fx-section"><article class="brief fx-carte"><h4>En bref</h4>${mdHtml(intro)}</article></div>` : "" };
   }
   // « Idées et documents reçus » (Francois, 13 décembre 2026) : les autres fichiers .md du dossier de l’app, en lecture seule.
   // Ceux de Francois portent une date dans leur nom (ex. clubs-tournois-ligues-2026-12-12.md) et passent en tête.
@@ -1934,10 +1959,11 @@
     const date = (d) => dateNomDoc(d.nom) || String(d.modifie || "").slice(0, 10);
     const tri = (a, b) => date(b).localeCompare(date(a)) || String(b.modifie).localeCompare(String(a.modifie));
     const deF = l.filter((d) => dateNomDoc(d.nom)).sort(tri), equipe = l.filter((d) => !dateNomDoc(d.nom)).sort(tri);
-    const ligne = (d) => `<div class="tu-ligne"><span><button class="lien" type="button" data-doc-ouvrir="${esc(d.nom)}">${esc(titreDoc(d))}</button><small>${dateNomDoc(d.nom) ? "Envoyé par Francois · " : ""}${esc(d.nom)} · ${esc(jour(d.modifie))}</small></span></div>`;
-    return section("Idées et documents reçus", "",
-      (deF.length ? `<h3>Envoyés par Francois</h3><div class="tt-fichiers">${deF.map(ligne).join("")}</div>` : "") +
-      (equipe.length ? `<h3>Documents de l’équipe</h3><div class="tt-fichiers">${equipe.map(ligne).join("")}</div>` : ""));
+    const carte = (d) => `<article class="fx-theme fx-doc"><h4><button class="lien" type="button" data-doc-ouvrir="${esc(d.nom)}">${esc(titreDoc(d))}</button></h4><p class="note">${esc(d.nom)} · ${esc(jour(d.modifie))}</p><p><button class="btn pale" type="button" data-doc-ouvrir="${esc(d.nom)}">Lire</button></p></article>`;
+    const blocs = [deF.length && { id: "francois", titre: "Envoyés par Francois", court: deF.length > 1 ? "idées" : "idée", nb: deF.length, html: `<div class="fx-grille">${deF.map(carte).join("")}</div>` },
+      equipe.length && { id: "equipe", titre: "Documents de l’équipe", court: equipe.length > 1 ? "documents" : "document", nb: equipe.length, html: `<div class="fx-grille">${equipe.map(carte).join("")}</div>` }].filter(Boolean);
+    const der = [...l].sort((a, b) => String(b.modifie).localeCompare(String(a.modifie)))[0];
+    return pageFx(k, "Idées et documents reçus", `${esc(nomApp[k] || k)} : les idées et les documents du dossier de l’app. Plus récent : ${esc(jour(der.modifie))}.`, blocs);
   }
   // Les fichiers « produits/<app>/brief.md » et « feuille-de-route.md » d’un dossier choisi; tout le reste est ignoré
   function briefsDuDossier(fichiers) {

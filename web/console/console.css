@@ -843,3 +843,10 @@ th .tri-col:hover { text-decoration: underline; }
 .ligne-pastilles-pm { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ligne-pastilles-pm > .pastilles-pm { flex: 1 1 auto; }
 .ligne-pastilles-pm > .onglets-word { flex: 0 0 auto; padding: 6px 12px; font-size: 14px; margin-top: 10px; }
+/* Brief, Feuille de route, Idées en cartes (14 décembre 2026) */
+.fx-carte { border-radius: 16px; margin: 0 0 14px; }
+.fx-grille > .fx-carte { margin: 0; }
+.fx-carte h4 { margin: 14px 0 4px; font-size: 17px; }
+.fx-doc h4 { margin: 0 0 2px; }
+.fx-doc h4 .lien { font-size: 16px; color: var(--encre); padding: 0; text-align: left; }
+.fx-doc p { margin: 4px 0 8px; }
