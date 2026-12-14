@@ -73,7 +73,7 @@
             } },
           { id: "souper", titre: "Trouvez votre souper", valeur: "meaningful_action",
             resultat: "Un souper est cuisiné : la maison est mise à jour, et les restes notés s’il y en a.",
-            indice: "À l’Accueil, « Trouver un souper » : choisissez 20 minutes, puis touchez « On l’a cuisiné » sur l’idée qui vous plaît. C’est un essai : la maison fictive se met à jour.",
+            indice: "À l’Accueil, « Trouver mon souper » : choisissez 20 minutes, puis touchez « On l’a cuisiné » sur l’idée qui vous plaît. C’est un essai : la maison fictive se met à jour.",
             bravo: "Bon appétit! La maison est à jour.",
             async reussie(ctx) {
               const depuis = new Date(ctx.debut - 120000).toISOString();

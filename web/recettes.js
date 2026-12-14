@@ -205,7 +205,14 @@
     if (a.manque.length <= 3) return `Il manque${a.manque.length <= 2 ? " seulement" : ""} : ${a.manque.map((x) => x.i.libelle.toLowerCase()).join(", ")}.`;
     return "C'est ce qui ressemble le plus à ce que vous avez.";
   }
-  function vueCeSoir(maison) {
+  // Une seule porte pour le souper (Francois, 14 décembre 2026) : l'ancienne proposition « Ce soir, Catherine a trouvé » cède la place
+  // au bouton « Trouver mon souper », le même chemin que l'Accueil (le souper relié de app.js). L'ancienne vue reste ci-dessous, inutilisée.
+  function vueCeSoir() {
+    return `<section class="rc-soir" aria-labelledby="rc-soir-h"><img src="${illus({ id: "generique" })}" alt="" width="800" height="500"><div class="rc-soir-txt"><h3 id="rc-soir-h">Qu'est-ce qu'on mange ce soir?</h3>
+      <p class="rc-soir-raison">Catherine vous trouve un souper avec ce que vous avez, en 20 minutes s'il le faut.</p>
+      <div class="rc-soir-btns"><button class="btn" type="button" data-souper-ouvrir>Trouver mon souper</button></div></div></section>`;
+  }
+  function vueCeSoirAncienne(maison) {
     const esc = ctx.esc, L = idees(maison);
     const boite = (c) => `<section class="rc-soir" aria-labelledby="rc-soir-h">${c}</section>`;
     if (!L.length) {

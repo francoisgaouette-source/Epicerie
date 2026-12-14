@@ -2,6 +2,8 @@
   "use strict";
   const $ = (s) => document.querySelector(s);
   const cfg = window.EPICERIE_CONFIG || {};
+  // « Offrir 60 jours » : retiré tant que tout est gratuit (Francois, 14 décembre 2026). Remettre à true quand l'abonnement reviendra.
+  const OFFRIR_60_JOURS = false;
   // Compte HoldingAI : la base du Commis reconnaît le jeton HoldingAI (Third-Party Auth). Plus de connexion propre au Commis.
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { accessToken: async () => (await HoldingAI.jeton()) || null });
   async function sessionHAI() {
@@ -449,7 +451,7 @@
     filmer.fait = true;
     const deja = choix.length - lignes.length;
     $("#fi-resultats").innerHTML = `<p class="fi-honnete"><b>C'est classé.</b> ${lignes.length} article${lignes.length > 1 ? "s" : ""} ajouté${lignes.length > 1 ? "s" : ""} à « ${esc(nomLieu(lid))} »${deja ? `; ${deja} déjà noté${deja > 1 ? "s" : ""}, sans changement` : ""}.</p>
-      <div class="fi-fin"><button class="btn so-go" type="button" data-filmer-souper>🍽️ Trouver un souper avec ça</button>
+      <div class="fi-fin"><button class="btn so-go" type="button" data-filmer-souper>🍽️ Trouver mon souper avec ça</button>
         <button class="btn ghost" type="button" data-filmer-refaire>Filmer un autre rangement</button>
         <button class="link" type="button" data-filmer-fermer>Terminer</button></div>`;
     status(`${lignes.length} article${lignes.length > 1 ? "s" : ""} ajouté${lignes.length > 1 ? "s" : ""} à la maison.`);
@@ -997,7 +999,7 @@
     const t2 = tuile("🏠", "À la maison", exp.length ? esc(exp[0].nom) : sansInventaire ? "Rien de noté" : "Tout est frais",
       (exp.length ? `À manger en premier : ${quand(exp[0])}.${exp.length > 1 ? ` Et ${exp.length - 1} autre${exp.length > 2 ? "s" : ""}.` : ""}` : sansInventaire ? "Et c'est correct : tout le reste marche sans ça." : "Rien ne passe date d'ici 3 jours.") + (epuises ? ` ${epuises} ${pluriel(epuises, "produit épuisé", "produits épuisés")}.` : ""),
       sansInventaire ? "Ouvrir l'inventaire" : "Voir ce qu'on a", 'data-acc-vue="maison"');
-    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui passe date bientôt (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver un souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Voir les recettes</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
+    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui passe date bientôt (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver mon souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Voir les recettes</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
     // 4. Les trois petites cartes
     const mois = today().slice(0, 7), ecoMois = state.eco.filter((e) => String(e.date_achat || "").startsWith(mois)).reduce((t, e) => t + (num(e.montant) || 0), 0);
     const mini = (ic, gros, txt, attr, ton) => `<button class="acc-mini ${ton}" type="button" ${attr}><span class="acc-mini-ic" aria-hidden="true">${ic}</span><span class="acc-mini-gros">${gros}</span><span class="acc-mini-txt">${txt}</span></button>`;
@@ -1248,7 +1250,7 @@
     $("#list-spec").innerHTML = `<div class="sp-entete"><h2 class="sp-titre">Spéciaux de la semaine</h2><p class="hint">Ce que Catherine a trouvé dans les circulaires du jeudi pour vos produits.</p></div>`
       + (cartes.length ? `<div class="deals">${cartes.map(carte).join("")}</div>` : `<p class="sp-vide">Rien pour vous cette semaine. Catherine regarde de nouveau jeudi prochain.</p>`)
       + sectionOffres(siecle)
-      + (spec.length > 1 ? `<div class="sp-tous"><button class="btn ghost" type="button" data-spshare="tous">↗ Partager les ${spec.length} spéciaux de la semaine</button><span class="hint">Avec votre lien, vos proches essaient Le Commis 60 jours gratuitement.</span></div>` : "")
+      + (spec.length > 1 ? `<div class="sp-tous"><button class="btn ghost" type="button" data-spshare="tous">↗ Partager les ${spec.length} spéciaux de la semaine</button><span class="hint">${OFFRIR_60_JOURS ? "Avec votre lien, vos proches essaient Le Commis 60 jours gratuitement." : "Avec votre lien, vos proches découvrent Le Commis."}</span></div>` : "")
       + `<p class="sp-rappel">Pour surveiller un autre produit : touchez ☆ dans <button class="link" type="button" data-acc-vue="produits">Produits</button>.</p>`;
 
     renderLieuGlobal();
@@ -1872,7 +1874,6 @@
           : `<p>Bonsoir! Voici comment ça marche : chaque soir, vous notez ce que vous avez mangé. J'apprends vos habitudes et, dès qu'un aliment revient au moins 3 soirs, je vous le propose toute seule.</p>
             <p class="mj-explic">Comptez environ <b>une semaine</b> pour mes premières propositions et <b>deux semaines</b> pour qu'elles soient justes. Ensuite, votre journée se confirme en 15 secondes.</p>`}</div></div>
       ${mjPropositions()}
-      <div class="mj-actions"><button class="btn ghost mj-raconter" type="button" disabled aria-disabled="true"><span aria-hidden="true">🎙</span> Racontez votre journée <span class="mj-bientot">Bientôt</span></button></div>
       ${propose.size ? `<h3 class="mj-sous">Autre chose aujourd'hui?</h3>` : ""}
       <p class="hint">Pour chaque produit : −1 unité, −25 % ou −50 % d'un emballage, ou « Tout ». Ou inscrivez la quantité exacte et choisissez l'unité : en unités, en %, ou en poids (g, ml) quand le format du produit est connu (ex. « 500 g »).</p>
       ${autres.length ? `<ul class="list">${autres.map((p) => {
@@ -2657,19 +2658,19 @@
     const idee = IDEES.find((x) => x[0] === offrirIdee);
     if (offrirBilan) {
       const b = offrirBilan;
-      return `${dest ? "Salut " + dest + "! " : ""}📊 Mon bilan ${deMois(b.mois)} avec Le Commis : ${b.eco > 0 ? money(b.eco) + " économisés à l'épicerie" : "l'épicerie de la maison bien tenue"}${b.spec ? ", " + b.spec + " spécia" + (b.spec > 1 ? "ux" : "l") + " pris" : ""}. Il lit les circulaires chaque jeudi et me dit ce qui va manquer. Essaie-le : 60 jours gratuits avec mon lien ${lienParrain()}${moi ? "\n" + moi : ""}`;
+      return `${dest ? "Salut " + dest + "! " : ""}📊 Mon bilan ${deMois(b.mois)} avec Le Commis : ${b.eco > 0 ? money(b.eco) + " économisés à l'épicerie" : "l'épicerie de la maison bien tenue"}${b.spec ? ", " + b.spec + " spécia" + (b.spec > 1 ? "ux" : "l") + " pris" : ""}. Il lit les circulaires chaque jeudi et me dit ce qui va manquer. Essaie-le${OFFRIR_60_JOURS ? " : 60 jours gratuits" : ""} avec mon lien ${lienParrain()}${moi ? "\n" + moi : ""}`;
     }
     if (offrirSpec && offrirSpec.length) {
       const un = offrirSpec.length === 1;
-      return `${dest ? "Salut " + dest + "! " : ""}🔥 ${un ? "Spécial de la semaine : " + ligneSpec(offrirSpec[0]) + "." : "Spéciaux de la semaine :\n" + offrirSpec.slice(0, 6).map((x) => "• " + ligneSpec(x)).join("\n")}\nC'est Le Commis qui me trouve ces rabais chaque jeudi, sur ce qu'on achète vraiment. Essaie-le : 60 jours gratuits avec mon lien ${lienParrain()}${moi ? "\n" + moi : ""}`;
+      return `${dest ? "Salut " + dest + "! " : ""}🔥 ${un ? "Spécial de la semaine : " + ligneSpec(offrirSpec[0]) + "." : "Spéciaux de la semaine :\n" + offrirSpec.slice(0, 6).map((x) => "• " + ligneSpec(x)).join("\n")}\nC'est Le Commis qui me trouve ces rabais chaque jeudi, sur ce qu'on achète vraiment. Essaie-le${OFFRIR_60_JOURS ? " : 60 jours gratuits" : ""} avec mon lien ${lienParrain()}${moi ? "\n" + moi : ""}`;
     }
-    return `${dest ? "Salut " + dest + "!" : "Salut!"} J'utilise Le Commis pour l'épicerie de la maison : une liste partagée en temps réel, ce qu'on a au frigo et au garde-manger, et les spéciaux de la semaine sur ce qu'on achète. ${idee ? idee[2] + " " : ""}Avec mon lien, tu as 60 jours gratuits au lieu de 30 : ${lienParrain()}${moi ? "\n" + moi : ""}`;
+    return `${dest ? "Salut " + dest + "!" : "Salut!"} J'utilise Le Commis pour l'épicerie de la maison : une liste partagée en temps réel, ce qu'on a au frigo et au garde-manger, et les spéciaux de la semaine sur ce qu'on achète. ${idee ? idee[2] + " " : ""}${OFFRIR_60_JOURS ? "Avec mon lien, tu as 60 jours gratuits au lieu de 30" : "Essaie-le avec mon lien"} : ${lienParrain()}${moi ? "\n" + moi : ""}`;
   }
   function majLiensOffrir() {
     const t = $("#offrir-msg").value, e = encodeURIComponent(t);
     $("#offrir-texto").href = `sms:?&body=${e}`;
     $("#offrir-wa").href = `https://wa.me/?text=${e}`;
-    $("#offrir-mail").href = `mailto:?subject=${encodeURIComponent("Un cadeau pour ton épicerie : 60 jours de Le Commis")}&body=${e}`;
+    $("#offrir-mail").href = `mailto:?subject=${encodeURIComponent(OFFRIR_60_JOURS ? "Un cadeau pour ton épicerie : 60 jours de Le Commis" : "Le Commis, pour ton épicerie")}&body=${e}`;
     $("#offrir-lien").innerHTML = parrain && parrain.code ? `Votre lien : <b>${esc(lienParrain())}</b> · code ${esc(parrain.code)}` : "";
   }
   function renderOffrir() {
@@ -2688,8 +2689,8 @@
   }
   async function ouvrirOffrir(moment, specs) {
     offrirMoment = moment || ""; offrirSpec = specs || null; if (moment !== "bilan") offrirBilan = null;
-    $("#offrir-title").textContent = moment === "bilan" ? "Partager mon bilan" : specs ? (specs.length > 1 ? "Partager les spéciaux" : "Partager ce spécial") : "Offrez 60 jours gratuits à un proche";
-    $("#offrir-intro").innerHTML = specs ? "Vos proches voient le rabais, et peuvent essayer Le Commis <b>60 jours gratuits</b> avec votre lien." : "Vos proches reçoivent <b>60 jours gratuits</b> pour essayer Le Commis avec votre lien.";
+    $("#offrir-title").textContent = moment === "bilan" ? "Partager mon bilan" : specs ? (specs.length > 1 ? "Partager les spéciaux" : "Partager ce spécial") : OFFRIR_60_JOURS ? "Offrez 60 jours gratuits à un proche" : "Faire connaître Le Commis";
+    $("#offrir-intro").innerHTML = !OFFRIR_60_JOURS ? (specs ? "Vos proches voient le rabais, et découvrent Le Commis avec votre lien." : "Vos proches découvrent Le Commis avec votre lien.") : specs ? "Vos proches voient le rabais, et peuvent essayer Le Commis <b>60 jours gratuits</b> avec votre lien." : "Vos proches reçoivent <b>60 jours gratuits</b> pour essayer Le Commis avec votre lien.";
     fermerPanneaux("#offrir"); $("#offrir").hidden = false; renderOffrir();
     $("#offrir").scrollIntoView({ block: "start", behavior: "smooth" });
     await chargerParrain(); renderOffrir();
@@ -2771,7 +2772,8 @@
   }
   function renderOffrirCarte() {
     const box = $("#offrir-carte"); if (!box) return;
-    const m = offrirAMontrer();
+    // Retirée tant que tout est gratuit (Francois, 14 décembre 2026) : offrir « 60 jours gratuits » n'a pas de sens
+    const m = OFFRIR_60_JOURS ? offrirAMontrer() : null;
     if (!m) { box.innerHTML = ""; return; }
     box.innerHTML = `<section class="offrir-carte">
       <div class="offrir-carte-txt"><b>${m.eco ? `Vous avez économisé ${money(m.eco)} ce mois-ci. Qui d'autre aimerait ça?` : "Le Commis vous simplifie l'épicerie? Qui d'autre aimerait ça?"}</b>
@@ -3656,7 +3658,7 @@
     const code = refGet(); if (!code) return;
     let qui = null;
     try { const { data } = await sb.rpc("parrain_prenom", { p_code: code }); qui = data; } catch (e) {}
-    $("#login-cadeau").innerHTML = `🎁 <b>${esc(qui || "Un proche")} vous offre 60 jours gratuits</b> au lieu de 30. Connectez-vous, puis créez votre foyer.`;
+    $("#login-cadeau").innerHTML = `🎁 <b>${esc(qui || "Un proche")} ${OFFRIR_60_JOURS ? "vous offre 60 jours gratuits</b> au lieu de 30" : "vous invite à essayer Le Commis</b>"}. Connectez-vous, puis créez votre foyer.`;
     $("#login-cadeau").hidden = false;
   }
   montrerCadeau();
