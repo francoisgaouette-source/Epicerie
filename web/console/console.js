@@ -2852,13 +2852,16 @@
         <li><b>Fonction « envoyer »</b> du projet L’Établi – Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent.</li>
         <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul></details></section>`;
   }
-  // Un seul tableau : site, adresse de l’app, hébergement, projet Supabase, et comment rouvrir une app fermée
+  // Un seul tableau : site, adresse de l’app, hébergement, projet Supabase, et comment rouvrir une app fermée.
+  // Colonne « Tour du 28 nov. » : le verdict du tour des 15 sites (6e champ d’INFRA), remis le 13 décembre 2026 (Francois)
+  const VERDICT_TOUR = { pret: ["Prêt", ""], corrige: ["Corrigé", "attente"], horsligne: ["Hors ligne", "neutre"] };
   function sectionOuVit() {
     const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
     const par = Object.fromEntries(((etat.sites || {}).sites || []).map((x) => [x.h, x]));
     return `<section class="section">` +
-      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }, { t: "Hébergement" }, { t: "Projet Supabase" }],
-        INFRA.map(([k, site, app, h, sb, , note]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), lien(site), lien(app),
+      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }, { t: "Tour du 28 nov." }, { t: "Hébergement" }, { t: "Projet Supabase" }],
+        INFRA.map(([k, site, app, h, sb, tour, note]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), lien(site), lien(app),
+          VERDICT_TOUR[tour] ? `<span class="tampon ${VERDICT_TOUR[tour][1]}">${VERDICT_TOUR[tour][0]}</span>` : `<span class="gris">—</span>`,
           esc(h) + ((par[app] || {}).fermee ? `<small>Fermée jusqu’à la fin du bêta. Pour la rouvrir : README de l’app, section « Fermeture ».</small>` : "") + (note ? `<small>${esc(note)}</small>` : ""), esc(sb)]), "") + `</section>`;
   }
 
