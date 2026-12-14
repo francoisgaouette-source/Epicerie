@@ -741,15 +741,16 @@
   function sectionRepertoire() {
     if (!REP.charge && !REP.en) setTimeout(chargerRepertoire, 0);
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; }), 0); }
-    const titre = "Répertoire des terrains du Québec";
+    const titre = "Répertoire des terrains";
     const sous = "Samuel dresse la liste des clubs de golf, région par région, puis prépare pour chacun l’accès (public, semi-privé ou privé), l’adresse, le site, une photo et un descriptif. Tout est à vérifier : « Créer le terrain » ouvre la fiche de la banque, préremplie, où Samuel peut aussi chercher la carte de pointage.";
     if (!REP.charge) return section(titre, sous, `<p class="charge">Lecture du répertoire…</p>`);
     if (REP.erreur) return section(titre, sous, `<div class="bandeau"><b>Le répertoire n’a pas pu être lu.</b> ${esc(REP.erreur)}<br>Il faut la table « terrains_repertoire » (migration du dépôt le-fanion) et le pont « console-pont » à jour dans le projet Supabase « Le Fanion ». <button class="lien" type="button" data-terr="rep-relire">Réessayer</button></div>`);
     const tous = REP.clubs, parRegion = (r) => tous.filter((c) => c.region === r).length;
-    if (!REGIONS_QC.includes(REP.region)) REP.region = REGIONS_QC.find((r) => tous.some((c) => c.region === r && c.statut === "a_verifier")) || REGIONS_QC.find(parRegion) || REGIONS_QC[0];
+    const AILLEURS = "Hors Québec", horsQc = tous.filter((c) => !REGIONS_QC.includes(c.region));
+    if (!REGIONS_QC.includes(REP.region) && REP.region !== AILLEURS) REP.region = REGIONS_QC.find((r) => tous.some((c) => c.region === r && c.statut === "a_verifier")) || REGIONS_QC.find(parRegion) || REGIONS_QC[0];
     // La recherche porte sur toutes les régions : un club mal classé se trouve quand même (9 décembre 2026, Pinegrove)
     const q = sansAccent(REP.cherche).trim();
-    const choisis = tous.filter((c) => (q ? sansAccent(`${c.nom} ${c.ville} ${c.adresse} ${c.region}`).includes(q) : !REP.region || c.region === REP.region) && (!REP.acces || (REP.acces === "inconnu" ? !c.acces : c.acces === REP.acces)));
+    const choisis = tous.filter((c) => (q ? sansAccent(`${c.nom} ${c.ville} ${c.adresse} ${c.region}`).includes(q) : !REP.region || (REP.region === AILLEURS ? !REGIONS_QC.includes(c.region) : c.region === REP.region)) && (!REP.acces || (REP.acces === "inconnu" ? !c.acces : c.acces === REP.acces)));
     const vus = choisis.filter((c) => c.statut === REP.statut).sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr"));
     const sansFiche = choisis.filter((c) => c.statut === "a_verifier" && !c.ficheLe);
     const regionsVides = REGIONS_QC.filter((r) => !parRegion(r));
@@ -769,13 +770,13 @@
       ${chiffres([[tous.length, tous.length > 1 ? "clubs trouvés" : "club trouvé"], [`${REGIONS_QC.length - regionsVides.length} / ${REGIONS_QC.length}`, "régions faites"], [tous.filter((c) => c.ficheLe).length, "fiches prêtes"], [tous.filter((c) => c.statut === "a_verifier" && !c.ficheLe).length, "fiches à préparer"], [tous.filter((c) => c.statut === "en_banque").length, "dans la banque"]])}
       ${marche}
       <h3 class="sous-titre">Choisir une région</h3>
-      <div class="regions" role="group" aria-label="Régions">${REGIONS_QC.map((r) => { const l = tous.filter((c) => c.region === r), pr = l.filter((c) => c.ficheLe).length;
+      <div class="regions" role="group" aria-label="Régions">${[...REGIONS_QC, ...(horsQc.length || REP.region === AILLEURS ? [AILLEURS] : [])].map((r) => { const l = r === AILLEURS ? horsQc : tous.filter((c) => c.region === r), pr = l.filter((c) => c.ficheLe).length;
         return `<button class="region" type="button" data-terr="rep-choisir" data-region="${esc(r)}" aria-pressed="${REP.region === r}"><b>${esc(r)}</b><span class="barre-prog"><i style="width:${l.length ? Math.round(pr / l.length * 100) : 0}%"></i></span><small>${l.length ? `${pr} ${pr > 1 ? "fiches prêtes" : "fiche prête"} sur ${l.length}` : "Pas encore répertoriée"}</small></button>`; }).join("")}</div>
       <div class="filtres terr-outils"><input type="search" id="rep-cherche" placeholder="Chercher un club, une ville ou une adresse, dans toutes les régions" value="${esc(REP.cherche)}" aria-label="Chercher dans le répertoire"></div>
-      <h3 class="sous-titre">${q ? `Recherche « ${esc(REP.cherche.trim())} » <small class="gris">${pl(choisis.length, "club", "clubs")}, toutes régions</small>` : `${esc(REP.region)} <small class="gris">${pl(parRegion(REP.region), "club", "clubs")}</small>`}</h3>
+      <h3 class="sous-titre">${q ? `Recherche « ${esc(REP.cherche.trim())} » <small class="gris">${pl(choisis.length, "club", "clubs")}, toutes régions</small>` : `${esc(REP.region)} <small class="gris">${pl(REP.region === AILLEURS ? horsQc.length : parRegion(REP.region), "club", "clubs")}</small>`}</h3>
       ${t ? "" : `<div class="gestes rep-gestes">
         ${regionsVides.length ? `<button class="btn claude" type="button" data-terr="rep-regions">Samuel répertorie ${regionsVides.length === REGIONS_QC.length ? "les 17 régions" : `les ${regionsVides.length} régions qui restent`}</button>` : ""}
-        ${REP.region ? `<button class="btn pale claude" type="button" data-terr="rep-une-region">Samuel refait la liste : ${esc(REP.region)}</button>` : ""}
+        ${REP.region && REP.region !== AILLEURS ? `<button class="btn pale claude" type="button" data-terr="rep-une-region">Samuel refait la liste : ${esc(REP.region)}</button>` : ""}
         ${sansFiche.length ? `<button class="btn pale claude" type="button" data-terr="rep-fiches">Samuel prépare ${sansFiche.length > 1 ? `les ${sansFiche.length} fiches` : "la fiche"} qui manque${sansFiche.length > 1 ? "nt" : ""}${REP.region ? ` (${esc(REP.region)})` : ""}</button>` : ""}</div>`}
       <div class="filtres terr-outils">
         <select id="rep-acces" aria-label="Accès"><option value="">Tous les accès</option>${[...Object.entries(ACCES), ["inconnu", "À confirmer"]].map(([k, m]) => `<option value="${k}" ${REP.acces === k ? "selected" : ""}>${m}</option>`).join("")}</select>
@@ -937,6 +938,41 @@
     };
     return `<p class="note">Ce que le joueur verra dans l’app${plusieurs ? ` : ce club donne ${f.parcours.length} terrains` : ""}.</p>${f.parcours.map(une).join("")}`;
   }
+  // Un terrain peut être n’importe où (Francois, 14 décembre 2026) : pays, province ou État, région (liste au Québec, libre ailleurs).
+  // La région gardée dans le répertoire : la région du Québec, sinon « Ontario », « Floride, États-Unis » ou « Guanacaste, Costa Rica ».
+  const PROVINCES_CA = ["Québec", "Alberta", "Colombie-Britannique", "Île-du-Prince-Édouard", "Manitoba", "Nouveau-Brunswick", "Nouvelle-Écosse", "Nunavut", "Ontario", "Saskatchewan", "Terre-Neuve-et-Labrador", "Territoires du Nord-Ouest", "Yukon"];
+  const ETATS_US = ["Alabama", "Alaska", "Arizona", "Arkansas", "Californie", "Caroline du Nord", "Caroline du Sud", "Colorado", "Connecticut", "Dakota du Nord", "Dakota du Sud", "Delaware", "Floride", "Géorgie", "Hawaï", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiane", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New York", "Nouveau-Mexique", "Ohio", "Oklahoma", "Oregon", "Pennsylvanie", "Rhode Island", "Tennessee", "Texas", "Utah", "Vermont", "Virginie", "Virginie-Occidentale", "Washington", "Wisconsin", "Wyoming"];
+  const opts = (l, choisi) => l.map((x) => `<option ${x === choisi ? "selected" : ""}>${esc(x)}</option>`).join("");
+  function champsLieu() {
+    return `<label>Pays<select id="tt-pays"><option>Canada</option><option>États-Unis</option><option value="autre">Autre pays</option></select></label>
+        <label data-lieu="pays-libre" hidden>Nom du pays<input id="tt-pays-libre" maxlength="60" placeholder="ex. Costa Rica"></label>
+        <label data-lieu="province">Province<select id="tt-province">${opts(PROVINCES_CA, "Québec")}</select></label>
+        <label data-lieu="etat" hidden>État<select id="tt-etat"><option value="">À choisir</option>${opts(ETATS_US)}</select></label>
+        <label data-lieu="region-qc">Région<select id="tt-region"><option value="">À choisir</option>${opts(REGIONS_QC)}</select></label>
+        <label data-lieu="region-libre" hidden>Région (facultatif)<input id="tt-region-libre" maxlength="60" placeholder="ex. Muskoka, Guanacaste"></label>`;
+  }
+  function lieuChoisi() {
+    const v = (i) => ((document.getElementById(i) || {}).value || "").trim(), paysChoix = v("tt-pays") || "Canada";
+    const pays = paysChoix === "autre" ? v("tt-pays-libre") : paysChoix, libre = v("tt-region-libre");
+    if (!pays) return { manque: "Écrivez le nom du pays." };
+    if (pays === "Canada") { const province = v("tt-province") || "Québec";
+      if (province === "Québec") return v("tt-region") ? { pays, province, region: v("tt-region") } : { manque: "Choisissez la région du Québec." };
+      return { pays, province, region: libre ? `${libre}, ${province}` : province }; }
+    if (pays === "États-Unis") { const etat = v("tt-etat"); return etat ? { pays, province: etat, region: `${libre ? libre + ", " : ""}${etat}, États-Unis` } : { manque: "Choisissez l’État." }; }
+    return { pays, province: "", region: libre ? `${libre}, ${pays}` : pays };
+  }
+  function montrerLieu() {
+    const v = (i) => (document.getElementById(i) || {}).value || "", pays = v("tt-pays"), qc = pays === "Canada" && v("tt-province") === "Québec";
+    const voir = { "pays-libre": pays === "autre", province: pays === "Canada", etat: pays === "États-Unis", "region-qc": qc, "region-libre": !qc };
+    document.querySelectorAll("[data-lieu]").forEach((l) => { l.hidden = !voir[l.dataset.lieu]; });
+    const libre = document.getElementById("rep-region-libre"); if (libre) libre.hidden = (document.getElementById("rep-region-liste") || {}).value !== "ailleurs";
+  }
+  document.addEventListener("change", (e) => { if (["tt-pays", "tt-province", "rep-region-liste"].includes(e.target.id)) montrerLieu(); });
+  // Une adresse web valide : « https:// » ajouté s’il manque; null si ce n’est pas une adresse
+  function siteValide(x) {
+    const u = String(x || "").trim(); if (!u) return null;
+    try { const a = new URL(/^https?:\/\//i.test(u) ? u : "https://" + u); return /^https?:$/.test(a.protocol) && /\.[a-z]{2,}$/i.test(a.hostname) ? a.href.replace(/\/$/, "") : null; } catch { return null; }
+  }
   // La fiche d’un club, avec les gestes de décision
   function ficheTerr(c, ecrire) {
     const k = etapeTerr(c), l = (c.carte || {}).parcours || [], encours = k === "creation" && (!c.prep || c.prep.etat === "en_cours"), complet = !!c.prep && c.prep.etat === "complete";
@@ -958,6 +994,7 @@
         <button class="lien" type="button" data-terr="tu-fichier-voir" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Voir</button>${ecrire ? `<button class="btn pale claude" type="button" data-terr="tu-fichier-lire" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Lire avec Claude</button><button class="lien" type="button" data-terr="tu-fichier-retirer" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Retirer</button>` : ""}</span></div>`).join("")}</div>` : ""}
       ${c.correction ? `<p class="note"><b>Dernière demande :</b> ${esc(c.correction.note)}</p>${prepFinie(c) && c.prep.note ? `<p class="note"><b>Réponse de Samuel :</b> ${esc(c.prep.note)}</p>` : ""}` : ""}
       ${encours ? `<div class="bandeau">Samuel ${c.correction ? "fait vos corrections" : "prépare la fiche"}${REP.prep && REP.prep.pause ? " : il est en pause, lancez-le depuis la liste" : ". Quelques minutes suffisent d’habitude"}.</div>` : ""}
+      ${!c.site && !encours ? `<div class="bandeau">Il manque le site web du club. Demandez à Samuel de le trouver (photo et descriptif) ou ajoutez-le à la main : son site, ou à défaut sa page Facebook ou Chronogolf.</div>` : ""}
       ${!encours && c.prep && !complet ? `<div class="bandeau">Pas encore publiable : ${l.length ? "la carte est incomplète" : "aucune carte de pointage trouvée"}. Demandez des corrections à Samuel ou complétez-la à la main.</div>` : ""}
       ${l.length ? ficheJoueur({ ...c, photo: "", parcours: l }) : ""}
       ${peutNote ? `<label class="anim-note">Corrections voulues<textarea id="tt-note" rows="3" maxlength="1500" placeholder="ex. Les handicaps manquent, regarde sur le site du club. Le slope des blancs devrait être 121.">${esc(TT.note)}</textarea></label>` : ""}
@@ -994,7 +1031,7 @@
     } else {
       visibles = clubsEtape(TT.etape);
       lignes = visibles.map((c) => `<div class="tu-ligne tt-ligne">${lot ? `<input type="checkbox" data-tu-coche="${esc(c.id)}" ${TU.coches.has(c.id) ? "checked" : ""} aria-label="Cocher ${esc(c.nom)}">` : ""}
-        <span><b>${esc(c.nom)}</b><small>${esc([c.ville, c.region].filter(Boolean).join(" · "))}</small></span><span>${TT.etape === "creation" && !prepFinie(c) ? "Samuel s’en occupe" : c.prep ? resumeCarte(c) : ""}</span>
+        <span><b>${esc(c.nom)}</b><small>${esc([c.ville, c.region].filter(Boolean).join(" · "))}</small>${c.site ? "" : `<small class="manque">Site web manquant</small>`}</span><span>${TT.etape === "creation" && !prepFinie(c) ? "Samuel s’en occupe" : c.prep ? resumeCarte(c) : ""}</span>
         <span class="gestes"><button class="${TT.etape === "produit" ? "btn" : "lien"}" type="button" data-terr="tt-ouvrir" data-id="${esc(c.id)}">Voir la fiche</button></span></div>`);
     }
     const total = lignes.length, montres = TU.voirTout ? lignes : lignes.slice(0, 40);
@@ -1002,9 +1039,10 @@
       <div class="tete"><b>${esc((p.course || {}).name || "Terrain")}</b><span>${esc(p.proposePar || "un joueur")}${p.groupeNom ? `, ${esc(p.groupeNom)}` : ""}</span><span>${esc(ilYA(p.cree))}</span></div>
       ${ecrire ? `<div class="gestes"><button class="btn" type="button" data-terr="ouvrir-demande" data-id="${esc(p.id)}">Préparer la fiche</button><button class="btn pale" type="button" data-terr="refuser" data-id="${esc(p.id)}">Refuser</button></div>` : ""}</article>`), "")}` : "";
     const ajout = TT.etape === "recu" && ecrire ? `<form class="invite idanim" id="f-terr-ajout"><label>Nom du club<input id="tt-nom" required minlength="3" maxlength="90" placeholder="ex. Club de golf Royal Laval"></label>
-        <label>Ville<input id="tt-ville" maxlength="60"></label><label>Région<select id="tt-region" required><option value="">À choisir</option>${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
-        <label>Site web (facultatif)<input id="tt-site" maxlength="200" inputmode="url"></label><button class="btn" type="submit">Ajouter aux reçus</button></form>
-      <details class="tu-outils"><summary>Demander à Samuel de chercher les clubs d’une région</summary><div class="gestes"><select id="rep-region-liste" aria-label="Région à chercher">${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}</select>
+        <label>Ville<input id="tt-ville" maxlength="60"></label>${champsLieu()}
+        <label>Site web<input id="tt-site" required maxlength="200" inputmode="url" placeholder="ex. golfroyallaval.com" title="Le site du club, ou à défaut sa page Facebook ou Chronogolf"></label><button class="btn" type="submit">Ajouter aux reçus</button></form>
+      <details class="tu-outils"><summary>Demander à Samuel de chercher les clubs d’une région</summary><div class="gestes"><select id="rep-region-liste" aria-label="Région à chercher">${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}<option value="ailleurs">Ailleurs (hors Québec)…</option></select>
+        <input id="rep-region-libre" hidden maxlength="80" placeholder="ex. Ontario, Floride ou Guanacaste, Costa Rica" aria-label="Endroit à chercher">
         <button class="btn pale claude" type="button" data-terr="tu-region">Chercher</button></div>${REP.travail ? `<p class="note">Samuel cherche…</p>` : ""}</details>` : "";
     const pause = REP.prep && REP.prep.pause, attend = REP.clubs.filter((c) => etapeTerr(c) === "creation" && !prepFinie(c)).length;
     const samuel = TT.etape === "creation" && REP.prep && (attend || pause) ? `<div class="tu-samuel"><img src="https://app.lefanion.ai/samuel.webp" alt="" width="44" height="44"><div class="tu-prog"><b>${pause ? "Samuel est en pause." : `Samuel prépare ${pl(attend, "fiche", "fiches")}.`}</b></div>${ecrire ? `<button class="btn pale" type="button" data-terr="tu-pause">${pause ? "Lancer Samuel" : "Mettre en pause"}</button>` : ""}</div>` : "";
@@ -1152,7 +1190,8 @@
       catch (err) { return toast(err.message, true); }
     }
     if (g === "tu-region") {
-      const r = (document.getElementById("rep-region-liste") || {}).value; if (!r) return;
+      const choix = (document.getElementById("rep-region-liste") || {}).value, r = choix === "ailleurs" ? ((document.getElementById("rep-region-libre") || {}).value || "").trim() : choix;
+      if (!r || r.length < 2) { toast("Écrivez l’endroit où chercher, par exemple « Ontario » ou « Floride ».", true); return; }
       if (!(await confirmer({ titre: `Refaire la liste : ${r} ?`, texte: "Samuel cherche sur le web les clubs de cette région (environ une minute, quelques sous). Les clubs déjà connus ne changent pas.", bouton: "Lancer Samuel" }))) return;
       return repertorierRegions([r], true);
     }
@@ -4921,8 +4960,12 @@
     gesteSource({ p_action: "retirer", p_id: x.id }, "Source retirée."); });
   $("#page").addEventListener("submit", async (e) => {
     if (e.target.id !== "f-terr-ajout") return; e.preventDefault();
-    const v = (i) => document.getElementById(i).value.trim(), nom = v("tt-nom"), site = v("tt-site"), bt = e.target.querySelector("button"); bt.disabled = true;
-    try { const r = await pontApp("fanion", { action: "repertoire_ajouter", region: v("tt-region"), clubs: [{ nom, ville: v("tt-ville"), site: site && !/^https?:/i.test(site) ? "https://" + site : site, region: v("tt-region"), parcours: [] }] });
+    const v = (i) => (document.getElementById(i) || {}).value?.trim() || "", nom = v("tt-nom"), site = siteValide(v("tt-site")), lieu = lieuChoisi(), bt = e.target.querySelector("button");
+    // Le site est obligatoire à l’ajout à la main (Francois, 14 décembre 2026); une page Facebook ou Chronogolf fait l’affaire
+    if (!site) { toast("Le site web du club est obligatoire : son site, ou à défaut sa page Facebook ou Chronogolf.", true); document.getElementById("tt-site").focus(); return; }
+    if (!lieu.region) { toast(lieu.manque, true); return; }
+    bt.disabled = true;
+    try { const r = await pontApp("fanion", { action: "repertoire_ajouter", region: lieu.region, clubs: [{ nom, ville: v("tt-ville"), site, region: lieu.region, ...(lieu.pays !== "Canada" || lieu.province !== "Québec" ? { pays: lieu.pays, province: lieu.province } : {}), parcours: [] }] });
       toast(r.ajoutes ? `« ${nom} » ajouté aux reçus.` : `« ${nom} » est déjà dans la liste.`, !r.ajoutes); REP.charge = false; return chargerRepertoire(); }
     catch (err) { bt.disabled = false; toast(err.message, true); }
   });
