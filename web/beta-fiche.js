@@ -57,6 +57,20 @@
         invitation: "Essayez d’abord dans la maison fictive (rien ne part), ou allez droit à vos missions.",
         apres: "À vous de jouer",
       },
+      // L'animation d'accueil (au lieu d'une vidéo, Francois, 14 décembre 2026). Elle ne joue que si Francois l'approuve dans la console
+      // (table animations du compte commun, app « commis », clé « accueil »); sinon, la présentation en bulles. Seulement ce qui marche au bêta.
+      animation: {
+        cle: "accueil", titre: "Le Commis, l’idée",
+        scenes: [
+          { texte: "Bonjour, moi c’est Catherine, votre commis d’épicerie.", image: "https://compte.letabli.ai/personnages/catherine.webp", effet: "apparait" },
+          { texte: "17 h. Vous êtes deux, vous avez 20 minutes, et une courgette à passer.", effet: "glisse" },
+          { texte: "Je vous propose un premier choix et deux options, avec ce que vous avez à la maison.", effet: "glisse" },
+          { texte: "Plus de poulet? Vous avez des pois chiches : on fait le souper avec ça.", effet: "glisse" },
+          { texte: "Ce qui manque va sur la liste de toute la maison, rangée par rayon.", effet: "glisse" },
+          { texte: "« On l’a cuisiné » : la maison se met à jour, et les restes sont notés pour demain.", effet: "glisse" },
+          { texte: "Dites-moi ce que vous avez. On trouve votre souper.", image: "https://compte.letabli.ai/personnages/catherine.webp", effet: "zoom" },
+        ],
+      },
       benefices: [
         { titre: "Le souper, réglé à 17 h", texte: "Un premier choix et deux options avec ce que vous avez, en 20 minutes s’il le faut." },
         { titre: "Une liste pour toute la maison", texte: "Chacun ajoute de son côté; la liste se range par rayon et vous suit à l’épicerie." },
