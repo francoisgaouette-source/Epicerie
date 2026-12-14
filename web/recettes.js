@@ -198,7 +198,7 @@
     if (a.urgent) {
       const nom = a.urgent.p.nom.charAt(0).toLowerCase() + a.urgent.p.nom.slice(1), j = resteJours(a.urgent.p), tete = n(nom).split(/[^a-z]+/)[0];
       const pl = /[sx]$/.test(tete) && !/^(ananas|couscous|mais|radis|cassis|anchois|noix)$/.test(tete), quand = j <= 0 ? "aujourd'hui" : j === 1 ? "demain" : `dans ${j} jours`;
-      return pl ? `Vos ${nom} passent date ${quand} : on les utilise.` : `Dans votre réserve, « ${nom} » passe date ${quand} : on l'utilise.`;
+      return pl ? `Vos ${nom} seront périmés ${quand} : on les utilise.` : `Dans votre réserve, « ${nom} » sera périmé ${quand} : on l'utilise.`;
     }
     if (a.oubliee) return `Vous l'aviez aimée, et vous ne l'avez pas faite depuis ${ilYa(a.h.dernier).replace("il y a ", "")}.`;
     if (!a.manque.length) return a.verif.length ? "Presque tout est déjà chez vous." : "Tout est déjà chez vous.";

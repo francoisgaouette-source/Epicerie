@@ -970,7 +970,7 @@
     const sansInventaire = !epuises && !state.inv.some((r) => r.lieu_id === idLieu() && Number(r.stock || 0) > 0);
     const magsLieu = new Set(stores().map(norm));
     const spec = state.spec.filter((s) => !s.ignore && magsLieu.has(norm(s.magasin)) && (!s.fin || s.fin >= today()));
-    const quand = (p) => { const j = joursAvant(p.peremption); return j < 0 ? "est déjà passé date" : j === 0 ? "passe date aujourd'hui" : j === 1 ? "passe date demain" : "passe date dans " + j + " jours"; };
+    const quand = (p) => { const j = joursAvant(p.peremption); return j < 0 ? "déjà périmé" : j === 0 ? "périmé aujourd'hui" : j === 1 ? "périmé demain" : "périmé dans " + j + " jours"; };
     const pluriel = (n, un, plus) => n > 1 ? plus : un;
     // 1. Le spécial du siècle
     const tous = candidatsSiecle(), fermes = sieclesFermes(), ds = tous.find((c) => !fermes.includes(c.id)) || null;
@@ -997,9 +997,9 @@
     const t1 = tuile("🛒", "À acheter", aAcheter.length ? `${aAcheter.length} ${pluriel(aAcheter.length, "article", "articles")}` : "La liste est vide",
       aAcheter.length ? `« ${esc(nomListe(lid))} » : ${aAcheter.slice(0, 3).map((i) => esc(i.nom)).join(", ")}${aAcheter.length > 3 ? "…" : ""}` : "Ajoutez ce qui manque depuis vos produits.", "Ouvrir la liste", 'data-acc-vue="liste"', true);
     const t2 = tuile("🏠", "À la maison", exp.length ? esc(exp[0].nom) : sansInventaire ? "Rien de noté" : "Tout est frais",
-      (exp.length ? `À manger en premier : ${quand(exp[0])}.${exp.length > 1 ? ` Et ${exp.length - 1} autre${exp.length > 2 ? "s" : ""}.` : ""}` : sansInventaire ? "Et c'est correct : tout le reste marche sans ça." : "Rien ne passe date d'ici 3 jours.") + (epuises ? ` ${epuises} ${pluriel(epuises, "produit épuisé", "produits épuisés")}.` : ""),
+      (exp.length ? `À manger en premier : ${quand(exp[0])}.${exp.length > 1 ? ` Et ${exp.length - 1} autre${exp.length > 2 ? "s" : ""}.` : ""}` : sansInventaire ? "Et c'est correct : tout le reste marche sans ça." : "Rien ne sera périmé d'ici 3 jours.") + (epuises ? ` ${epuises} ${pluriel(epuises, "produit épuisé", "produits épuisés")}.` : ""),
       sansInventaire ? "Ouvrir l'inventaire" : "Voir ce qu'on a", 'data-acc-vue="maison"');
-    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui passe date bientôt (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver mon souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Voir les recettes</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
+    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui sera bientôt périmé (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver mon souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Voir les recettes</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
     // 4. Les trois petites cartes
     const mois = today().slice(0, 7), ecoMois = state.eco.filter((e) => String(e.date_achat || "").startsWith(mois)).reduce((t, e) => t + (num(e.montant) || 0), 0);
     const mini = (ic, gros, txt, attr, ton) => `<button class="acc-mini ${ton}" type="button" ${attr}><span class="acc-mini-ic" aria-hidden="true">${ic}</span><span class="acc-mini-gros">${gros}</span><span class="acc-mini-txt">${txt}</span></button>`;
@@ -3928,7 +3928,7 @@
     const aAcheter = state.liste.filter((i) => !i.fait).length, panier = state.panier.length;
     let texte, bouton = null, action = null;
     if (panier) { texte = `${panier} article${panier > 1 ? "s" : ""} de votre facture attend${panier > 1 ? "ent" : ""} d'être approuvé${panier > 1 ? "s" : ""}.`; bouton = "Voir le panier"; action = () => showView("produits"); }
-    else if (exp) { texte = `${exp} produit${exp > 1 ? "s" : ""} va${exp > 1 ? "nt" : ""} passer date d'ici 3 jours. On les mange en premier?`; bouton = "Voir lesquels"; action = () => showView("maison"); }
+    else if (exp) { texte = `${exp} produit${exp > 1 ? "s" : ""} ${exp > 1 ? "seront périmés" : "sera périmé"} d'ici 3 jours. On les mange en premier?`; bouton = "Voir lesquels"; action = () => showView("maison"); }
     else if (spec) { texte = `${spec} spécia${spec > 1 ? "ux" : "l"} sur vos produits cette semaine.`; bouton = "Voir les spéciaux"; action = () => showView("speciaux"); }
     else if (aAcheter) { texte = `${aAcheter} article${aAcheter > 1 ? "s" : ""} sur la liste d'épicerie.`; bouton = "Voir la liste"; action = () => showView("liste"); }
     else texte = "Tout est en ordre. Touchez mon visage si vous avez une question.";

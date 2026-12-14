@@ -243,7 +243,7 @@ body:has(.cg-fond) .cg-lanceur{display:none}
   // Les concepts du Commis, communs au site et à l'app
   const CONCEPTS = [
     { puce: "Inventaire", icone: "lieu", titre: "Ce que vous avez, là où c'est rangé",
-      texte: "Frigo, garde-manger, congélateur : je sais ce qui reste et où. À la Maison comme au Chalet. Ce qui va passer date monte en haut, en rouge." },
+      texte: "Frigo, garde-manger, congélateur : je sais ce qui reste et où. À la Maison comme au Chalet. Ce qui sera bientôt périmé monte en haut, en rouge." },
     { puce: "Produits", icone: "produits", titre: "Tout ce que vous achetez, une seule fois",
       texte: "Vos produits habituels ont chacun leur fiche : photo, marque, format et prix dans chaque épicerie. Une photo suffit pour en ajouter un. L'étoile ★ me dit lesquels surveiller." },
     { puce: "Liste", icone: "liste", titre: "Une liste pour toute la maison",
