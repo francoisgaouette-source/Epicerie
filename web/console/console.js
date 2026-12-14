@@ -429,12 +429,15 @@
   const APP_DOMAINE = { lecoupdemain: "coupdemain", laremise: "remise", labobine: "bobine", ledebours: "debours", lescale: "escale", lechange: "echange", legousset: "gousset", lepourquoi: "pourquoi",
     lanostalgie: "nostalgie", levestibule: "vestibule", ladonne: "donne", lavoute: "voute", leseuil: "seuil", letiroir: "tiroir", leplumeau: "plumeau", lefanion: "fanion",
     fanion: "fanion", laccord: "accord", lecommis: "commis", letabli: "holdingai" };
-  const appDeSource = (source) => { const d = String(source || "").toLowerCase().replace(/^https?:\/\//, "").replace(/^(app|www)\./, "").split(/[./]/)[0]; return APP_DOMAINE[d] || "holdingai"; };
+  // Une adresse bêta (beta.lefanion.ai, bobine-beta….workers.dev) est rangée sous son app et marquée « bêta » (13 décembre 2026)
+  const hoteSource = (source) => String(source || "").toLowerCase().trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0];
+  const sourceBeta = (source) => { const h = hoteSource(source); return /^beta\./.test(h) || /^[a-z0-9]+-beta\./.test(h); };
+  const appDeSource = (source) => { const d = hoteSource(source).replace(/^(app|www|beta)\./, "").split(".")[0].replace(/-beta$/, ""); return APP_DOMAINE[d] || (nomApp[d] && d !== "holdingai" ? d : "holdingai"); };
   const ideesDuCompte = (liste) => (liste || []).map((x) => {
     const boite = appDeSource(x.source) === "holdingai", question = x.contexte === "Question ou pépin";
     const details = [!question && x.contexte ? `Contexte : ${x.contexte}` : "", x.frequence ? `Fréquence : ${x.frequence}` : "", x.solution_actuelle ? `Aujourd'hui : ${x.solution_actuelle}` : ""].filter(Boolean).join(" · ");
     return { id: x.id, origine: "compte", app: appDeSource(x.source), type: question ? "question" : "idee", statut: ETATS_IDEE_COMPTE[x.statut] || "recue", cree: x.cree_le,
-      prenom: x.prenom || "", texte: x.probleme || "", courriel: x.courriel || "", contact_ok: !!x.courriel, contact: x.courriel || "", appareil: details, source: boite ? "boite" : "fenetre" };
+      prenom: x.prenom || "", texte: x.probleme || "", courriel: x.courriel || "", contact_ok: !!x.courriel, contact: x.courriel || "", appareil: details, source: boite ? "boite" : sourceBeta(x.source) ? "beta" : "fenetre" };
   });
   // ---------- « Déplacer » (11 décembre 2026, demande de Francois) : le même geste pour une trouvaille, une idée ou un problème,
   // vers n’importe quelle app ou « Nouvelle app ». L’élément garde son type, son texte, son auteur et sa date.
@@ -3819,7 +3822,7 @@
   });
   function vueBeta(d) {
     const r = d.retour || { idees: [] }, F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["tous", "Toutes"]];
-    const ids = (r.idees || []).filter((x) => x.type !== "question" && x.source === "beta"), av = (d.compte || {}).avis_testeurs || [];
+    const ids = (r.idees || []).filter((x) => x.source === "beta" && (x.type !== "question" || x.origine === "compte")), av = (d.compte || {}).avis_testeurs || [];
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     const f = F.some(([k]) => k === etat.filtreBeta) ? etat.filtreBeta : "recue", vis = ids.filter((i) => f === "tous" || i.statut === f);
     return ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
