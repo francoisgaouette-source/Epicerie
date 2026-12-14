@@ -20,8 +20,9 @@
       {"nom":"Fiche préparée par Mireille","quoi":"Pour l’équipe : le descriptif et la photo d’un jeu trouvés sur le web, avec leur source (IA). Pas sur la base d’essai du bêta.","etat":"pret"}
     ] },
     { "titre": "Les parties et les points", "fonctions": [
-      {"nom":"Le carnet de points","quoi":"Sur la fiche de chaque jeu : les joueurs, les manches, le total. Gardé sur l’appareil.","etat":"beta"},
-      {"nom":"Les parties","quoi":"Le pointage en grand, « Ajouter une manche », l’historique et « Annuler la dernière ».","etat":"beta"},
+      {"nom":"Le carnet de points","quoi":"Sur la fiche de chaque jeu ou depuis une table de la soirée : les joueurs, les manches, le total. Gardé sur l’appareil.","etat":"beta"},
+      {"nom":"Un carnet par partie","quoi":"Chaque partie a le sien : deux tables du même jeu ne se mélangent plus. Le pointage en grand et l’historique.","etat":"beta","etiquette":"nouveau"},
+      {"nom":"Corriger, terminer, rejouer","quoi":"Corriger n’importe quelle manche, terminer la partie pour voir le gagnant, puis « Revanche » avec les mêmes joueurs. Un point oublié est signalé, pas compté pour 0.","etat":"beta","etiquette":"nouveau"},
       {"nom":"Une partie d’exemple","quoi":"À la première visite, une partie de Rami déjà commencée pour essayer le pointage.","etat":"beta"}
     ] },
     { "titre": "La gang", "fonctions": [
@@ -67,7 +68,7 @@
     ] },
     { "titre": "Compter et se souvenir", "fonctions": [
       {"nom":"Pointage propre à chaque jeu","quoi":"5 à 8 jeux, dont le 500 : bonus, pénalités, qui donne ensuite.","etat":"prevu","etape":"apres"},
-      {"nom":"Palmarès et revanche","quoi":"Qui gagne le plus, les rivalités, et « La revanche vous attend ».","etat":"prevu","etape":"apres"},
+      {"nom":"Palmarès","quoi":"Qui gagne le plus, les rivalités, et « La revanche vous attend ».","etat":"prevu","etape":"apres"},
       {"nom":"Les règles de la maison","quoi":"La gang garde ses variantes d’une soirée à l’autre.","etat":"prevu","etape":"apres"}
     ] },
     { "titre": "Mireille", "fonctions": [
