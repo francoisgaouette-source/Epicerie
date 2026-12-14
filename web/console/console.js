@@ -1843,7 +1843,7 @@
     const D = docsApp(), pm = D.some(([x]) => x === choisi);
     // « Mettre à jour les briefs » quitte cet onglet pour Outils › Engins (Francois, 13 décembre 2026); « Télécharger en Word » devient « Word »
     const pastilles = pm ? `<div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>` : "";
-    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Programme bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${pm ? word : ""}</div>${pastilles}`;
+    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div>${pm ? word : ""}</div>${pastilles}`;
   }
   function sectionBrief(k) {
     if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);
@@ -3911,7 +3911,7 @@
   }
   function vueProgrammeBeta(d, k) {
     const ficheApp = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k);
-    if (!ficheApp) return section("Programme bêta", "", `<p class="vide">Cette app n’est pas encore dans le compte commun : pas de programme bêta.</p>`);
+    if (!ficheApp) return section("Bêta", "", `<p class="vide">Cette app n’est pas encore dans le compte commun : pas de programme bêta.</p>`);
     const app = ficheApp.slug, x = BETA[app], cfg = MISSIONS_BETA[k];
     if (etat.betaApp !== app) { etat.betaApp = app; etat.betaFiltres = {}; etat.betaFiche = null; etat.betaRegler = null; }
     if (!x) setTimeout(() => chargerBeta(app), 0);
@@ -3928,7 +3928,7 @@
     const parCode = new Map(), evs = D.evenements.filter((e) => e.mode !== "pratique");
     for (const e of evs) { if (!parCode.has(e.code)) parCode.set(e.code, []); parCode.get(e.code).push(e); }
     const roleDe = (c) => { const l = parCode.get(c) || []; const r = [...l].reverse().find((e) => e.role); return r ? r.role : (D.testeurs.find((t) => t.code === c) || {}).profil === "joueur-invite" ? "participant" : "organisateur"; };
-    if (!cfg && !D.testeurs.some((tt) => tt.app === app) && !D.evenements.length) return section("Programme bêta", "", `<p class="vide">Pas de programme bêta pour ${esc(nomApp[k] || k)} pour l’instant. Il paraîtra ici quand l’app aura des missions et des codes testeur à son nom.</p>`);
+    if (!cfg && !D.testeurs.some((tt) => tt.app === app) && !D.evenements.length) return section("Bêta", "", `<p class="vide">Pas de programme bêta pour ${esc(nomApp[k] || k)} pour l’instant. Il paraîtra ici quand l’app aura des missions et des codes testeur à son nom.</p>`);
     const T = D.testeurs.filter((t) => !t.interne && ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || t[k] === F[k]) && (!F.role || roleDe(t.code) === F.role));
     const codes = new Set(T.map((t) => t.code)), a = (nom, c) => (parCode.get(c) || []).filter((e) => e.nom === nom);
     const entres = T.filter((t) => t.utilise_le || a("first_login", t.code).length);
