@@ -3987,19 +3987,42 @@
           <label>Campagne<input name="campagne" maxlength="40" value="${esc(regler.campagne || "")}" placeholder="ex. pilote-19-dec" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
           <label><input type="checkbox" name="interne"${regler.interne ? " checked" : ""}> Compte interne (écarté des chiffres)</label>
           <div class="dlg-actions"><button class="btn" type="submit">Enregistrer</button><button class="lien" type="button" data-beta-geste="fermer">Annuler</button></div></form>` : "") +
-        table([{ t: "Code" }, { t: "Profil" }, { t: "Aisance" }, { t: "Cohorte" }, { t: "Campagne" }, { t: "État" }, { t: "Dernière activité" }, { t: "" }],
-          D.testeurs.filter((tt) => ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || tt[k] === F[k])).map((tt) => { const der = derniere(tt.code);
+        (() => { // Trier (clic sur une colonne) et filtrer la liste, comme les codes de Messages › Bêta (Francois, 14 décembre 2026)
+          const BF = etat.bTstF = etat.bTstF || {}, BT = etat.bTstTri = etat.bTstTri || { col: "", sens: 1 };
+          const tous = D.testeurs.filter((tt) => ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || tt[k] === F[k]));
+          const cherche = String(BF.cherche || "").toLowerCase().trim();
+          const vus = tous.filter((tt) => (!BF.etat || etatTesteur(tt) === BF.etat) && (!BF.interne || (BF.interne === "oui") === !!tt.interne)
+            && (!cherche || [tt.code, tt.cohorte, tt.campagne, nomProfil(tt.profil)].filter(Boolean).join(" ").toLowerCase().includes(cherche)));
+          const cles = { code: (tt) => tt.code, profil: (tt) => tt.profil ? nomProfil(tt.profil) : "~", aisance: (tt) => tt.aisance ? nomAisance(tt.aisance) : "~", cohorte: (tt) => tt.cohorte || "~",
+            campagne: (tt) => tt.campagne || "~", etat: (tt) => etatTesteur(tt), activite: (tt) => (derniere(tt.code) || {}).le || "" };
+          if (BT.col && cles[BT.col]) vus.sort((a, b) => BT.sens * String(cles[BT.col](a)).localeCompare(String(cles[BT.col](b)), "fr", { numeric: true }));
+          const opt = (v, mot, cur) => `<option value="${esc(v)}"${cur === v ? " selected" : ""}>${esc(mot)}</option>`;
+          const tri = (col, mot) => ({ t: mot, html: `<button class="lien tri-col" type="button" data-btst-tri="${col}" aria-label="Trier par ${esc(mot)}">${esc(mot)}${BT.col === col ? (BT.sens > 0 ? " ▲" : " ▼") : ""}</button>` });
+          const etats = [...new Set(tous.map(etatTesteur))].sort((a, b) => a.localeCompare(b, "fr"));
+          return `<div class="filtres terr-outils"><input type="search" data-btst-f="cherche" id="btst-cherche" placeholder="Chercher un code, une cohorte ou une campagne" value="${esc(BF.cherche || "")}" aria-label="Chercher un testeur">
+            <select data-btst-f="etat" aria-label="État">${opt("", "Tous les états", BF.etat || "")}${etats.map((v) => opt(v, v, BF.etat)).join("")}</select>
+            <select data-btst-f="interne" aria-label="Comptes internes">${opt("", "Internes ou non", BF.interne || "")}${opt("non", "Sans les internes", BF.interne)}${opt("oui", "Internes seulement", BF.interne)}</select>
+            ${vus.length !== tous.length ? `<small>${vus.length} sur ${tous.length}</small> <button class="lien" type="button" data-btst-tri="effacer">Tout afficher</button>` : ""}</div>` +
+        table([tri("code", "Code"), tri("profil", "Profil"), tri("aisance", "Aisance"), tri("cohorte", "Cohorte"), tri("campagne", "Campagne"), tri("etat", "État"), tri("activite", "Dernière activité"), { t: "" }],
+          vus.map((tt) => { const der = derniere(tt.code);
             return [`<button class="lien" type="button" data-beta-fiche="${esc(tt.code)}">${esc(tt.code)}</button>${tt.interne ? ` <span class="tampon neutre">Interne</span>` : ""}`,
               esc(nomProfil(tt.profil)), esc(nomAisance(tt.aisance)), esc(tt.cohorte || "–"), esc(tt.campagne || "–"), esc(etatTesteur(tt)),
               der ? `${esc(EVENEMENTS_BETA[der.nom] || der.nom)} <small>${esc(moment(der.le))}</small>` : "–",
               etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>${btnInviter({ ...tt, app: tt.app || app })}` : ""]; }),
-          "Aucun code testeur pour cette app. Créez-en dans Soutien › Bêta.")) +
+          tous.length ? "Aucun testeur ne correspond aux filtres." : "Aucun code testeur pour cette app. Créez-en dans Messages › Bêta."); })()) +
       (fiche ? section(`Chronologie de ${esc(fiche)}`, "Heure de Montréal. Les gestes du mode pratique sont marqués.",
           `<ol class="beta-chrono">${D.evenements.filter((e) => e.code === fiche).map((e) => `<li><small>${esc(moment(e.le))}</small> ${esc(EVENEMENTS_BETA[e.nom] || e.nom)}${e.mission ? ` · ${esc(e.mission)}` : ""}${e.mode === "pratique" ? " · pratique" : ""}${e.source === "console" ? " · noté dans la console" : ""}${e.erreur ? ` · ${esc(e.erreur)}` : ""}</li>`).join("") || "<li>Aucun événement.</li>"}</ol>
           ${cfg && etat.role !== "lecture" ? `<form id="f-beta-aide" class="crm-form" data-code="${esc(fiche)}"><b>Noter une aide de l’animateur</b>
             <label>Mission<select name="mission">${[...cfg.organisateur.map((m) => [m[0], m[1], "organisateur"]), ...cfg.participant.map((m) => [m[0], m[1], "participant"])].map(([m, mot, r]) => `<option value="${m}|${r}">${esc(mot)}</option>`).join("")}</select></label>
             <div class="dlg-actions"><button class="btn" type="submit">Noter l’aide</button></div></form>` : ""}`) : "");
   }
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-btst-tri]"); if (!b) return;
+    const c = b.dataset.btstTri, T = etat.bTstTri = etat.bTstTri || { col: "", sens: 1 };
+    if (c === "effacer") etat.bTstF = {}; else if (T.col === c) T.sens = -T.sens; else { T.col = c; T.sens = c === "activite" ? -1 : 1; }
+    rendre(); });
+  $("#page").addEventListener("input", (e) => { const f = e.target.closest("[data-btst-f]"); if (!f) return;
+    (etat.bTstF = etat.bTstF || {})[f.dataset.btstF] = f.value; const fin = f.selectionEnd; rendre();
+    if (f.id === "btst-cherche") { const n = document.getElementById("btst-cherche"); if (n) { n.focus(); try { n.setSelectionRange(fin, fin); } catch {} } } });
   $("#page").addEventListener("change", (e) => {
     const k = e.target.dataset && e.target.dataset.betaChoix; if (!k) return;
     if (k === "app") { etat.betaApp = e.target.value; etat.betaFiltres = {}; etat.betaFiche = null; } else etat.betaFiltres = { ...(etat.betaFiltres || {}), [k]: e.target.value };
