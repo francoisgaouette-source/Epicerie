@@ -3786,11 +3786,14 @@
     if (DEM.verifEn || !etat.d || etat.role === "lecture") return; DEM.verifEn = true;
     const montrer = () => { if (etat.vue === "contenu" && AN.etape === "recue") rendre(); };
     try {
-      // Une seule analyse pour toutes les nouvelles (moins cher qu’une par idée) : le serveur ne compare que ce qui est nouveau ou a changé
+      // Une idée à la fois (avec « cible ») : sans cible, plus de 25 changements font relire les 135 animations d’un coup et la réponse
+      // de Samuel est coupée (essai du 14 décembre 2026). Une idée déjà comparée et inchangée ne rappelle pas l’IA.
       const xs = animsFanion().filter((y) => y.etape === "recue" && !DEM.verif[y.id]); if (!xs.length) return;
       xs.forEach((x) => { DEM.verif[x.id] = "en"; }); montrer();
-      let fin = "fait"; try { await demeler(); } catch (e) { fin = "erreur"; console.warn("Samuel n’a pas pu comparer :", e.message); }
-      xs.forEach((x) => { DEM.verif[x.id] = fin; }); montrer();
+      for (const x of xs) {
+        try { await demeler(x.id); DEM.verif[x.id] = "fait"; } catch (e) { DEM.verif[x.id] = "erreur"; console.warn("Samuel n’a pas pu comparer :", e.message); }
+        montrer();
+      }
     } finally { DEM.verifEn = false; }
   }
   // Ce que Samuel a trouvé pour une idée reçue (ligne et fiche)
