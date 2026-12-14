@@ -3549,6 +3549,7 @@
       <div class="tete"><span class="tampon neutre">${esc(SOURCES_ANIM[x.source] || SOURCES_ANIM.equipe)}</span>${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(ETAPES_ANIM[x.etape] || "")} ${esc(x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
       ${x.source_detail ? `<p class="note">${esc(x.source_detail)}</p>` : ""}
       ${x.description ? `<p>${esc(x.description)}</p>` : ""}
+      ${verifRecue(x) ? `<p class="note"><b>Samuel :</b> ${verifRecue(x)}</p>` : ""}
       ${texte}
       ${x.note && x.etape !== "recue" && x.etape !== "idee" ? `<p class="note"><b>Dernière demande :</b> ${esc(x.note)}</p>` : ""}
       ${APERCU_INTEGRE && an && an.apercu_url && ["produite", "en_attente", "publiee"].includes(x.etape) ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(an.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
@@ -3742,7 +3743,7 @@
   }
   // ---------- « À démêler » (11 décembre 2026, demande de Francois) : Samuel repère les animations pareilles, qui se recoupent, se complètent
   // ou se contredisent. Il propose, Francois décide. Rien n’est effacé : une animation écartée se reprend dans « Écartées ».
-  const DEM = { charge: false, en: false, erreur: "", groupes: [], enCours: false, faitLe: null, ouvert: "", agit: false };
+  const DEM = { charge: false, en: false, erreur: "", groupes: [], enCours: false, faitLe: null, ouvert: "", agit: false, verif: {}, verifEn: false };
   const TYPES_DEM = { contredisent: ["Se contredisent", " refus"], pareilles: ["Pareilles", " attente"], recoupent: ["Se recoupent", " attente"], completent: ["Se complètent", ""] };
   const DECISIONS_DEM = { different: "Pas pareil", serie: "En série", regle: "Réglé", garde: "Une seule gardée", fusion: "Fusionnées" };
   const poserDem = (r) => Object.assign(DEM, { charge: true, groupes: r.groupes || [], enCours: !!r.en_cours, erreur: r.erreur || "", faitLe: r.fait_le || null });
@@ -3752,7 +3753,7 @@
     return DEM.groupes.filter((g) => !g.decision && membresDem(g).length >= (g.type === "contredisent" ? Math.min(g.ids.length, 2) : 2)).sort((a, b) => rang.indexOf(a.type) - rang.indexOf(b.type)); };
   async function chargerDemeler() {
     if (DEM.en) return; DEM.en = true;
-    try { poserDem(await appelAvis({ action: "demeler_lire" })); if (DEM.enCours) suivreDemeler().catch(() => {}); }
+    try { poserDem(await appelAvis({ action: "demeler_lire" })); if (DEM.enCours) suivreDemeler().catch(() => {}); setTimeout(verifierRecus, 0); }
     catch (e) { DEM.erreur = e.message; DEM.charge = true; }
     DEM.en = false; if (etat.vue === "contenu" && (AN.etape === "demeler" || (DEM.groupes.length && !AN.id))) rendre();
   }
@@ -3779,6 +3780,28 @@
     const autre = membresDem(g).find((y) => y.id !== x.id);
     toast(`« ${x.titre} » ressemble à ${autre ? `« ${autre.titre} »` : "une autre"} : voyez « À démêler ».`);
   }
+  // Chaque idée qui arrive dans « Reçus » (de l’app, de Samuel, d’une trouvaille ou de la console) : Samuel la compare tout de suite aux autres
+  // animations, sans qu’on le demande (Francois, 14 décembre 2026). Déjà comparée et inchangée : le serveur répond sans rappeler l’IA.
+  async function verifierRecus() {
+    if (DEM.verifEn || !etat.d || etat.role === "lecture") return; DEM.verifEn = true;
+    const montrer = () => { if (etat.vue === "contenu" && AN.etape === "recue") rendre(); };
+    try {
+      // Une seule analyse pour toutes les nouvelles (moins cher qu’une par idée) : le serveur ne compare que ce qui est nouveau ou a changé
+      const xs = animsFanion().filter((y) => y.etape === "recue" && !DEM.verif[y.id]); if (!xs.length) return;
+      xs.forEach((x) => { DEM.verif[x.id] = "en"; }); montrer();
+      let fin = "fait"; try { await demeler(); } catch (e) { fin = "erreur"; console.warn("Samuel n’a pas pu comparer :", e.message); }
+      xs.forEach((x) => { DEM.verif[x.id] = fin; }); montrer();
+    } finally { DEM.verifEn = false; }
+  }
+  // Ce que Samuel a trouvé pour une idée reçue (ligne et fiche)
+  const verifRecue = (x) => {
+    if (x.etape !== "recue" || x.app !== "fanion" || cleNouvelleVersion(x)) return "";
+    const g = groupesOuverts().find((y) => y.ids.includes(x.id) && y.type !== "completent");
+    if (g) { const autres = membresDem(g).filter((y) => y.id !== x.id).map((y) => `« ${esc(y.titre)} »`).join(", ");
+      return `<span class="manque">${esc(TYPES_DEM[g.type][0])}${autres ? ` avec ${autres}` : ""} : voir « À démêler »</span>`; }
+    const v = DEM.verif[x.id];
+    return v === "en" ? "Samuel compare aux autres animations…" : v === "fait" ? "Rien de semblable" : v === "erreur" ? `<span class="manque">Comparaison impossible</span>` : "";
+  };
   // Juste avant « Produire » : si le texte a changé depuis la dernière comparaison, Samuel regarde encore
   async function avantProduire(x) {
     if (x.app !== "fanion" || cleNouvelleVersion(x)) return true;
@@ -3867,6 +3890,7 @@
     const avecDemeler = (!etat.app || etat.app === "fanion") && (groupesOuverts().length > 0 || AN.etape === "demeler"), ETAPES_BASE = ONGLETS_ANIM, ETAPES = avecDemeler ? [...ETAPES_BASE, ["demeler", "À démêler"]] : ETAPES_BASE;
     if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
     if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
+    else if (DEM.charge && !DEM.verifEn) setTimeout(verifierRecus, 0); // nouvelles arrivées pendant que la console est ouverte
     if (AN.etape === "a_produire") AN.etape = "creation";
     if (!AN.etape) AN.etape = ["recue", "produite", "creation", "idee"].find((k) => de(k).length) || "idee";
     // Classées par app, l’app sous chaque titre (Francois, 12 décembre 2026)
@@ -3881,7 +3905,7 @@
       <label class="large">Ce qu’elle doit montrer (facultatif)<input id="in-ia-desc" maxlength="4000" placeholder="Une phrase : le geste, la règle ou la situation"></label>
       <div class="gestes"><button class="btn" type="submit">Ajouter à la banque</button><button class="lien" type="button" data-an-ajout="fermer">Annuler</button></div></form>${blocPhilippe()}` : "";
     const milieu = (x) => { const an = animDe(x);
-      return x.etape === "creation" ? ((etat.iaTexte || {})[x.id] ? "L’IA écrit le texte…" : x.scenario ? "Texte écrit" : `<span class="manque">Texte à écrire</span>`)
+      return x.etape === "recue" ? verifRecue(x) : x.etape === "creation" ? ((etat.iaTexte || {})[x.id] ? "L’IA écrit le texte…" : x.scenario ? "Texte écrit" : `<span class="manque">Texte à écrire</span>`)
         : x.etape === "publiee" ? (an && an.cle && demandeOuverte(c, an.cle) ? "Nouvelle version en préparation" : "") : x.etape === "a_produire" ? (x.note ? "Modifications demandées" : "À fabriquer") : ["produite", "en_attente"].includes(x.etape) ? (an && an.apercu_url ? "Aperçu prêt" : `<span class="manque">Aucune animation rattachée</span>`) : ""; };
     const lot = AN.etape === "publiee" ? null : [["idee", "Banque"], ["creation", "Création"], ["ecartee", "Écartées"]].filter(([k]) => k !== AN.etape);
     // Les boutons de l’étape sur chaque ligne, comme dans Contenu › Apps (Francois, 13 décembre 2026); « Voir la fiche » reste pour lire et demander des changements
