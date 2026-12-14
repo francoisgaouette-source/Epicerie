@@ -275,7 +275,9 @@
   function vueTrouvailles() {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
     const deplacees = etat.trouv.filter((x) => x.destination && x.app !== "nouvelle" && !ideeApp(x)).length;
-    const tout = etat.trouv.filter((x) => !x.destination && x.app !== "nouvelle");
+    // Une idée déplacée de Contenu › Apps vers une app ne revient plus ici (Francois, 14 décembre 2026) : elle est sur la page de l’app
+    const versApps = etat.trouv.filter((x) => !x.destination && x.origine).length;
+    const tout = etat.trouv.filter((x) => !x.destination && x.app !== "nouvelle" && !x.origine);
     // Plus de puces d’app ni d’état (Francois, 12 décembre 2026) : seulement ce qui reste à traiter; l’app est sur chaque carte.
     // Les trouvailles traitées (utilisées, écartées) restent consultables par un lien discret en bas.
     const traitees = tout.filter((x) => x.statut !== "nouvelle"), vus = etat.trouvTraitees ? traitees : tout.filter((x) => x.statut === "nouvelle");
@@ -286,7 +288,8 @@
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
         (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="nouvelle">← Retour aux trouvailles à traiter</button></p>`
           : traitees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Voir les trouvailles traitées (${traitees.length})</button></p>` : "") +
-        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "")) + sectionPartage();
+        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "") +
+        (versApps ? `<p class="note">${pl(versApps, "idée déplacée", "idées déplacées")} de Contenu › Apps vers une app : ${versApps > 1 ? "elles sont" : "elle est"} sur la page de l’app, onglet Opérations.</p>` : "")) + sectionPartage();
   }
   // ---------- Bouton de partage « L’Établi » (raccourci Apple, menu Partager de l’iPhone et de l’iPad) : la clé du compte, montrée une seule fois
   const ADRESSE_PARTAGE = `${URL_SB}/functions/v1/trouvaille-partage`;
