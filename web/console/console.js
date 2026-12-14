@@ -252,12 +252,12 @@
     // Une trouvaille utilisée : seulement « Déplacer vers la banque d’idées » ou « Effacer » (demande de Francois, 9 décembre 2026)
     const gestes = x.statut === "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="banque">Déplacer vers la banque d’idées</button><button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>` : [
       // « Une animation » pour toute trouvaille, comme pour les découvertes (Francois, 12 décembre 2026) : dans l’app de la trouvaille
-      x.statut !== "utilisee" ? (x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn${x.destination === "animation" ? "" : " pale"}" data-trouv-creation="${esc(x.id)}">Une animation pour ${esc(nomApp[x.app] || x.app)}</button>`
-        : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille">Une animation</button>`) : "",
-      // « Marquer utilisée » retiré (Francois, 12 décembre 2026) : « En faire » marque déjà la trouvaille utilisée; pour la classer sans rien en faire : « Écarter »
-      x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
-      x.statut !== "nouvelle" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
-      `<button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>`,
+      // Francois, 13 décembre 2026 : « Déplacer », puis trois boutons vers Contenu (Animations, Textes, Apps); plus de « En faire », « Écarter » ni « Effacer » ici
+      x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn pale" data-trouv-creation="${esc(x.id)}">Vers Animations</button>`
+        : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille (Déplacer)">Vers Animations</button>`,
+      `<button class="btn pale" type="button" data-trouv-vers="texte" data-id="${esc(x.id)}">Vers Textes</button>`,
+      `<button class="btn pale" type="button" data-trouv-vers="amelioration" data-id="${esc(x.id)}">Vers Apps</button>`,
+      x.statut === "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
     ].join("");
     return `<article class="fiche trouvaille">
       <span class="tampon ${habit ? "neutre" : cls}">${habit ? esc(habit.tampon) : mot}</span>
@@ -269,7 +269,7 @@
       ${(x.liens || []).length > 1 ? `<p class="note">Autres liens : ${x.liens.slice(1, 8).map((y) => `<a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${esc(y.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(", ")}</p>` : ""}
       ${x.raison && x.aiguillage === "claude" ? `<p class="note">Claude : ${esc(x.raison)}</p>` : ""}
       ${habit ? habit.corps : ""}
-      <div class="gestes">${habit ? habit.gestes : x.statut === "utilisee" ? "" : btnDep("t:" + x.id) + `<label class="choix-app">En faire <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>`}${habit ? "" : gestes}</div>${habit || x.statut === "utilisee" ? "" : panDep("t:" + x.id)}
+      <div class="gestes">${habit ? habit.gestes : x.statut === "utilisee" ? "" : btnDep("t:" + x.id)}${habit ? "" : gestes}</div>${habit || x.statut === "utilisee" ? "" : panDep("t:" + x.id)}
     </article>`;
   }
   function vueTrouvailles() {
@@ -371,11 +371,20 @@
     catch (err) { b.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
-    const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return;
+    const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return; // (ancien choix « En faire », gardé pour les fiches qui l’affichent encore)
     const x = (etat.trouv || []).find((y) => y.id === dep.dataset.trouvDeplacer); if (!x) return;
     const avant = x.destination || "", vers = dep.value; dep.disabled = true;
     try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Rangée dans ${{ animation: "Contenu › Animations", texte: "Contenu › Textes" }[vers] || "La Vigie › Trouvailles"}.`); }
     catch (err) { dep.value = avant; dep.disabled = false; toast(err.message, true); }
+  });
+  // « Vers Textes » et « Vers Apps » : la trouvaille va dans Contenu › Textes (Reçus) ou Contenu › Apps (Reçu)
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-trouv-vers]"); if (!b) return;
+    const x = (etat.trouv || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const vers = b.dataset.trouvVers; b.disabled = true;
+    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers }); x.destination = vers; if (vers === "amelioration" && !x.etape) x.etape = "recu";
+      rendre(); toast(`« ${x.titre || "Trouvaille"} » est dans ${vers === "texte" ? "Contenu › Textes" : "Contenu › Apps"}.`); }
+    catch (err) { b.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
     const sel = e.target.closest("[data-trouv-app]"); if (!sel) return;
