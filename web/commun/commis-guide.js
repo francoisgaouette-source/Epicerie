@@ -35,7 +35,7 @@
 .cg-points span{width:8px;height:8px;border-radius:50%;background:#C9CFC6}
 .cg-points span.on{background:#575E21;width:22px;border-radius:999px}
 .cg-actions{display:flex;align-items:center;gap:10px}
-.cg-actions .cg-plein{margin-left:auto}
+.cg-actions .cg-lien{margin-right:auto}
 .cg-btn{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;border-radius:10px;min-height:46px;padding:0 18px;cursor:pointer;border:1.5px solid #575E21;background:#fff;color:#575E21}
 .cg-btn.cg-plein{background:#575E21;color:#fff}
 .cg-btn.cg-jaune{background:#D9662F;border-color:#D9662F;color:#2A2000}
