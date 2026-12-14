@@ -244,7 +244,7 @@ body:has(.cg-fond) .cg-lanceur{display:none}
   const CONCEPTS = [
     { puce: "Inventaire", icone: "lieu", titre: "Ce que vous avez, là où c'est rangé",
       texte: "Frigo, garde-manger, congélateur : je sais ce qui reste et où. À la Maison comme au Chalet. Ce qui sera bientôt périmé monte en haut, en rouge." },
-    { puce: "Produits", icone: "produits", titre: "Vos produits, notés une fois pour toutes",
+    { puce: "Produits", icone: "produits", titre: "Ce que vous achetez d'habitude",
       texte: "Vos produits habituels ont chacun leur fiche : photo, marque, format et prix dans chaque épicerie. Une photo suffit pour en ajouter un. L'étoile ★ me dit lesquels surveiller." },
     { puce: "Liste", icone: "liste", titre: "Une liste pour toute la maison",
       texte: "La même liste sur chaque téléphone, à jour en direct. Quand un produit passe sous son minimum, je l'ajoute moi-même. À l'épicerie, on coche." },
