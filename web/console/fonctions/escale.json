@@ -1,8 +1,8 @@
 {
   "app": "escale",
-  "maj": "2026-12-10",
+  "maj": "2026-12-14",
   "depot": "lescale",
-  "commit": "12acd03913",
+  "commit": "df262ba614",
   "themes": [
     { "titre": "Le voyage", "fonctions": [
       {"nom": "Import des confirmations", "quoi": "Courriel transféré, texte collé, PDF, capture ou photo ; Claude en tire les réservations.", "etat": "ligne"},
@@ -28,9 +28,7 @@
       {"nom": "Notifications", "quoi": "Rappels d’enregistrement et d’annulation.", "etat": "prevu"},
       {"nom": "Trous du plan", "quoi": "Nuits sans logement, chevauchements et correspondances serrées.", "etat": "prevu"},
       {"nom": "Comparer les emplacements", "quoi": "Les temps de route de chaque hébergement, sur la carte.", "etat": "prevu"},
-      {"nom": "Journée hors ligne complète", "quoi": "Horaires, adresses et confirmations, sans connexion.", "etat": "prevu"},
-      {"nom": "Partage des dépenses", "quoi": "Payé, à payer et qui doit quoi.", "etat": "prevu"},
-      {"nom": "Carnet de souvenirs", "quoi": "Annoncé dans l’app pour une prochaine version.", "etat": "prevu"}
+      {"nom": "Journée hors ligne complète", "quoi": "Horaires, adresses et confirmations, sans connexion.", "etat": "prevu"}
     ] },
     { "titre": "Idées à décider", "fonctions": [
       {"nom": "Heure de départ conseillée", "quoi": "Selon l’horaire et le trajet.", "etat": "idee"},

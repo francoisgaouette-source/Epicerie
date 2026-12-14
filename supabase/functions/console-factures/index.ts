@@ -93,7 +93,9 @@ async function twilio(debut: Date) {
   const h = { Authorization: "Basic " + btoa(`${u}:${p}`) };
   const api = `https://api.twilio.com/2010-04-01/Accounts/${sid}`;
   // Total par catégorie (Twilio répartit lui-même : textos, Verify, numéros…); on garde les catégories de détail payantes
-  const us = await lireJson(`${api}/Usage/Records/Last30Days.json?PageSize=1000`, { headers: h });
+  // « Last30Days » n'existe pas chez Twilio (« Invalid time period ») : on donne la période nous-mêmes, du début au jour même
+  const jourIso = (x: Date) => x.toISOString().slice(0, 10);
+  const us = await lireJson(`${api}/Usage/Records.json?StartDate=${jourIso(debut)}&EndDate=${jourIso(new Date())}&PageSize=1000`, { headers: h });
   type Cat = { cle: string; nom: string; nombre: number; usd: number };
   const toutes: Cat[] = (us.usage_records || []).map((r: { category: string; description: string; count: string; price: string }) =>
     ({ cle: r.category, nom: r.description, nombre: Number(r.count) || 0, usd: Number(r.price) || 0 }));

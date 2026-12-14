@@ -6,9 +6,10 @@
 //   Le Tiroir  : { action: "foyer", id, geste: "activer" | "retirer", paiement? } → forfait 12 mois (gestion)
 //   Le Gousset : { action: "demande", id, statut: "approved" | "declined" | "pending" } → demande d'accès (gestion)
 //   Le Seuil et La Voûte : lecture seulement (« tout »)
-//   HoldingAI Compte : { action: "statut_app", slug, statut: "beta" | null } → « Bêta » affiché dans l'app (gestion)
+//   HoldingAI Compte : { action: "statut_app", slug, statut: "dev" | "beta" | "veille" | null (En ligne) } (gestion)
 //   HoldingAI Compte, testeurs bêta : « tout » ajoute testeurs (console_testeurs);
-//     { action: "testeurs_creer", nombre, prefixe } et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
+//     { action: "testeurs_creer", nombre, prefixe, app? }, { action: "testeur_regler", code, campagne, cohorte, profil, aisance, interne } (gestion)
+//   Programme bêta : { action: "beta_programme", app } (lecture) et { action: "beta_aide", code, app, mission, role } (gestion) et { action: "testeur_actif", code, actif } (gestion) → { ok, crees?, testeurs }
 //   HoldingAI Compte, avis de vive voix des testeurs : « tout » ajoute avis_testeurs (console_avis_testeurs);
 //     { action: "avis_statut", id, statut: "nouveau" | "fait" | "ecarte" } (gestion)
 //   HoldingAI Compte, animations à approuver : « tout » ajoute animations (console_animations);
@@ -31,6 +32,11 @@
 //     { action: "terrain_retirer", id, retire } → retiré de la banque pour tous, ou remis (gestion)
 //   Le Fanion, répertoire des terrains du Québec préparé par Samuel (6 décembre 2026, table terrains_repertoire) :
 //     { action: "repertoire" } → { clubs } (lecture)
+//     Cartes de pointage déposées par l'équipe (12 décembre 2026), dépôt privé « cartes-pointage » (gestion) :
+//     { action: "repertoire_fichier_envoi", id, nom, type, taille } → { chemin, jeton } pour téléverser directement dans le dépôt
+//     { action: "repertoire_fichier_ajoute", id, chemin, nom } → la carte s'ajoute à la fiche du club (data.fichiers)
+//     { action: "repertoire_fichier_lien", id, chemin } → { url } valable 10 minutes (pour la voir ou la faire lire par Claude)
+//     { action: "repertoire_fichier_retirer", id, chemin } → retirée du dépôt et de la fiche
 //     { action: "repertoire_ajouter", region, clubs } → ajoute les clubs trouvés dans une région, sans écraser ceux déjà là (gestion)
 //     { action: "repertoire_fiche", id, fiche } → garde la photo, le descriptif, l'accès, l'adresse et le site trouvés (gestion)
 //     { action: "repertoire_statut", id, statut: "a_verifier" | "en_banque" | "ecarte", courseId? } (gestion)
@@ -92,6 +98,13 @@ Deno.serve(async (req: Request) => {
           idees: id.error ? null : id.data, idees_erreur: id.error ? id.error.message : null });
       }
       return json({ ...data, role });
+    }
+    // Programme bêta (13 décembre 2026) : événements et réponses d'une app, lus par la console (tous les comptes de la console)
+    if (APP === "compte" && action === "beta_programme") {
+      const app = String(b.app || ""); if (!/^[a-z0-9-]{2,40}$/.test(app)) return json({ erreur: "App invalide." }, 400);
+      const { data, error } = await db.rpc("console_beta", { p_app: app });
+      if (error) return json({ erreur: error.message }, 500);
+      return json(data);
     }
     if (action === "viralite") {
       const { data, error } = await db.rpc("console_viralite");
@@ -171,10 +184,10 @@ Deno.serve(async (req: Request) => {
     }
     if (APP === "compte" && action === "statut_app") {
       const slug = String(b.slug || ""); if (!/^[a-z0-9-]{2,40}$/.test(slug)) return json({ erreur: "App invalide." }, 400);
-      const statut = b.statut === "beta" ? "beta" : null;
+      const statut = ["dev", "beta", "veille"].includes(b.statut) ? b.statut : null; // vide = En ligne
       const { data, error } = await db.rpc("console_statut_app", { p_slug: slug, p_statut: statut });
       if (error) return json({ erreur: /introuvable/.test(error.message) ? "App introuvable." : error.message }, 400);
-      await noter("statut", data.nom, { statut: statut || "disponible" });
+      await noter("statut", data.nom, { statut: statut || "en_ligne" });
       return json({ ok: true, app: data });
     }
     if (APP === "compte" && (action === "testeurs_creer" || action === "testeur_actif")) {
@@ -182,9 +195,11 @@ Deno.serve(async (req: Request) => {
       if (action === "testeurs_creer") {
         const nombre = Number(b.nombre); if (!Number.isInteger(nombre) || nombre < 1 || nombre > 100) return json({ erreur: "Entre 1 et 100 codes à la fois." }, 400);
         const prefixe = String(b.prefixe || "BETA").trim().toUpperCase(); if (!/^[A-Z0-9]{2,12}$/.test(prefixe)) return json({ erreur: "Le début du code : 2 à 12 lettres ou chiffres, sans espace." }, 400);
-        const { data, error } = await db.rpc("console_testeurs_creer", { p_nombre: nombre, p_prefixe: prefixe, p_nom: "Testeur" });
-        if (error) return json({ erreur: error.message }, 500);
-        crees = data; await noter("testeurs", `${nombre} codes`, { prefixe, codes: data });
+        // L'app du code (13 décembre 2026) : une étiquette et le lien à envoyer; le code ouvre toujours toutes les apps
+        const app = String(b.app || "").trim(); if (app && !/^[a-z-]{2,30}$/.test(app)) return json({ erreur: "App invalide." }, 400);
+        const { data, error } = await db.rpc("console_testeurs_creer", { p_nombre: nombre, p_prefixe: prefixe, p_nom: "Testeur", p_app: app || null });
+        if (error) return json({ erreur: /app_invalide/.test(error.message) ? "Cette app n'existe pas dans le compte." : error.message }, error.message.includes("app_invalide") ? 400 : 500);
+        crees = data; await noter("testeurs", `${nombre} codes`, { prefixe, app: app || null, codes: data });
       } else {
         const code = String(b.code || ""); if (!/^[A-Z0-9]{2,12}-[A-Z0-9]{4,8}$/.test(code)) return json({ erreur: "Code invalide." }, 400);
         const { data, error } = await db.rpc("console_testeur_actif", { p_code: code, p_actif: !!b.actif });
@@ -194,6 +209,31 @@ Deno.serve(async (req: Request) => {
       const { data: testeurs, error } = await db.rpc("console_testeurs");
       if (error) return json({ erreur: error.message }, 500);
       return json({ ok: true, crees, testeurs });
+    }
+    // Réglages d'un code testeur (campagne, cohorte, profil, aisance, interne) et aide de l'animateur notée à la main
+    if (APP === "compte" && action === "testeur_regler") {
+      const code = String(b.code || ""); if (!/^[A-Z0-9]{2,12}-[A-Z0-9]{4,8}$/.test(code)) return json({ erreur: "Code invalide." }, 400);
+      const cle = (v: unknown) => String(v ?? "").trim().toLowerCase();
+      const campagne = cle(b.campagne), profil = cle(b.profil), aisance = cle(b.aisance), cohorte = String(b.cohorte ?? "").trim().slice(0, 40);
+      if (campagne && !/^[a-z0-9-]{2,40}$/.test(campagne)) return json({ erreur: "Campagne : lettres, chiffres et tirets (ex. pilote-19-dec)." }, 400);
+      if (profil && !/^[a-z0-9-]{2,40}$/.test(profil)) return json({ erreur: "Profil invalide." }, 400);
+      if (aisance && !["a-l-aise", "moyenne", "peu-a-l-aise"].includes(aisance)) return json({ erreur: "Aisance invalide." }, 400);
+      const { error } = await db.rpc("console_testeur_regler", { p_code: code, p_campagne: campagne, p_cohorte: cohorte, p_profil: profil, p_aisance: aisance, p_interne: !!b.interne });
+      if (error) return json({ erreur: /code_inconnu/.test(error.message) ? "Code introuvable." : error.message }, 400);
+      await noter("testeur", code, { geste: "reglages", campagne, cohorte, profil, aisance, interne: !!b.interne });
+      const { data: testeurs, error: e2 } = await db.rpc("console_testeurs");
+      if (e2) return json({ erreur: e2.message }, 500);
+      return json({ ok: true, testeurs });
+    }
+    if (APP === "compte" && action === "beta_aide") {
+      const code = String(b.code || ""), app = String(b.app || ""), mission = String(b.mission || ""), r = String(b.role || "");
+      if (!/^[A-Z0-9]{2,12}-[A-Z0-9]{4,8}$/.test(code) || !/^[a-z0-9-]{2,40}$/.test(app) || !/^[a-z0-9-]{2,40}$/.test(mission)) return json({ erreur: "Aide invalide." }, 400);
+      const { error } = await db.rpc("console_beta_aide", { p_code: code, p_app: app, p_mission: mission, p_role: ["organisateur", "participant"].includes(r) ? r : null });
+      if (error) return json({ erreur: /code_inconnu/.test(error.message) ? "Ce code n'est pas encore utilisé." : error.message }, 400);
+      await noter("beta", code, { geste: "aide_animateur", app, mission });
+      const { data, error: e2 } = await db.rpc("console_beta", { p_app: app });
+      if (e2) return json({ erreur: e2.message }, 500);
+      return json(data);
     }
     if (APP === "compte" && action === "avis_statut") {
       const id = String(b.id || ""); if (!UUID.test(id)) return json({ erreur: "Avis invalide." }, 400);
@@ -428,6 +468,50 @@ Deno.serve(async (req: Request) => {
       const { error } = await db.from("terrains_repertoire").update({ data: { ...vieux, carte, prep }, maj: new Date().toISOString() }).eq("id", id);
       if (error) return json({ erreur: error.message }, 500);
       return json({ ok: true });
+    }
+    // Cartes de pointage déposées par l'équipe : dépôt privé, aucun accès public; rien ne paraît dans l'app avant la publication du terrain
+    if (APP === "fanion" && action.startsWith("repertoire_fichier_")) {
+      const id = texte(b.id, 90), DEPOT = "cartes-pointage";
+      const { data: ligne } = await db.from("terrains_repertoire").select("data").eq("id", id).maybeSingle();
+      if (!ligne) return json({ erreur: "Club introuvable." }, 404);
+      const fiche = (ligne.data || {}) as Record<string, unknown>, fichiers = Array.isArray(fiche.fichiers) ? [...fiche.fichiers as Record<string, unknown>[]] : [];
+      const chemin = texte(b.chemin, 200), sien = chemin.startsWith(id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/");
+      if (action === "repertoire_fichier_envoi") {
+        const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
+        const type = texte(b.type, 40), taille = Number(b.taille);
+        if (!TYPES[type]) return json({ erreur: "Une photo (JPEG, PNG, WebP) ou un PDF seulement." }, 400);
+        if (!(taille > 0 && taille <= 10485760)) return json({ erreur: "Le fichier dépasse 10 Mo." }, 400);
+        if (fichiers.length >= 12) return json({ erreur: "Ce club a déjà 12 cartes : retirez-en une d'abord." }, 400);
+        const c = `${id.replace(/[^a-zA-Z0-9_-]/g, "_")}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${TYPES[type]}`;
+        const { data, error } = await db.storage.from(DEPOT).createSignedUploadUrl(c);
+        if (error || !data) return json({ erreur: error ? error.message : "Envoi impossible." }, 500);
+        return json({ chemin: c, jeton: data.token });
+      }
+      if (!sien) return json({ erreur: "Carte introuvable." }, 404);
+      if (action === "repertoire_fichier_ajoute") {
+        const dossier = chemin.slice(0, chemin.lastIndexOf("/")), nomF = chemin.slice(chemin.lastIndexOf("/") + 1);
+        const { data: l } = await db.storage.from(DEPOT).list(dossier, { search: nomF, limit: 5 });
+        const o = (l || []).find((x) => x.name === nomF); if (!o) return json({ erreur: "Le fichier n'est pas arrivé : recommencez." }, 400);
+        if (!fichiers.some((f) => f.chemin === chemin)) fichiers.push({ chemin, nom: texte(b.nom, 60) || `Carte ${fichiers.length + 1}`, type: (o.metadata as Record<string, unknown> | null)?.mimetype || "", le: Date.now() });
+        const { error } = await db.from("terrains_repertoire").update({ data: { ...fiche, fichiers }, maj: new Date().toISOString() }).eq("id", id);
+        if (error) return json({ erreur: error.message }, 500);
+        await noter("repertoire", String(fiche.nom || id), { geste: "carte_deposee" });
+        return json({ fichiers });
+      }
+      if (!fichiers.some((f) => f.chemin === chemin)) return json({ erreur: "Carte introuvable." }, 404);
+      if (action === "repertoire_fichier_lien") {
+        const { data, error } = await db.storage.from(DEPOT).createSignedUrl(chemin, 600);
+        if (error || !data) return json({ erreur: error ? error.message : "Lien impossible." }, 500);
+        return json({ url: data.signedUrl });
+      }
+      if (action === "repertoire_fichier_retirer") {
+        await db.storage.from(DEPOT).remove([chemin]);
+        const reste = fichiers.filter((f) => f.chemin !== chemin);
+        const { error } = await db.from("terrains_repertoire").update({ data: { ...fiche, fichiers: reste }, maj: new Date().toISOString() }).eq("id", id);
+        if (error) return json({ erreur: error.message }, 500);
+        return json({ fichiers: reste });
+      }
+      return json({ erreur: "Action inconnue." }, 400);
     }
     // « Mettre dans l'app » : chaque club coché devient un terrain par parcours complet (avec ses verges); le club passe « dans l'app »
     if (APP === "fanion" && action === "repertoire_vers_app") {

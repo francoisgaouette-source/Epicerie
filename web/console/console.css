@@ -6,6 +6,8 @@
   --marque: #2A4B26; --marque-fonce: #1E3A1B; --orange: #D9662F; --sur-marque: #F7F1E3;
   --tampon: #2A4B26; --tampon-pale: #E4ECDD; --refus: #B5332A; --refus-pale: #F8E5E3; --attente: #8A5A00; --attente-pale: #FBEFD6;
   --commis: #575E21; --fanion: #2D562B; --plumeau: #8A4E5F; --tiroir: #8E5A15; --gousset: #741D2B; --seuil: #5D2842; --voute: #19524D; --echange: #1D4A2C; --pourquoi: #0A3179; --vestibule: #0E4C4B; --donne: #89111E; --nostalgie: #A63E25; --escale: #172A52; --debours: #282563; --coupdemain: #3D5A73; --remise: #5A4632; --bobine: #7A0C22; --accord: #6B6257; --reception: #1D5C63;
+  /* La couleur foncée de chaque app, la même le jour et la nuit : le bandeau de l’onglet Fonctionnalités (texte blanc dessus) */
+  --fond-commis: #575E21; --fond-fanion: #2D562B; --fond-plumeau: #8A4E5F; --fond-tiroir: #8E5A15; --fond-gousset: #741D2B; --fond-seuil: #5D2842; --fond-voute: #19524D; --fond-echange: #1D4A2C; --fond-pourquoi: #0A3179; --fond-vestibule: #0E4C4B; --fond-donne: #89111E; --fond-nostalgie: #A63E25; --fond-escale: #172A52; --fond-debours: #282563; --fond-coupdemain: #3D5A73; --fond-remise: #5A4632; --fond-bobine: #7A0C22; --fond-accord: #6B6257; --fond-reception: #1D5C63;
   --f: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --titre: Fraunces, Georgia, "Times New Roman", serif; --mono: 'DM Mono', ui-monospace, Menlo, Consolas, monospace;
 }
@@ -286,6 +288,7 @@ label.case input { width: 18px; height: 18px; accent-color: var(--tampon); }
 /* Ouvrir le site ou l'app depuis la page d'une app */
 .ouvrir-app { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .ouvrir-app a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.ouvrir-app .btn[aria-pressed="true"] { background: var(--encre); border-color: var(--encre); color: var(--feuille); }
 .code-testeur { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .04em; }
 details.plus > summary { cursor: pointer; font-weight: 600; color: var(--gris); margin: 16px 0 8px; }
 .anim-apercu { margin: 6px 0 10px; max-width: 420px; aspect-ratio: 9 / 16; max-height: 640px; border: 1px solid var(--ligne); border-radius: 14px; overflow: hidden; background: var(--papier); }
@@ -333,7 +336,7 @@ details.plus > summary { cursor: pointer; font-weight: 600; color: var(--gris); 
 .carte-vente { gap: 4px; padding: 12px 14px; }
 .carte-vente small { color: var(--gris); font-size: 13px; }
 .carte-vente .note small { display: block; }
-.principal { min-width: 0; display: flex; flex-direction: column; }
+.principal:not(td) { min-width: 0; display: flex; flex-direction: column; }
 .entete { position: sticky; top: 0; z-index: 5; background: var(--feuille); border-bottom: 1px solid var(--ligne); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px clamp(18px, 3vw, 36px); }
 .entete label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--gris); }
 .entete select { border: 1.5px solid var(--ligne); background: var(--feuille); border-radius: 8px; padding: 7px 10px; font-weight: 650; color: var(--encre); min-height: 40px; max-width: 62vw; }
@@ -353,13 +356,13 @@ td.n { font-family: var(--mono); font-size: 14px; }
 .gris { color: var(--gris); }
 td .gris + small, td small { display: block; }
 
-.tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tuile { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 12px; padding: 16px 18px; display: grid; gap: 7px; align-content: start; }
 .tuile-mot { font-weight: 650; font-size: 14.5px; color: var(--gris); }
 .tuile b { font-size: 32px; line-height: 1; font-weight: 750; font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .tuile b.indispo { font-size: 20px; color: var(--gris); font-stretch: 100%; }
 .tuile small { color: var(--gris); font-size: 13px; line-height: 1.4; }
-@media (max-width: 1050px) { .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .groupe-titre { font-size: 15.5px; font-weight: 700; margin: 20px 0 0; }
 .section > .groupe-titre + .vide, .groupe-titre + .taches { margin-top: 8px; }
@@ -485,7 +488,7 @@ p.note.alerte { color: var(--refus); font-weight: 600; }
   .barre-bas button svg { width: 22px; height: 22px; }
   .barre-bas button[aria-current="page"] { color: var(--marque); background: var(--tampon-pale); }
   .barre-bas .compte { position: absolute; top: 2px; right: calc(50% - 24px); background: var(--orange); color: #fff; font: 500 10px var(--mono); border-radius: 99px; padding: 0 5px; }
-  .principal { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .principal:not(td) { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   .cote { max-height: calc(100dvh - 62px - 64px - env(safe-area-inset-bottom, 0px)); }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -640,13 +643,44 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
   .tu-carte td::before { content: none; }
 }
 
-/* Fonctions d’une app : une liste par thème */
-.fonctions { list-style: none; margin: 8px 0 0; padding: 0; max-width: 78ch; }
-.fonctions li { padding: 9px 0; border-top: 1px solid var(--ligne); }
-.fonctions li > span:not(.tampon) { display: block; color: var(--gris); font-size: 14.5px; }
 .app-carte > .lien { align-self: flex-start; min-height: 44px; margin: -6px 0 -8px; }
-.onglets-app + .section:has(> .fonctions) { margin-top: 22px; }
-.section:has(> .fonctions) > .chiffres { margin-top: 14px; }
+/* Fonctionnalités d’une app (14 décembre 2026, d’après la page de revue de La Donne) : bandeau à la couleur de l’app avec une tuile par étape,
+   liens vers les sections, thèmes en cartes côte à côte, encadré « À trancher ». --app-fond et --app sont posés sur .fx par console.js. */
+.fx { margin-top: 18px; }
+.fx-tete { background: radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,.14), transparent 60%), linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.22)), var(--app-fond); color: #fff; border-radius: 16px; padding: 26px 22px 22px; }
+.fx .fx-tete h2 { color: #fff; margin: 0 0 6px; font-family: var(--titre); font-size: clamp(26px, 4.5vw, 36px); line-height: 1.08; font-weight: 800; letter-spacing: -.01em; }
+.fx-tete p { margin: 0; max-width: 64ch; opacity: .93; }
+.fx-etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+.fx-etapes button { appearance: none; font: inherit; text-align: left; cursor: pointer; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.28); border-radius: 14px; padding: 12px 14px; color: #fff; min-height: 44px; }
+.fx-etapes button:hover { background: rgba(255,255,255,.2); }
+.fx-etapes button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.fx-etapes b { display: block; font-size: 32px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.fx-etapes span { font-size: 14px; }
+.fx-liens { display: flex; gap: 6px; overflow-x: auto; padding: 10px 2px 8px; border-bottom: 2px solid var(--ligne); scrollbar-width: thin; }
+.fx-liens button { appearance: none; flex: none; font: inherit; font-size: 14px; font-weight: 600; background: none; border: 0; border-radius: 99px; padding: 8px 12px; color: var(--encre); cursor: pointer; white-space: nowrap; min-height: 40px; }
+.fx-liens button:hover { background: var(--ligne); }
+.fx-section { padding-top: 26px; scroll-margin-top: 130px; }
+.fx-section > h3 { margin: 0 0 4px; font-family: var(--titre); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.12; color: var(--app); }
+.fx-section > h3:focus { outline: none; }
+.fx-section > .sous { margin: 0 0 14px; color: var(--gris); font-size: 15px; max-width: 70ch; }
+.fx-commun > h3 { color: var(--encre); }
+.fx-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; align-items: start; }
+.fx-theme { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 16px; padding: 14px 18px 8px; }
+.fx-theme h4 { margin: 0 0 4px; font-size: 17px; }
+.fx-theme ul { list-style: none; margin: 0; padding: 0; }
+.fx-theme li { padding: 9px 0; border-top: 1px solid var(--ligne); }
+.fx-theme li:first-child { border-top: 0; }
+.fx-theme li b { font-weight: 650; }
+.fx-theme li p { margin: 2px 0 0; color: var(--gris); font-size: 14.5px; }
+.fx-et { display: inline-block; font-size: 12.5px; font-weight: 650; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; background: var(--ligne); color: var(--encre); white-space: nowrap; }
+.fx-et.attente { background: var(--attente-pale); color: var(--attente); }
+.fx-et.toi { background: #B5481A; color: #fff; }
+.fx-et.nouveau { background: var(--tampon); color: var(--feuille); }
+.fx-alerte { background: var(--feuille); border: 2px solid var(--orange); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; max-width: 80ch; }
+.fx-alerte h4 { margin: 0 0 4px; font-size: 17px; color: #B5481A; }
+.fx-alerte p { margin: 0; }
+@media (prefers-color-scheme: dark) { .fx-alerte h4 { color: var(--orange); } }
+@media (max-width: 560px) { .fx-tete { padding: 20px 16px 16px; border-radius: 14px; } .fx-etapes { grid-template-columns: 1fr 1fr; gap: 8px; } .fx-etapes b { font-size: 26px; } .fx-theme { padding: 12px 14px 6px; } }
 /* Contenu › Terrains : étapes, liste et fiche avant publication (10 décembre 2026) */
 .tt-etapes { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
 .tu-ligne.tt-ligne { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr) auto; align-items: center; }
@@ -682,3 +716,145 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .terr-outils select { font: inherit; font-size: 16px; color: var(--encre); background: var(--papier); border: 1.5px solid var(--ligne); border-radius: 8px; padding: 9px 10px; min-height: 44px; max-width: 100%; }
 /* Au téléphone, la barre des lignes cochées reste au-dessus du menu du bas */
 @media (max-width: 820px) { .tu-barre { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+
+/* À démêler : les animations côte à côte, l’une sous l’autre au téléphone */
+.dem-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; margin: 10px 0; }
+.dem-cote { border: 1px solid var(--ligne); border-radius: 12px; padding: 12px; min-width: 0; overflow-wrap: anywhere; }
+.dem-nom small { display: block; }
+.dem-cote .anim-apercu { max-width: 260px; }
+
+/* Brief d’une app : texte long, tableaux empilés au téléphone */
+.brief { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 12px; padding: 6px 20px 18px; line-height: 1.6; overflow-wrap: anywhere; }
+.brief > * { max-width: 72ch; }
+.brief > .brief-table { max-width: none; }
+.brief h3 { margin: 24px 0 8px; font-size: 19px; }
+.brief h4 { margin: 18px 0 6px; font-size: 16px; }
+.brief p, .brief ul, .brief ol { margin: 8px 0; }
+.brief ul, .brief ol { padding-left: 22px; }
+.brief li + li { margin-top: 5px; }
+.brief a { color: var(--marque); }
+.brief h3.brief-partie { margin-top: 34px; padding-top: 22px; border-top: 2px solid var(--ligne); font-size: 22px; }
+.brief code { font-family: var(--mono); font-size: .9em; }
+.brief-table { margin: 12px 0; }
+.brief-col { display: none; }
+@media (max-width: 720px) {
+  .brief { padding: 4px 14px 14px; }
+  .brief-table thead { display: none; }
+  .brief-table table, .brief-table tbody, .brief-table tr, .brief-table td { display: block; width: auto; min-width: 0; }
+  .brief .brief-table tr { margin: 0; padding: 10px 0; border: 1px solid var(--ligne); border-radius: 10px; background: none; }
+  .brief .brief-table tr + tr { margin-top: 8px; }
+  .brief .brief-table td, .brief .brief-table td:first-child { border: 0; padding: 4px 12px; text-align: left; justify-content: flex-start; }
+  .brief .brief-table td::before { content: none; }
+  .brief-col { display: block; font-size: 12px; font-weight: 650; color: var(--gris); }
+}
+
+/* ---------- Comme letabli.ai (12 décembre 2026, demande de Francois) : apparence seulement.
+   Crème partout (plus de menu vert plein), texte Inter, titres Fraunces vert nuit, action principale orange du site,
+   bouton secondaire au contour nuit, cartes #FBF8F2 aux coins de 12 px, neutres chauds du site. */
+:root {
+  --papier: #FAF3E6; --feuille: #FBF8F2; --encre: #1C1A17; --gris: #6B6257; --ligne: #E3D8C6;
+  --nuit: #192A1A; --bouton: #C4511B; --bouton-fonce: #A9441A; --doux: #EDE5D7;
+  --f: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --papier: #1C1A17; --feuille: #24211D; --encre: #F4EFE6; --gris: #BDB3A3; --ligne: #3A352E; --nuit: #F4EFE6; --doux: #2E2A25; }
+}
+.tete-page h1, .section h2 { color: var(--nuit); }
+.btn { background: var(--bouton); border-color: var(--bouton); color: #fff; border-radius: 12px; font-family: var(--titre); font-weight: 700; }
+.btn:hover { background: var(--bouton-fonce); border-color: var(--bouton-fonce); filter: none; }
+.btn.pale { background: transparent; color: var(--nuit); border-color: var(--nuit); font-family: var(--f); font-weight: 600; }
+.btn.pale:hover { background: rgb(25 42 26 / .06); }
+.filtre[aria-pressed="true"], .ouvrir-app .btn[aria-pressed="true"] { background: var(--nuit); border-color: var(--nuit); color: var(--papier); }
+
+/* Menu latéral crème, comme l’en-tête du site : logo foncé, rubrique active sur fond doux, trait orange */
+.cote { background: var(--papier); color: var(--encre); border-right: 1px solid var(--ligne); }
+.cote .marque svg { color: var(--nuit); }
+.cote .marque span { color: var(--gris); border-left-color: var(--ligne); }
+.menu-titre { color: var(--gris); }
+.menu .onglet { color: var(--encre); }
+.menu .onglet:hover { background: var(--doux); color: var(--nuit); }
+.menu .onglet[aria-current="page"] { background: var(--doux); color: var(--nuit); font-weight: 650; border-left-color: var(--orange); }
+.menu .onglet.parent[aria-current="true"] { color: var(--nuit); }
+.sous-menu { border-left-color: var(--ligne); }
+.cote :focus-visible { outline-color: var(--orange); }
+.cote-actions .lien { color: var(--gris); }
+@media (max-width: 820px) {
+  .barre-mobile { background: var(--papier); color: var(--encre); border-bottom: 1px solid var(--ligne); }
+  .barre-mobile .marque svg { color: var(--nuit); }
+  .barre-mobile .marque span { color: var(--gris); border-left-color: var(--ligne); }
+  .btn-menu { color: var(--nuit); border-color: var(--nuit); }
+  .btn-menu[aria-expanded="true"] { background: var(--doux); }
+  .barre-bas button[aria-current="page"] { color: var(--nuit); background: var(--doux); }
+}
+.lien-cote { color: var(--gris); }
+.lien-cote:hover { color: var(--nuit); background: var(--doux); }
+/* Date à droite d’un titre (Fonctionnalités, 12 décembre 2026) */
+.section h2 .titre-date { font: 400 13px var(--f, inherit); color: var(--gris); margin-left: 10px; white-space: nowrap; }
+/* Lien vers letabli.ai : le logo de L’Établi puis « site » (Francois, 12 décembre 2026) */
+.lien-cote svg.logo-site { width: 22px; height: 22px; color: var(--nuit); }
+#actualiser[hidden] { display: none; }
+.ouvrir-app .app-indispo { display: inline-flex; align-items: center; gap: 6px; cursor: default; opacity: .65; }
+.ouvrir-app .app-indispo-note { align-self: center; color: var(--gris, #6b6b6b); }
+.onglets-ligne { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--ligne); margin: 4px 0 0; }
+.onglets-ligne > .onglets-app { border-bottom: 0; margin: 0; flex: 1 1 auto; min-width: 0; }
+.onglets-ligne > .onglets-word { flex: 0 0 auto; padding: 6px 12px; font-size: 14px; }
+@media (max-width: 560px) { .onglets-ligne { flex-wrap: wrap; } .onglets-ligne > .onglets-word { margin: 6px 0; } }
+.titre-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.titre-ligne .detail-titre { margin-bottom: 0; }
+.tete-ligne > [data-monter] { margin-left: auto; }
+.section > h2 > .titre-ligne { display: flex; } .section > h2 .btn { font-size: 15px; }
+.infra-bloc { margin-top: 30px; } .infra-bloc:first-child { margin-top: 0; }
+.point-etat { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: #2F7D4F; } .point-etat.panne { background: #C0392B; } .point-etat.lent { background: #D9662F; }
+.pastilles-pm { margin: 14px 0 4px; } .onglets-ligne > .onglets-word + .onglets-word { margin-left: 8px; }
+.tt-fichiers { display: grid; gap: 4px; margin: 12px 0; } .tt-fichiers .tu-ligne { grid-template-columns: 1fr auto; }
+.filtres-beta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 12px; } .filtres-beta label { display: grid; gap: 2px; font-size: .85rem; } .beta-chrono, .beta-reponses { display: grid; gap: 4px; padding-left: 1.2em; } .beta-chrono small, .beta-reponses small { color: var(--doux, #6b6258); }
+.statut-pastilles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; } .statut-pastilles .statut-mot { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gris, #6b6b6b); margin-right: 4px; } .tete-ligne .ouvrir-app { margin: 0 0 0 auto; }
+/* Liens Bêta / App tout à droite; Bêta en vert tant que l’app est au bêta, App en rouge tant qu’elle n’est pas disponible (Francois, 13 décembre 2026) */
+.tete-ligne .ouvrir-app { margin-left: auto; justify-content: flex-end; } .ouvrir-app .lien-beta-actif { background: #2F7D3A; border-color: #2F7D3A; color: #fff; } .ouvrir-app .app-indispo { opacity: 1; background: #FBE9E7; border-color: #B3261E; color: #B3261E; }
+/* Boutons Bêta / App à droite, sur la ligne des pastilles de statut (Francois, 13 décembre 2026) */
+.ligne-statut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .ligne-statut .statut-pastilles { margin: 8px 0 4px; } .ligne-statut .ouvrir-app { margin: 0 0 0 auto; justify-content: flex-end; }
+th .tri-col { padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none; white-space: nowrap; }
+th .tri-col:hover { text-decoration: underline; }
+/* La couleur de l’app sur le bandeau Fonctionnalités : par règle, pas par attribut style (bloqué par la politique de sécurité de la console) */
+.fx { --app-fond: var(--marque); --app: var(--marque); }
+.fx[data-fx-app="accord"] { --app-fond: var(--fond-accord); --app: var(--accord, var(--marque)); }
+.fx[data-fx-app="bobine"] { --app-fond: var(--fond-bobine); --app: var(--bobine, var(--marque)); }
+.fx[data-fx-app="commis"] { --app-fond: var(--fond-commis); --app: var(--commis, var(--marque)); }
+.fx[data-fx-app="coupdemain"] { --app-fond: var(--fond-coupdemain); --app: var(--coupdemain, var(--marque)); }
+.fx[data-fx-app="debours"] { --app-fond: var(--fond-debours); --app: var(--debours, var(--marque)); }
+.fx[data-fx-app="donne"] { --app-fond: var(--fond-donne); --app: var(--donne, var(--marque)); }
+.fx[data-fx-app="echange"] { --app-fond: var(--fond-echange); --app: var(--echange, var(--marque)); }
+.fx[data-fx-app="escale"] { --app-fond: var(--fond-escale); --app: var(--escale, var(--marque)); }
+.fx[data-fx-app="fanion"] { --app-fond: var(--fond-fanion); --app: var(--fanion, var(--marque)); }
+.fx[data-fx-app="gousset"] { --app-fond: var(--fond-gousset); --app: var(--gousset, var(--marque)); }
+.fx[data-fx-app="nostalgie"] { --app-fond: var(--fond-nostalgie); --app: var(--nostalgie, var(--marque)); }
+.fx[data-fx-app="plumeau"] { --app-fond: var(--fond-plumeau); --app: var(--plumeau, var(--marque)); }
+.fx[data-fx-app="pourquoi"] { --app-fond: var(--fond-pourquoi); --app: var(--pourquoi, var(--marque)); }
+.fx[data-fx-app="reception"] { --app-fond: var(--fond-reception); --app: var(--reception, var(--marque)); }
+.fx[data-fx-app="remise"] { --app-fond: var(--fond-remise); --app: var(--remise, var(--marque)); }
+.fx[data-fx-app="seuil"] { --app-fond: var(--fond-seuil); --app: var(--seuil, var(--marque)); }
+.fx[data-fx-app="tiroir"] { --app-fond: var(--fond-tiroir); --app: var(--tiroir, var(--marque)); }
+.fx[data-fx-app="vestibule"] { --app-fond: var(--fond-vestibule); --app: var(--vestibule, var(--marque)); }
+.fx[data-fx-app="voute"] { --app-fond: var(--fond-voute); --app: var(--voute, var(--marque)); }
+.dlg-inviter { width: min(520px, calc(100vw - 32px)); }
+.dlg-inviter-f { padding: 24px; display: grid; gap: 12px; }
+.dlg-inviter-titre { font-size: 19px; }
+.espace-g { margin-left: 10px; }
+.ligne-pastilles-pm { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ligne-pastilles-pm > .pastilles-pm { flex: 1 1 auto; }
+.ligne-pastilles-pm > .onglets-word { flex: 0 0 auto; padding: 6px 12px; font-size: 14px; margin-top: 10px; }
+/* Brief, Feuille de route, Idées en cartes (14 décembre 2026) */
+.fx-carte { border-radius: 16px; margin: 0 0 14px; }
+.fx-grille > .fx-carte { margin: 0; }
+.fx-carte h4 { margin: 14px 0 4px; font-size: 17px; }
+.fx-doc h4 { margin: 0 0 2px; }
+.fx-doc h4 .lien { font-size: 16px; color: var(--encre); padding: 0; text-align: left; }
+.fx-doc p { margin: 4px 0 8px; }
+/* Engin commun : circuit d’ajout de contenu (La Donne › Opérations › Jeux, 14 décembre 2026) */
+.circ-ajout { display: grid; gap: 10px; max-width: 560px; margin: 0 0 14px; }
+.circ-ajout label { display: grid; gap: 4px; font-weight: 600; }
+.circ-ligne { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(160px, 1.4fr); }
+.circ-fiche .bandeau.ok { background: #EAF4EC; border-color: #B9D9C0; }
+.circ-jeu { margin: 10px 0; }
+.circ-jeu .manque { color: #B3302A; }
+@media (max-width: 720px) { .circ-ligne { grid-template-columns: minmax(0, 1fr); } }

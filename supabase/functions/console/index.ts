@@ -17,7 +17,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOUR = 864e5;
 import { actionCourriel, listeBloques, listeCourriels, Refus } from "./courriels.ts";
 import { listeBetas } from "./betas.ts";
+import { actionBrief } from "./briefs.ts";
+import { deplacer, listeClassement } from "./classement.ts";
 import { actionTrouvaille, listeTrouvailles } from "./trouvailles.ts";
+import { actionPartage } from "./partage.ts";
 
 // ---------- Firebase (Fanion) ----------
 const PROJET = "pelland";
@@ -170,12 +173,20 @@ Deno.serve(async (req: Request) => {
     }
     // Trouvailles (trouvailles@letabli.ai) : lues seulement à l'ouverture de l'onglet
     if (action === "trouvailles") return json({ trouvailles: await listeTrouvailles(admin) });
+    // Où la console range les idées et problèmes déplacés
+    if (action === "classement") return json({ classement: await listeClassement(admin) });
     // Versions bêta en ligne : chaque adresse de la liste est essayée au chargement de la console
     if (action === "betas") return json({ betas: await listeBetas() });
+    // Briefs internes des apps : le propriétaire seulement, même pour lire
+    if (action.startsWith("brief.")) return json(await actionBrief(action, b, admin, noter, role));
     if (role !== "proprio" && role !== "gestion") throw new Refus("Votre accès permet seulement de consulter.", 403);
 
     // ---------- Trouvailles ----------
-    if (action.startsWith("trouvaille.")) return json(await actionTrouvaille(action, b, admin, noter));
+    if (action.startsWith("trouvaille.")) return json(await actionTrouvaille(action, b, admin, noter, jeton));
+    // Bouton de partage « L'Établi » (raccourci Apple) : la clé du compte qui appelle
+    if (action.startsWith("partage.")) return json(await actionPartage(action, admin, uid, noter));
+
+    if (action === "classement.deplacer") return json(await deplacer(b, admin, uid, noter));
 
     // ---------- Accès à la console : le propriétaire seulement ----------
     if (action.startsWith("acces.")) {

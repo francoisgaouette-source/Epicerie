@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 const DOSSIER = join(dirname(fileURLToPath(import.meta.url)), "../web/console/fonctions");
 const CODE = process.env.CODE || join(homedir(), "code");
 const ETATS = ["ligne", "beta", "pret", "confirmer", "prevu", "idee"];
+const ETIQUETTES = ["toi", "nouveau"];
 const git = (depot, ...args) => execFileSync("git", ["-C", join(CODE, depot), ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 const aujourdhui = () => new Date().toLocaleDateString("fr-CA"); // AAAA-MM-JJ
 const chemin = (k) => join(DOSSIER, k + ".json");
@@ -40,11 +41,17 @@ for (const k of apps) {
   if (!f.depot || !f.commit) dire(`${k} : « depot » ou « commit » manque`);
   if (!(f.themes || []).length) dire(`${k} : aucun thème`);
   const noms = new Set();
+  // Facultatif : des étapes propres à la fiche (« etapes ») et, sur une fonction, « etape » (l’id d’une de ces étapes) et « etiquette »
+  const etapes = new Set(["aujourdhui", "avenir", "idees", ...(f.etapes || []).map((e) => e && e.id)]);
+  for (const e of f.etapes || []) if (!e || !e.id || (!e.titre && !["aujourdhui", "avenir", "idees"].includes(e.id))) dire(`${k} : une étape sans id ou sans titre`);
+  for (const a of f.a_trancher || []) if (!a || !a.titre || !a.quoi) dire(`${k} : un point à trancher sans titre ou sans description`);
   for (const th of f.themes || []) {
     if (!th.titre || !(th.fonctions || []).length) dire(`${k} : thème vide ou sans titre`);
     for (const x of th.fonctions || []) {
       if (!x.nom || !x.quoi) dire(`${k} : une fonction sans nom ou sans description`);
       if (!ETATS.includes(x.etat)) dire(`${k} : « ${x.nom} » a un état inconnu (${x.etat})`);
+      if (x.etape && !etapes.has(x.etape)) dire(`${k} : « ${x.nom} » est dans une étape inconnue (${x.etape})`);
+      if (x.etiquette && !ETIQUETTES.includes(x.etiquette)) dire(`${k} : « ${x.nom} » a une étiquette inconnue (${x.etiquette})`);
       if (noms.has(x.nom)) dire(`${k} : « ${x.nom} » est là deux fois`);
       noms.add(x.nom);
     }

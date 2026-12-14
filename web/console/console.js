@@ -44,7 +44,7 @@
   };
   // Les apps de L'Établi, avec leur nom exact (clé courte = slug de L’Établi – Compte sans « le- », « la- » ou « l »)
   const nomApp = { echange: "L'Échange", gousset: "Le Gousset", pourquoi: "Le Pourquoi", commis: "Le Commis", fanion: "Le Fanion", seuil: "Le Seuil", plumeau: "Le Plumeau",
-    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", bobine: "La Bobine", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
+    vestibule: "Le Vestibule", tiroir: "Le Tiroir", voute: "La Voûte", donne: "La Donne", nostalgie: "La Nostalgie", escale: "L'Escale", debours: "Le Débours", coupdemain: "Le Coup de main", remise: "La Remise", bobine: "La Bobine", accord: "L’Accord", album: "L’album", chef: "Le Chef", aclasser: "À classer", nouvelle: "Nouvelle app", reception: "Réception IA", holdingai: "L’Établi", console: "Console" };
   // Petit symbole officiel de l’app (L’Établi pour « holdingai »); sans symbole : la pastille de couleur
   const mini = (app) => { const k = app === "holdingai" ? "etabli" : app;
     return SYMBOLES.includes(k) ? `<img class="sym-mini" src="symboles/${k}-symbole.svg" alt="" width="18" height="18">` : `<i class="pastille ${esc(app)}"></i>`; };
@@ -93,6 +93,8 @@
     const r = await fetch(`${PROJETS[app]}/functions/v1/console-pont`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.erreur || d.message || `Erreur ${r.status}`), { code: r.status === 401 || r.status === 403 ? 400 : r.status });
+    // Une nouvelle idée d’animation du Fanion : Samuel regarde tout de suite si elle ressemble à une autre
+    if (corps.action === "idee_animation_ecrire" && !corps.id && d.idee && d.idee.app === "fanion") setTimeout(() => demelerArrivee(d.idee), 1500);
     return d;
   }
   const appDe = (liste, id) => ((((etat.d || {}).retour || {})[liste] || []).find((x) => x.id === id) || {}).app;
@@ -215,13 +217,13 @@
     const vus = fils.filter((f) => (k === "attente" ? f.attente : k === "tous" ? true : k === "auto" ? f.auto : f.app === k && !f.auto));
     const vide = !fils.length ? "Aucun courriel reçu pour l'instant. Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai arrivera ici."
       : k === "attente" ? "Aucun courriel à traiter." : "Aucun courriel dans cette liste.";
-    return section("Courriels", "Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai. Une copie arrive aussi dans votre boîte personnelle. Les réponses partent de l'adresse à laquelle la personne a écrit.",
-      `<div class="filtres" role="group" aria-label="Filtrer les courriels">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre="${c}" aria-pressed="${k === c}">${mot}</button>`).join("")}</div>` + liste(vus.slice(0, 100).map(ficheCourriel), vide)) +
-      ((d.bloques || []).length ? section("Expéditeurs bloqués", "Leurs courriels ne sont plus notés ici. Une copie peut encore arriver dans votre boîte personnelle.",
-        table([{ t: "Expéditeur" }, { t: "Bloqué" }, { t: "Geste" }], d.bloques.map((x) => [`<span class="nom">${esc(x.adresse.startsWith("@") ? "Tout le domaine " + x.adresse.slice(1) : x.adresse)}</span>`, esc(moment(x.cree)), `<div class="gestes"><button class="lien" data-debloquer="${esc(x.adresse)}">Débloquer</button></div>`]), "")) : "");
+    // Trois chiffres en haut, comme dans Idées (Francois, 12 décembre 2026)
+    return `<section class="section">${chiffres([[nAttente, "à traiter"], [fils.length, fils.length > 1 ? "courriels" : "courriel"], [fils.length - nAttente, fils.length - nAttente > 1 ? "traités" : "traité"]])}</section>` +
+      section("Courriels", "Tout ce qui est écrit à une adresse @letabli.ai, @lecommis.ai ou @fanion.ai. Une copie arrive aussi dans votre boîte personnelle. Les réponses partent de l'adresse à laquelle la personne a écrit.",
+      `<div class="filtres" role="group" aria-label="Filtrer les courriels">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre="${c}" aria-pressed="${k === c}">${mot}</button>`).join("")}</div>` + liste(vus.slice(0, 100).map(ficheCourriel), vide));
   }
 
-  // ---------- Trouvailles : ce que vous envoyez à trouvailles@letabli.ai, rangé sous une app (lu seulement à l'ouverture de l'onglet)
+  // ---------- Trouvailles : ce que vous envoyez à trouvailles@in.letabli.ai (l'ancienne @letabli.ai marche encore), rangé sous une app (lu seulement à l'ouverture de l'onglet)
   const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "bobine", "accord", "album", "chef", "holdingai"];
   const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], utilisee: ["Utilisée", ""], ecartee: ["Écartée", "neutre"] };
   async function chargerTrouvailles() {
@@ -230,10 +232,10 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (["trouvailles", "idees", "contenu", "textes"].includes(etat.vue)) rendre();
+    if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles"].includes(etat.vue) || pageApp(etat.vue)) rendre();
   }
   // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
-  const DEST_TROUV = [["", "Trouvailles"], ["animation", "Contenu › Animations"], ["texte", "Contenu › Textes"]];
+  const DEST_TROUV = [["", "Une trouvaille"], ["animation", "Une animation"], ["texte", "Un texte"]];
   function trouvaillesVers(dest, vide) {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
     const vus = etat.trouv.filter((x) => x.destination === dest).sort((a, b) => (a.statut === "nouvelle" ? 0 : 1) - (b.statut === "nouvelle" ? 0 : 1));
@@ -243,22 +245,23 @@
     const [mot, cls] = STATUTS_TROUV[x.statut] || STATUTS_TROUV.nouvelle;
     const pieces = x.pieces || [], images = pieces.filter((p) => p.url && /^image\//.test(p.type) && !p.apercu), apercuImg = pieces.find((p) => p.url && p.apercu);
     const l = (x.liens || [])[0];
-    const choix = [...APPS_TROUV, "aclasser"].map((k) => `<option value="${k}" ${x.app === k ? "selected" : ""}>${esc(nomApp[k] || k)}</option>`).join("");
     const comment = x.aiguillage === "objet" ? "nommée dans l'objet" : x.aiguillage === "claude" ? "choisie par Claude" : x.aiguillage === "manuel" ? "choisie dans la console" : "";
     const lien = l ? `<a class="apercu" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
         ${apercuImg ? `<img src="${esc(apercuImg.url)}" alt="" loading="lazy">` : ""}
         <span><small>${esc(l.site || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ""); } catch { return ""; } })())}</small><b>${esc(l.titre || l.url)}</b>${l.description ? `<span>${esc(l.description.slice(0, 220))}</span>` : ""}</span></a>` : "";
     // Une trouvaille utilisée : seulement « Déplacer vers la banque d’idées » ou « Effacer » (demande de Francois, 9 décembre 2026)
     const gestes = x.statut === "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="banque">Déplacer vers la banque d’idées</button><button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>` : [
-      x.destination === "animation" && x.statut !== "utilisee" ? `<button class="btn" data-trouv-creation="${esc(x.id)}">Mettre dans les idées reçues</button>` : "",
-      x.statut !== "utilisee" ? `<button class="btn${x.destination === "animation" ? " pale" : ""}" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer utilisée</button>` : "",
-      x.statut !== "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="ecartee">Écarter</button>` : "",
-      x.statut !== "nouvelle" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
-      `<button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>`,
+      // « Une animation » pour toute trouvaille, comme pour les découvertes (Francois, 12 décembre 2026) : dans l’app de la trouvaille
+      // Francois, 13 décembre 2026 : « Déplacer », puis trois boutons vers Contenu (Animations, Textes, Apps); plus de « En faire », « Écarter » ni « Effacer » ici
+      x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn pale" data-trouv-creation="${esc(x.id)}">Vers Animations</button>`
+        : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille (Déplacer)">Vers Animations</button>`,
+      `<button class="btn pale" type="button" data-trouv-vers="texte" data-id="${esc(x.id)}">Vers Textes</button>`,
+      `<button class="btn pale" type="button" data-trouv-vers="amelioration" data-id="${esc(x.id)}">Vers Apps</button>`,
+      x.statut === "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
     ].join("");
     return `<article class="fiche trouvaille">
       <span class="tampon ${habit ? "neutre" : cls}">${habit ? esc(habit.tampon) : mot}</span>
-      <div class="tete">${puce(x.app === "aclasser" ? "aclasser" : x.app)}<span>${esc(moment(x.cree))}</span>${comment ? `<span>${esc(comment)}</span>` : ""}</div>
+      <div class="tete">${puce(x.app === "aclasser" ? "aclasser" : x.app)}<span>${esc(moment(x.cree))}</span>${comment ? `<span>${esc(comment)}</span>` : ""}${x.origine ? `<span>Vient de Nouvelles apps</span>` : ""}</div>
       <h3 class="objet">${esc(x.titre || "Trouvaille")}</h3>
       ${lien}
       ${images.length ? `<div class="images">${images.map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.url)}" alt="${esc(p.nom)}" loading="lazy"></a>`).join("")}</div>` : ""}
@@ -266,29 +269,82 @@
       ${(x.liens || []).length > 1 ? `<p class="note">Autres liens : ${x.liens.slice(1, 8).map((y) => `<a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${esc(y.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(", ")}</p>` : ""}
       ${x.raison && x.aiguillage === "claude" ? `<p class="note">Claude : ${esc(x.raison)}</p>` : ""}
       ${habit ? habit.corps : ""}
-      <div class="gestes">${habit ? habit.gestes : x.statut === "utilisee" ? "" : `<label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${choix}</select></label><label class="choix-app">Déplacer vers <select data-trouv-deplacer="${esc(x.id)}">${DEST_TROUV.map(([k, m]) => `<option value="${k}" ${(x.destination || "") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>`}${habit ? "" : gestes}</div>
+      <div class="gestes">${habit ? habit.gestes : x.statut === "utilisee" ? "" : btnDep("t:" + x.id)}${habit ? "" : gestes}</div>${habit || x.statut === "utilisee" ? "" : panDep("t:" + x.id)}
     </article>`;
   }
   function vueTrouvailles() {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
-    const deplacees = etat.trouv.filter((x) => x.destination).length;
-    const tout = etat.trouv.filter((x) => !x.destination), k = etat.filtreTrouv || "tous", s = etat.statutTrouv || "nouvelle";
-    const parApp = new Map(); for (const x of tout) parApp.set(x.app, (parApp.get(x.app) || 0) + 1);
-    const FILTRES = [["tous", `Toutes les apps (${tout.length})`], ...[...APPS_TROUV, "aclasser"].filter((a) => parApp.get(a)).map((a) => [a, `${nomApp[a] || a} (${parApp.get(a)})`])];
-    const STATUTS = [["nouvelle", "Nouvelles"], ["utilisee", "Utilisées"], ["ecartee", "Écartées"], ["toutes", "Toutes"]];
-    const vus = tout.filter((x) => (k === "tous" || x.app === k) && (s === "toutes" || x.statut === s));
-    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Envoyez un courriel à trouvailles@letabli.ai (le partage « Courriel » d'Instagram, un lien, une capture, une note) : il arrivera ici." : "Aucune trouvaille dans cette liste.";
+    const deplacees = etat.trouv.filter((x) => x.destination && x.app !== "nouvelle" && !ideeApp(x)).length;
+    // Une idée déplacée de Contenu › Apps vers une app ne revient plus ici (Francois, 14 décembre 2026) : elle est sur la page de l’app
+    const versApps = etat.trouv.filter((x) => !x.destination && x.origine).length;
+    const tout = etat.trouv.filter((x) => !x.destination && x.app !== "nouvelle" && !x.origine);
+    // Plus de puces d’app ni d’état (Francois, 12 décembre 2026) : seulement ce qui reste à traiter; l’app est sur chaque carte.
+    // Les trouvailles traitées (utilisées, écartées) restent consultables par un lien discret en bas.
+    const traitees = tout.filter((x) => x.statut !== "nouvelle"), vus = etat.trouvTraitees ? traitees : tout.filter((x) => x.statut === "nouvelle");
+    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Envoyez un courriel à trouvailles@in.letabli.ai (le partage « Courriel » d'Instagram, un lien, une capture, une note) : il arrivera ici." : etat.trouvTraitees ? "Aucune trouvaille traitée." : "Rien à traiter : toutes les trouvailles ont été traitées.";
     return (etat.trouvErreur ? `<div class="bandeau">Les trouvailles n'ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>` : "") +
-      section("Trouvailles", "Écrivez à trouvailles@letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
-        `<div class="filtres" role="group" aria-label="Filtrer par app">${FILTRES.map(([c, mot]) => `<button class="filtre" data-filtre-trouv="${c}" aria-pressed="${k === c}">${esc(mot)}</button>`).join("")}</div>` +
-        `<div class="filtres" role="group" aria-label="Filtrer par état">${STATUTS.map(([c, mot]) => `<button class="filtre" data-statut-trouv="${c}" aria-pressed="${s === c}">${mot}</button>`).join("")}</div>` +
+      section("Trouvailles", "Écrivez à trouvailles@in.letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
+        (etat.trouvTraitees ? `<p class="sous">Les trouvailles traitées : utilisées ou écartées.</p>` : "") +
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
-        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : ""));
+        (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="nouvelle">← Retour aux trouvailles à traiter</button></p>`
+          : traitees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Voir les trouvailles traitées (${traitees.length})</button></p>` : "") +
+        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "") +
+        (versApps ? `<p class="note">${pl(versApps, "idée déplacée", "idées déplacées")} de Contenu › Apps vers une app : ${versApps > 1 ? "elles sont" : "elle est"} sur la page de l’app, onglet Opérations.</p>` : "")) + sectionPartage();
   }
+  // ---------- Bouton de partage « L’Établi » (raccourci Apple, menu Partager de l’iPhone et de l’iPad) : la clé du compte, montrée une seule fois
+  const ADRESSE_PARTAGE = `${URL_SB}/functions/v1/trouvaille-partage`;
+  async function chargerPartage(action = "partage.etat") {
+    if (etat.partageEnCours) return;
+    etat.partageEnCours = true;
+    try { const r = await appel({ action }); etat.partage = r.cle || null; etat.partageNouvelle = r.nouvelle || ""; etat.partageErreur = ""; }
+    catch (e) { etat.partage = etat.partage || null; etat.partageErreur = e.message; }
+    etat.partageEnCours = false;
+    if (["trouvailles", "vigie"].includes(etat.vue)) rendre();
+  }
+  function sectionPartage() {
+    if (etat.role === "lecture") return "";
+    if (etat.partage === undefined) { chargerPartage(); return ""; }
+    const k = etat.partage, quand = (x) => new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(x));
+    const cle = etat.partageNouvelle || "VOTRE-CLÉ";
+    const etatCle = etat.partageNouvelle
+      ? `<div class="bandeau">Votre clé (elle ne sera plus montrée : copiez-la maintenant dans le raccourci) :</div>
+         <p><input class="champ" readonly value="${esc(etat.partageNouvelle)}" aria-label="Clé du raccourci" style="display:block;box-sizing:border-box;width:100%;max-width:40rem;font-family:monospace" onclick="this.select()"></p>
+         <p><button class="btn" type="button" data-partage="copier">Copier la clé</button></p>`
+      : k ? `<p>Clé active (se termine par <b>${esc(k.fin)}</b>), créée le ${esc(quand(k.cree))}. ${k.utilisee ? `Dernier envoi : ${esc(quand(k.utilisee))}.` : "Aucun envoi pour l’instant."}</p>
+         <p><button class="btn pale" type="button" data-partage="creer">Nouvelle clé</button> <button class="lien" type="button" data-partage="annuler">Annuler la clé</button></p>`
+      : `<p>Aucune clé pour l’instant.</p><p><button class="btn" type="button" data-partage="creer">Créer la clé</button></p>`;
+    return section("Bouton de partage « L’Établi »", "Sur l’iPhone et l’iPad : Partager › L’Établi, et la trouvaille arrive ici, rangée comme un courriel. Une seule clé à la fois ; l’annuler coupe le bouton tout de suite.",
+      (etat.partageErreur ? `<div class="bandeau">${esc(etat.partageErreur)}</div>` : "") + etatCle +
+      `<details class="plus"><summary>Installer le raccourci (5 minutes, une fois par appareil)</summary><ol class="lettre">
+        <li>Ouvrez cette page sur l’iPhone, créez la clé et copiez-la (ou faites-le ici et envoyez-la-vous par AirDrop).</li>
+        <li>Ouvrez l’app <b>Raccourcis</b>, touchez <b>+</b>, puis nommez le raccourci <b>L’Établi</b>.</li>
+        <li>Touchez <b>ⓘ</b> (en bas) et activez <b>Afficher dans la feuille de partage</b>. Dans « Reçoit », gardez <b>URL</b>, <b>Texte</b>, <b>Images</b> et <b>Fichiers</b>.</li>
+        <li>Ajoutez l’action <b>Obtenir les images de l’entrée</b> (entrée : <i>Entrée du raccourci</i>).</li>
+        <li>Ajoutez l’action <b>Obtenir le contenu de l’URL</b>. Adresse : <code>${esc(ADRESSE_PARTAGE)}</code>. Touchez la flèche pour voir plus :
+          <ul><li>Méthode : <b>POST</b></li>
+          <li>En-têtes : ajoutez <b>Authorization</b>, valeur <code>Bearer ${esc(cle)}</code> (le mot Bearer, une espace, puis la clé)</li>
+          <li>Corps de la requête : <b>Formulaire</b>. Champ <b>texte</b> (Texte) = <i>Entrée du raccourci</i>. Champ <b>image</b> (Fichier) = <i>Images</i>.</li></ul></li>
+        <li>Ajoutez l’action <b>Afficher la notification</b> avec <i>Contenu de l’URL</i> : elle dira « Trouvaille envoyée à L’Établi ✓ ».</li>
+        <li>Essayez : dans Instagram, Partager › (plus d’options) › <b>L’Établi</b>. La trouvaille apparaît ici en quelques secondes.</li>
+        <li>Pour ajouter un mot ou une dictée : dupliquez le raccourci (« L’Établi + note »), ajoutez au début <b>Demander une entrée</b> (Texte), et dans le formulaire un champ <b>note</b> (Texte) = <i>Entrée demandée</i>. Le micro du clavier permet de dicter.</li>
+      </ol><p class="note">Sur l’iPad, refaites les mêmes étapes avec la même clé. Si un appareil est perdu, touchez « Nouvelle clé » : l’ancienne cesse de fonctionner.</p></details>`);
+  }
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-partage]"); if (!b) return;
+    const geste = b.dataset.partage;
+    if (geste === "copier") {
+      try { await navigator.clipboard.writeText(etat.partageNouvelle); toast("Clé copiée."); } catch { toast("La copie n’a pas fonctionné : touchez la clé pour la sélectionner.", true); }
+      return;
+    }
+    if (geste === "annuler" && !(await confirmer({ titre: "Annuler la clé?", texte: "Le bouton de partage cessera de fonctionner sur tous vos appareils, jusqu’à ce que vous créiez une nouvelle clé.", bouton: "Annuler la clé" }))) return;
+    if (geste === "creer" && etat.partage && !(await confirmer({ titre: "Créer une nouvelle clé?", texte: "L’ancienne cesse de fonctionner tout de suite : il faudra coller la nouvelle dans le raccourci de chaque appareil.", bouton: "Nouvelle clé" }))) return;
+    b.disabled = true;
+    await chargerPartage(geste === "annuler" ? "partage.annuler" : "partage.creer");
+  });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-filtre-trouv],[data-statut-trouv],[data-trouv]"); if (!b) return;
     if (b.dataset.filtreTrouv) { etat.filtreTrouv = b.dataset.filtreTrouv; return rendre(); }
-    if (b.dataset.statutTrouv) { etat.statutTrouv = b.dataset.statutTrouv; return rendre(); }
+    if (b.dataset.statutTrouv) { etat.trouvTraitees = b.dataset.statutTrouv === "traitees"; return rendre(); }
     const id = b.dataset.trouv, statut = b.dataset.statut, x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
     // Vers la banque d’idées (Contenu › Animations, « 2. Banque d’idées ») : l’idée garde le titre et le lien, la trouvaille quitte la liste
     if (statut === "banque") {
@@ -298,11 +354,11 @@
       const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
       try {
         const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
-          source: "trouvaille", source_detail: "Messages › Trouvailles", etape: "idee" });
+          source: "trouvaille", source_detail: "La Vigie › Trouvailles", etape: "recue" });
         if (etat.d && etat.d.compte) etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
         try { await appel({ action: "trouvaille.supprimer", id }); etat.trouv = etat.trouv.filter((y) => y.id !== id); }
-        catch (e2) { toast("L’idée est dans la banque, mais la trouvaille n’a pas pu être retirée : effacez-la à la main.", true); }
-        rendre(); toast(`« ${r2.idee.titre} » est dans la banque d’idées.`);
+        catch (e2) { toast("L’idée est dans « Reçu », mais la trouvaille n’a pas pu être retirée : effacez-la à la main.", true); }
+        rendre(); toast(`« ${r2.idee.titre} » est dans « Reçu » des animations.`);
       } catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
@@ -318,11 +374,20 @@
     catch (err) { b.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
-    const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return;
+    const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return; // (ancien choix « En faire », gardé pour les fiches qui l’affichent encore)
     const x = (etat.trouv || []).find((y) => y.id === dep.dataset.trouvDeplacer); if (!x) return;
     const avant = x.destination || "", vers = dep.value; dep.disabled = true;
-    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Déplacée dans ${(DEST_TROUV.find(([k]) => k === vers) || DEST_TROUV[0])[1]}.`); }
+    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Rangée dans ${{ animation: "Contenu › Animations", texte: "Contenu › Textes" }[vers] || "La Vigie › Trouvailles"}.`); }
     catch (err) { dep.value = avant; dep.disabled = false; toast(err.message, true); }
+  });
+  // « Vers Textes » et « Vers Apps » : la trouvaille va dans Contenu › Textes (Reçus) ou Contenu › Apps (Reçu)
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-trouv-vers]"); if (!b) return;
+    const x = (etat.trouv || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const vers = b.dataset.trouvVers; b.disabled = true;
+    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers }); x.destination = vers; if (vers === "amelioration" && !x.etape) x.etape = "recu";
+      rendre(); toast(`« ${x.titre || "Trouvaille"} » est dans ${vers === "texte" ? "Contenu › Textes" : "Contenu › Apps"}.`); }
+    catch (err) { b.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
     const sel = e.target.closest("[data-trouv-app]"); if (!sel) return;
@@ -364,7 +429,7 @@
   const liste = (items, vide) => (items.length ? `<div class="liste">${items.join("")}</div>` : `<p class="vide">${vide}</p>`);
   const chiffres = (paires) => `<div class="chiffres">${paires.map(([n, mot]) => `<div class="chiffre"><b>${n}</b><span>${mot}</span></div>`).join("")}</div>`;
   const table = (entetes, lignes, vide) => (lignes.length
-    ? `<div class="table-boite"><table><thead><tr>${entetes.map((h) => `<th${h.n ? ' class="n"' : ""}>${h.t}</th>`).join("")}</tr></thead><tbody>${lignes.map((l) => `<tr>${l.map((c, i) => `<td data-t="${esc(entetes[i].t)}" class="${i === 0 ? "principal" : ""}${entetes[i].n ? " n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+    ? `<div class="table-boite"><table><thead><tr>${entetes.map((h) => `<th${h.n ? ' class="n"' : ""}>${h.html || h.t}</th>`).join("")}</tr></thead><tbody>${lignes.map((l) => `<tr>${l.map((c, i) => `<td data-t="${esc(entetes[i].t)}" class="${i === 0 ? "principal" : ""}${entetes[i].n ? " n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
     : `<p class="vide">${vide}</p>`);
 
   // ---------- idées, sondages et nouveautés du Commis
@@ -376,12 +441,77 @@
   const APP_DOMAINE = { lecoupdemain: "coupdemain", laremise: "remise", labobine: "bobine", ledebours: "debours", lescale: "escale", lechange: "echange", legousset: "gousset", lepourquoi: "pourquoi",
     lanostalgie: "nostalgie", levestibule: "vestibule", ladonne: "donne", lavoute: "voute", leseuil: "seuil", letiroir: "tiroir", leplumeau: "plumeau", lefanion: "fanion",
     fanion: "fanion", laccord: "accord", lecommis: "commis", letabli: "holdingai" };
-  const appDeSource = (source) => { const d = String(source || "").toLowerCase().replace(/^https?:\/\//, "").replace(/^(app|www)\./, "").split(/[./]/)[0]; return APP_DOMAINE[d] || "holdingai"; };
+  // Une adresse bêta (beta.lefanion.ai, bobine-beta….workers.dev) est rangée sous son app et marquée « bêta » (13 décembre 2026)
+  const hoteSource = (source) => String(source || "").toLowerCase().trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0];
+  const sourceBeta = (source) => { const h = hoteSource(source); return /^beta\./.test(h) || /^[a-z0-9]+-beta\./.test(h); };
+  const appDeSource = (source) => { const d = hoteSource(source).replace(/^(app|www|beta)\./, "").split(".")[0].replace(/-beta$/, ""); return APP_DOMAINE[d] || (nomApp[d] && d !== "holdingai" ? d : "holdingai"); };
   const ideesDuCompte = (liste) => (liste || []).map((x) => {
     const boite = appDeSource(x.source) === "holdingai", question = x.contexte === "Question ou pépin";
     const details = [!question && x.contexte ? `Contexte : ${x.contexte}` : "", x.frequence ? `Fréquence : ${x.frequence}` : "", x.solution_actuelle ? `Aujourd'hui : ${x.solution_actuelle}` : ""].filter(Boolean).join(" · ");
     return { id: x.id, origine: "compte", app: appDeSource(x.source), type: question ? "question" : "idee", statut: ETATS_IDEE_COMPTE[x.statut] || "recue", cree: x.cree_le,
-      prenom: x.prenom || "", texte: x.probleme || "", courriel: x.courriel || "", contact_ok: !!x.courriel, contact: x.courriel || "", appareil: details, source: boite ? "boite" : "fenetre" };
+      prenom: x.prenom || "", texte: x.probleme || "", courriel: x.courriel || "", contact_ok: !!x.courriel, contact: x.courriel || "", appareil: details, source: boite ? "boite" : sourceBeta(x.source) ? "beta" : "fenetre" };
+  });
+  // ---------- « Déplacer » (11 décembre 2026, demande de Francois) : le même geste pour une trouvaille, une idée ou un problème,
+  // vers n’importe quelle app ou « Nouvelle app ». L’élément garde son type, son texte, son auteur et sa date.
+  // Une trouvaille change vraiment d’app. Une idée ou un problème d’un membre reste dans la base de son app d’origine (i.app ne change
+  // jamais : les réponses en dépendent); CLASSE dit seulement où la console le range.
+  let CLASSE = {}, classeErreur = "";
+  const DEP = { ouvert: "", vers: {}, dernier: null, enCours: false };
+  const lieuIdee = (i) => CLASSE[cleAvis(i)] || i.app || "commis";
+  const lieuTesteur = (a) => CLASSE[cleAvisTesteur(a)] || cleApp(a.app);
+  const versApp = (k) => k === "nouvelle" ? "Contenu › Apps" : nomApp[k] || k;
+  const appsTriees = () => APPS_TROUV.map((a) => [a, nomApp[a] || a]).sort((a, b) => a[1].localeCompare(b[1], "fr"));
+  const court = (s) => { const x = String(s || "").trim(); return x.length > 60 ? x.slice(0, 60) + "…" : x; };
+  const classer = async (cle, origine, app) => { await appel({ action: "classement.deplacer", cle, app: app === origine ? "" : app }); if (app === origine) delete CLASSE[cle]; else CLASSE[cle] = app; };
+  // « t:<id> » une trouvaille, « i:<app>|<id> » une idée ou un problème, « a:<testeur|id> » l’avis d’un testeur
+  function objetDep(k) {
+    const sorte = k[0], cle = k.slice(2);
+    if (sorte === "t") {
+      const x = (etat.trouv || []).find((y) => y.id === cle); if (!x) return null;
+      return { titre: x.titre || "Trouvaille", lieu: x.app, dest: x.destination || null,
+        // Dans « Nouvelle app », la trouvaille n’est plus rangée avec les animations ou les textes; « Annuler » la remet où elle était
+        mettre: async (app, dest) => {
+          const d = dest !== undefined ? dest : app === "nouvelle" ? null : x.destination || null;
+          if (d !== (x.destination || null)) { await appel({ action: "trouvaille.deplacer", id: cle, destination: d }); x.destination = d; }
+          await appel({ action: "trouvaille.app", id: cle, app }); x.app = app; x.aiguillage = "manuel"; },
+        voir: () => { if (x.app === "nouvelle" || ideeApp(x)) { NA.etape = ongletNouv(x)[0]; return aller("nouvelles"); } if (x.destination) return allerSuite(x, x.destination); etat.trouvTraitees = x.statut !== "nouvelle"; aller("trouvailles"); } };
+    }
+    if (sorte === "a") {
+      const a = (((etat.d || {}).compte || {}).avis_testeurs || []).find((y) => cleAvisTesteur(y) === cle); if (!a) return null;
+      return { titre: court(a.texte), lieu: lieuTesteur(a), mettre: (app) => classer(cle, cleApp(a.app), app), voir: () => aller(lieuTesteur(a) === "nouvelle" ? "nouvelles" : "beta") };
+    }
+    const i = (((etat.d || {}).retour || {}).idees || []).find((y) => cleAvis(y) === cle); if (!i) return null;
+    return { titre: court(i.texte), lieu: lieuIdee(i), mettre: (app) => classer(cle, i.app || "commis", app),
+      voir: () => { if (lieuIdee(i) === "nouvelle") return aller("nouvelles"); etat.appIdee = lieuIdee(i); if (i.type === "question") { etat.filtreProbleme = i.statut; return aller("problemes"); } if (i.source === "beta") { etat.filtreBeta = i.statut; return aller("beta"); } etat.filtreIdee = i.statut; aller("idees"); } };
+  }
+  const btnDep = (k) => etat.role === "lecture" || DEP.ouvert === k || (k[0] !== "t" && classeErreur) ? "" : `<button class="btn pale" type="button" data-dep="ouvrir" data-k="${esc(k)}">Déplacer</button>`;
+  function panDep(k) {
+    const o = DEP.ouvert === k && objetDep(k); if (!o) return "";
+    const v = DEP.vers[k] || "", b = (g, mot, cls, off) => `<button class="${cls}" type="button" data-dep="${g}" data-k="${esc(k)}" ${off || DEP.enCours ? "disabled" : ""}>${mot}</button>`;
+    const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Contenu › Apps"]]).concat(appsTriees().filter(([a]) => a !== o.lieu));
+    return `<div class="preuve vg-suite"><label class="choix-app">Déplacer vers <select data-dep-vers="${esc(k)}"><option value="">Choisir</option>${choix.map(([a, m]) => `<option value="${a}" ${v === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+      <div class="gestes">${b("faire", "Déplacer", "btn", !v)}${b("fermer", "Fermer", "lien")}</div></div>`;
+  }
+  // En haut de l’écran où le geste s’est fait, jusqu’au prochain changement d’écran
+  function bandeauDep() {
+    const x = DEP.dernier; if (!x || x.vue !== etat.vue) { DEP.dernier = null; return ""; }
+    const o = objetDep(x.k); if (!o || o.lieu !== x.vers) return "";
+    return `<div class="bandeau" role="status">« ${esc(court(o.titre))} » : déplacé vers ${esc(versApp(x.vers))}. <button class="lien" type="button" data-dep="voir" data-k="${esc(x.k)}">Voir</button> <button class="lien" type="button" data-dep="annuler" data-k="${esc(x.k)}" ${DEP.enCours ? "disabled" : ""}>Annuler</button></div>`;
+  }
+  $("#page").addEventListener("change", (e) => { const k = e.target.dataset && e.target.dataset.depVers; if (k) { DEP.vers[k] = e.target.value; rendre(); } });
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-dep]"); if (!b) return;
+    const k = b.dataset.k, g = b.dataset.dep, o = objetDep(k);
+    if (g === "ouvrir" || g === "fermer") { DEP.ouvert = g === "ouvrir" ? k : ""; delete DEP.vers[k]; return rendre(); }
+    if (!o) return;
+    if (g === "voir") return o.voir();
+    const vers = DEP.vers[k], der = DEP.dernier; if (DEP.enCours || (g === "faire" ? !vers : !der)) return;
+    DEP.enCours = true; rendre();
+    try {
+      if (g === "faire") { await o.mettre(vers); DEP.dernier = { k, vers, avant: o.lieu, dest: o.dest, vue: etat.vue }; DEP.ouvert = ""; delete DEP.vers[k]; toast(`Déplacé vers ${versApp(vers)}.`); window.scrollTo({ top: 0 }); }
+      else { await o.mettre(der.avant, der.dest); DEP.dernier = null; toast(`Annulé : de retour dans ${versApp(der.avant)}.`); }
+    } catch (err) { toast(err.message, true); }
+    DEP.enCours = false; rendre();
   });
   // L'avis de Claude sur une idée (fonction console-idee-avis) : gardé par app + id
   const VERDICTS = { bonne: ["Bonne idée", ""], a_creuser: ["À creuser", " attente"], pas_maintenant: ["Pas maintenant", " neutre"], non: ["Pas pour nous", " refus"] };
@@ -401,7 +531,7 @@
     try { const d = await appelAvis({ action: "tous" }); etat.avisIdees = Object.fromEntries((d.avis || []).map((a) => [`${a.app}|${a.idee_id}`, { ...a.avis, cree: a.cree }])); }
     catch { etat.avisIdees = {}; }
     etat.avisIdeesEnCours = false;
-    if (["idees", "problemes", "applications"].includes(etat.vue)) rendre();
+    if (["idees", "problemes", "beta", "applications"].includes(etat.vue)) rendre();
   }
   const blocAvis = (i) => {
     const k = cleAvis(i), a = (etat.avisIdees || {})[k];
@@ -422,7 +552,7 @@
     const tamp = i.statut === "recue" ? `<span class="tampon attente">À lire</span>` : `<span class="tampon${i.statut === "non" ? " neutre" : ""}">${esc(STATUTS[i.statut])}</span>`;
     const autres = Object.keys(STATUTS).filter((k) => k !== i.statut && k !== "recue");
     return `<article class="fiche">
-      <div class="tete">${tamp}${puce(i.app || "commis")}<b>${ic} ${esc(mot)}</b><span>${esc(moment(i.cree))}</span>${i.prenom ? `<span>${esc(i.prenom)}</span>` : ""}${i.foyer ? `<span>${i.app === "fanion" ? "groupe" : "foyer"} ${esc(i.foyer)}</span>` : ""}${i.ecran ? `<span>écran ${esc(i.ecran)}</span>` : ""}${SOURCES[i.source] ? `<span>${esc(SOURCES[i.source])}</span>` : ""}</div>
+      <div class="tete">${tamp}${puce(lieuIdee(i))}${lieuIdee(i) !== (i.app || "commis") ? `<span>reçu dans ${esc(nomApp[i.app] || "Le Commis")}</span>` : ""}<b>${ic} ${esc(mot)}</b><span>${esc(moment(i.cree))}</span>${i.prenom ? `<span>${esc(i.prenom)}</span>` : ""}${i.foyer ? `<span>${i.app === "fanion" ? "groupe" : "foyer"} ${esc(i.foyer)}</span>` : ""}${i.ecran ? `<span>écran ${esc(i.ecran)}</span>` : ""}${SOURCES[i.source] ? `<span>${esc(SOURCES[i.source])}</span>` : ""}</div>
       <blockquote>${esc(i.texte)}</blockquote>
       ${i.origine === "compte" ? "" : blocAvis(i)}
       ${i.contact_ok && i.contact ? `<p class="note">Accepte d'être contacté·e : <b>${esc(String(i.contact).startsWith("+") ? tel(i.contact) : i.contact)}</b></p>` : ""}
@@ -431,39 +561,44 @@
       ${i.origine === "compte" ? `<div class="gestes">
         ${i.courriel ? `<a class="btn pale" href="mailto:${esc(i.courriel)}?subject=${esc(encodeURIComponent(`Votre message à ${nomApp[i.app] || "L’Établi"}`))}">Répondre par courriel</a>` : `<span class="note">Pas de courriel laissé : on ne peut pas répondre.</span>`}
         ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
-        <button class="btn pale" data-idee-anim="${esc(i.id)}">Vers les animations</button>
-      </div>
+        ${btnDep("i:" + cleAvis(i))}<button class="btn pale" data-idee-anim="${esc(i.id)}">En faire une animation</button>
+      </div>${panDep("i:" + cleAvis(i))}
     </article>` : `<div class="gestes">
         <button class="btn" data-idee="${esc(i.id)}" data-g="repondre">${i.reponse ? "Modifier la réponse" : "Répondre"}</button>
         ${autres.map((k) => `<button class="btn pale" data-idee="${esc(i.id)}" data-g="statut" data-statut="${k}">${esc(STATUTS[k])}</button>`).join("")}
         ${(etat.avisEnCours || {})[cleAvis(i)] ? "" : `<button class="btn pale claude" data-idee-avis="${esc(cleAvis(i))}">${(etat.avisIdees || {})[cleAvis(i)] ? "Redemander à Claude" : "Demander à Claude"}</button>`}
-        <button class="btn pale" data-idee-anim="${esc(i.id)}">Vers les animations</button>
+        ${btnDep("i:" + cleAvis(i))}<button class="btn pale" data-idee-anim="${esc(i.id)}">En faire une animation</button>
         ${i.statut !== "faite" ? `<button class="lien" data-idee="${esc(i.id)}" data-g="annoncer">C'est fait : l'annoncer à tous</button>` : ""}
-      </div>
+      </div>${panDep("i:" + cleAvis(i))}
     </article>`}`;
   };
   function vueIdees(d) {
     const r = d.retour || { idees: [], sondages: [], nouveautes: [] };
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     // Le Commis, Le Fanion et Le Plumeau toujours; les autres apps dès qu'elles ont envoyé un message
-    const autresApps = [...new Set(r.idees.map((x) => x.app).filter((k) => k && !["commis", "fanion", "plumeau"].includes(k)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const autresApps = [...new Set(r.idees.map(lieuIdee).filter((k) => k && !["commis", "fanion", "plumeau"].includes(k)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
     const APPS = [["tous", "Toutes les apps"], ["commis", "Le Commis"], ["fanion", "Le Fanion"], ["plumeau", "Le Plumeau"], ...autresApps.map((k) => [k, nomApp[k] || k])];
-    const appF = APPS.some(([k]) => k === etat.appIdee) ? etat.appIdee : "tous";
-    const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF;
-    const ids = r.idees.filter(deLapp), nvs = r.nouveautes.filter(deLapp);
-    const F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["beta", "🧪 Du bêta"], ["tous", "Toutes"]];
+    const appF = "tous"; // plus de puces d’app : toutes les apps, l’app est sur chaque idée (Francois, 12 décembre 2026)
+    const deLapp = (x) => appF === "tous" || (x.app || "commis") === appF, ici = (x) => appF === "tous" || lieuIdee(x) === appF;
+    const ids = r.idees.filter(ici), nvs = r.nouveautes.filter(deLapp);
+    const F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["tous", "Toutes"]]; // « Du bêta » : onglet Messages › Bêta depuis le 12 décembre 2026
     const filtre = F.some(([k]) => k === etat.filtreIdee) ? etat.filtreIdee : "recue";
     // « Du bêta » : ce que les testeurs envoient depuis la version bêta (beta.lefanion.ai…), tous états confondus
     const dansFiltre = (i, k) => k === "tous" || (k === "beta" ? i.source === "beta" : i.statut === k);
     const vis = ids.filter((i) => dansFiltre(i, filtre));
-    return `<section class="section"><div class="filtres">${APPS.map(([k, mot]) => `<button class="filtre" data-appidee="${k}" ${k === appF ? 'aria-pressed="true"' : ""}>${k === "tous" ? "" : `${mini(k)}`}${mot}</button>`).join("")}</div>${chiffres([
+    return `<section class="section">${chiffres([
         [ids.filter((i) => i.statut === "recue").length, "à lire"], [ids.length, "idées et commentaires"],
         [ids.filter((i) => i.statut === "faite").length, "faites"]])}</section>` +
-      section("Idées et commentaires", "Ce que les membres envoient avec « 💡 Une idée? » dans l'app, ou en répondant au sondage. Votre réponse et l'état (Prévue, Faite…) s'affichent pour la personne dans l'app : c'est ce qui ferme la boucle. Les messages des autres apps (💡 et ? de la petite fenêtre commune) arrivent aussi ici : la personne ne voit pas leur état, répondez-lui par courriel." +
+      section("Idées et commentaires", "" +
         ((d.compte || {}).idees_erreur ? ` <b>Les messages de la petite fenêtre commune n'ont pas pu être lus : ${esc(d.compte.idees_erreur)}.</b>` : ""),
         `<div class="filtres">${F.map(([k, mot]) => `<button class="filtre" data-filtreidee="${k}" ${k === filtre ? 'aria-pressed="true"' : ""}>${mot}${k !== "tous" ? ` (${ids.filter((i) => dansFiltre(i, k)).length})` : ""}</button>`).join("")}</div>` +
-        liste(vis.map(ficheIdee), filtre === "recue" ? "Rien de nouveau à lire." : "Aucune idée dans cette liste.")) +
-      section("Annoncer une nouveauté", "Chaque membre la voit une fois, en haut de l'app, au prochain lancement. Annoncez les améliorations, surtout celles demandées par les membres.",
+        liste(vis.map(ficheIdee), filtre === "recue" ? "Rien de nouveau à lire." : "Aucune idée dans cette liste."));
+  }
+
+  // GTM : « Annoncer une nouveauté » (déplacé de Messages › Idées par Francois, 12 décembre 2026; même fonction)
+  function sectionAnnoncer(d) {
+    const nvs = (d.retour || {}).nouveautes || [], appF = "";
+    return section("Annoncer une nouveauté", "Pour de vrai, pas une simulation : chaque membre la voit une fois, en haut de l'app, au prochain lancement. Annoncez les améliorations, surtout celles demandées par les membres.",
         `<form class="invite" id="f-nouveaute"><label>Titre<input id="in-nv-titre" required maxlength="120" placeholder="ex. Le bilan accepte maintenant les grammes"></label>
           <label>Détail (facultatif)<input id="in-nv-texte" maxlength="1000" placeholder="Une phrase sur ce qui change et où le trouver"></label>
           <label>Dans quelle app<select id="in-nv-app"><option value="commis" ${appF === "fanion" || appF === "plumeau" ? "" : "selected"}>Le Commis</option><option value="fanion" ${appF === "fanion" ? "selected" : ""}>Le Fanion</option><option value="plumeau" ${appF === "plumeau" ? "selected" : ""}>Le Plumeau</option></select></label>
@@ -497,22 +632,12 @@
     const f = d.fanion, gr = f.groupes.map((g) => ({ g, e: forfaitFanion(g) }));
     const q = d.commis.questions.filter((x) => x.app === "fanion");
     // Depuis le 6 décembre 2026 : lu dans la base Supabase du Fanion par son console-pont (plus Firebase)
-    const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Les groupes et les avis du Fanion n’ont pas pu être lus.</b>${f.erreur ? ` ${esc(f.erreur)}` : ""} Touchez Actualiser pour réessayer.</div></section>`;
+    const relier = f.pret ? "" : `<section class="section"><div class="bandeau"><b>Les groupes et les avis du Fanion n’ont pas pu être lus.</b>${f.erreur ? ` ${esc(f.erreur)}` : ""} Rechargez la page pour réessayer.</div></section>`;
     // Onglets : Résumé, Banque de terrains, Répertoire du Québec, Envois et problèmes (maquette, 7 décembre 2026)
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
     // Depuis le 9 décembre 2026 : un seul onglet « Terrains » (banque et répertoire réunis)
-    const O = [["resume", "Résumé"], ["envois", "Envois et problèmes"], ["sources", "Sources de Samuel"], ["fonctions", "Fonctions"]];
-    // Les terrains vivent dans Contenu › Terrains depuis le 10 décembre 2026
-    const o = etat.appOnglet === "fonctions" ? "fonctions" : O.some(([k]) => k === etat.fanionOnglet) ? etat.fanionOnglet : "resume";
-    const onglets = `<div class="onglets-app" role="tablist" aria-label="Rubriques du Fanion">${O.map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-fanion-onglet="${k}" aria-selected="${o === k}">${m}</button>`).join("")}</div>`;
-    if (o === "sources") return onglets + sectionSources();
-    if (o === "fonctions") return onglets + sectionFonctions("fanion");
-    if (o === "envois") {
-      const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
-      return onglets + section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
-        !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
-          tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")) + sectionEnvoisEchec();
-    }
+    if (etat.appOnglet === "brief") return sectionBrief("fanion"); // Brief, Fonctionnalités, Feuille de route, Opérations
+    const onglets = ongletsApp("fanion", "apercu") + enBrefApp(d, "fanion");
     return onglets + relier +
       `<section class="section">${chiffres([[gr.length, gr.length > 1 ? "groupes inscrits" : "groupe inscrit"], [gr.filter((x) => x.e.cle === "paye").length, "au forfait Groupe"], [gr.reduce((s, x) => s + (Number(x.g.joueurs) || 0), 0), "joueurs"], [gr.filter((x) => Date.now() - t(x.g.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
       section("Groupes et forfaits", "Après un paiement Stripe, le courriel de Stripe donne le nom du groupe : activez-le ici pour lui ouvrir 32 joueurs pendant 12 mois.",
@@ -616,15 +741,16 @@
   function sectionRepertoire() {
     if (!REP.charge && !REP.en) setTimeout(chargerRepertoire, 0);
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; }), 0); }
-    const titre = "Répertoire des terrains du Québec";
+    const titre = "Répertoire des terrains";
     const sous = "Samuel dresse la liste des clubs de golf, région par région, puis prépare pour chacun l’accès (public, semi-privé ou privé), l’adresse, le site, une photo et un descriptif. Tout est à vérifier : « Créer le terrain » ouvre la fiche de la banque, préremplie, où Samuel peut aussi chercher la carte de pointage.";
     if (!REP.charge) return section(titre, sous, `<p class="charge">Lecture du répertoire…</p>`);
     if (REP.erreur) return section(titre, sous, `<div class="bandeau"><b>Le répertoire n’a pas pu être lu.</b> ${esc(REP.erreur)}<br>Il faut la table « terrains_repertoire » (migration du dépôt le-fanion) et le pont « console-pont » à jour dans le projet Supabase « Le Fanion ». <button class="lien" type="button" data-terr="rep-relire">Réessayer</button></div>`);
     const tous = REP.clubs, parRegion = (r) => tous.filter((c) => c.region === r).length;
-    if (!REGIONS_QC.includes(REP.region)) REP.region = REGIONS_QC.find((r) => tous.some((c) => c.region === r && c.statut === "a_verifier")) || REGIONS_QC.find(parRegion) || REGIONS_QC[0];
+    const AILLEURS = "Hors Québec", horsQc = tous.filter((c) => !REGIONS_QC.includes(c.region));
+    if (!REGIONS_QC.includes(REP.region) && REP.region !== AILLEURS) REP.region = REGIONS_QC.find((r) => tous.some((c) => c.region === r && c.statut === "a_verifier")) || REGIONS_QC.find(parRegion) || REGIONS_QC[0];
     // La recherche porte sur toutes les régions : un club mal classé se trouve quand même (9 décembre 2026, Pinegrove)
     const q = sansAccent(REP.cherche).trim();
-    const choisis = tous.filter((c) => (q ? sansAccent(`${c.nom} ${c.ville} ${c.adresse} ${c.region}`).includes(q) : !REP.region || c.region === REP.region) && (!REP.acces || (REP.acces === "inconnu" ? !c.acces : c.acces === REP.acces)));
+    const choisis = tous.filter((c) => (q ? sansAccent(`${c.nom} ${c.ville} ${c.adresse} ${c.region}`).includes(q) : !REP.region || (REP.region === AILLEURS ? !REGIONS_QC.includes(c.region) : c.region === REP.region)) && (!REP.acces || (REP.acces === "inconnu" ? !c.acces : c.acces === REP.acces)));
     const vus = choisis.filter((c) => c.statut === REP.statut).sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr"));
     const sansFiche = choisis.filter((c) => c.statut === "a_verifier" && !c.ficheLe);
     const regionsVides = REGIONS_QC.filter((r) => !parRegion(r));
@@ -644,13 +770,13 @@
       ${chiffres([[tous.length, tous.length > 1 ? "clubs trouvés" : "club trouvé"], [`${REGIONS_QC.length - regionsVides.length} / ${REGIONS_QC.length}`, "régions faites"], [tous.filter((c) => c.ficheLe).length, "fiches prêtes"], [tous.filter((c) => c.statut === "a_verifier" && !c.ficheLe).length, "fiches à préparer"], [tous.filter((c) => c.statut === "en_banque").length, "dans la banque"]])}
       ${marche}
       <h3 class="sous-titre">Choisir une région</h3>
-      <div class="regions" role="group" aria-label="Régions">${REGIONS_QC.map((r) => { const l = tous.filter((c) => c.region === r), pr = l.filter((c) => c.ficheLe).length;
+      <div class="regions" role="group" aria-label="Régions">${[...REGIONS_QC, ...(horsQc.length || REP.region === AILLEURS ? [AILLEURS] : [])].map((r) => { const l = r === AILLEURS ? horsQc : tous.filter((c) => c.region === r), pr = l.filter((c) => c.ficheLe).length;
         return `<button class="region" type="button" data-terr="rep-choisir" data-region="${esc(r)}" aria-pressed="${REP.region === r}"><b>${esc(r)}</b><span class="barre-prog"><i style="width:${l.length ? Math.round(pr / l.length * 100) : 0}%"></i></span><small>${l.length ? `${pr} ${pr > 1 ? "fiches prêtes" : "fiche prête"} sur ${l.length}` : "Pas encore répertoriée"}</small></button>`; }).join("")}</div>
       <div class="filtres terr-outils"><input type="search" id="rep-cherche" placeholder="Chercher un club, une ville ou une adresse, dans toutes les régions" value="${esc(REP.cherche)}" aria-label="Chercher dans le répertoire"></div>
-      <h3 class="sous-titre">${q ? `Recherche « ${esc(REP.cherche.trim())} » <small class="gris">${pl(choisis.length, "club", "clubs")}, toutes régions</small>` : `${esc(REP.region)} <small class="gris">${pl(parRegion(REP.region), "club", "clubs")}</small>`}</h3>
+      <h3 class="sous-titre">${q ? `Recherche « ${esc(REP.cherche.trim())} » <small class="gris">${pl(choisis.length, "club", "clubs")}, toutes régions</small>` : `${esc(REP.region)} <small class="gris">${pl(REP.region === AILLEURS ? horsQc.length : parRegion(REP.region), "club", "clubs")}</small>`}</h3>
       ${t ? "" : `<div class="gestes rep-gestes">
         ${regionsVides.length ? `<button class="btn claude" type="button" data-terr="rep-regions">Samuel répertorie ${regionsVides.length === REGIONS_QC.length ? "les 17 régions" : `les ${regionsVides.length} régions qui restent`}</button>` : ""}
-        ${REP.region ? `<button class="btn pale claude" type="button" data-terr="rep-une-region">Samuel refait la liste : ${esc(REP.region)}</button>` : ""}
+        ${REP.region && REP.region !== AILLEURS ? `<button class="btn pale claude" type="button" data-terr="rep-une-region">Samuel refait la liste : ${esc(REP.region)}</button>` : ""}
         ${sansFiche.length ? `<button class="btn pale claude" type="button" data-terr="rep-fiches">Samuel prépare ${sansFiche.length > 1 ? `les ${sansFiche.length} fiches` : "la fiche"} qui manque${sansFiche.length > 1 ? "nt" : ""}${REP.region ? ` (${esc(REP.region)})` : ""}</button>` : ""}</div>`}
       <div class="filtres terr-outils">
         <select id="rep-acces" aria-label="Accès"><option value="">Tous les accès</option>${[...Object.entries(ACCES), ["inconnu", "À confirmer"]].map(([k, m]) => `<option value="${k}" ${REP.acces === k ? "selected" : ""}>${m}</option>`).join("")}</select>
@@ -710,7 +836,7 @@
       ${dem ? `<div class="bandeau">Demandé par <b>${esc(dem.proposePar || "un joueur")}</b>${dem.groupeNom ? ` (${esc(dem.groupeNom)})` : ""}, ${esc(ilYA(dem.cree))}.${dem.course && dem.course.site ? ` Site du club : <a href="${esc(/^https?:/i.test(dem.course.site) ? dem.course.site : "https://" + dem.course.site)}" target="_blank" rel="noopener">${esc(dem.course.site)}</a>.` : ""}${changes}
         ${dem.n_photos ? (e.photos.length ? `<div class="terr-photos">${e.photos.map((u, i) => `<button type="button" data-terr="voir-photo" data-i="${i}"><img src="${esc(u)}" alt="Carte de pointage ${i + 1}"></button>`).join("")}</div>${e.grande != null && e.photos[e.grande] ? `<img class="terr-grande" src="${esc(e.photos[e.grande])}" alt="Carte de pointage, en grand">` : "<small>Touchez une photo pour l’agrandir.</small>"}` : "<p class=\"note\">Lecture des photos de la carte…</p>") : ""}</div>` : ""}
       ${!dem && e.photos.length ? `<details><summary>Photos de la carte jointes à ce terrain</summary><div class="terr-photos">${e.photos.map((u, i) => `<button type="button" data-terr="voir-photo" data-i="${i}"><img src="${esc(u)}" alt="Carte ${i + 1}"></button>`).join("")}</div>${e.grande != null && e.photos[e.grande] ? `<img class="terr-grande" src="${esc(e.photos[e.grande])}" alt="Carte de pointage, en grand">` : ""}</details>` : ""}
-      <div class="gestes"><button class="btn pale claude" type="button" data-terr="samuel-carte">Samuel cherche la carte sur le web</button><button class="btn pale claude" type="button" data-terr="samuel-fiche">Samuel prépare la photo et le descriptif</button></div>
+      ${e.repertoireCarte ? "" : `<div class="gestes"><button class="btn pale claude" type="button" data-terr="samuel-carte">Samuel cherche la carte sur le web</button><button class="btn pale claude" type="button" data-terr="samuel-fiche">Samuel prépare la photo et le descriptif</button></div>`}
       ${TERR.samuel ? `<p class="note">${esc(TERR.samuel)}</p>` : ""}
       ${web}${fp && !e.sansFiche ? ficheBloc(fp, "prop") : ""}${fi ? ficheBloc(fi, "neuve") : ""}
       <div class="terr-champs">${champ("Nom du terrain", "name", e.name, 'required maxlength="120" placeholder="Club de golf …, parcours …"')}${champ("Ville", "city", e.city, 'maxlength="80"')}${champ("Région", "region", e.region, 'maxlength="80" placeholder="ex. Montérégie"')}${champ("Site web du club", "site", e.site, 'maxlength="200" placeholder="ex. golfroyallaval.com"')}</div>
@@ -812,6 +938,41 @@
     };
     return `<p class="note">Ce que le joueur verra dans l’app${plusieurs ? ` : ce club donne ${f.parcours.length} terrains` : ""}.</p>${f.parcours.map(une).join("")}`;
   }
+  // Un terrain peut être n’importe où (Francois, 14 décembre 2026) : pays, province ou État, région (liste au Québec, libre ailleurs).
+  // La région gardée dans le répertoire : la région du Québec, sinon « Ontario », « Floride, États-Unis » ou « Guanacaste, Costa Rica ».
+  const PROVINCES_CA = ["Québec", "Alberta", "Colombie-Britannique", "Île-du-Prince-Édouard", "Manitoba", "Nouveau-Brunswick", "Nouvelle-Écosse", "Nunavut", "Ontario", "Saskatchewan", "Terre-Neuve-et-Labrador", "Territoires du Nord-Ouest", "Yukon"];
+  const ETATS_US = ["Alabama", "Alaska", "Arizona", "Arkansas", "Californie", "Caroline du Nord", "Caroline du Sud", "Colorado", "Connecticut", "Dakota du Nord", "Dakota du Sud", "Delaware", "Floride", "Géorgie", "Hawaï", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiane", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New York", "Nouveau-Mexique", "Ohio", "Oklahoma", "Oregon", "Pennsylvanie", "Rhode Island", "Tennessee", "Texas", "Utah", "Vermont", "Virginie", "Virginie-Occidentale", "Washington", "Wisconsin", "Wyoming"];
+  const opts = (l, choisi) => l.map((x) => `<option ${x === choisi ? "selected" : ""}>${esc(x)}</option>`).join("");
+  function champsLieu() {
+    return `<label>Pays<select id="tt-pays"><option>Canada</option><option>États-Unis</option><option value="autre">Autre pays</option></select></label>
+        <label data-lieu="pays-libre" hidden>Nom du pays<input id="tt-pays-libre" maxlength="60" placeholder="ex. Costa Rica"></label>
+        <label data-lieu="province">Province<select id="tt-province">${opts(PROVINCES_CA, "Québec")}</select></label>
+        <label data-lieu="etat" hidden>État<select id="tt-etat"><option value="">À choisir</option>${opts(ETATS_US)}</select></label>
+        <label data-lieu="region-qc">Région<select id="tt-region"><option value="">À choisir</option>${opts(REGIONS_QC)}</select></label>
+        <label data-lieu="region-libre" hidden>Région (facultatif)<input id="tt-region-libre" maxlength="60" placeholder="ex. Muskoka, Guanacaste"></label>`;
+  }
+  function lieuChoisi() {
+    const v = (i) => ((document.getElementById(i) || {}).value || "").trim(), paysChoix = v("tt-pays") || "Canada";
+    const pays = paysChoix === "autre" ? v("tt-pays-libre") : paysChoix, libre = v("tt-region-libre");
+    if (!pays) return { manque: "Écrivez le nom du pays." };
+    if (pays === "Canada") { const province = v("tt-province") || "Québec";
+      if (province === "Québec") return v("tt-region") ? { pays, province, region: v("tt-region") } : { manque: "Choisissez la région du Québec." };
+      return { pays, province, region: libre ? `${libre}, ${province}` : province }; }
+    if (pays === "États-Unis") { const etat = v("tt-etat"); return etat ? { pays, province: etat, region: `${libre ? libre + ", " : ""}${etat}, États-Unis` } : { manque: "Choisissez l’État." }; }
+    return { pays, province: "", region: libre ? `${libre}, ${pays}` : pays };
+  }
+  function montrerLieu() {
+    const v = (i) => (document.getElementById(i) || {}).value || "", pays = v("tt-pays"), qc = pays === "Canada" && v("tt-province") === "Québec";
+    const voir = { "pays-libre": pays === "autre", province: pays === "Canada", etat: pays === "États-Unis", "region-qc": qc, "region-libre": !qc };
+    document.querySelectorAll("[data-lieu]").forEach((l) => { l.hidden = !voir[l.dataset.lieu]; });
+    const libre = document.getElementById("rep-region-libre"); if (libre) libre.hidden = (document.getElementById("rep-region-liste") || {}).value !== "ailleurs";
+  }
+  document.addEventListener("change", (e) => { if (["tt-pays", "tt-province", "rep-region-liste"].includes(e.target.id)) montrerLieu(); });
+  // Une adresse web valide : « https:// » ajouté s’il manque; null si ce n’est pas une adresse
+  function siteValide(x) {
+    const u = String(x || "").trim(); if (!u) return null;
+    try { const a = new URL(/^https?:\/\//i.test(u) ? u : "https://" + u); return /^https?:$/.test(a.protocol) && /\.[a-z]{2,}$/i.test(a.hostname) ? a.href.replace(/\/$/, "") : null; } catch { return null; }
+  }
   // La fiche d’un club, avec les gestes de décision
   function ficheTerr(c, ecrire) {
     const k = etapeTerr(c), l = (c.carte || {}).parcours || [], encours = k === "creation" && (!c.prep || c.prep.etat === "en_cours"), complet = !!c.prep && c.prep.etat === "complete";
@@ -820,21 +981,24 @@
       ["Carte de pointage", encours && !l.length ? "Samuel la prépare…" : resumeCarte(c)]];
     const g = (geste, mot, cls = "btn pale", extra = "") => `<button class="${cls}" type="button" data-terr="${geste}" data-id="${esc(c.id)}" ${extra}>${mot}</button>`;
     const vers = (e, mot, cls) => g("tt-vers", mot, cls, `data-etape="${e}"`);
-    const peutNote = ecrire && !encours && (["creation", "produit"].includes(k) || TT.corriger === c.id);
+    const peutNote = ecrire && !encours && TT.corriger === c.id, peutDemander = ecrire && !encours && ["creation", "produit"].includes(k); // champ replié jusqu’au clic (Francois, 12 décembre 2026)
     const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
       : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
       : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
-      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
+      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-web", "Samuel cherche la carte sur le web", "btn pale claude") + g("tu-web-fiche", "Samuel prépare la photo et le descriptif", "btn pale claude") + g("tu-qr", "Lire un code QR") + g("tu-deposer", "Ajouter une carte de pointage") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
     const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
     return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
       <h3 tabindex="-1">${esc(c.nom)}</h3>
       <dl class="tt-infos">${infos.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
+      ${(c.fichiers || []).length ? `<div class="tt-fichiers"><b>Cartes déposées</b>${c.fichiers.map((f) => `<div class="tu-ligne"><span>${esc(f.nom)}<small>${f.type === "application/pdf" ? "PDF" : "Photo"} · ${esc(jour(f.le))}</small></span><span class="gestes">
+        <button class="lien" type="button" data-terr="tu-fichier-voir" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Voir</button>${ecrire ? `<button class="btn pale claude" type="button" data-terr="tu-fichier-lire" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Lire avec Claude</button><button class="lien" type="button" data-terr="tu-fichier-retirer" data-id="${esc(c.id)}" data-chemin="${esc(f.chemin)}">Retirer</button>` : ""}</span></div>`).join("")}</div>` : ""}
       ${c.correction ? `<p class="note"><b>Dernière demande :</b> ${esc(c.correction.note)}</p>${prepFinie(c) && c.prep.note ? `<p class="note"><b>Réponse de Samuel :</b> ${esc(c.prep.note)}</p>` : ""}` : ""}
       ${encours ? `<div class="bandeau">Samuel ${c.correction ? "fait vos corrections" : "prépare la fiche"}${REP.prep && REP.prep.pause ? " : il est en pause, lancez-le depuis la liste" : ". Quelques minutes suffisent d’habitude"}.</div>` : ""}
+      ${!c.site && !encours ? `<div class="bandeau">Il manque le site web du club. Demandez à Samuel de le trouver (photo et descriptif) ou ajoutez-le à la main : son site, ou à défaut sa page Facebook ou Chronogolf.</div>` : ""}
       ${!encours && c.prep && !complet ? `<div class="bandeau">Pas encore publiable : ${l.length ? "la carte est incomplète" : "aucune carte de pointage trouvée"}. Demandez des corrections à Samuel ou complétez-la à la main.</div>` : ""}
       ${l.length ? ficheJoueur({ ...c, photo: "", parcours: l }) : ""}
       ${peutNote ? `<label class="anim-note">Corrections voulues<textarea id="tt-note" rows="3" maxlength="1500" placeholder="ex. Les handicaps manquent, regarde sur le site du club. Le slope des blancs devrait être 121.">${esc(TT.note)}</textarea></label>` : ""}
-      <div class="gestes">${gestes}${peutNote ? g("tt-corriger", "Demander des corrections") : ""}${ecrire ? choixDeplacer("terr", c.id, c.nom, versTerr(c)) : ""}</div></article>`;
+      <div class="gestes">${peutNote ? g("tt-corriger", "Envoyer", "btn") + g("tt-note-fermer", "Annuler") : (peutDemander ? g("tt-note-ouvrir", "Demander des corrections") : "") + gestes}</div></article>`;
   }
   function vueTerrains() {
     if (!REP.charge && !REP.en) setTimeout(chargerRepertoire, 0);
@@ -860,24 +1024,25 @@
       const clubDe = (c) => REP.clubs.find((x) => x.statut === "en_banque" && x.id === (c.carteSource || {}).repertoire);
       const ligne = (c) => `<div class="tu-ligne tt-ligne"><span><b>${esc(c.name)}</b><small>${esc([c.city, c.region].filter(Boolean).join(" · "))}</small></span>
         <span>${(c.holes || []).length} trous · normale ${parTerrain(c) || "–"}${(c.tees || []).some((t) => t.yards) ? " · verges" : ""}${c.ficheProposee ? `<br><span class="tampon attente">Description à vérifier</span>` : ""}</span>
-        <span class="gestes">${ecrire ? (c.retire ? "" : `<button class="lien" type="button" data-terr="modifier" data-id="${esc(c.id)}">Modifier</button>`) + `<button class="lien" type="button" data-terr="${c.retire ? "remettre" : "retirer"}" data-id="${esc(c.id)}">${c.retire ? "Remettre" : "Retirer"}</button>${!c.retire && clubDe(c) ? choixDeplacer("terr", clubDe(c).id, c.name, versTerr(clubDe(c))) : ""}` : ""}</span></div>`;
+        <span class="gestes">${ecrire ? (c.retire ? "" : `<button class="lien" type="button" data-terr="modifier" data-id="${esc(c.id)}">Modifier</button>`) + `<button class="lien" type="button" data-terr="${c.retire ? "remettre" : "retirer"}" data-id="${esc(c.id)}">${c.retire ? "Remettre" : "Retirer"}</button>` : ""}</span></div>`;
       const tri = (l) => l.filter((c) => (!TU.region || c.region === TU.region) && (!TU.cherche || sansAccent(`${c.name} ${c.city}`).includes(sansAccent(TU.cherche)))).sort(triNom).map(ligne);
       lignes = tri(actifs);
       if (retires.length) fin = `<details class="plus"><summary>Retirés de l’app (${retires.length})</summary><div class="tu-liste">${tri(retires).join("")}</div></details>`;
     } else {
       visibles = clubsEtape(TT.etape);
       lignes = visibles.map((c) => `<div class="tu-ligne tt-ligne">${lot ? `<input type="checkbox" data-tu-coche="${esc(c.id)}" ${TU.coches.has(c.id) ? "checked" : ""} aria-label="Cocher ${esc(c.nom)}">` : ""}
-        <span><b>${esc(c.nom)}</b><small>${esc([c.ville, c.region].filter(Boolean).join(" · "))}</small></span><span>${TT.etape === "creation" && !prepFinie(c) ? "Samuel s’en occupe" : c.prep ? resumeCarte(c) : ""}</span>
-        <span class="gestes"><button class="${TT.etape === "produit" ? "btn" : "lien"}" type="button" data-terr="tt-ouvrir" data-id="${esc(c.id)}">Voir la fiche</button>${ecrire ? choixDeplacer("terr", c.id, c.nom, versTerr(c)) : ""}</span></div>`);
+        <span><b>${esc(c.nom)}</b><small>${esc([c.ville, c.region].filter(Boolean).join(" · "))}</small>${c.site ? "" : `<small class="manque">Site web manquant</small>`}</span><span>${TT.etape === "creation" && !prepFinie(c) ? "Samuel s’en occupe" : c.prep ? resumeCarte(c) : ""}</span>
+        <span class="gestes"><button class="${TT.etape === "produit" ? "btn" : "lien"}" type="button" data-terr="tt-ouvrir" data-id="${esc(c.id)}">Voir la fiche</button></span></div>`);
     }
     const total = lignes.length, montres = TU.voirTout ? lignes : lignes.slice(0, 40);
     const demandes = TT.etape === "recu" && TERR.demandes.length ? `<h3 class="sous-titre">Demandes des organisateurs</h3>${liste(TERR.demandes.map((p) => `<article class="fiche"><span class="tampon attente">${p.type === "maj" ? "Mise à jour" : "Demande"}</span>
       <div class="tete"><b>${esc((p.course || {}).name || "Terrain")}</b><span>${esc(p.proposePar || "un joueur")}${p.groupeNom ? `, ${esc(p.groupeNom)}` : ""}</span><span>${esc(ilYA(p.cree))}</span></div>
       ${ecrire ? `<div class="gestes"><button class="btn" type="button" data-terr="ouvrir-demande" data-id="${esc(p.id)}">Préparer la fiche</button><button class="btn pale" type="button" data-terr="refuser" data-id="${esc(p.id)}">Refuser</button></div>` : ""}</article>`), "")}` : "";
     const ajout = TT.etape === "recu" && ecrire ? `<form class="invite idanim" id="f-terr-ajout"><label>Nom du club<input id="tt-nom" required minlength="3" maxlength="90" placeholder="ex. Club de golf Royal Laval"></label>
-        <label>Ville<input id="tt-ville" maxlength="60"></label><label>Région<select id="tt-region" required><option value="">À choisir</option>${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
-        <label>Site web (facultatif)<input id="tt-site" maxlength="200" inputmode="url"></label><button class="btn" type="submit">Ajouter aux reçus</button></form>
-      <details class="tu-outils"><summary>Demander à Samuel de chercher les clubs d’une région</summary><div class="gestes"><select id="rep-region-liste" aria-label="Région à chercher">${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}</select>
+        <label>Ville<input id="tt-ville" maxlength="60"></label>${champsLieu()}
+        <label>Site web<input id="tt-site" required maxlength="200" inputmode="url" placeholder="ex. golfroyallaval.com" title="Le site du club, ou à défaut sa page Facebook ou Chronogolf"></label><button class="btn" type="submit">Ajouter aux reçus</button></form>
+      <details class="tu-outils"><summary>Demander à Samuel de chercher les clubs d’une région</summary><div class="gestes"><select id="rep-region-liste" aria-label="Région à chercher">${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}<option value="ailleurs">Ailleurs (hors Québec)…</option></select>
+        <input id="rep-region-libre" hidden maxlength="80" placeholder="ex. Ontario, Floride ou Guanacaste, Costa Rica" aria-label="Endroit à chercher">
         <button class="btn pale claude" type="button" data-terr="tu-region">Chercher</button></div>${REP.travail ? `<p class="note">Samuel cherche…</p>` : ""}</details>` : "";
     const pause = REP.prep && REP.prep.pause, attend = REP.clubs.filter((c) => etapeTerr(c) === "creation" && !prepFinie(c)).length;
     const samuel = TT.etape === "creation" && REP.prep && (attend || pause) ? `<div class="tu-samuel"><img src="https://app.lefanion.ai/samuel.webp" alt="" width="44" height="44"><div class="tu-prog"><b>${pause ? "Samuel est en pause." : `Samuel prépare ${pl(attend, "fiche", "fiches")}.`}</b></div>${ecrire ? `<button class="btn pale" type="button" data-terr="tu-pause">${pause ? "Lancer Samuel" : "Mettre en pause"}</button>` : ""}</div>` : "";
@@ -888,7 +1053,7 @@
       ${lot && visibles.length ? `<p><button class="lien" type="button" data-terr="tt-tout">Cocher ${visibles.length > 1 ? `les ${visibles.length} clubs` : "ce club"}</button></p>` : ""}
       <div class="tu-liste${lot ? " tt-lot" : ""}">${montres.join("") || `<p class="vide">Aucun terrain ici${TU.region || TU.cherche ? " avec ces filtres" : ""}.</p>`}</div>${fin}
       ${total > 40 ? `<p><button class="btn pale" type="button" data-terr="tu-plus">${TU.voirTout ? "Voir moins" : `Voir les ${total - 40} autres`}</button></p>` : ""}
-      ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, "club coché", "clubs cochés")}</span>${suite ? `<button class="btn" type="button" data-terr="tt-lot" data-etape="${suite[0]}">${suite[1]}</button>` : ""}${choixDeplacer("terr", "lot", "les clubs cochés", versLot)}<button class="lien" type="button" data-terr="tu-decocher">Décocher</button></div>` : ""}</section>`;
+      ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, "club coché", "clubs cochés")}</span>${suite ? `<button class="btn" type="button" data-terr="tt-lot" data-etape="${suite[0]}">${suite[1]}</button>` : ""}${versLot.some(([k]) => k === "ecarte") ? `<button class="btn pale" type="button" data-terr="tt-lot" data-etape="ecarte">Écarter</button>` : ""}<button class="lien" type="button" data-terr="tu-decocher">Décocher</button></div>` : ""}</section>`;
   }
   // Déplacer un terrain d’une étape à l’autre, comme les animations (10 décembre 2026, demande de Francois). Certaines étapes demandent un geste de plus :
   // « Publiés » passe par la confirmation, « Création » d’une fiche complète demande la correction à faire, sortir de « Publiés » retire le terrain de l’app.
@@ -917,6 +1082,51 @@
     return true;
   }
   // Le choix fait dans « Déplacer vers… » d’une ligne, d’une fiche ou de la barre des cochés
+  const suivanteTerr = (file, id, ici) => { const y = suivante(file, id, (k) => { const c = REP.clubs.find((z) => z.id === k); return !!c && etapeTerr(c) === ici; });
+    if (!y) setTimeout(() => finEtape(nomOnglet(ETAPES_TERR, ici)), 2500); return y; };
+  // Une carte de pointage à déposer : photo (remise en JPEG, 2400 px au plus) ou PDF, 10 Mo au plus
+  function choisirFichierCarte() {
+    return new Promise((res) => {
+      const champ = document.createElement("input"); champ.type = "file"; champ.accept = "image/*,application/pdf";
+      champ.addEventListener("change", async () => {
+        const f = champ.files && champ.files[0]; if (!f) return res(null);
+        if (f.type === "application/pdf") { if (f.size > 10485760) { toast("Ce PDF dépasse 10 Mo.", true); return res(null); } return res(f); }
+        if (!/^image\//.test(f.type)) { toast("Choisissez une photo ou un PDF.", true); return res(null); }
+        try {
+          const img = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(img.width, img.height));
+          const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          const blob = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.85));
+          if (!blob || blob.size > 10485760) { toast("Cette photo est trop grosse.", true); return res(null); }
+          res(new File([blob], "carte.jpg", { type: "image/jpeg" }));
+        } catch (err) { toast("Cette photo n’a pas pu être ouverte (format HEIC?) : prenez-la en JPEG, ou faites une capture d’écran.", true); res(null); }
+      });
+      champ.click();
+    });
+  }
+  // Lecture d’un code QR dans une photo (caméra du téléphone ou fichier de l’ordinateur), avec jsQR 1.4.0 gardé dans vendor/
+  function lireCodeQr() {
+    return new Promise((res) => {
+      const champ = document.createElement("input"); champ.type = "file"; champ.accept = "image/*"; champ.setAttribute("capture", "environment");
+      champ.addEventListener("change", async () => {
+        const f = champ.files && champ.files[0]; if (!f) return res(null);
+        if (!/^image\//.test(f.type) || f.size > 15e6) { toast("Choisissez une photo (15 Mo au plus).", true); return res(null); }
+        try {
+          if (!window.jsQR) await new Promise((ok, non) => { const sc = document.createElement("script"); sc.src = "vendor/jsqr-1.4.0.js"; sc.onload = ok; sc.onerror = () => non(new Error("lecteur de codes QR introuvable")); document.head.appendChild(sc); });
+          const img = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+          const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, cv.width, cv.height);
+          const code = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+          const t = code && String(code.data || "").trim();
+          if (!t) { toast("Aucun code QR trouvé dans cette photo. Rapprochez-vous du code et réessayez.", true); return res(null); }
+          if (!/^https?:\/\/[^\s<>"`]+$/i.test(t)) { toast(`Ce code QR ne mène pas à une page web : « ${t.slice(0, 80)} ».`, true); return res(null); }
+          if (t.length > 120) { toast("L’adresse de ce code QR est trop longue pour Samuel (120 caractères au plus).", true); return res(null); }
+          res(t);
+        } catch (err) { toast(`La photo n’a pas pu être lue : ${err.message}.`, true); res(null); }
+      });
+      champ.click();
+    });
+  }
   async function choisirTerr(id, etape) {
     if (id === "lot") { if (await deplacerTerrs([...TU.coches].filter((x) => REP.clubs.some((y) => y.id === x && etapeTerr(y) === TT.etape)), etape)) TU.coches.clear(); return rendre(); }
     const c = REP.clubs.find((x) => x.id === id); if (!c) return;
@@ -926,7 +1136,8 @@
       const f = document.getElementById("tt-note"); if (f) { f.focus(); f.scrollIntoView({ block: "center" }); }
       return;
     }
-    if (await deplacerTerrs([id], etape) && TT.id === id) TT.id = null;
+    const file = TT.id === id ? clubsEtape(TT.etape).map((x) => x.id) : null, ici = TT.etape;
+    if (await deplacerTerrs([id], etape) && file) { TT.id = suivanteTerr(file, id, ici); rendre(); hautFiche(); return; }
     rendre();
   }
   async function publierTerr(c, b) {
@@ -956,11 +1167,14 @@
     }
     if (!c) return;
     if (g === "tt-vers") { b.disabled = true; await choisirTerr(id, b.dataset.etape); if (b.isConnected) b.disabled = false; return; }
+    if (g === "tt-note-ouvrir" || g === "tt-note-fermer") { TT.corriger = g === "tt-note-ouvrir" ? id : null; rendre(); const f = document.getElementById("tt-note"); if (f) { f.focus(); f.scrollIntoView({ block: "center" }); } return; }
     if (g === "tt-corriger") {
       const note = ((document.getElementById("tt-note") || {}).value || "").trim();
       if (note.length < 3) { const f = document.getElementById("tt-note"); if (f) f.focus(); return toast("Écrivez d’abord ce qu’il faut corriger.", true); }
       b.disabled = true;
-      try { await pontApp("fanion", { action: "repertoire_corriger", id, note }); c.correction = { note, le: Date.now() }; c.etape = "creation"; delete c.prep; TT.note = ""; TT.id = null; TT.corriger = null; toast("Samuel s’en occupe : la fiche reviendra dans Produits si elle est complète, sinon elle reste en Création."); return rendre(); }
+      const file = clubsEtape(TT.etape).map((x) => x.id), ici = TT.etape;
+      try { await pontApp("fanion", { action: "repertoire_corriger", id, note }); c.correction = { note, le: Date.now() }; c.etape = "creation"; delete c.prep; TT.note = ""; TT.corriger = null; toast("Samuel s’en occupe : la fiche reviendra dans Produits si elle est complète, sinon elle reste en Création.");
+        const y = suivante(file, id, (k) => { const z = REP.clubs.find((w) => w.id === k); return k !== id && !!z && etapeTerr(z) === ici; }); TT.id = y; rendre(); hautFiche(); if (!y) setTimeout(() => finEtape(nomOnglet(ETAPES_TERR, ici)), 2500); return; }
       catch (err) { b.disabled = false; return toast(err.message, true); }
     }
     if (g === "tt-publier") return publierTerr(c, b);
@@ -976,16 +1190,69 @@
       catch (err) { return toast(err.message, true); }
     }
     if (g === "tu-region") {
-      const r = (document.getElementById("rep-region-liste") || {}).value; if (!r) return;
+      const choix = (document.getElementById("rep-region-liste") || {}).value, r = choix === "ailleurs" ? ((document.getElementById("rep-region-libre") || {}).value || "").trim() : choix;
+      if (!r || r.length < 2) { toast("Écrivez l’endroit où chercher, par exemple « Ontario » ou « Floride ».", true); return; }
       if (!(await confirmer({ titre: `Refaire la liste : ${r} ?`, texte: "Samuel cherche sur le web les clubs de cette région (environ une minute, quelques sous). Les clubs déjà connus ne changent pas.", bouton: "Lancer Samuel" }))) return;
       return repertorierRegions([r], true);
     }
     if (!c) return;
-    if (g === "tu-corriger" || g === "tu-web") {
+    // « Lire un code QR » : le code est lu ici, dans le navigateur (la photo n’est ni envoyée ni gardée); l’adresse trouvée est montrée,
+    // puis Samuel l’ouvre en premier pour trouver la carte, après votre accord (Francois, 12 décembre 2026)
+    // Cartes de pointage déposées (12 décembre 2026) : dépôt privé du Fanion; Claude lit la carte et pré-remplit « Entrer la carte à la main »
+    if (g === "tu-deposer") {
+      const f = await choisirFichierCarte(); if (!f) return;
+      const r0 = await saisir({ titre: "Nom de cette carte", info: "Un nom par parcours, par exemple « Parcours Rouge ». Le fichier va dans un espace privé, réservé à l’équipe.", etiquette: "Nom", exemple: "ex. Parcours Rouge", bouton: "Envoyer la carte" });
+      if (!r0) return;
+      try {
+        toast("Envoi de la carte…");
+        const { chemin, jeton } = await pontApp("fanion", { action: "repertoire_fichier_envoi", id: c.id, nom: r0.texte, type: f.type, taille: f.size });
+        const fd = new FormData(); fd.append("cacheControl", "3600"); fd.append("", f);
+        const rr = await fetch(`${PROJETS.fanion}/storage/v1/object/upload/sign/cartes-pointage/${chemin}?token=${encodeURIComponent(jeton)}`, { method: "PUT", body: fd, headers: { "x-upsert": "false" } });
+        if (!rr.ok) throw new Error(`l’envoi a échoué (${rr.status})`);
+        const d = await pontApp("fanion", { action: "repertoire_fichier_ajoute", id: c.id, chemin, nom: r0.texte });
+        c.fichiers = d.fichiers; toast("Carte déposée. Cliquez « Lire avec Claude » pour remplir la carte."); rendre();
+      } catch (err) { toast(`La carte n’a pas pu être déposée : ${err.message}`, true); }
+      return;
+    }
+    if (g === "tu-fichier-voir" || g === "tu-fichier-lire" || g === "tu-fichier-retirer") {
+      const chemin = b.dataset.chemin, f = (c.fichiers || []).find((x) => x.chemin === chemin); if (!f) return;
+      if (g === "tu-fichier-retirer") {
+        if (!(await confirmer({ titre: `Retirer « ${f.nom} » ?`, texte: "Le fichier est effacé de l’espace privé. La carte déjà remplie ne change pas.", bouton: "Retirer" }))) return;
+        try { c.fichiers = (await pontApp("fanion", { action: "repertoire_fichier_retirer", id: c.id, chemin })).fichiers; toast("Carte retirée."); rendre(); } catch (err) { toast(err.message, true); }
+        return;
+      }
+      const onglet = g === "tu-fichier-voir" ? window.open("", "_blank") : null; // ouvert tout de suite, sinon le navigateur le bloque
+      try {
+        const { url } = await pontApp("fanion", { action: "repertoire_fichier_lien", id: c.id, chemin });
+        if (onglet) { onglet.opener = null; onglet.location.href = url; return; }
+        b.disabled = true; b.textContent = "Claude lit la carte…";
+        const lu = await appelAvis({ action: "carte_lire", url, type: f.type, nom: `${c.nom}${f.nom ? ` – ${f.nom}` : ""}` });
+        const p = (lu.parcours || [])[0];
+        if (!p) { b.disabled = false; b.textContent = "Lire avec Claude"; return toast(`Claude n’a pas pu lire de carte complète.${lu.notes ? " " + lu.notes : ""}`, true); }
+        const l = (c.carte || {}).parcours || [], nomP = f.nom || p.nom || "";
+        const i = l.findIndex((x) => (x.nom || "").toLowerCase() === nomP.toLowerCase()), index = i >= 0 ? i : l.length;
+        ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, holes: p.holes.map((h) => ({ par: h.par ?? "", si: h.si ?? "" })),
+          tees: p.tees.map((t) => ({ name: t.name, rating: t.rating ?? "", slope: t.slope ?? "", ...(t.yards ? { yards: t.yards } : {}) })) }, null);
+        TERR.edit.repertoireCarte = { id: c.id, index, nom: nomP, autres: Math.max(l.length - 1, 0) };
+        TERR.samuel = `Claude a lu « ${f.nom} » (confiance ${lu.confiance}). Vérifiez chaque trou et chaque tertre avant d’enregistrer.${(lu.parcours || []).length > 1 ? ` La carte a ${lu.parcours.length} parcours : celui-ci est le premier.` : ""}${lu.notes ? " " + lu.notes : ""}`;
+        rendre(); hautFiche();
+      } catch (err) { if (onglet) onglet.close(); b.disabled = false; b.textContent = "Lire avec Claude"; toast(err.message, true); }
+      return;
+    }
+    if (g === "tu-qr") {
+      const url = await lireCodeQr(); if (!url) return;
+      if (!(await confirmer({ titre: "Samuel ouvre cette adresse ?", texte: `Adresse trouvée dans le code QR : ${url}. Samuel la lit pour trouver la carte de pointage; vous vérifiez la carte avant de publier.`, bouton: "Ouvrir avec Samuel" }))) return;
+      const l = (c.carte || {}).parcours || [], p = l[0] || null;
+      ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, holes: p ? p.holes : [], tees: p ? p.tees : [] }, null);
+      TERR.edit.repertoireCarte = { id: c.id, index: 0, nom: p ? p.nom || "" : "", autres: l.length - 1 }; TERR.edit.qr = url; rendre();
+      return gesteTerrain({ dataset: { terr: "samuel-carte" }, disabled: false });
+    }
+    if (g === "tu-corriger" || g === "tu-web" || g === "tu-web-fiche") {
       const l = (c.carte || {}).parcours || [], p = l[0] || null;
       ouvrirTerrain({ name: c.nom, city: c.ville, region: c.region, site: c.site, holes: p ? p.holes : [], tees: p ? p.tees : [] }, null);
       TERR.edit.repertoireCarte = { id: c.id, index: 0, nom: p ? p.nom || "" : "", autres: l.length - 1 }; rendre();
-      if (g === "tu-web") { const bt = document.querySelector('[data-terr="samuel-carte"]'); if (bt) bt.click(); }
+      // Les deux boutons de Samuel sont sur la fiche (étape d’avant la saisie à la main) : ils ouvrent la carte et lancent sa recherche
+      if (g !== "tu-corriger") gesteTerrain({ dataset: { terr: g === "tu-web" ? "samuel-carte" : "samuel-fiche" }, disabled: false });
       return;
     }
   }
@@ -1021,7 +1288,7 @@
       b.disabled = true; TERR.samuel = g === "samuel-carte" ? "Samuel lit le site du club et les sites de cartes de pointage… (jusqu’à une minute)" : "Samuel cherche une photo et écrit un descriptif… (jusqu’à une minute)"; rendre();
       try {
         if (g === "samuel-carte") {
-          const d = await samuelTerrain({ action: "carte", nom: e.name, ville: e.city, region: e.region, frais: true });
+          const d = await samuelTerrain({ action: "carte", nom: e.name, ville: e.city, region: e.region, frais: true, ...(e.qr ? { site: e.qr } : {}) });
           const h = (d.holes || []).slice(0, 18);
           if (h.length === 9 || h.length === 18) e.holes = h.map((x) => ({ par: x.par ?? "", si: x.si ?? "" }));
           if ((d.tees || []).length) e.tees = d.tees.map((t) => ({ name: t.name || "", rating: t.rating ?? "", slope: t.slope ?? "" }));
@@ -1079,7 +1346,9 @@
       return;
     }
     if (g === "rep-ecarter" || g === "rep-remettre") {
-      try { await pontApp("fanion", { action: "repertoire_statut", id, statut: g === "rep-ecarter" ? "ecarte" : "a_verifier" }); c.statut = g === "rep-ecarter" ? "ecarte" : "a_verifier"; toast(g === "rep-ecarter" ? "Club écarté du répertoire." : "Club remis à vérifier."); return rendre(); }
+      const file = TT.id === id ? clubsEtape(TT.etape).map((x) => x.id) : null, ici = TT.etape;
+      try { await pontApp("fanion", { action: "repertoire_statut", id, statut: g === "rep-ecarter" ? "ecarte" : "a_verifier" }); c.statut = g === "rep-ecarter" ? "ecarte" : "a_verifier"; toast(g === "rep-ecarter" ? "Club écarté du répertoire." : "Club remis à vérifier.");
+        if (file && etapeTerr(c) !== ici) { TT.id = suivanteTerr(file, id, ici); rendre(); hautFiche(); return; } return rendre(); }
       catch (err) { return toast(err.message, true); }
     }
     if (g === "rep-creer") {
@@ -1113,7 +1382,7 @@
     const p = d.plumeau || { comptes: [] }, cp = p.comptes || [];
     const q = d.commis.questions.filter((x) => x.app === "plumeau");
     const r = d.retour || { idees: [] };
-    const idees = r.idees.filter((i) => i.app === "plumeau");
+    const idees = r.idees.filter((i) => lieuIdee(i) === "plumeau");
     const somme = (k) => cp.reduce((s, c) => s + (Number(c[k]) || 0), 0);
     const pilote = cp.filter((c) => Number(c.liens) + Number(c.archives) >= 20 && (Number(c.archives) > 0 || Number(c.sugg_gardees) > 0)).length;
     const j30 = (d.couts || []).filter((c) => c.app === "plumeau" && Date.now() - t(c.cree) < 30 * JOUR).reduce((s, c) => s + Number(c.cout_usd || 0), 0);
@@ -1192,26 +1461,14 @@
     const [mot, cls] = STATUTS_ANIM[a.statut] || STATUTS_ANIM.a_approuver;
     return `<article class="fiche">
       <div class="tete"><span class="tampon${cls}">${esc(mot)}</span>${puce(cleApp(a.app))}<b>${esc(a.titre)}</b>${a.section ? `<span>${esc(a.section)}</span>` : ""}<span>${esc(a.statut === "a_approuver" ? "ajoutée " + moment(a.cree_le) : "décidée " + moment(a.decide_le))}</span></div>
-      ${apercu && a.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(a.apercu_url)}" title="Aperçu : ${esc(a.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${APERCU_INTEGRE && apercu && a.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(a.apercu_url))}" title="Aperçu : ${esc(a.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
       ${a.note && a.statut !== "a_approuver" ? `<p class="note"><b>Note :</b> ${esc(a.note)}</p>` : ""}
       ${a.statut === "a_approuver" ? `<label class="anim-note">Note (facultative)<textarea id="anim-note-${esc(a.id)}" rows="2" maxlength="2000" placeholder="ex. Plus lent au début, le texte est trop petit">${esc(a.note || "")}</textarea></label>` : ""}
       <div class="gestes">
         ${a.statut === "a_approuver" ? `<button class="btn" data-animation="${esc(a.id)}" data-statut="approuvee">Approuver</button><button class="btn pale" data-animation="${esc(a.id)}" data-statut="refusee">Refuser</button>`
           : `<button class="btn pale" data-animation="${esc(a.id)}" data-statut="a_approuver">Remettre à approuver</button>`}
-        ${a.apercu_url ? `<a class="lien" href="${esc(a.apercu_url)}" target="_blank" rel="noopener">Ouvrir l'aperçu</a>` : ""}
+        ${a.apercu_url ? `<a class="lien" href="${esc(urlApercu(a.apercu_url))}" target="_blank" rel="noopener">Ouvrir l'aperçu</a>` : ""}
       </div></article>`;
-  }
-  // Approbation : les animations ajoutées cachées dans l'app, à approuver ou refuser (les refusées restent ici)
-  function sectionAnimations(c) {
-    const sous = "Les nouvelles animations sont ajoutées cachées dans l'app. Regardez l'aperçu, puis Approuver (elle paraît dans l'app au prochain chargement, sans republier) ou Refuser (avec une note pour la corriger).";
-    const an = c.animations;
-    if (!an) return section("Approbation", sous, `<div class="bandeau">Les animations n'ont pas pu être lues${c.animations_erreur ? ` : ${esc(c.animations_erreur)}` : ""}.</div>`);
-    const liees = new Set((c.idees_animation || []).map((i) => i.animation_id).filter(Boolean));
-    const aFaire = an.filter((a) => a.statut === "a_approuver" && !liees.has(a.id)), refusees = an.filter((a) => a.statut === "refusee" && !liees.has(a.id));
-    if (!aFaire.length && !refusees.length) return "";
-    return section("Animations hors parcours", sous,
-      liste(aFaire.map((a) => ficheAnimation(a, true)), "Aucune animation à approuver.") +
-      (refusees.length ? `<details class="plus"><summary>Refusées (${refusees.length})</summary>${liste(refusees.map((a) => ficheAnimation(a, false)), "")}</details>` : ""));
   }
   // Avis de vive voix des testeurs (L’Établi – Compte, avis_testeurs; menu de Philippe dans les apps).
   // Claude analyse chaque nouvel avis à l'ouverture (console-idee-avis, action « testeur »; gardé avec app = "testeur").
@@ -1223,12 +1480,12 @@
     for (const a of liste) {
       const k = cleAvisTesteur(a);
       if (etat.avisEnCours[k] || (!forcer && (etat.avisIdees || {})[k])) continue;
-      etat.avisEnCours[k] = true; if (["problemes", "applications", "contenu"].includes(etat.vue)) rendre();
+      etat.avisEnCours[k] = true; if (["beta", "applications", "contenu"].includes(etat.vue)) rendre();
       try {
         const r = await appelAvis({ action: "testeur", rafraichir: !!forcer, avis: { id: a.id, app: a.app, mode: a.mode, texte: a.texte, page: a.page, appareil: a.appareil } });
         etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
       } catch (e) { toast(e.message, true); etat.avisTesteurEchec = true; }
-      delete etat.avisEnCours[k]; if (["problemes", "applications", "contenu"].includes(etat.vue)) rendre();
+      delete etat.avisEnCours[k]; if (["beta", "applications", "contenu"].includes(etat.vue)) rendre();
       if (etat.avisTesteurEchec) break;
     }
   }
@@ -1242,15 +1499,15 @@
           ${x.resume ? `<p class="resume">${esc(x.resume)}</p>` : ""}<p><b>Action :</b> ${esc(x.action)}</p>
           ${(x.autres_points || []).length ? `<p class="note"><b>Aussi :</b> ${x.autres_points.map(esc).join(" · ")}</p>` : ""}</div>` : "";
     return `<article class="fiche">
-      <div class="tete">${etatT}${puce(cleApp(a.app))}<b>${ic} ${esc(genre)}</b><span>${esc(moment(a.cree_le))}</span><span>${esc(p.nom || a.etiquette || "Testeur")}${a.etiquette && p.nom ? ` (${esc(a.etiquette)})` : ""}</span>${a.mode ? `<span>mode ${esc(MODES_BETA[a.mode] || a.mode)}</span>` : ""}${a.appareil ? `<span>${esc(a.appareil)}</span>` : ""}${a.page && a.page !== "/" ? `<span>écran ${esc(a.page)}</span>` : ""}</div>
+      <div class="tete">${etatT}${puce(lieuTesteur(a))}${lieuTesteur(a) !== cleApp(a.app) ? `<span>reçu dans ${esc(nomApp[cleApp(a.app)] || a.app)}</span>` : ""}<b>${ic} ${esc(genre)}</b><span>${esc(moment(a.cree_le))}</span><span>${esc(p.nom || a.etiquette || "Testeur")}${a.etiquette && p.nom ? ` (${esc(a.etiquette)})` : ""}</span>${a.mode ? `<span>mode ${esc(MODES_BETA[a.mode] || a.mode)}</span>` : ""}${a.appareil ? `<span>${esc(a.appareil)}</span>` : ""}${a.page && a.page !== "/" ? `<span>écran ${esc(a.page)}</span>` : ""}</div>
       <blockquote>${esc(a.texte)}</blockquote>
       ${analyse}
       <div class="gestes">
         ${a.statut === "nouveau" ? `<button class="btn" data-avis-testeur-statut="${esc(a.id)}" data-statut="fait">C'est fait</button><button class="btn pale" data-avis-testeur-statut="${esc(a.id)}" data-statut="ecarte">Écarter</button>`
           : `<button class="btn pale" data-avis-testeur-statut="${esc(a.id)}" data-statut="nouveau">Remettre à traiter</button>`}
         ${(etat.avisEnCours || {})[k] ? "" : `<button class="btn pale claude" data-avis-testeur-claude="${esc(a.id)}">${x ? "Redemander à Claude" : "Demander à Claude"}</button>`}
-        ${p.cellulaire ? `<a class="lien" href="sms:${esc(p.cellulaire)}">Écrire à ${esc(p.nom || "la personne")}</a>` : ""}
-      </div></article>`;
+        ${btnDep("a:" + k)}${p.cellulaire ? `<a class="lien" href="sms:${esc(p.cellulaire)}">Écrire à ${esc(p.nom || "la personne")}</a>` : ""}
+      </div>${panDep("a:" + k)}</article>`;
   }
   function sectionAvisTesteurs(c) {
     const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouvel avis et recommande une action.";
@@ -1272,27 +1529,90 @@
   // Testeurs bêta (L’Établi – Compte, table testeurs) : un code par personne, entré une fois dans une app,
   // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
   const MODES_BETA = { gratuit: "Gratuit", payant: "Payant", organisateur: "Organisateur", pro: "Pro" };
-  function sectionTesteurs(c) {
+  // Un testeur et une personne du CRM : reliés seulement par le même cellulaire ou le même courriel, jamais par le nom.
+  const memePersonne = (x, p) => { const q = x.personne || {}, cell = cellCrm(q.cellulaire), mail = mailCrm(q.courriel);
+    return !!((cell && cell === p.cellulaire) || (mail && mail === p.courriel)); };
+  const codesTesteur = (d, p) => ((d.compte || {}).testeurs || []).filter((x) => memePersonne(x, p));
+  // « Inviter » (Francois, 13 décembre 2026) : le texto et le courriel partent de VOTRE téléphone ou de votre courriel, déjà écrits.
+  // Le lien personnel porte le code (?ami=CODE, lu par l’enveloppe bêta des apps), et le rôle quand le code a un profil. Rien n’est gardé.
+  const ROLE_PROFIL = { "organisateur-gang": "organisateur", "pro-club": "organisateur", "joueur-invite": "participant", "joueur-ligue": "participant" };
+  const lienInvitation = (x) => { const k = cleApp(x.app || ""), b = k && BETAS[k]; if (!b) return "";
+    const u = new URL(b); u.searchParams.set("ami", x.code); if (ROLE_PROFIL[x.profil]) u.searchParams.set("role", ROLE_PROFIL[x.profil]); return u.toString(); };
+  const btnInviter = (x) => etat.role === "lecture" || !x.actif && x.actif !== undefined || !lienInvitation(x) ? "" : ` <button class="lien" type="button" data-inviter="${esc(x.code)}" data-app="${esc(x.app)}" data-profil="${esc(x.profil || "")}">Inviter</button>`;
+  function ouvrirInvitation(x) {
+    const k = cleApp(x.app), nom = nomApp[k] || k, lien = lienInvitation(x);
+    const texteDe = (prenom) => `Salut${prenom ? " " + prenom : ""}! Tu testes ${nom} avec moi samedi. Ton lien (ton code est dedans) : ${lien} Deux minutes, rien ne part pour vrai.`;
+    const dlg = document.createElement("dialog"); dlg.className = "dlg-inviter";
+    dlg.innerHTML = `<form method="dialog" class="dlg-inviter-f">
+      <b class="dlg-inviter-titre">Inviter avec le code ${esc(x.code)}</b>
+      <p class="note">Le message part de votre téléphone ou de votre courriel. Vérifiez-le, puis appuyez sur Envoyer dans l’app qui s’ouvre. Rien n’est gardé ici.</p>
+      <label>Prénom du testeur<input name="prenom" maxlength="40" autocomplete="off"></label>
+      <label>Message<textarea name="texte" rows="5" maxlength="600">${esc(texteDe(""))}</textarea></label>
+      <p class="note">Lien personnel : ${esc(lien)}</p>
+      <div class="gestes"><a class="btn" data-par="texto" href="#">Texto</a><a class="btn pale" data-par="courriel" href="#">Courriel</a><button class="btn pale" type="button" data-par="copier">Copier le message</button><button class="lien" value="fermer">Fermer</button></div></form>`;
+    document.body.appendChild(dlg);
+    const f = dlg.querySelector("form"), ta = f.texte; let touche = false;
+    const maj = () => { const t = ta.value.trim();
+      f.querySelector('[data-par="texto"]').href = `sms:?&body=${encodeURIComponent(t)}`;
+      f.querySelector('[data-par="courriel"]').href = `mailto:?subject=${encodeURIComponent(`Ton accès au bêta de ${nom}`)}&body=${encodeURIComponent(t)}`; };
+    f.prenom.addEventListener("input", () => { if (!touche) ta.value = texteDe(f.prenom.value.trim()); maj(); });
+    ta.addEventListener("input", () => { touche = true; maj(); });
+    f.querySelector('[data-par="copier"]').addEventListener("click", async () => { try { await navigator.clipboard.writeText(ta.value.trim()); toast("Message copié."); } catch { toast("La copie n’a pas fonctionné : sélectionnez le texte.", true); } });
+    dlg.addEventListener("close", () => dlg.remove());
+    maj(); dlg.showModal(); f.prenom.focus();
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-inviter]"); if (!b) return; e.preventDefault(); ouvrirInvitation({ code: b.dataset.inviter, app: b.dataset.app, profil: b.dataset.profil }); });
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-tst-tri]"); if (!b) return;
+    const c = b.dataset.tstTri, T = etat.tstTri = etat.tstTri || { col: "", sens: 1 };
+    if (c === "effacer") etat.tstF = {}; else if (T.col === c) T.sens = -T.sens; else { T.col = c; T.sens = c === "utilise" ? -1 : 1; }
+    rendre(); });
+  $("#page").addEventListener("input", (e) => { const f = e.target.closest("[data-tst-f]"); if (!f) return;
+    (etat.tstF = etat.tstF || {})[f.dataset.tstF] = f.value; const fin = f.selectionEnd; rendre();
+    if (f.id === "tst-cherche") { const n = document.getElementById("tst-cherche"); if (n) { n.focus(); try { n.setSelectionRange(fin, fin); } catch {} } } });
+  function sectionTesteurs(c, gens = []) {
     const ts = c.testeurs;
     const sous = "Donnez un code à chaque testeur. Il crée son compte normalement (« Continuer »), entre le code une fois dans l'app, puis choisit dans son profil un « Mode bêta » : gratuit, payant, organisateur ou pro. Il peut en changer en tout temps. Un code retiré redonne l'app normale à la personne.";
     if (!ts) return section("Testeurs bêta", sous, `<div class="bandeau">Les codes n'ont pas pu être lus${c.testeurs_erreur ? ` : ${esc(c.testeurs_erreur)}` : ""}.</div>`);
     const n = Math.max(1, Math.min(100, Number(etat.nbCodes) || 10));
     const pris = ts.filter((x) => x.uid).length;
+    // Trier (clic sur un titre de colonne) et filtrer (Francois, 14 décembre 2026)
+    const F = etat.tstF = etat.tstF || {}, T = etat.tstTri = etat.tstTri || { col: "", sens: 1 };
+    const nomT = (x) => (x.personne ? x.personne.nom || "Sans nom" : x.nom || "").toLowerCase();
+    const modesT = (x) => Object.values(x.modes || {}).map((m) => MODES_BETA[m] || m);
+    const cles = { code: (x) => x.code, app: (x) => x.app ? nomApp[cleApp(x.app)] || x.app : "~", testeur: nomT, utilise: (x) => x.utilise_le || "", mode: (x) => modesT(x).join(", ") || "~", etat: (x) => x.actif ? "0" : "1" };
+    const cherche = String(F.cherche || "").toLowerCase().trim();
+    const vus = ts.filter((x) => (!F.app || (F.app === "toutes" ? !x.app : cleApp(x.app || "") === F.app)) && (!F.usage || (F.usage === "oui") === !!x.uid)
+      && (!F.etat || (F.etat === "actif") === !!x.actif) && (!F.mode || modesT(x).includes(F.mode))
+      && (!cherche || [x.code, nomT(x), x.nom, x.personne && x.personne.courriel].filter(Boolean).join(" ").toLowerCase().includes(cherche)));
+    if (T.col && cles[T.col]) vus.sort((a, b) => T.sens * String(cles[T.col](a)).localeCompare(String(cles[T.col](b)), "fr", { numeric: true }));
+    const appsT = [...new Set(ts.filter((x) => x.app).map((x) => cleApp(x.app)))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const modesTous = [...new Set(ts.flatMap(modesT))].sort((a, b) => a.localeCompare(b, "fr"));
+    const opt = (v, mot, cur) => `<option value="${esc(v)}"${cur === v ? " selected" : ""}>${esc(mot)}</option>`;
+    const tri = (col, mot) => ({ t: mot, html: `<button class="lien tri-col" type="button" data-tst-tri="${col}" aria-label="Trier par ${esc(mot)}">${esc(mot)}${T.col === col ? (T.sens > 0 ? " ▲" : " ▼") : ""}</button>` });
+    const filtres = `<div class="filtres terr-outils"><input type="search" data-tst-f="cherche" id="tst-cherche" placeholder="Chercher un code, un nom ou un courriel" value="${esc(F.cherche || "")}" aria-label="Chercher un testeur">
+      <select data-tst-f="app" aria-label="App">${opt("", "Toutes les apps", F.app || "")}${appsT.map((k) => opt(k, nomApp[k] || k, F.app)).join("")}${ts.some((x) => !x.app) ? opt("toutes", "Sans app précise", F.app) : ""}</select>
+      <select data-tst-f="usage" aria-label="Utilisé">${opt("", "Utilisés ou non", F.usage || "")}${opt("oui", "Utilisés", F.usage)}${opt("non", "Pas encore utilisés", F.usage)}</select>
+      ${modesTous.length ? `<select data-tst-f="mode" aria-label="Mode">${opt("", "Tous les modes", F.mode || "")}${modesTous.map((m) => opt(m, m, F.mode)).join("")}</select>` : ""}
+      <select data-tst-f="etat" aria-label="État">${opt("", "Actifs et retirés", F.etat || "")}${opt("actif", "Actifs", F.etat)}${opt("retire", "Retirés", F.etat)}</select>
+      ${vus.length !== ts.length ? `<small>${vus.length} sur ${ts.length}</small> <button class="lien" type="button" data-tst-tri="effacer">Tout afficher</button>` : ""}</div>`;
     return section("Testeurs bêta", sous,
       chiffres([[ts.length, ts.length > 1 ? "codes" : "code"], [pris, pris > 1 ? "utilisés" : "utilisé"], [ts.filter((x) => !x.uid && x.actif).length, "libres"], [ts.filter((x) => !x.actif).length, ts.filter((x) => !x.actif).length > 1 ? "retirés" : "retiré"]]) +
       `<form class="invite" id="f-testeurs"><label>Combien de codes<input id="in-nb-codes" type="number" min="1" max="100" value="${n}" required></label>
         <label>Début du code<input id="in-prefixe" maxlength="12" value="${esc(etat.prefixeCodes || "BETA")}" pattern="[A-Za-z0-9]{2,12}" autocomplete="off"></label>
-        <button class="btn" type="submit" id="b-creer-codes">Créer ${n} code${n > 1 ? "s" : ""}</button></form>` +
-      table([{ t: "Code" }, { t: "Testeur" }, { t: "Utilisé" }, { t: "Mode par app" }, { t: "État" }],
-        ts.map((x) => {
+        <label>Pour quelle app<select id="in-app-codes"><option value="">Toutes (sans app précise)</option>${(c.apps || []).filter((a) => nomApp[cleApp(a.slug)]).sort((a, b) => nomApp[cleApp(a.slug)].localeCompare(nomApp[cleApp(b.slug)], "fr")).map((a) => `<option value="${esc(a.slug)}"${etat.appCodes === a.slug ? " selected" : ""}>${esc(nomApp[cleApp(a.slug)])}</option>`).join("")}</select></label>
+        <button class="btn" type="submit" id="b-creer-codes">Créer ${n} code${n > 1 ? "s" : ""}</button></form>
+      <p class="note">L’app sert d’étiquette et de lien : « Copier » donne le code avec l’adresse de l’app. Le code ouvre quand même toutes les apps.</p>` +
+      filtres + table([tri("code", "Code"), tri("app", "App"), tri("testeur", "Testeur"), tri("utilise", "Utilisé"), tri("mode", "Mode par app"), tri("etat", "État")],
+        vus.map((x) => {
           const p = x.personne, modes = Object.entries(x.modes || {});
-          return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}">Copier</button>`,
-            `<span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>`,
+          return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}" data-copier-app="${esc(x.app || "")}">Copier</button>${btnInviter(x)}`,
+            x.app ? puce(cleApp(x.app)) : `<small>Toutes</small>`,
+            `<div><span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>${gens.filter((g) => memePersonne(x, g)).map((g) => `<small>Fiche CRM : ${ficheBtn(g)}</small>`).join("")}${(() => { const av = (c.avis_testeurs || []).filter((a) => a.code === x.code).length; return av ? `<small><button class="lien" data-vue="problemes">${pl(av, "avis envoyé", "avis envoyés")}</button></small>` : ""; })()}</div>`,
             esc(x.utilise_le ? jour(x.utilise_le) : "–"),
             modes.length ? `<span class="puces">${modes.map(([a, m]) => `<span class="puce-app">${mini(cleApp(a))}${esc(nomApp[cleApp(a)] || a)} : ${esc(MODES_BETA[m] || m)}</span>`).join("")}</span>` : (x.uid ? "aucun choisi" : "–"),
-            `${x.actif ? `<span class="tampon">Actif</span>` : `<span class="tampon neutre">Retiré</span>`} <button class="lien" data-testeur-actif="${esc(x.code)}" data-actif="${x.actif ? "0" : "1"}">${x.actif ? "Retirer" : "Réactiver"}</button>`];
+            `<span>${x.actif ? `<span class="tampon">Actif</span>` : `<span class="tampon neutre">Retiré</span>`} <button class="lien" data-testeur-actif="${esc(x.code)}" data-actif="${x.actif ? "0" : "1"}">${x.actif ? "Retirer" : "Réactiver"}</button></span>`];
         }),
-        "Aucun code pour l'instant. Créez-en ci-dessus."));
+        ts.length ? "Aucun code ne correspond aux filtres." : "Aucun code pour l'instant. Créez-en ci-dessus."));
   }
   // Le site et l'app de chaque app de L'Établi, pour les ouvrir depuis sa page de la console
   const SITES = { echange: "https://app.lechange.ai/", gousset: "https://legousset.ai/", pourquoi: "https://lepourquoi.ai/", commis: "https://lecommis.ai/",
@@ -1306,12 +1626,14 @@
     const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === app);
     const site = SITES[app], appli = fiche && fiche.adresse && fiche.adresse !== site ? fiche.adresse : null;
     const beta = BETAS[app];
-    if (!site && !appli && !beta) return "";
     const lien = (url, mot) => `<a class="btn pale" href="${esc(url)}" target="_blank" rel="noopener">${mot}</a>`;
     // Plus de bouton « Ouvrir le site web » (demande de Francois, 7 décembre 2026) : l'app et la bêta seulement
     const app_ = appli || (site && /^https:\/\/app\./.test(site) ? site : null);
-    if (!app_ && !beta) return "";
-    return `<div class="ouvrir-app">${app_ ? lien(app_, "App") : ""}${beta ? lien(beta, "Bêta") : ""}</div>`;
+    // Un X sur « App » tant que l’app n’est pas « En ligne » : elle ne sera disponible qu’une fois le bêta complété (Francois, 12 décembre 2026).
+    // Le X part tout seul quand le statut passe à « En ligne ». Rien ne change aux vraies adresses.
+    const dispo = statutsApps(d)[app] === "enligne";
+    const ferme = `<span class="btn pale app-indispo" role="img" aria-label="App pas encore disponible : elle le sera quand le bêta sera complété" title="Pas encore disponible : elle le sera quand le bêta sera complété."><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>App</span>`;
+    return app_ || beta ? `<div class="ouvrir-app">${beta ? lien(beta, "Bêta").replace('class="btn pale"', `class="btn pale${statutsApps(d)[app] === "beta" ? " lien-beta-actif" : ""}"`) : ""}${app_ ? (dispo ? lien(app_, "App") : ferme) : ""}</div>` : "";
   };
   // ---------- Fonctions de chaque app (demande de Francois, 9 décembre 2026)
   // Une fiche par app : web/console/fonctions/<app>.json, tenue à jour avec la compétence « etabli-fonctions »
@@ -1324,39 +1646,671 @@
       const r = await fetch(`fonctions/${k}.json`, { cache: "no-cache" });
       FONCTIONS[k] = r.ok ? { d: await r.json() } : { absente: r.status === 404, erreur: r.status !== 404 };
     } catch (e) { FONCTIONS[k] = { erreur: true }; }
-    if (etat.appOnglet === "fonctions") rendre();
+    if (etat.appOnglet === "brief") rendre();
   }
-  function listeFonctions(d) {
-    return d.themes.map((th) => `<h3 class="sous-titre">${esc(th.titre)}</h3><ul class="fonctions">${th.fonctions.map((f) => {
-      const e = ETATS_FONCTION[f.etat];
-      return `<li><b>${esc(f.nom)}</b>${e ? ` <span class="tampon${e[1]}">${e[0]}</span>` : ""}<span>${esc(f.quoi)}</span></li>`;
-    }).join("")}</ul>`).join("");
+  // Les étapes de l’onglet (Francois, 14 décembre 2026 : « la présentation est magnifique, utilise cela dans la console ») :
+  // chaque fonction tombe dans une étape selon son état. Une fiche peut ajouter ses propres étapes (« etapes », puis « etape » sur la fonction),
+  // ou changer le titre et la phrase d’une étape par défaut en reprenant son id. Voir la compétence « etabli-fonctions ».
+  const ETAPES_FONCTION = [
+    { id: "aujourdhui", titre: "Aujourd’hui", court: "en place", sous: "Codé et visible dans l’app.", etats: ["ligne", "beta", "pret", "confirmer"] },
+    { id: "avenir", titre: "À venir", court: "décidé", sous: "Décidé, pas encore codé.", etats: ["prevu"] },
+    { id: "idees", titre: "Idées à décider", court: "en attente d’un oui", sous: "Proposées, pas encore décidées.", etats: ["idee"] }];
+  const ETIQUETTES_FONCTION = { toi: ["toi", " toi"], nouveau: ["nouveau", " nouveau"] };
+  // Les étapes d’une fiche, dans l’ordre : Aujourd’hui, les étapes propres à la fiche, À venir, Idées à décider; seulement celles qui ont du contenu
+  function etapesFonctions(d) {
+    const propres = (d.etapes || []).filter((e) => e && e.id), parId = Object.fromEntries(propres.map((e) => [e.id, e]));
+    const base = ETAPES_FONCTION.map((e) => ({ ...e, ...(parId[e.id] || {}), etats: e.etats }));
+    const liste = [base[0], ...propres.filter((e) => !ETAPES_FONCTION.some((b) => b.id === e.id)), base[1], base[2]].map((e) => ({ ...e, themes: [] }));
+    const ou = (f) => liste.find((e) => e.id === f.etape) || liste.find((e) => (e.etats || []).includes(f.etat)) || liste[0];
+    for (const th of d.themes || []) for (const f of th.fonctions || []) {
+      const e = ou(f); let t = e.themes.find((x) => x.titre === th.titre);
+      if (!t) e.themes.push(t = { titre: th.titre, fonctions: [] });
+      t.fonctions.push(f);
+    }
+    return liste.filter((e) => e.themes.length);
   }
+  // L’état le plus courant d’une étape : dit une fois, pas sur chaque fonction
+  const etatDominant = (e) => { const n = {}; e.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
+    return { n, total: Object.values(n).reduce((a, b) => a + b, 0), dominant: Object.keys(n).sort((a, b) => n[b] - n[a])[0] }; };
+  // Pour le Word : une étape par titre, puis ses thèmes et ses fonctions; les points à trancher à la fin
+  const fonctionsDoc = (d) => etapesFonctions(d).map((e) => { const { dominant } = etatDominant(e); return `<h3>${esc(e.titre)}</h3>${e.themes.map((th) => `${th.titre !== e.titre ? `<p><b>${esc(th.titre)}</b></p>` : ""}<ul>${th.fonctions.map((x) => {
+    const m = [ETATS_FONCTION[x.etat] && x.etat !== dominant && x.etat !== "prevu" && x.etat !== "idee" && ETATS_FONCTION[x.etat][0].toLowerCase(), ETIQUETTES_FONCTION[x.etiquette] && ETIQUETTES_FONCTION[x.etiquette][0]].filter(Boolean);
+    return `<li><b>${esc(x.nom)}</b>${m.length ? ` (${esc(m.join(", "))})` : ""} : ${esc(x.quoi)}</li>`; }).join("")}</ul>`).join("")}`; }).join("") +
+    ((d.a_trancher || []).length ? `<h3>À trancher</h3><ul>${d.a_trancher.map((a) => `<li><b>${esc(a.titre)}</b> : ${esc(a.quoi)}</li>`).join("")}</ul>` : "");
+  // Les thèmes d’une étape en cartes côte à côte. L’état le plus courant de l’étape est dit une fois sous son titre; seuls les autres sont écrits sur la fonction.
+  function cartesFonctions(e, commun) {
+    const { n, total, dominant } = etatDominant(e);
+    const carte = (th) => `<div class="fx-theme">${th.titre !== e.titre ? `<h4>${esc(th.titre)}</h4>` : ""}<ul>${th.fonctions.map((f) => {
+      const et = ETATS_FONCTION[f.etat], eq = ETIQUETTES_FONCTION[f.etiquette];
+      const tags = (et && f.etat !== dominant && f.etat !== "prevu" && f.etat !== "idee" ? `<span class="fx-et${et[1]}">${esc(et[0].toLowerCase())}</span>` : "") + (eq ? `<span class="fx-et${eq[1]}">${esc(eq[0])}</span>` : "");
+      return `<li><b>${esc(f.nom)}</b>${tags}<p>${esc(f.quoi)}</p></li>`; }).join("")}</ul></div>`;
+    // La phrase par défaut d’« Aujourd’hui » dit où se trouvent les fonctions quand ce n’est pas la vraie app (une fiche qui écrit sa propre phrase le dit elle-même)
+    const ou = dominant === "beta" ? "sur l’adresse bêta" : ETATS_FONCTION[dominant] ? ETATS_FONCTION[dominant][0].toLowerCase() : "";
+    const tousDit = !commun && e.id === "aujourdhui" && dominant !== "ligne" && ou && e.sous === ETAPES_FONCTION[0].sous ? ` ${n[dominant] === total ? "Tout" : "Sauf mention, tout"} est ${esc(ou)}.` : "";
+    return { sous: esc(e.sous || "") + tousDit, cartes: e.themes.map(carte).join("") };
+  }
+  // L’onglet Fonctionnalités : bandeau à la couleur de l’app (une tuile par étape), liens vers les sections, cartes par thème, encadré « À trancher »
   function sectionFonctions(k) {
     const x = FONCTIONS[k], c = k === "reception" || k === "accord" ? null : FONCTIONS.commun;
     if (!x) setTimeout(() => chargerFonctions(k), 0);
     if (c === undefined) setTimeout(() => chargerFonctions("commun"), 0);
     if (!x || x.en) return `<p class="charge">Lecture des fonctions…</p>`;
-    if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Touchez Actualiser pour réessayer."}</p>`);
-    const n = {}; x.d.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
-    const bilan = [["ligne", "en ligne"], ["beta", "en bêta"], ["pret", n.pret > 1 ? "prêtes, pas en ligne" : "prête, pas en ligne"], ["confirmer", "à confirmer"], ["prevu", n.prevu > 1 ? "prévues" : "prévue"], ["idee", n.idee > 1 ? "idées à décider" : "idée à décider"]]
-      .filter(([e]) => n[e]).map(([e, m]) => [n[e], m]);
-    return section("Fonctions", `Mise à jour le ${esc(jour(x.d.maj + "T12:00:00"))}.${n.ligne ? " Sans étiquette : la fonction est en ligne." : ""}`, chiffres(bilan) + listeFonctions(x.d)) +
-      (c && c.d ? section("Dans toutes les apps", "Ce que le compte commun donne à chaque app de L’Établi.", `<details class="plus"><summary>Voir les fonctions communes</summary>${listeFonctions(c.d)}</details>`) : "");
+    if (!x.d) return section("Fonctions", "", `<p class="vide alerte">${x.absente ? "La liste des fonctions de cette app n’est pas encore faite." : "La liste des fonctions n’a pas pu être lue. Rechargez la page pour réessayer."}</p>`);
+    const d = x.d, E = etapesFonctions(d), trancher = (d.a_trancher || []).filter((a) => a && a.titre);
+    const nbF = (e) => e.themes.reduce((s, th) => s + th.fonctions.length, 0);
+    const blocs = [...E.map((e) => ({ id: e.id, titre: e.titre, court: e.court || "", nb: nbF(e), ...((c) => ({ sous: c.sous, html: `<div class="fx-grille">${c.cartes}</div>` }))(cartesFonctions(e)) })),
+      ...(trancher.length ? [{ id: "trancher", titre: "À trancher", court: trancher.length > 1 ? "points à décider" : "point à décider", nb: trancher.length, sous: "Les questions ouvertes.",
+        html: trancher.map((a) => `<div class="fx-alerte"><h4>${esc(a.titre)}</h4><p>${esc(a.quoi)}</p></div>`).join("") }] : [])];
+    const cd = c && c.d, commun = cd ? { id: "commun", titre: "Dans toutes les apps", sous: "Ce que le compte commun donne à chaque app de L’Établi.",
+      html: `<div class="fx-grille">${(cd.themes || []).map((th) => cartesFonctions({ titre: "", themes: [th] }, true).cartes).join("")}</div>` } : null;
+    const nom = nomApp[k] || k, fond = `var(--fond-${k}, var(--marque))`, accent = `var(--${k}, var(--marque))`;
+    const aller = (b) => `data-fx-aller="${esc(b.id)}"`;
+    return `<section class="section fx" data-fx-app="${esc(k)}">
+      <header class="fx-tete"><h2>Fonctionnalités</h2><p>${esc(nom)} : ce qui marche aujourd’hui, puis ce qui s’en vient. Dernière mise à jour : ${esc(jour(d.maj + "T12:00:00"))}.</p>
+        <div class="fx-etapes">${blocs.map((b) => `<button type="button" ${aller(b)}><b>${b.nb}</b><span>${esc(b.titre)}${b.court ? ` · ${esc(b.court)}` : ""}</span></button>`).join("")}</div></header>
+      <nav class="fx-liens" aria-label="Sections des fonctionnalités">${[...blocs, ...(commun ? [commun] : [])].map((b) => `<button type="button" ${aller(b)}>${esc(b.titre)}</button>`).join("")}</nav>
+      ${[...blocs, ...(commun ? [commun] : [])].map((b) => `<div class="fx-section${b.id === "commun" ? " fx-commun" : ""}" id="fx-${esc(b.id)}"><h3>${esc(b.titre)}</h3>${b.sous ? `<p class="sous">${b.sous}</p>` : ""}${b.html}</div>`).join("")}
+    </section>`;
   }
-  // Onglets d’une page d’app : Résumé et Fonctions (Le Fanion a les siens, avec Fonctions à la fin)
-  const ongletsApp = (k) => `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k])}">${[["", "Résumé"], ["fonctions", "Fonctions"]].map(([o, m]) =>
-    `<button class="onglet-app" role="tab" type="button" data-aller="${o ? `${k}/${o}` : k}" aria-selected="${(etat.appOnglet || "") === o}">${m}</button>`).join("")}</div>`;
+  // Les tuiles et les liens mènent à leur section sans toucher à l’adresse (le # sert déjà à la navigation de la console)
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-fx-aller]"); if (!b) return;
+    const s = document.getElementById("fx-" + b.dataset.fxAller); if (!s) return;
+    s.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    const h = s.querySelector("h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+  // ---------- « Brief » de chaque app (11 décembre 2026, demande de Francois) : brief et feuille de route, pour le propriétaire seulement, et les fonctions de l’app
+  // (le serveur refuse tout autre compte). Documents internes : jamais dans ce dépôt, gardés ici en mémoire seulement.
+  let BRIEFS = {}, briefEnvoi = "";
+  async function chargerBrief(k) {
+    BRIEFS[k] = { en: true };
+    try { const r = await appel({ action: "brief.lire", app: k }); BRIEFS[k] = { fiche: r.fiche, documents: r.documents || [] }; } catch (e) { BRIEFS[k] = { erreur: e.message }; }
+    if (etat.appOnglet === "brief" || etat.vue === "engins") rendre();
+  }
+  // Page « Engins » (sous Outils, propriétaire seulement) : les engins réutilisables entre les apps, document interne d’equipe-produit
+  function vueEngins() {
+    const x = BRIEFS.engins; if (!x) setTimeout(() => chargerBrief("engins"), 0);
+    const maj = ""; // le bouton « Mettre à jour les briefs » est dans La Vigie (Francois, 14 décembre 2026)
+    if (!x || x.en) return `<p class="charge">Lecture…</p>`;
+    if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
+    const f = (x.fiche || {}).brief;
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans La Vigie : il part avec les briefs, dans le stockage privé.</p>`;
+    return maj + section("Engins réutilisables", `Dernière mise à jour : ${esc(jour(f.modifie))}.`, `<article class="brief">${mdHtml(sansEntete(f))}</article>`);
+  }
+  // Markdown simple vers HTML : tout est échappé d'abord, puis seuls les titres, listes, tableaux, gras, code et liens https sont reconnus
+  function mdHtml(source) {
+    const L = String(source || "").replace(/\u0000/g, "").replace(/\r/g, "").split("\n"), out = [];
+    const ligne = (t) => { const garde = [], mettre = (h) => { garde.push(h); return `\u0000${garde.length - 1}\u0000`; };
+      return esc(t).replace(/`([^`]+)`/g, (_, c) => mettre(`<code>${c}</code>`))
+        .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, (_, m, u) => `${mettre(`<a href="${u}" target="_blank" rel="noopener noreferrer">`)}${m}${mettre("</a>")}`)
+        .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[\s(«])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>").replace(/\u0000(\d+)\u0000/g, (_, n) => garde[n]); };
+    const cases = (t) => t.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => ligne(c.trim().replace(/\\\|/g, "|")));
+    const puceMd = /^\s*(?:[-*]|\d+\.)\s+/, titreMd = /^(#{1,6})\s+(.*)$/;
+    for (let i = 0; i < L.length;) {
+      const t = L[i], h = titreMd.exec(t);
+      if (!t.trim() || /^\s*(-{3,}|\*{3,})\s*$/.test(t)) { i++; continue; }
+      if (h) { out.push(h[1].length < 3 ? `<h3>${ligne(h[2])}</h3>` : `<h4>${ligne(h[2])}</h4>`); i++; continue; }
+      if (/^\s*\|/.test(t) && /^\s*\|?[\s:|-]+$/.test(L[i + 1] || "") && /-/.test(L[i + 1] || "")) {
+        const tetes = cases(t); i += 2; const rangs = [];
+        while (i < L.length && /^\s*\|/.test(L[i])) rangs.push(cases(L[i++]));
+        out.push(`<div class="table-boite brief-table"><table><thead><tr>${tetes.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rangs.map((r) => `<tr>${r.map((c, n) => `<td>${tetes[n] ? `<span class="brief-col">${tetes[n]}</span>` : ""}${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+        continue;
+      }
+      if (puceMd.test(t)) {
+        const num = /^\s*\d/.test(t), items = [];
+        while (i < L.length && L[i].trim()) { if (puceMd.test(L[i])) items.push(L[i].replace(puceMd, "")); else if (/^\s/.test(L[i])) items[items.length - 1] += " " + L[i].trim(); else break; i++; }
+        out.push(`<${num ? "ol" : "ul"}>${items.map((x) => `<li>${ligne(x)}</li>`).join("")}</${num ? "ol" : "ul"}>`); continue;
+      }
+      const cite = /^>\s?/.test(t), par = [];
+      do { par.push(L[i++].replace(/^>\s?/, "").trim()); } while (i < L.length && L[i].trim() && !titreMd.test(L[i]) && !puceMd.test(L[i]) && !/^\s*\|/.test(L[i]) && /^>/.test(L[i]) === cite);
+      out.push(cite ? `<blockquote>${ligne(par.join(" "))}</blockquote>` : `<p>${ligne(par.join(" "))}</p>`);
+    }
+    return out.join("");
+  }
+  // ---------- « Télécharger en Word » (11 décembre 2026, demande de Francois) : un vrai .docx du brief affiché, fabriqué ici,
+  // dans le navigateur (aucune librairie ni service extérieur). On part du HTML de mdHtml : titres, paragraphes, listes, tableaux,
+  // gras, italique, code et liens https. Le fichier est un zip « sans compression » : Word et Google Docs l’ouvrent tel quel.
+  const ZIP_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function zipStocke(fichiers) {
+    const enc = new TextEncoder(), parts = [], centre = []; let pos = 0;
+    const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    for (const [nom, texte] of fichiers) {
+      const n = enc.encode(nom), d = enc.encode(texte); let c = 0xffffffff;
+      for (const o of d) c = ZIP_CRC[(c ^ o) & 255] ^ (c >>> 8);
+      c = (c ^ 0xffffffff) >>> 0;
+      const commun = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(33), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length)];
+      const local = new Uint8Array([...u32(0x04034b50), ...commun, ...u16(0)]);
+      parts.push(local, n, d);
+      centre.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...commun, ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(pos)]), n);
+      pos += local.length + n.length + d.length;
+    }
+    const taille = centre.reduce((s, x) => s + x.length, 0);
+    return new Blob([...parts, ...centre, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(fichiers.length), ...u16(fichiers.length), ...u32(taille), ...u32(pos), ...u16(0)])]);
+  }
+  function briefDocx(titre, sousTitre, html) {
+    const x = (t) => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const liens = [], nums = [], corps = [], LARGEUR = 9360; // lettre 8,5 po, marges de 1 po : 6,5 po utiles (en vingtièmes de point)
+    const run = (t, f) => t ? `<w:r>${f.b || f.i || f.code || f.lien ? `<w:rPr>${f.lien ? `<w:rStyle w:val="Hyperlink"/>` : f.code ? `<w:rStyle w:val="Code"/>` : ""}${f.b ? "<w:b/>" : ""}${f.i ? "<w:i/>" : ""}</w:rPr>` : ""}<w:t xml:space="preserve">${x(t)}</w:t></w:r>` : "";
+    const runs = (el, f = {}) => [...el.childNodes].map((c) => {
+      if (c.nodeType === 3) return run(c.nodeValue.replace(/\s+/g, " "), f);
+      if (c.nodeType !== 1 || c.classList.contains("brief-col")) return "";
+      const t = c.tagName;
+      if (t === "BR") return "<w:r><w:br/></w:r>";
+      if (t === "B" || t === "STRONG") return runs(c, { ...f, b: true });
+      if (t === "I" || t === "EM") return runs(c, { ...f, i: true });
+      if (t === "CODE") return runs(c, { ...f, code: true });
+      if (t === "A" && /^https:\/\//.test(c.getAttribute("href") || "")) {
+        liens.push(c.getAttribute("href")); return `<w:hyperlink r:id="rLien${liens.length}" w:history="1">${runs(c, { ...f, lien: true })}</w:hyperlink>`;
+      }
+      return runs(c, f);
+    }).join("");
+    const para = (contenu, style, plus = "") => `<w:p>${style || plus ? `<w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ""}${plus}</w:pPr>` : ""}${contenu}</w:p>`;
+    const cellule = (el, entete, l) => `<w:tc><w:tcPr><w:tcW w:w="${l}" w:type="dxa"/>${entete ? `<w:shd w:val="clear" w:color="auto" w:fill="E8EFE9"/>` : ""}</w:tcPr>${para(entete ? runs(el, { b: true }) : runs(el), "Tableau")}</w:tc>`;
+    const bloc = (el) => {
+      const t = el.tagName;
+      if (t === "H3") return para(runs(el), "Heading1", el.classList.contains("brief-partie") ? "<w:pageBreakBefore/>" : "");
+      if (t === "H4") return para(runs(el), "Heading2");
+      if (t === "P") return para(runs(el));
+      if (t === "BLOCKQUOTE") return para(runs(el), "Quote");
+      if (t === "UL" || t === "OL") {
+        let id = 1; if (t === "OL") { nums.push(nums.length + 2); id = nums[nums.length - 1]; }
+        return [...el.children].map((li) => para(runs(li), "ListParagraph", `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${id}"/></w:numPr>`)).join("");
+      }
+      const tab = t === "TABLE" ? el : el.querySelector && el.querySelector("table");
+      if (tab) {
+        const rangs = [...tab.querySelectorAll("tr")], n = Math.max(1, ...rangs.map((r) => r.children.length)), l = Math.floor(LARGEUR / n);
+        return `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="${l * n}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${l}"/>`.repeat(n)}</w:tblGrid>` +
+          rangs.map((r) => { const ent = r.parentElement.tagName === "THEAD", cs = [...r.children];
+            while (cs.length < n) cs.push(document.createElement("td"));
+            return `<w:tr>${ent ? `<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>` : `<w:trPr><w:cantSplit/></w:trPr>`}${cs.map((c) => cellule(c, ent, l)).join("")}</w:tr>`; }).join("") + `</w:tbl>` + para("", "", `<w:spacing w:after="0"/>`);
+      }
+      return [...el.children].map(bloc).join("") || (el.textContent.trim() ? para(runs(el)) : "");
+    };
+    const boite = document.createElement("div"); boite.innerHTML = html;
+    corps.push(para(run(titre, {}), "Title"), para(run(sousTitre, { i: true }), "Subtitle"), ...[...boite.children].map(bloc));
+    const W = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`;
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${corps.join("")}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const style = (type, id, nom, ppr, rpr, plus = "") => `<w:style w:type="${type}" w:styleId="${id}"><w:name w:val="${nom}"/>${plus}${ppr ? `<w:pPr>${ppr}</w:pPr>` : ""}${rpr ? `<w:rPr>${rpr}</w:rPr>` : ""}</w:style>`;
+    const vert = `<w:color w:val="24452E"/>`, base = `<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-CA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
+      `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` +
+      style("paragraph", "Title", "Title", `<w:spacing w:after="60"/>`, `<w:b/>${vert}<w:sz w:val="44"/>`, base) +
+      style("paragraph", "Subtitle", "Subtitle", `<w:spacing w:after="360"/>`, `<w:color w:val="666666"/>`, base) +
+      style("paragraph", "Heading1", "heading 1", `<w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/>`, `<w:b/>${vert}<w:sz w:val="30"/>`, base) +
+      style("paragraph", "Heading2", "heading 2", `<w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="1"/>`, `<w:b/>${vert}<w:sz w:val="24"/>`, base) +
+      style("paragraph", "Quote", "Quote", `<w:ind w:left="567"/>`, `<w:i/><w:color w:val="555555"/>`, base) +
+      style("paragraph", "ListParagraph", "List Paragraph", `<w:spacing w:after="60"/><w:ind w:left="720"/>`, "", `<w:basedOn w:val="Normal"/><w:qFormat/>`) +
+      style("paragraph", "Tableau", "Texte de tableau", `<w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/>`, `<w:sz w:val="19"/><w:szCs w:val="19"/>`, `<w:basedOn w:val="Normal"/>`) +
+      style("character", "Hyperlink", "Hyperlink", "", `<w:color w:val="0563C1"/><w:u w:val="single"/>`) +
+      style("character", "Code", "Code", "", `<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/>`) +
+      `<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((b) => `<w:${b} w:val="single" w:sz="4" w:space="0" w:color="BFC8C1"/>`).join("")}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
+    const niveau = (fmt, texte) => `<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${texte}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr>${fmt === "bullet" ? `<w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol" w:hint="default"/></w:rPr>` : ""}</w:lvl>`;
+    const numerotation = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${W}><w:abstractNum w:abstractNumId="0">${niveau("bullet", "")}</w:abstractNum><w:abstractNum w:abstractNumId="1">${niveau("decimal", "%1.")}</w:abstractNum>` +
+      `<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>${nums.map((id) => `<w:num w:numId="${id}"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`).join("")}</w:numbering>`;
+    const R = `http://schemas.openxmlformats.org/officeDocument/2006/relationships`;
+    const relsDoc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rStyles" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rNum" Type="${R}/numbering" Target="numbering.xml"/>${liens.map((u, n) => `<Relationship Id="rLien${n + 1}" Type="${R}/hyperlink" Target="${x(u)}" TargetMode="External"/>`).join("")}</Relationships>`;
+    const maintenant = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    return zipStocke([
+      ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
+      ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rDoc" Type="${R}/officeDocument" Target="word/document.xml"/><Relationship Id="rCore" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
+      ["docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(titre)}</dc:title><dc:creator>L’Établi</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${maintenant}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${maintenant}</dcterms:modified></cp:coreProperties>`],
+      ["word/document.xml", doc], ["word/styles.xml", styles], ["word/numbering.xml", numerotation], ["word/_rels/document.xml.rels", relsDoc],
+    ]);
+  }
+  // Fichier : « Le Fanion - brief produit - 2026-12-11.docx », daté du jour où le brief a été envoyé dans la console
+  // Le titre « # … » et, pour la feuille de route, la première ligne datée (« 11 décembre 2026. Proposition… ») ne s’affichent pas (Francois, 12 décembre 2026)
+  const sansEntete = (d, feuille) => { let t = d.texte.replace(/^\s*#\s+.*\n/, "");
+    if (feuille) t = t.replace(/^\s*\d{1,2}(er)? \S+ \d{4}\.[^\n]*(\n[^\n#-][^\n]*)*\n/, "");
+    return t; };
+  async function telechargerBriefWord(k) {
+    if (!BRIEFS[k] || BRIEFS[k].en) await chargerBrief(k);
+    if (!FONCTIONS[k] || FONCTIONS[k].en) await chargerFonctions(k);
+    const f = (BRIEFS[k] || {}).fiche || {}, fo = (FONCTIONS[k] || {}).d; if (!f.brief && !f.feuille && !fo) return toast("Aucun document à mettre dans Word pour cette app.", true);
+    const nom = nomApp[k] || k, md = (d) => mdHtml(sansEntete(d, d === f.feuille));
+    const jourIso = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+    const quoi = "brief, fonctionnalités et feuille de route";
+    const sous = [f.brief && `Brief écrit le ${jour(f.brief.modifie)}`, fo && `fonctionnalités à jour le ${jour(fo.maj + "T12:00:00")}`, f.feuille && `feuille de route le ${jour(f.feuille.modifie)}`].filter(Boolean).join(", ") + ". Document interne.";
+    const fonctionsHtml = fo ? fonctionsDoc(fo).replace(/<(\/?)h3>/g, "<$1h4>") : "";
+    const parties = [f.brief && ["Brief", md(f.brief)], fo && ["Fonctionnalités", fonctionsHtml], f.feuille && ["Feuille de route", md(f.feuille)]].filter(Boolean);
+    const html = parties.map(([t, h], i) => `<h3${i ? ' class="brief-partie"' : ""}>${t}</h3>` + h).join("");
+    const blob = new Blob([briefDocx(`${nom} — ${quoi}`, sous.charAt(0).toUpperCase() + sous.slice(1), html)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `${nom} - ${quoi} - ${jourIso((f.brief || f.feuille || { modifie: Date.now() }).modifie)}.docx`.replace(/[\\/:*?"<>|]/g, "");
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    return blob;
+  }
+  // ---------- Engin commun : le circuit d’ajout de contenu (14 décembre 2026, demande de Francois) ----------
+  // Le même circuit que Le Fanion › Terrains, réutilisable par app : Reçus → Banque → Création → Produits → Publiés, ou Écartés.
+  // Chaque app donne ses champs (fiche), sa règle « ce qui manque », son agent qui prépare la fiche et son pont vers sa base.
+  // Rien n’arrive dans l’app sans le geste « Publier » de Francois. Première app : La Donne (jeux), base d’essai du bêta.
+  const ETAPES_CIRCUIT = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produits"], ["publie", "5. Publiés"], ["ecarte", "Écartés"]];
+  const CIRC = {}; // état par app : { etape, id, items, existants, charge, en, erreur, travail: Set, ajout }
+  const circ = (k) => (CIRC[k] = CIRC[k] || { etape: "", id: "", items: [], existants: [], charge: false, en: false, erreur: "", travail: new Set(), ajout: false });
+  function vueCircuit(k, C) {
+    const S = circ(k), ecrire = etat.role !== "lecture";
+    if (!S.charge && !S.en) setTimeout(() => chargerCircuit(k, C), 0);
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">${esc(C.titre)}</h2>${ecrire && !S.ajout ? `<button class="btn" type="button" data-circ="ajout-ouvrir" data-app="${k}">Ajouter</button>` : ""}</div>`
+      + (C.avis ? `<p class="note">${C.avis}</p>` : "");
+    if (S.erreur) return titre + `<div class="bandeau"><b>${esc(C.titre)} : lecture impossible.</b> ${esc(S.erreur)} <button class="lien" type="button" data-circ="relire" data-app="${k}">Réessayer</button></div>`;
+    if (!S.charge) return titre + `<p class="charge">Lecture…</p>`;
+    const nb = (e) => S.items.filter((x) => x.etape === e).length;
+    if (!S.etape) S.etape = ["produit", "creation", "recu", "banque"].find((e) => nb(e)) || "banque";
+    const onglets = `<div class="tt-etapes" role="group" aria-label="Étapes">${ETAPES_CIRCUIT.map(([e, m]) => `<button class="filtre" type="button" data-circ="etape-voir" data-app="${k}" data-k="${e}" aria-pressed="${S.etape === e}">${m} (${nb(e)})</button>`).join("")}</div>`;
+    const ajout = S.ajout ? `<form class="carte circ-ajout" data-circ-form="${k}"><label>${esc(C.mot)} à ajouter<input id="circ-nom-${k}" maxlength="80" required placeholder="${esc(C.exemple)}"></label>
+      <label>Site de l’éditeur (facultatif)<input id="circ-site-${k}" type="url" maxlength="500" placeholder="https://…"></label>
+      <div class="gestes"><button class="btn" type="submit">Mettre dans la banque</button><button class="btn pale" type="button" data-circ="ajout-fermer" data-app="${k}">Annuler</button></div></form>` : "";
+    const ouvert = S.id && S.items.find((x) => x.id === S.id);
+    if (ouvert) return titre + `<p><button class="lien" type="button" data-circ="fermer" data-app="${k}">← ${ETAPES_CIRCUIT.find(([e]) => e === ouvert.etape)[1].replace(/^\d\. /, "")}</button></p>` + ficheCircuit(k, C, ouvert, ecrire);
+    const items = S.items.filter((x) => x.etape === S.etape).sort((a, b) => String(b.maj).localeCompare(String(a.maj)));
+    const ligne = (x) => { const m = (x.prep || {}).manque || [], tr = S.travail.has(x.id);
+      return `<div class="tu-ligne circ-ligne"><span><button class="lien" type="button" data-circ="ouvrir" data-app="${k}" data-id="${esc(x.id)}"><b>${esc(x.nom)}</b></button><small>${x.demande ? "Demandé par un organisateur" : "Ajouté par l’équipe"} · ${jour(x.cree)}</small></span>
+        <span>${tr ? `<span class="tampon attente">L’agent prépare la fiche…</span>` : x.etape === "creation" && m.length ? `<span class="manque">Il manque : ${esc(m.join(", "))}</span>` : x.fiche ? esc(C.resume(x.fiche)) : "<small>Pas encore de fiche</small>"}</span>
+        <span class="gestes">${ecrire ? C.gestes(x, tr).map(([g, mot]) => `<button class="lien" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("") : ""}</span></div>`; };
+    return titre + ajout + onglets + `<section class="section">${items.length ? `<div class="tu-liste">${items.map(ligne).join("")}</div>` : `<p class="vide">${C.vide[S.etape] || "Rien à cette étape."}</p>`}</section>`;
+  }
+  function ficheCircuit(k, C, x, ecrire) {
+    const S = circ(k), p = x.prep || {}, f = x.fiche, tr = S.travail.has(x.id), m = p.manque || [];
+    const encadre = tr ? `<div class="bandeau">L’agent prépare la fiche : une à deux minutes. Gardez la console ouverte.</div>`
+      : x.etape === "creation" && !f ? `<div class="bandeau">Pas encore de fiche. Lancez l’agent : il cherche les règles sur le web et les réécrit dans ses mots.</div>`
+      : m.length ? `<div class="bandeau"><b>Pas encore publiable.</b> Il manque : ${esc(m.join(", "))}. Demandez des corrections à l’agent ou relancez-le.</div>`
+      : x.etape === "produit" ? `<div class="bandeau ok">Rien ne manque. Relisez la fiche, puis publiez-la : elle paraîtra dans l’app.</div>` : "";
+    const corr = x.correction ? `<p class="note"><b>Dernière demande :</b> ${esc(x.correction.note)}</p>` : "";
+    const agent = p.note || (p.doutes || []).length || p.cout ? `<div class="carte"><h4>Ce que l’agent en dit</h4>${p.note ? `<p>${esc(p.note)}</p>` : ""}${(p.doutes || []).length ? `<p><b>Doutes :</b></p><ul>${p.doutes.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
+      ${p.cout ? `<p class="note">Coût de la dernière préparation : ${p.cout.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} $ US${p.cout_total > p.cout ? ` (total pour ce ${esc(C.mot.toLowerCase())} : ${p.cout_total.toLocaleString("fr-CA", { maximumFractionDigits: 3 })} $ US)` : ""}.</p>` : ""}</div>` : "";
+    const corrForm = ecrire && !tr && ["creation", "produit"].includes(x.etape) && f ? `<label class="anim-note">Ce qu’il faut corriger<textarea id="circ-corr-${esc(x.id)}" rows="3" maxlength="2000" placeholder="ex. Le pointage du crib se compte aussi pendant le jeu; ajoute la règle du talon"></textarea></label>` : "";
+    const gestes = ecrire ? `<div class="gestes">${C.gestes(x, tr, true).map(([g, mot, pale]) => `<button class="btn${pale ? " pale" : ""}" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("")}</div>` : "";
+    return `<article class="fiche circ-fiche"><div class="tete"><b>${esc(x.nom)}</b><span>${ETAPES_CIRCUIT.find(([e]) => e === x.etape)[1].replace(/^\d\. /, "")}</span>${x.site ? `<a class="lien" href="${esc(x.site)}" target="_blank" rel="noopener">Site donné</a>` : ""}</div>
+      ${encadre}${corr}${f ? C.fiche(f) : ""}${agent}${corrForm}${gestes}</article>`;
+  }
+  async function chargerCircuit(k, C) {
+    const S = circ(k); S.en = true;
+    try { const d = await C.pont({ action: "circuit" }); S.items = d.jeux || d.items || []; S.existants = d.existants || []; S.erreur = ""; }
+    catch (e) { S.erreur = e.message; }
+    finally { S.en = false; S.charge = true; if (pageApp(etat.vue)) rendre(); }
+  }
+  const remplacer = (S, x) => { const i = S.items.findIndex((y) => y.id === x.id); if (i >= 0) S.items[i] = x; else S.items.push(x); };
+  async function gesteCircuit(b) {
+    const k = b.dataset.app, C = CIRCUITS[k], S = circ(k), g = b.dataset.circ, id = b.dataset.id;
+    if (!C) return;
+    if (g === "relire") { S.charge = false; S.erreur = ""; return rendre(); }
+    if (g === "ajout-ouvrir") { S.ajout = true; rendre(); return setTimeout(() => { const i = $(`#circ-nom-${k}`); if (i) i.focus(); }, 0); }
+    if (g === "ajout-fermer") { S.ajout = false; return rendre(); }
+    if (g === "etape-voir") { S.etape = b.dataset.k; S.id = ""; return rendre(); }
+    if (g === "ouvrir") { S.id = id; return rendre(); }
+    if (g === "fermer") { S.id = ""; return rendre(); }
+    const x = S.items.find((y) => y.id === id); if (!x) return;
+    b.disabled = true;
+    try {
+      if (g === "preparer") return await preparerCircuit(k, C, x);
+      if (g === "corriger") {
+        const note = (document.getElementById(`circ-corr-${id}`) || {}).value || "";
+        if (!note.trim()) { toast("Écrivez d’abord ce qu’il faut corriger.", true); return; }
+        const d = await C.pont({ action: "corriger", id, note }); remplacer(S, d.jeu); S.etape = "creation";
+        return await preparerCircuit(k, C, d.jeu, note);
+      }
+      if (g === "publier" && !confirm(`Publier « ${x.nom} » ? ${C.publierPhrase}`)) return;
+      const corps = g === "publier" ? { action: "publier", id } : g === "retirer" ? { action: "retirer", id } : { action: "etape", id, etape: g.replace(/^vers-/, "") };
+      const d = await C.pont(corps); remplacer(S, d.jeu);
+      toast(g === "publier" ? `« ${x.nom} » est dans l’app.` : g === "retirer" ? `« ${x.nom} » est retiré de l’app.` : `« ${x.nom} » : ${ETAPES_CIRCUIT.find(([e]) => e === d.jeu.etape)[1].replace(/^\d\. /, "")}.`);
+      rendre();
+    } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+  }
+  async function preparerCircuit(k, C, x, correction) {
+    const S = circ(k);
+    try {
+      if (x.etape !== "creation") { const d = await C.pont({ action: "etape", id: x.id, etape: "creation" }); remplacer(S, d.jeu); x = d.jeu; }
+      S.travail.add(x.id); rendre();
+      const r = await C.agent({ nom: x.nom, site: x.site || "", deja: [...C.deja, ...S.existants.map((e) => e.nom)].filter(Boolean), ancienne: x.fiche || undefined, correction: correction || (x.correction || {}).note || "" });
+      const d = await C.pont({ action: "fiche", id: x.id, fiche: r.fiche, prep: { doutes: r.doutes, note: r.note, cout: r.cout } });
+      remplacer(S, d.jeu); S.etape = d.jeu.etape;
+      toast(d.jeu.etape === "produit" ? `La fiche de « ${x.nom} » est prête à relire (Produits).` : `La fiche de « ${x.nom} » est incomplète : voir ce qui manque.`);
+    } catch (e) { toast(`${x.nom} : ${e.message}`, true); }
+    finally { S.travail.delete(x.id); rendre(); }
+  }
+  // La Donne : les jeux (base d’essai du bêta tant que La Donne n’a pas de circuit en ligne)
+  const DONNE_PONT = "https://yeunemayvjikivhykzjg.supabase.co/functions/v1/console-jeux";
+  const JEUX_DE_BASE = ["Rami", "Petit train mexicain", "Dame de pique", "Huit américain", "Cribbage", "Bataille", "Uno", "Canasta", "Yahtzee (Yum)", "Poker Texas Hold’em", "Président", "Paquet voleur", "Pêche", "Solitaire (Klondike)", "Dominos classiques", "Skip-Bo", "Sky Team", "Toy Battle", "7 Wonders Duel", "Bomb Busters", "Heat", "Kronologic : Paris 1920", "Dorfromantik", "Azul", "Trio", "The Gang", "5 Crowns"];
+  async function appelFonction(url, corps, cle) {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw new Error("Connexion requise.");
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(cle ? { apikey: CLE_SB } : {}), Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erreur || d.message || `Erreur ${r.status}`);
+    return d;
+  }
+  const paras = (v) => String(v || "").split(/\n+/).map((s) => s.trim()).filter(Boolean).map((s) => `<p>${esc(s)}</p>`).join("");
+  const CIRCUITS = {
+    donne: {
+      titre: "Jeux", mot: "Jeu", exemple: "ex. Rummikub",
+      avis: "Base d’essai du bêta de La Donne : un jeu publié ici paraît seulement dans beta.ladonne.ai. Les 27 jeux de base de l’app ne passent pas par ici.",
+      publierPhrase: "Il paraîtra dans La Donne (bêta) pour tous les joueurs.",
+      pont: (corps) => appelFonction(DONNE_PONT, corps, false),
+      agent: (corps) => appelFonction(`${URL_SB}/functions/v1/console-jeu-fiche`, corps, true),
+      deja: JEUX_DE_BASE,
+      resume: (f) => [f.kind, f.min && f.max ? (f.min === f.max ? `${f.min} joueurs` : `${f.min} à ${f.max} joueurs`) : "", f.time].filter(Boolean).join(" · "),
+      vide: { recu: "Aucune demande reçue. Les demandes des organisateurs (Banque de jeux de l’app) arrivent ici.", banque: "La banque est vide. Ajoutez un jeu avec le bouton « Ajouter ».",
+        creation: "Aucune fiche en préparation.", produit: "Aucune fiche à relire.", publie: "Aucun jeu publié par ce circuit.", ecarte: "Aucun jeu écarté." },
+      gestes: (x, tr, fiche) => tr ? [] : ({
+        recu: [["vers-banque", "Mettre dans la banque"], ["vers-ecarte", "Écarter", true]],
+        banque: [["preparer", "Préparer la fiche"], ["vers-ecarte", "Écarter", true]],
+        creation: [["preparer", x.fiche ? "Relancer l’agent" : "Lancer l’agent"], ...(fiche && x.fiche ? [["corriger", "Demander des corrections", true]] : []), ["vers-ecarte", "Écarter", true]],
+        produit: [["publier", "Publier dans l’app"], ...(fiche ? [["corriger", "Demander des corrections", true]] : []), ["vers-ecarte", "Écarter", true]],
+        publie: [["retirer", "Retirer de l’app", true]],
+        ecarte: [["vers-banque", "Remettre dans la banque"]],
+      })[x.etape] || [],
+      fiche: (f) => `<div class="circ-jeu"><p class="note">${esc([f.kind, f.min && f.max ? `${f.min} à ${f.max} joueurs` : "", f.time, f.score === "high" ? "le plus de points gagne" : f.score === "low" ? "le moins de points gagne" : ""].filter(Boolean).join(" · "))}</p>
+        ${f.quick ? `<p><b>${esc(f.quick)}</b></p>` : ""}${f.gear ? `<p><b>Matériel :</b> ${esc(f.gear)}</p>` : ""}
+        <div class="fx-grille">${[["Mise en place", f.setup], ["Déroulement", f.play], ["Fin et points", f.end]].map(([h, v]) => `<article class="brief fx-carte"><h4>${h}</h4>${paras(v) || `<p class="manque">À compléter</p>`}</article>`).join("")}</div>
+        ${f.tip ? `<p><b>Conseil :</b> ${esc(f.tip)}</p>` : ""}
+        ${(f.sources || []).length ? `<p><b>Sources :</b> ${f.sources.map((s) => `<a class="lien" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.titre || s.url)}</a>`).join(" · ")}</p>` : ""}</div>`,
+    },
+  };
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-circ]"); if (b) { e.preventDefault(); gesteCircuit(b); } });
+  $("#page").addEventListener("submit", async (e) => {
+    const f = e.target.closest("[data-circ-form]"); if (!f) return; e.preventDefault();
+    const k = f.dataset.circForm, C = CIRCUITS[k], S = circ(k), nom = $(`#circ-nom-${k}`).value.trim(), site = $(`#circ-site-${k}`).value.trim();
+    if (!nom) return;
+    const deja = [...C.deja, ...S.items.map((x) => x.nom)].find((n) => sansAccent(n) === sansAccent(nom));
+    if (deja && !confirm(`« ${deja} » existe déjà. L’ajouter quand même ?`)) return;
+    try { const d = await C.pont({ action: "ajouter", nom, site }); S.items.push(d.jeu); S.ajout = false; S.etape = "banque"; toast(`« ${nom} » est dans la banque.`); rendre(); }
+    catch (er) { toast(er.message, true); }
+  });
+  // Opérations : ce qui fait tourner l’app au quotidien, seulement ce qui existe vraiment pour elle
+  function sectionOperations(k) {
+    const d = etat.d || {};
+    if (k === "fanion") {
+      const o = OPS_FANION.some(([x]) => x === etat.fanionOps) && etat.fanionOps !== "terrains" ? etat.fanionOps : "envois";
+      return pillsOpsFanion(o) + (o === "sources" ? sectionSources() : opsEnvoisFanion());
+    }
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (pageApp(etat.vue)) rendre(); }), 0); }
+    if (etat.trouv === undefined) setTimeout(chargerTrouvailles, 0);
+    const env = envoisCrm().filter((e) => cleApp(e.app) === k), pbs = problemesCrm().filter((p) => cleApp(p.app) === k && p.statut === "ouvert");
+    const trouv = (etat.trouv || []).filter((x) => x.app === k && !x.destination && x.statut === "nouvelle");
+    const an = (((d.compte || {}).idees_animation) || []).filter((x) => x.app === k);
+    const parEtape = ONGLETS_ANIM.map(([e, m]) => [m.replace(/^\d\. /, ""), an.filter((x) => ongletAnim(x.etape) === e).length]).filter(([, n]) => n);
+    const parts = [
+      CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k]) : "", // La Donne : le circuit des jeux (engin commun, 14 décembre 2026)
+      env.length || pbs.length ? section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur.",
+        (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir À faire.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
+      trouv.length ? section("Trouvailles à traiter", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).", liste(trouv.map((x) => ficheTrouvaille(x)), "")) : "",
+      an.length ? section("Animations", parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + ".", `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`) : "",
+    ].filter(Boolean);
+    return parts.length ? parts.join("") : section("Opérations", "", `<p class="vide">Rien à faire tourner pour l’instant : ni envois, ni trouvailles, ni animations pour cette app.${etat.crm && etat.trouv !== undefined ? "" : " Lecture…"}</p>`);
+  }
+  const pillsOpsFanion = (o) => `<div class="filtres" role="group" aria-label="Opérations du Fanion">${OPS_FANION.map(([x, m]) => x === "terrains"
+    ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}</button>`
+    : `<button class="filtre" type="button" data-fanion-ops="${x}" aria-pressed="${o === x}">${m}</button>`).join("")}</div>`;
+  function opsEnvoisFanion() {
+    const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
+    return section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
+      !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
+        tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")) + sectionEnvoisEchec();
+  }
+  // En haut de l’Aperçu : le statut de l’app et ce qui vous attend pour elle (tiré de À faire)
+  function enBrefApp(d, k) {
+    // Le statut se change ici, sur l’Aperçu de chaque app (« Statut des apps » quitte la page Applications, Francois, 12 décembre 2026)
+    const st = statutsApps(d)[k], fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k);
+    const expl = fiche ? (STATUTS_APP.find(([v]) => v === (fiche.statut || "")) || ["", "", ""])[2] : "";
+    // Le statut est en pastilles sous le nom de l’app (en-tête de la page), plus ici (Francois, 13 décembre 2026)
+    return fileTaches(d, k);
+  }
+  // Trois onglets sous « Brief » : Brief, Fonctionnalités, Feuille de route (demande de Francois, 12 décembre 2026).
+  // Le brief et la feuille de route : propriétaire seulement (vérifié par le serveur). Les fonctionnalités : tous les comptes de la console.
+  // Plus de bouton « Brief » en haut (Francois, 12 décembre 2026) : une seule rangée d’onglets sur chaque page d’app,
+  // la page de l’app d’abord (Aperçu; Le Fanion : Résumé, Envois et problèmes, Sources de Samuel), puis ses documents.
+  // Standard de Francois (12 décembre 2026) : Aperçu · Brief · Fonctionnalités · Feuille de route · Opérations, pour chaque app (Le Fanion compris)
+  const OPS_FANION = [["envois", "Envois et problèmes"], ["terrains", "Terrains"], ["sources", "Sources de Samuel"]]; // Sources après Terrains (Francois, 12 décembre 2026)
+  const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"], ["docs", "Idées et documents reçus"]] : [["fonctions", "Fonctionnalités"]];
+  function ongletsApp(k, choisi) {
+    const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
+    const word = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="word" data-k="${esc(k)}" title="Brief, fonctionnalités et feuille de route dans un seul fichier Word">Word</button>` : "";
+    // « Télécharger en Word » au bout de la rangée d’onglets : brief, fonctionnalités et feuille de route dans un seul document (Francois, 12 décembre 2026)
+    // Brief, Fonctionnalités et Feuille de route regroupés sous « Product management », en pastilles (Francois, 12 décembre 2026)
+    const D = docsApp(), pm = D.some(([x]) => x === choisi);
+    // « Mettre à jour les briefs » quitte cet onglet pour Outils › Engins (Francois, 13 décembre 2026); « Télécharger en Word » devient « Word »
+    // « Word » descend sur la rangée des pastilles, à droite (Francois, 14 décembre 2026)
+    const pastilles = pm ? `<div class="ligne-pastilles-pm"><div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>${word}</div>` : "";
+    return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div></div>${pastilles}`;
+  }
+  function sectionBrief(k) {
+    if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);
+    // Programme bêta : entre Product management et Opérations, filtré sur l’app de la page (Francois, 13 décembre 2026)
+    if (etat.briefOnglet === "programme-beta") return ongletsApp(k, "programme-beta") + vueProgrammeBeta(etat.d || {}, k);
+    const O = docsApp();
+    const o = O.some(([x]) => x === etat.briefOnglet) ? etat.briefOnglet : O[0][0];
+    const onglets = ongletsApp(k, o);
+    if (o === "fonctions") return onglets + sectionFonctions(k);
+    const x = BRIEFS[k]; if (!x) setTimeout(() => chargerBrief(k), 0);
+    if (!x || x.en) return onglets + `<p class="charge">Lecture du brief…</p>`;
+    if (x.erreur) return onglets + section(o === "brief" ? "Brief" : "Feuille de route", "", `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`);
+    if (o === "docs") return onglets + sectionDocuments(k, x);
+    const f = x.fiche || {}, md = (d) => mdHtml(sansEntete(d, d === f.feuille));
+    const note = "";
+    const nomA = esc(nomApp[k] || k);
+    if (o === "feuille") return onglets + note + (f.feuille
+      ? ((r) => pageFx(k, "Feuille de route", `${nomA} : ce qui s’en vient, étape par étape. Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.feuille, true), true))
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
+    return onglets + note + (f.brief
+      ? ((r) => pageFx(k, "Brief", `${nomA} : l’idée, pour qui, et comment on la bâtit. Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.brief), false))
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
+  }
+  // Brief, Feuille de route et Idées : même habit que Fonctionnalités (Francois, 14 décembre 2026) : bandeau à la couleur de l’app,
+  // une tuile par partie, liens vers les parties, puis les parties en cartes. Le texte des documents ne change pas.
+  function pageFx(k, titre, phrase, blocs, avant = "") {
+    const aller = (b) => `data-fx-aller="${esc(b.id)}"`;
+    return `<section class="section fx" data-fx-app="${esc(k)}">
+      <header class="fx-tete"><h2>${esc(titre)}</h2><p>${phrase}</p>
+        ${blocs.length ? `<div class="fx-etapes">${blocs.map((b) => `<button type="button" ${aller(b)}><b>${esc(b.nb)}</b><span>${esc(b.titre)}${b.court ? ` · ${esc(b.court)}` : ""}</span></button>`).join("")}</div>` : ""}</header>
+      ${"" /* plus de rangée de liens sous les tuiles : les tuiles suffisent (Francois, 14 décembre 2026) */}
+      ${avant}${blocs.map((b) => `<div class="fx-section" id="fx-${esc(b.id)}"><h3>${esc(b.titre)}</h3>${b.sous ? `<p class="sous">${b.sous}</p>` : ""}${b.html}</div>`).join("")}
+    </section>`;
+  }
+  // Un document en parties « ## », chaque partie en cartes « ### »; le texte avant la première partie n’est pas montré
+  function blocsDocument(texte, feuille) {
+    const parts = String(texte || "").split(/\n(?=## )/), intro = /^## /.test(parts[0]) ? "" : parts.shift();
+    const carte = (t, corps) => corps.trim() || t ? `<article class="brief fx-carte">${t ? `<h4>${esc(t)}</h4>` : ""}${mdHtml(corps)}</article>` : "";
+    const blocs = parts.map((p, i) => {
+      const [tete, ...reste] = p.split("\n"), brut = tete.replace(/^##\s+/, "").trim(), m = /^(\d{1,2})[.)]\s*(.+)$/.exec(brut);
+      const corps = reste.join("\n"), sous = corps.split(/\n(?=### )/), debut = /^### /.test(sous[0]) ? "" : sous.shift();
+      const items = (corps.match(/^\s*(?:[-*]|\d+[.)])\s+/gm) || []).length;
+      const cartes = [carte("", debut || ""), ...sous.map((x) => { const [t, ...r] = x.split("\n"); return carte(t.replace(/^###\s+/, "").trim(), r.join("\n")); })].filter(Boolean);
+      return { id: `p${i + 1}`, titre: m ? m[2] : brut, nb: feuille ? items : m ? m[1] : i + 1, court: feuille ? (items > 1 ? "points" : "point") : "",
+        html: cartes.length > 1 ? `<div class="fx-grille">${cartes.join("")}</div>` : cartes.join("") };
+    });
+    return { blocs, avant: "" }; // plus de carte « En bref » (titre et date du document) : Francois, 14 décembre 2026
+  }
+  // « Idées et documents reçus » (Francois, 13 décembre 2026) : les autres fichiers .md du dossier de l’app, en lecture seule.
+  // Ceux de Francois portent une date dans leur nom (ex. clubs-tournois-ligues-2026-12-12.md) et passent en tête.
+  const DOC_LU = {};
+  const dateNomDoc = (nom) => (/-(\d{4}-\d{2}-\d{2})\.md$/i.exec(nom) || [])[1] || "";
+  const titreDoc = (d) => d.titre || (d.nom.replace(/\.md$/i, "").replace(/-\d{4}-\d{2}-\d{2}$/, "").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase()));
+  function sectionDocuments(k, x) {
+    const l = x.documents || [], ouvert = etat.docOuvert && etat.docOuvert.k === k ? l.find((d) => d.nom === etat.docOuvert.nom) : null;
+    if (ouvert) {
+      const cle = `${k}/${ouvert.nom}`, lu = DOC_LU[cle];
+      if (!lu) { DOC_LU[cle] = { en: true }; appel({ action: "brief.document", app: k, nom: ouvert.nom }).then((r) => { DOC_LU[cle] = { texte: r.document.texte }; }, (e) => { DOC_LU[cle] = { erreur: e.message }; }).finally(rendre); }
+      const corps = !lu || lu.en ? `<p class="charge">Lecture…</p>` : lu.erreur ? `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(lu.erreur)}</p>` : `<article class="brief">${mdHtml(lu.texte)}</article>`;
+      return `<p><button class="lien" type="button" data-doc-fermer>← Tous les documents</button></p>` +
+        section(esc(titreDoc(ouvert)), `${dateNomDoc(ouvert.nom) ? "Envoyé par Francois · " : ""}${esc(ouvert.nom)} · ${esc(jour(ouvert.modifie))}.`, corps);
+    }
+    if (!l.length) return section("Idées et documents reçus", "", `<p class="vide">Aucun document reçu pour cette app.</p>`);
+    const date = (d) => dateNomDoc(d.nom) || String(d.modifie || "").slice(0, 10);
+    const tri = (a, b) => date(b).localeCompare(date(a)) || String(b.modifie).localeCompare(String(a.modifie));
+    const deF = l.filter((d) => dateNomDoc(d.nom)).sort(tri), equipe = l.filter((d) => !dateNomDoc(d.nom)).sort(tri);
+    const carte = (d) => `<article class="fx-theme fx-doc"><h4><button class="lien" type="button" data-doc-ouvrir="${esc(d.nom)}">${esc(titreDoc(d))}</button></h4><p class="note">${esc(d.nom)} · ${esc(jour(d.modifie))}</p><p><button class="btn pale" type="button" data-doc-ouvrir="${esc(d.nom)}">Lire</button></p></article>`;
+    const blocs = [deF.length && { id: "francois", titre: "Envoyés par Francois", court: deF.length > 1 ? "idées" : "idée", nb: deF.length, html: `<div class="fx-grille">${deF.map(carte).join("")}</div>` },
+      equipe.length && { id: "equipe", titre: "Documents de l’équipe", court: equipe.length > 1 ? "documents" : "document", nb: equipe.length, html: `<div class="fx-grille">${equipe.map(carte).join("")}</div>` }].filter(Boolean);
+    const der = [...l].sort((a, b) => String(b.modifie).localeCompare(String(a.modifie)))[0];
+    return pageFx(k, "Idées et documents reçus", `${esc(nomApp[k] || k)} : les idées et les documents du dossier de l’app. Plus récent : ${esc(jour(der.modifie))}.`, blocs);
+  }
+  // Les fichiers « produits/<app>/brief.md » et « feuille-de-route.md » d’un dossier choisi; tout le reste est ignoré
+  function briefsDuDossier(fichiers) {
+    const parApp = {}, inconnus = new Set();
+    for (const f of fichiers) {
+      // « Engins » (13 décembre 2026) : engins-reutilisables.md à la racine du dossier part avec les briefs, au même endroit privé
+      if (/^[^/]+\/engins-reutilisables\.md$/.test(f.webkitRelativePath || "")) { parApp.engins = { brief: f }; continue; }
+      // « Plateforme » (14 décembre 2026) : la liste de ce qui touche toutes les apps, tenue par la session My Prompt
+      if (/^[^/]+\/plateforme-a-faire\.md$/.test(f.webkitRelativePath || "")) { parApp.plateforme = { brief: f }; continue; }
+      const a = /(?:^|\/)produits\/([a-z]+)\/([a-z0-9][a-z0-9._-]{0,90}\.md)$/i.exec(f.webkitRelativePath || "");
+      if (a && !/^(brief|feuille-de-route)\.md$/.test(a[2])) { if (pageApp(a[1])) ((parApp[a[1]] = parApp[a[1]] || {}).autres = parApp[a[1]].autres || []).push(f); continue; }
+      const m = /(?:^|\/)produits\/([a-z]+)\/(brief|feuille-de-route)\.md$/.exec(f.webkitRelativePath || ""); if (!m) continue;
+      if (!pageApp(m[1])) { inconnus.add(m[1]); continue; }
+      (parApp[m[1]] = parApp[m[1]] || {})[m[2] === "brief" ? "brief" : "feuille"] = f;
+    }
+    return { parApp, inconnus: [...inconnus] };
+  }
+  // Un seul « Mettre à jour les briefs », dans La Vigie (Francois, 14 décembre 2026). Le navigateur garde l’accès au dossier
+  // equipe-produit choisi (Chrome : « Autoriser à chaque visite »); la console compare alors les dates des fichiers au dernier envoi
+  // et met une ligne dans « À faire » quand un brief a changé. Rien du dossier ne part sans le clic sur le bouton.
+  // Seulement les briefs qui ont changé (Francois, 14 décembre 2026) : la console retient, dans ce navigateur, la date de chaque fichier
+  // envoyé; une app part si un de ses fichiers est nouveau, changé ou retiré. Le premier envoi d’un navigateur envoie tout.
+  const BASE_DOSSIER = "etabli-console", CLE_DERNIER = "console.briefs.dernier", CLE_FICHIERS = "console.briefs.fichiers";
+  const relatif = (f) => String(f.webkitRelativePath || "").replace(/^[^/]+\//, "");
+  const prefixeApp = (k) => k === "engins" ? "engins-reutilisables.md" : k === "plateforme" ? "plateforme-a-faire.md" : `produits/${k}/`;
+  const envoyes = () => { try { return JSON.parse(localStorage.getItem(CLE_FICHIERS) || "{}"); } catch { return {}; } };
+  const fichiersApp = (x) => [x.brief, x.feuille, ...(x.autres || [])].filter(Boolean);
+  function appsChangees(parApp) {
+    const vu = envoyes();
+    return Object.keys(parApp).filter((k) => { const l = fichiersApp(parApp[k]), chemins = new Set(l.map(relatif));
+      return l.some((f) => vu[relatif(f)] !== f.lastModified) || Object.keys(vu).some((c) => c.startsWith(prefixeApp(k)) && !chemins.has(c)); });
+  }
+  const nomsApps = (l) => l.map((k) => k === "engins" ? "Engins" : k === "plateforme" ? "Plateforme" : nomApp[k] || k).join(", ");
+  let briefsApps = [];
+  const idb = (mode, f) => new Promise((res, rej) => { const o = indexedDB.open(BASE_DOSSIER, 1); o.onupgradeneeded = () => o.result.createObjectStore("dossiers");
+    o.onerror = () => rej(o.error); o.onsuccess = () => { let t, q; try { t = o.result.transaction("dossiers", mode); q = f(t.objectStore("dossiers")); } catch (e) { return rej(e); } t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }; });
+  const dossierGarde = () => idb("readonly", (st) => st.get("equipe-produit")).catch(() => null);
+  async function fichiersDuDossier(dir) {
+    const l = [], prendre = async (h, chemin) => { const f = await h.getFile(); l.push({ name: f.name, lastModified: f.lastModified, webkitRelativePath: chemin, text: () => f.text() }); };
+    for await (const [nom, h] of dir.entries()) {
+      if (h.kind === "file" && ["engins-reutilisables.md", "plateforme-a-faire.md"].includes(nom)) await prendre(h, `${dir.name}/${nom}`);
+      if (h.kind === "directory" && nom === "produits") for await (const [app, ha] of h.entries()) if (ha.kind === "directory")
+        for await (const [n, hf] of ha.entries()) if (hf.kind === "file" && /\.md$/i.test(n)) await prendre(hf, `${dir.name}/produits/${app}/${n}`);
+    }
+    return l;
+  }
+  const plusRecent = (fichiers) => Math.max(0, ...briefsFichiers(fichiers).map((f) => f.lastModified));
+  const briefsFichiers = (fichiers) => { const { parApp } = briefsDuDossier(fichiers); return Object.values(parApp).flatMap((x) => [x.brief, x.feuille, ...(x.autres || [])].filter(Boolean)); };
+  let briefsEtat = null; // null : pas vérifié; "change", "ajour", "autoriser" (accès à redonner), "aucun" (dossier jamais choisi)
+  async function verifierBriefs() {
+    if (briefsEtat !== null || etat.role !== "proprio") return; briefsEtat = "…";
+    try {
+      const dir = window.showDirectoryPicker && await dossierGarde();
+      if (!dir) { briefsEtat = "aucun"; return; }
+      if (await dir.queryPermission({ mode: "read" }) !== "granted") { briefsEtat = "autoriser"; return; }
+      briefsApps = appsChangees(briefsDuDossier(await fichiersDuDossier(dir)).parApp); briefsEtat = briefsApps.length ? "change" : "ajour";
+    } catch { briefsEtat = "aucun"; }
+    if (["change", "autoriser"].includes(briefsEtat)) rendre();
+  }
+  async function choisirEtEnvoyerBriefs() {
+    if (!window.showDirectoryPicker) {
+      const champ = document.createElement("input"); champ.type = "file"; champ.webkitdirectory = true; champ.multiple = true;
+      champ.addEventListener("change", () => envoyerBriefs([...champ.files])); return champ.click();
+    }
+    let dir = await dossierGarde();
+    if (dir && await dir.requestPermission({ mode: "read" }) !== "granted") dir = null;
+    if (!dir) { try { dir = await window.showDirectoryPicker({ id: "equipe-produit", mode: "read" }); } catch { return; } await idb("readwrite", (st) => st.put(dir, "equipe-produit")).catch(() => {}); }
+    return envoyerBriefs(await fichiersDuDossier(dir));
+  }
+  function sectionBriefsVigie() {
+    if (etat.role !== "proprio") return "";
+    const dernier = Number(localStorage.getItem(CLE_DERNIER) || 0);
+    return section("Briefs des apps", `Envoie les briefs, les feuilles de route, les documents reçus de chaque app et les engins réutilisables du dossier equipe-produit vers le stockage privé de la console (lisible par vous seulement).${briefsEtat === "change" ? ` <b>Changé depuis le dernier envoi : ${esc(nomsApps(briefsApps))}.</b>` : ""} Seuls les briefs nouveaux ou changés partent.`,
+      `<div class="gestes"><button class="btn${briefsEtat === "change" ? "" : " pale"}" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour")}</button>${dernier ? `<small class="espace-g">Fichier le plus récent envoyé : ${esc(moment(new Date(dernier).toISOString()))}</small>` : ""}</div>`);
+  }
+  // Les lignes du fichier : « - Quoi faire → Endroit » (l’endroit est un nom du menu, « Contenu › Textes » ou le nom d’une app).
+  // « Fait » retire la ligne : la liste des lignes faites est gardée avec le fichier, dans le stockage privé (place « feuille » de sa fiche).
+  const cleLigne = (t) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  function endroitPlateforme(mot) {
+    const m = cleLigne(String(mot || "").split("›").pop()); if (!m) return "";
+    const l = [...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"], ...Object.values(SOUS).flat(), ...Object.entries(nomApp)];
+    return (l.find(([, mot2]) => cleLigne(mot2) === m) || [])[0] || "";
+  }
+  function lignesPlateforme() {
+    if (etat.role !== "proprio") return [];
+    const x = BRIEFS.plateforme; if (!x) { setTimeout(() => chargerBrief("plateforme").then(rendre), 0); return []; }
+    const f = (x.fiche || {}).brief; if (!f) return [];
+    let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
+    return String(f.texte).split(/\r?\n/).map((l) => /^\s*[-*]\s+(?:\[ \]\s+)?(.+)$/.exec(l)).filter(Boolean).map((m) => {
+      const [quoi, ou] = m[1].split(/\s+(?:→|->)\s+/); return { texte: quoi.trim(), vue: endroitPlateforme(ou), ou: (ou || "").trim() };
+    }).filter((l) => l.texte && !faits.includes(cleLigne(l.texte)));
+  }
+  async function plateformeFait(texte) {
+    const x = BRIEFS.plateforme || {}, f = (x.fiche || {}).brief; if (!f) return;
+    let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
+    const dans = new Set(String(f.texte).split(/\r?\n/).map((l) => cleLigne(l.replace(/^\s*[-*]\s+(?:\[ \]\s+)?/, "").split(/\s+(?:→|->)\s+/)[0])));
+    faits = [...new Set([...faits.filter((t) => dans.has(t)), cleLigne(texte)])];
+    const r = await appel({ action: "brief.envoyer", app: "plateforme", docs: { feuille: { texte: JSON.stringify(faits), modifie: new Date().toISOString() } } });
+    BRIEFS.plateforme = { ...x, fiche: r.fiche }; rendre(); toast("C’est noté comme fait.");
+  }
+  $("#page").addEventListener("click", async (e) => { const b = e.target.closest("[data-plateforme-fait]"); if (!b) return; b.disabled = true;
+    try { await plateformeFait(b.dataset.plateformeFait); } catch (err) { b.disabled = false; toast(err.message, true); } });
+  async function envoyerBriefs(fichiers) {
+    const { parApp, inconnus } = briefsDuDossier(fichiers);
+    if (!Object.keys(parApp).length) return toast("Aucun brief trouvé dans ce dossier. Choisissez le dossier « equipe-produit ».", true);
+    const apps = appsChangees(parApp);
+    if (!apps.length) { briefsEtat = "ajour"; briefsApps = []; rendre(); return toast("Rien de nouveau : les briefs de la console sont à jour."); }
+    const n = apps.reduce((s, k) => s + Object.keys(parApp[k]).filter((x) => x !== "autres").length + (parApp[k].autres || []).length, 0);
+    if (!(await confirmer({ titre: "Envoyer les briefs dans la console ?", texte: `Changés : ${nomsApps(apps)} (${pl(n, "document", "documents")}). Ils quittent votre ordinateur pour le stockage privé de la console, lisible par vous seulement.${inconnus.length ? ` Sans page dans la console, donc laissés de côté : ${inconnus.join(", ")}.` : ""}`, bouton: "Envoyer" }))) return;
+    const rates = [];
+    for (const [i, k] of apps.entries()) {
+      briefEnvoi = `Envoi… ${i + 1} sur ${apps.length}`; rendre();
+      try {
+        const docs = {}, { autres, ...principaux } = parApp[k], avant = BRIEFS[k] || {};
+        for (const [s, f] of Object.entries(principaux)) docs[s] = { texte: (await f.text()) || "<!-- vide -->", modifie: new Date(f.lastModified).toISOString() };
+        const fiche = Object.keys(docs).length ? (await appel({ action: "brief.envoyer", app: k, docs })).fiche : avant.fiche;
+        // Les autres documents : la liste envoyée remplace celle de la console (un fichier retiré du dossier sort aussi)
+        let documents = avant.documents;
+        if (k !== "engins" && k !== "plateforme") documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
+        BRIEFS[k] = { fiche, documents }; for (const c of Object.keys(DOC_LU)) if (c.startsWith(k + "/")) delete DOC_LU[c];
+        const vu = envoyes(); for (const c of Object.keys(vu)) if (c.startsWith(prefixeApp(k))) delete vu[c];
+        for (const f of fichiersApp(parApp[k])) vu[relatif(f)] = f.lastModified; localStorage.setItem(CLE_FICHIERS, JSON.stringify(vu));
+      } catch (e) { rates.push(nomApp[k] || k); }
+    }
+    if (!rates.length) { localStorage.setItem(CLE_DERNIER, String(plusRecent(fichiers))); briefsEtat = "ajour"; briefsApps = []; }
+    briefEnvoi = ""; rendre();
+    toast(rates.length ? `Pas envoyés : ${rates.join(", ")}. Recommencez.` : `${pl(apps.length, "brief mis à jour", "briefs mis à jour")} : ${nomsApps(apps)}.`, !!rates.length);
+  }
+  $("#page").addEventListener("click", async (e) => {
+    const dz = e.target.closest("[data-doc-ouvrir], [data-doc-fermer]");
+    if (dz) { etat.docOuvert = dz.dataset.docOuvrir ? { k: etat.vue, nom: dz.dataset.docOuvrir } : null; rendre(); return window.scrollTo(0, 0); }
+    const b = e.target.closest("[data-brief]"); if (!b) return;
+    if (b.dataset.brief === "choisir") return choisirEtEnvoyerBriefs();
+    const k = b.dataset.k;
+    if (b.dataset.brief === "word") { try { b.disabled = true; await telechargerBriefWord(k); } catch (err) { toast("Le fichier Word n’a pas pu être créé.", true); } b.disabled = false; return; }
+    if (!(await confirmer({ titre: "Retirer ce brief de la console ?", texte: `Le brief et la feuille de route (${nomApp[k] || k}) sortent de la console. Vos fichiers sur l’ordinateur ne changent pas.`, bouton: "Retirer" }))) return;
+    try { await appel({ action: "brief.effacer", app: k }); BRIEFS[k] = { fiche: null }; toast("Brief retiré."); } catch (err) { toast(err.message, true); }
+    rendre();
+  });
+  // Statut d’une app en pastilles : « En ligne » libère les envois vers la vraie app, donc il se confirme d’abord
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-statut-choix]"); if (!b || b.getAttribute("aria-pressed") === "true") return;
+    const app = (((etat.d || {}).compte || {}).apps || []).find((a) => a.slug === b.dataset.statutChoix); if (!app) return;
+    const v = b.dataset.v || null, mot = (STATUTS_APP.find(([x]) => x === (v || "")) || ["", "?"])[1];
+    if (!v && !(await confirmer({ titre: `Mettre ${app.nom} « En ligne » ?`, texte: "Les nouveautés pourront alors partir vers la vraie app, une à une, sur « publie ». Le × sur le bouton « App » disparaît.", bouton: "Mettre en ligne" }))) return;
+    b.disabled = true;
+    try { await pontApp("compte", { action: "statut_app", slug: app.slug, statut: v }); app.statut = v; toast(`${app.nom} : ${mot}.`); } catch (err) { toast(err.message, true); }
+    rendre();
+  });
+  // Statut d’une app : le choix (liste Applications et page de l’app) l’enregistre dans le compte commun
+  $("#page").addEventListener("change", async (e) => {
+    const sel = e.target.closest("select[data-statut-app]"); if (!sel) return;
+    const app = (((etat.d || {}).compte || {}).apps || []).find((a) => a.slug === sel.dataset.statutApp); if (!app) return;
+    const v = sel.value || null; sel.disabled = true;
+    try {
+      await pontApp("compte", { action: "statut_app", slug: app.slug, statut: v });
+      app.statut = v; toast(`${app.nom} : ${(STATUTS_APP.find(([x]) => x === (v || "")) || ["", "?"])[1]}.`);
+    } catch (err) { toast(err.message, true); }
+    rendre();
+  });
+  // Onglets d’une page d’app : Résumé et Brief (Le Fanion a les siens, avec Brief à la fin)
   // Une app sans données propres dans la console : ses personnes (comptes HoldingAI qui l'ont ouverte) et son statut
   function vueAppCompte(d, app) {
     const c = d.compte || {}, fiche = (c.apps || []).find((a) => cleApp(a.slug) === app);
     const gens = (c.comptes || []).map((x) => ({ x, v: (x.apps || []).find((a) => cleApp(a.app) === app) })).filter((g) => g.v)
       .sort((a, b) => t(b.v.derniere) - t(a.v.derniere));
     return bandeauErreur(c, "Compte L’Établi") +
-      `<section class="section app-entete"><h2>${esc(nomApp[app])}</h2>${fiche ? `<p class="sous">${fiche.adresse ? `<a href="${esc(fiche.adresse)}" target="_blank" rel="noopener">${esc(fiche.adresse.replace(/^https:\/\//, ""))}</a>` : ""}${fiche.personnage ? ` · avec ${esc(fiche.personnage)}` : ""} · ${BETAS[app] ? "en bêta" : fiche.statut === "beta" ? "en cours" : "disponible"}</p>` : ""}
+      `<section class="section app-entete"><h2>${esc(nomApp[app])}</h2>${fiche ? `<p class="sous">${fiche.adresse ? `<a href="${esc(fiche.adresse)}" target="_blank" rel="noopener">${esc(fiche.adresse.replace(/^https:\/\//, ""))}</a>` : ""}${fiche.personnage ? ` · avec ${esc(fiche.personnage)}` : ""} · ${BETAS[app] ? "en bêta" : (MOT_STATUT[fiche.statut] || MOT_STATUT.enligne)[0].toLowerCase()}</p>` : ""}
         ${chiffres([[gens.length, gens.length > 1 ? "personnes l'ont ouverte" : "personne l'a ouverte"], [gens.filter((g) => Date.now() - t(g.v.premiere) < 7 * JOUR).length, "nouvelles depuis 7 jours"],
           [gens.filter((g) => Date.now() - t(g.v.derniere) < 7 * JOUR).length, "actives depuis 7 jours"]])}
-        ${fiche ? `<p data-statut-app-ligne><button class="btn pale" data-statut-app="${esc(fiche.slug)}" data-statut="${fiche.statut === "beta" ? "" : "beta"}">${fiche.statut === "beta" ? "Enlever la mention « Bêta » de l’app" : "Afficher « Bêta » dans l’app"}</button></p>` : ""}</section>` +
+        </section>` +
       section("Personnes", "Les comptes L’Établi qui ont ouvert l'app. Ses données propres ne sont pas encore lues par la console.",
         table([{ t: "Personne" }, { t: "Première visite" }, { t: "Dernière visite" }, { t: "Autres apps" }],
           gens.map(({ x, v }) => [`<span class="nom">${esc(x.nom || "Sans nom")}</span><small>${esc(tel(x.cellulaire))}</small>`, esc(jour(v.premiere)), esc(ilYA(v.derniere)),
@@ -1407,7 +2361,7 @@
   const usd = cadUsd; // les autres onglets (Plumeau, Tiroir) affichent aussi en $ CA
   const MOIS = 365 / 12 / 30; // ramène 30 jours à un mois moyen
   const NOMS_FONCTIONS = { rosalie: "Catherine (questions)", "photo-produit": "Photo d'un produit", facture: "Lecture de facture", circulaires: "Circulaires (lecture commune)", colette: "Edda (questions)", ajouter: "Le Plumeau : lecture d'un lien", classer: "Le Plumeau : classement des liens", suggerer: "Le Plumeau : sites semblables" };
-  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception", "holdingai"];
+  const ORDRE_APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "holdingai"];
   const NOM_FRAIS = { holdingai: "Compte L’Établi", nostalgie: "La Nostalgie" };
   function sectionFrais() {
     const f = etat.factures;
@@ -1473,7 +2427,7 @@
     const seuil = laisse > 0 ? Math.ceil(((fixes + commun) * TAUX) / laisse) : null;
 
     const haut = sectionFrais(), fv = etat.fraisVariables; // les factures, quand elles sont lues, remplacent la mesure faite dans les apps
-    return `<section class="section">${chiffres([[fv ? cad(fixes * TAUX + fv.total) : cadUsd(fixes + ia), "par mois, tout compris"], [cadUsd(fixes), "frais fixes par mois"], [fv ? cad(fv.total) : cadUsd(ia), fv ? "frais variables, 30 derniers jours" : "Claude à l'utilisation, par mois"], [seuil ? `${seuil} foyers` : "—", "pour que Le Commis couvre tout"]])}</section>` + haut +
+    return `<section class="section">${chiffres([[fv ? cad(fixes * TAUX + fv.total) : cadUsd(fixes + ia), "par mois, tout compris"], [cadUsd(fixes), "frais fixes par mois"], [fv ? cad(fv.total) : cadUsd(ia), fv ? "frais variables, 30 derniers jours" : "Claude à l'utilisation, par mois"]])}</section>` /* tuile « foyers pour que Le Commis couvre tout » retirée (Francois, 12 décembre 2026) */ + haut +
       section("Frais fixes mensuels", `Montants en dollars canadiens, au taux de ${TAUX.toFixed(2).replace(".", ",")} $ CA pour 1 $ US (frais de carte compris). Ils servent à toutes les apps.`,
         table([{ t: "Poste" }, { t: "Détail" }, { t: "Par mois", n: 1 }],
           [...FRAIS_FIXES.map((f) => [`<span class="nom">${esc(f.poste)}</span>`, esc(f.detail), esc(cadUsd(f.usd))]),
@@ -1530,7 +2484,7 @@
         `<span class="mono">•••${esc(e.dest)}</span>`, tamponEnvoi(e.statut), esc(e.raison || (e.statut === "livre" && e.maj ? `confirmé ${moment(e.maj)}` : ""))]),
       vide);
   }
-  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"];
+  const APPS_CRM = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord"];
   const EXPEDITEURS_CRM = ["bonjour@letabli.ai", "bonjour@lecommis.ai", "bonjour@fanion.ai"];
   const cellCrm = (v) => { const b = String(v || "").trim(), x = b.replace(/\D/g, ""); if (!x) return null;
     return b.startsWith("+") && x.length >= 8 ? "+" + x : x.length === 10 ? "+1" + x : x.length === 11 && x[0] === "1" ? "+" + x : null; };
@@ -1731,9 +2685,9 @@
       <label>Ville<input name="ville" maxlength="120" value="${v("ville")}"></label>
       <label>Site web<input name="site" maxlength="300" value="${v("site")}" placeholder="ex. golfmagog.com" inputmode="url" autocomplete="off"></label>
       <label>App<select name="app"><option value="">Aucune en particulier</option>${APPS_CRM.map((a) => `<option value="${a}" ${((o && o.app) || (o ? "" : "fanion")) === a ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
-      <label>Étape<select name="etape">${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${((o && o.etape) || "a_contacter") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      <label>Statut<select name="etape">${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${((o && o.etape) || "a_contacter") === k ? "selected" : ""}>${m}</option>`).join("")}</select></label>
       <label>Groupe dans l’app<input name="groupe" maxlength="80" value="${v("groupe")}" placeholder="pour relier ses invitations"></label>
-      <div class="dlg-actions"><button class="btn" type="submit">${o && o.id ? "Enregistrer" : "Ajouter l’entreprise"}</button>${o && o.id ? `<button class="btn pale" type="button" data-crm="org-annuler">Annuler</button>` : ""}</div>
+      <div class="dlg-actions"><button class="btn" type="submit">Enregistrer</button>${o && o.id ? `<button class="btn pale" type="button" data-crm="org-annuler">Annuler</button>` : `<button class="lien" type="button" data-crm="org-ajout-fermer">Annuler</button>`}</div>
     </form>`;
   }
   function vueCrmOrganisation(gens, o) {
@@ -1744,7 +2698,7 @@
     return retour +
       `<section class="section crm-entete"><div><h2>${esc(o.nom)}</h2><p class="sous">${esc([GENRES_ORG[o.genre] || o.genre, o.ville, o.app ? nomApp[o.app] || o.app : "", o.groupe ? `groupe ${o.groupe}` : ""].filter(Boolean).join(" · "))}</p>${siteOrg(o) ? `<p class="sous">Site web : ${siteOrg(o)}</p>` : ""}</div>
         <div class="crm-statut">${o.etape ? tamponEtape(o.etape) : ""}</div></section>` +
-      `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-org-etape="${k}" aria-pressed="${o.etape === k}">${m}</button>`).join("")}</div></section>` +
+      `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Statut">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-org-etape="${k}" aria-pressed="${o.etape === k}">${m}</button>`).join("")}</div></section>` +
       section("Contacts", "Les personnes de cette entreprise. Les tâches et les notes se font dans leur fiche.",
         gensOrg.length ? table([{ t: "Personne" }, { t: "Statut" }, { t: "Prochaine action" }], gensOrg.map((p) => [ficheBtn(p), tamponCrm(p), prochaineTexte(p)]), "")
           : `<p class="vide">Aucun contact relié. Choisissez cette entreprise dans la fiche d’un contact.</p>`) +
@@ -1760,34 +2714,21 @@
     const connus = new Set(orgs.map((o) => o.nom.toLowerCase())), libres = new Map();
     for (const p of gens) { const n = String(p.organisation || "").trim(); if (!n || connus.has(n.toLowerCase()) || (p.contact && p.contact.organisation_id)) continue; const k = n.toLowerCase(); if (!libres.has(k)) libres.set(k, { nom: n, gens: [] }); libres.get(k).gens.push(p); }
     const ouvertes = orgs.filter((o) => ETAPES_OUVERTES.includes(o.etape)).length;
+    const fs = etat.crmOrgStatut || "", vues = orgs.filter((o) => !fs || (fs === "aucun" ? !o.etape : o.etape === fs));
+    const FS = [["", `Toutes (${orgs.length})`], ...ETAPES_CRM.map(([k, m]) => [k, `${m} (${orgs.filter((o) => o.etape === k).length})`]), ["aucun", `Sans statut (${orgs.filter((o) => !o.etape).length})`]];
     return `<section class="section">${chiffres([[orgs.length, orgs.length > 1 ? "entreprises" : "entreprise"], [orgs.filter((o) => o.genre === "club").length, "clubs de golf"], [ouvertes, "occasions ouvertes"], [orgs.filter((o) => o.etape === "gagne").length, "gagnées"]])}</section>` +
-      section("Entreprises", "Entreprises, clubs de golf et partenaires. L’étape de vente se suit sur la fiche; les invitations envoyées s’y ajoutent quand le groupe de l’app est inscrit.",
-        table([{ t: "Entreprise" }, { t: "Étape" }, { t: "Contacts" }, { t: "Invitations" }, { t: "Prochaine action" }],
-          orgs.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => { const l = contactsOrg(o, gens), s = prochaineDe(l);
+      // « Ajouter » tout en haut à droite, comme sur Utilisateurs, et plus de phrase sous le titre (Francois, 12 décembre 2026)
+      section("Entreprises", "", `<span class="crm-boutons" data-crm-ecrit data-monter><button class="btn" type="button" data-crm="org-ajout">Ajouter</button></span>` +
+        (etat.crmOrgAjout ? `<div data-crm-ecrit>${formOrg(null)}</div>` : "") + `<div class="crm-filtres" role="group" aria-label="Filtrer par statut">${FS.map(([k, m]) => `<button class="filtre" type="button" data-crm-org-statut="${k}" aria-pressed="${fs === k}">${esc(m)}</button>`).join("")}</div>` +
+        table([{ t: "Entreprise" }, { t: "Statut" }, { t: "Contacts" }, { t: "Invitations" }, { t: "Prochaine action" }],
+          vues.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => { const l = contactsOrg(o, gens), s = prochaineDe(l);
             return [`${orgBtn(o)}<small>${esc([GENRES_ORG[o.genre] || o.genre, o.ville].filter(Boolean).join(" · "))}</small>${siteOrg(o) ? `<small>${siteOrg(o)}</small>` : ""}`, o.etape ? tamponEtape(o.etape) : `<span class="gris">—</span>`,
               l.length ? l.map(ficheBtn).join(", ") : `<span class="gris">Aucun</span>`, texteInvitations(bilanEnvois(envoisOrg(o))), s ? prochaineTexte(s) : `<span class="gris">À planifier</span>`]; }),
-          "Aucune fiche d’entreprise pour l’instant. Ajoutez-en une ci-dessous.")) +
+          orgs.length ? "Aucune entreprise avec ce statut." : "Aucune fiche d’entreprise pour l’instant. Ajoutez-en une avec « Ajouter ».")) +
       (libres.size ? section("Entreprises nommées dans les fiches", "Ces noms viennent du champ « Entreprise » des contacts. Créez la fiche pour suivre l’étape de vente.",
         table([{ t: "Nom" }, { t: "Contacts" }, { t: "" }], [...libres.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((o) => [esc(o.nom), o.gens.map(ficheBtn).join(", "),
           `<button class="btn pale" data-crm-org-creer="${esc(o.nom)}" data-crm-ecrit>Créer la fiche</button>`]), "")) : "") +
-      `<div data-crm-ecrit>` + section("Ajouter une entreprise", "", formOrg(null)) + `</div>`;
-  }
-  // CRM, Ventes et partenariats : organisations et prospects par étape, avec leur prochaine action
-  function vueCrmVentes(gens) {
-    const orgs = orgsCrm().filter((o) => o.etape);
-    const dansOrg = new Set(orgs.flatMap((o) => contactsOrg(o, gens).map((p) => p.cle)));
-    const suivis = gens.filter((p) => p.etape && !dansOrg.has(p.cle));
-    const colonne = ([k, mot]) => { const lo = orgs.filter((o) => o.etape === k), l = suivis.filter((p) => p.etape === k);
-      const cartesOrg = lo.map((o) => { const c = contactsOrg(o, gens), s = prochaineDe(c);
-        return `<article class="fiche carte-vente">${orgBtn(o)}<small>${esc([GENRES_ORG[o.genre] || o.genre, pl(c.length, "contact", "contacts")].join(" · "))}</small><p class="note">${s ? prochaineTexte(s) : `<span class="gris">À planifier</span>`}</p></article>`; });
-      const cartes = l.map((p) => `<article class="fiche carte-vente">${ficheBtn(p)}<small>${esc(p.organisation || "Organisation à préciser")}</small><p class="note">${prochaineTexte(p)}</p></article>`);
-      const n = lo.length + l.length;
-      return `<div class="colonne"><h3>${esc(mot)} <span class="gris">${n}</span></h3>${n ? [...cartesOrg, ...cartes].join("") : `<p class="vide">Aucune</p>`}</div>`; };
-    if (!orgs.length && !suivis.length) return section("Ventes et partenariats", "",
-      `<p class="vide">Aucune occasion pour l’instant. Une occasion, c’est un club ou une organisation (ou un prospect) qui a une étape : À contacter, Échange commencé, Démo, Proposition.</p>
-      <div class="gestes rep-gestes" data-crm-ecrit><button class="btn" type="button" data-crm-onglet="organisations">Ajouter une entreprise ou un club</button><button class="btn pale" type="button" data-crm="nouveau">Ajouter un prospect</button></div>`);
-    return section("Ventes et partenariats", "Chaque occasion ouverte montre sa prochaine action. Sans action, elle paraît dans Suivis, À planifier. Les entreprises suivent leur propre étape; leurs contacts n’y sont pas comptés deux fois.",
-      `<div class="pipeline">${ETAPES_CRM.map(colonne).join("")}</div>`);
+      "";
   }
   // CRM, Suivis : à faire aujourd’hui (ou en retard), à venir, à planifier
   function vueCrmSuivis(gens) {
@@ -1810,6 +2751,8 @@
     if (etat.crmFiche === "nouveau") return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` + section("Nouveau contact", "", formContact(null));
     const gens = personnesCrm(d);
     const onglet = etat.crmOnglet || "utilisateurs";
+    if (etat.crmFiltreVoulu) { etat.crmFiltre = etat.crmFiltreVoulu; etat.crmFiltreVoulu = ""; }
+    const estTesteur = (p) => p.statut === "testeur" || codesTesteur(d, p).length > 0;
     // Une personne choisie : sur un grand écran, sa fiche s’ouvre à côté de la liste des utilisateurs; au téléphone et à l’iPad, en plein écran (maquette, 7 décembre 2026)
     let choisie = null;
     if (etat.crmFiche) { choisie = gens.find((g) => g.cle === etat.crmFiche) || gens.find((g) => g.contact && "c:" + g.contact.id === etat.crmFiche);
@@ -1817,18 +2760,18 @@
     const volet = !!choisie;
     const erreur = etat.crmErreur ? `<section class="section"><div class="bandeau">Le CRM n'a pas pu être lu : ${esc(etat.crmErreur)}</div></section>` : "";
     if (onglet === "organisations") return erreur + vueCrmOrganisations(gens);
-    if (onglet === "ventes") return erreur + vueCrmVentes(gens);
-    if (onglet === "suivis") return erreur + vueCrmSuivis(gens);
     // Filtre par app (depuis Applications : « Voir les utilisateurs »)
     if (etat.crmApp) { const k = etat.crmApp; for (let i = gens.length - 1; i >= 0; i--) if (!gens[i].apps.has(k)) gens.splice(i, 1); }
+    if (["testeurs", "equipe", "invitations"].includes(etat.crmFiltre)) etat.crmFiltre = "tous"; // puces retirées le 12 décembre 2026
     const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const actifs = gens.filter((p) => p.statut === "prospect" && ETAPES_OUVERTES.includes(p.etape));
     const vrais = gens.filter((p) => !horsCompte(p));
     const FILTRES = [["tous", `Tous (${vrais.length})`], ["inscrit", `Inscrits (${gens.filter((p) => p.statut === "inscrit" || p.statut === "client").length})`], ["payant", `Payants (${gens.filter((p) => p.statut === "payant").length})`], ["prospect", `Prospects (${gens.filter((p) => p.statut === "prospect").length})`],
-      ["autres", `Partenaires, testeurs et médias (${gens.filter((p) => ["partenaire", "testeur", "media", "autre"].includes(p.statut)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
-      ["equipe", `Équipe et essais (${gens.filter(horsCompte).length})`], ["invitations", etat.crmInv ? `Invitations bêta (${liensInvitation(gens).parent.size})` : "Invitations bêta"]];
+      ["autres", `Partenaires et médias (${gens.filter((p) => ["partenaire", "media", "autre"].includes(p.statut)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
+    ]; // « Testeurs bêta », « Équipe et essais », « Invitations bêta » et le choix d’étape retirés (Francois, 12 décembre 2026)
+    etat.crmEtape = null;
     const etiquettes = [...new Set(gens.flatMap((p) => p.etiquettes))].sort();
-    const vus = gens.filter((p) => (f === "tous" ? !horsCompte(p) : f === "autres" ? ["partenaire", "testeur", "media", "autre"].includes(p.statut) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()
+    const vus = gens.filter((p) => (f === "tous" ? !horsCompte(p) : f === "autres" ? ["partenaire", "media", "autre"].includes(p.statut) : f === "testeurs" ? estTesteur(p) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()
         : f === "equipe" ? horsCompte(p) : f === "inscrit" ? p.statut === "inscrit" || p.statut === "client" : p.statut === f)
       && (!etat.crmEtape || p.etape === etat.crmEtape) && (!etat.crmEtiquette || p.etiquettes.includes(etat.crmEtiquette))
       && (!q || [p.nom, p.courriel, p.cellulaire, p.organisation, ...p.etiquettes].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
@@ -1837,18 +2780,18 @@
       `<section class="section">${chiffres([[vrais.length, vrais.length > 1 ? "utilisateurs" : "utilisateur"], [vrais.filter((p) => p.statut === "payant").length, vrais.filter((p) => p.statut === "payant").length > 1 ? "payants" : "payant"], [tachesDues().length, "à relancer"]]).replace('class="chiffres"', 'class="chiffres trois"')}</section>` +
       `<section class="section"><div class="crm-barre">
         <input id="crm-q" type="search" placeholder="Chercher un nom, un courriel, une étiquette" value="${esc(etat.crmRecherche || "")}" aria-label="Chercher dans le CRM">
-        <div class="crm-boutons" data-crm-ecrit><button class="btn" data-crm="nouveau">Ajouter un contact</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
+        <div class="crm-boutons" data-crm-ecrit data-monter><button class="btn" data-crm="nouveau">Ajouter</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
       </div>
       <div class="crm-filtres" role="group" aria-label="Filtrer">${FILTRES.map(([k, mot]) => `<button class="filtre" data-crm-filtre="${k}" ${f === k ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${esc(mot)}</button>`).join("")}
-        <select id="crm-etape" aria-label="Étape"><option value="">Toutes les étapes</option>${ETAPES_CRM.map(([k, m]) => `<option value="${k}" ${etat.crmEtape === k ? "selected" : ""}>${m} (${gens.filter((p) => p.etape === k).length})</option>`).join("")}</select>
         ${etiquettes.length ? `<select id="crm-etiquette" aria-label="Étiquette"><option value="">Toutes les étiquettes</option>${etiquettes.map((e) => `<option ${etat.crmEtiquette === e ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
       </div>` + (f === "invitations" ? `</section>` + vueCrmInvitations(d, gens) : 
       table(volet ? [{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }] : [{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }, { t: "Étiquettes" }, { t: "Prochaine tâche" }, { t: "Dernière activité" }],
         vus.slice(0, 500).map((p) => { const nom = `<button class="nom-fiche" data-fiche="${esc(p.cle)}" ${choisie && choisie.cle === p.cle ? 'aria-current="true"' : ""}>${esc(p.nom)}</button><small>${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(", "))}</small>`;
-          return volet ? [nom, tamponCrm(p), appsCompact(p.apps, 1)] : [nom, tamponCrm(p), appsCompact(p.apps, 2), esc(p.etiquettes.join(", ")),
+          const st = tamponCrm(p) + (p.statut !== "testeur" && codesTesteur(d, p).some((x) => x.actif) ? ` <span class="tampon neutre">Testeur bêta</span>` : "");
+          return volet ? [nom, st, appsCompact(p.apps, 1)] : [nom, st, appsCompact(p.apps, 2), esc(p.etiquettes.join(", ")),
           p.prochaine ? `${esc(p.prochaine.titre)}<small class="${p.prochaine.echeance && p.prochaine.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(p.prochaine))}</small>` : "",
           esc(p.derniere ? ilYA(p.derniere) : "")]; }),
-        gens.length ? "Personne ne correspond à cette recherche." : "Le CRM est vide. Ajoutez un contact ou importez une liste; les personnes inscrites dans vos apps s'ajoutent toutes seules.") + `</section>`);
+        gens.length ? "Personne ne correspond à cette recherche." : "Le CRM est vide. Ajoutez un contact ou importez une liste; les personnes inscrites dans vos apps s'ajoutent toutes seules.") + `</section>` + (f === "testeurs" && !volet ? sectionTesteurs(d.compte || {}, gens) : ""));
     return volet ? `<div class="crm-deux"><div class="crm-gauche">${listeHtml}</div><aside class="volet" aria-label="Fiche de ${esc(choisie.nom)}">${vueCrmFiche(d, choisie, true)}</aside></div>` : listeHtml;
   }
   const crmLarge = () => matchMedia("(min-width: 1100px)").matches;
@@ -1885,7 +2828,7 @@
     ].sort((a, b) => b.t - a.t);
     return retour +
       `<section class="section crm-entete"><div><h2>${esc(p.nom)}</h2><p class="sous">${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") || "Aucune coordonnée")}</p></div>
-        <div class="crm-statut">${tamponCrm(p)}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
+        <div class="crm-statut">${tamponCrm(p)}${codesTesteur(d, p).map((x) => `<button class="lien" type="button" data-vue="crm/testeurs">Testeur bêta : ${esc(x.code)}${x.actif ? "" : " (retiré)"}</button>`).join("")}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
       (p.type === "prospect" || p.etape ? `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-etape-fiche="${k}" aria-pressed="${p.etape === k}">${m}</button>`).join("")}</div></section>` : "") +
       `<div class="crm-colonnes"><div>` +
       section("Tâches", "", (ouvertes.length ? `<div class="liste">${ouvertes.map((k) => `<div class="fiche tache"><label class="case"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> ${esc(k.titre)}</label><small class="${k.echeance && k.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(k))}</small></div>`).join("")}</div>` : `<p class="vide">Aucune tâche ouverte.</p>`) +
@@ -1958,6 +2901,7 @@
     if (b.dataset.fiche) { const aCote = etat.vue === "crm" && (etat.crmOnglet || "utilisateurs") === "utilisateurs" && crmLarge(); etat.crmFiche = b.dataset.fiche; etat.crmEdition = false; rendre();
       if (aCote) { const v = document.querySelector(".volet"); if (v) v.scrollTop = 0; } else window.scrollTo({ top: 0 }); return true; }
     if (b.dataset.crmFiltre) { etat.crmFiltre = b.dataset.crmFiltre; rendre(); return true; }
+    if (b.dataset.crmOrgStatut !== undefined) { etat.crmOrgStatut = b.dataset.crmOrgStatut; rendre(); return true; }
     if (b.hasAttribute("data-crm-etape-fiche")) { const p = ficheCourante(); if (!p) return true;
       try { const id = await assurerFiche(p); await gesteCrm({ action: "contact.enregistrer", contact: { id, etape: b.dataset.crmEtapeFiche } }, `Étape : ${NOM_ETAPE[b.dataset.crmEtapeFiche]}.`); } catch (e) { toast(e.message, true); }
       return true; }
@@ -1980,6 +2924,7 @@
       await gesteCrm({ action: "contact.enregistrer", contact: { id: p.contact.id, invite_par: null, invite_app: null, invite_le: null } }, "Invitation retirée.");
       return true; }
     if (g === "org-liste") { etat.crmOrgFiche = null; etat.crmOrgEdition = false; rendre(); return true; }
+    if (g === "org-ajout" || g === "org-ajout-fermer") { etat.crmOrgAjout = g === "org-ajout"; rendre(); const i = document.querySelector("#f-crm-org [name=nom]"); if (i && etat.crmOrgAjout) i.focus(); return true; }
     if (g === "org-modifier") { etat.crmOrgEdition = true; rendre(); return true; }
     if (g === "org-annuler") { etat.crmOrgEdition = false; rendre(); return true; }
     if (g === "org-supprimer") { const o = orgsCrm().find((x) => x.id === etat.crmOrgFiche); if (!o) return true;
@@ -2012,7 +2957,7 @@
     if (form.id === "f-crm-org") {
       const organisation = { nom: v("nom"), genre: v("genre"), ville: v("ville"), site: v("site"), app: v("app") || null, etape: v("etape"), groupe: v("groupe") };
       if (form.dataset.id) organisation.id = form.dataset.id;
-      try { const r = await crm({ action: "organisation.enregistrer", organisation }); toast(organisation.id ? "Entreprise enregistrée." : "Entreprise ajoutée."); etat.crmOrgFiche = r.organisation.id; etat.crmOrgEdition = false; await crmCharger(); }
+      try { const r = await crm({ action: "organisation.enregistrer", organisation }); toast(organisation.id ? "Entreprise enregistrée." : "Entreprise ajoutée."); etat.crmOrgAjout = false; etat.crmOrgFiche = r.organisation.id; etat.crmOrgEdition = false; await crmCharger(); }
       catch (e) { toast(e.message, true); }
       return;
     }
@@ -2208,18 +3153,21 @@
     ["vestibule", "levestibule.ai", "app.levestibule.ai", "Cloudflare Pages + Worker levestibule-courriel", "Le Vestibule", "pret", ""],
     ["coupdemain", "lecoupdemain.ai", "app.lecoupdemain.ai", "Workers lecoupdemain-app et lecoupdemain-site", "Le Coup de main", "pret", ""],
     ["remise", "laremise.ai", "app.laremise.ai", "Workers laremise-app et laremise-site", "La Remise", "pret", ""],
+    ["bobine", "", "", "Worker bobine-beta (bêta); app pas encore publiée", "La Bobine", "horsligne", "Bêta seulement, réservé aux testeurs."],
     ["accord", "", "", "Worker laccord-app (app.laccord.ai), pas encore publié", "L’Accord", "horsligne", "Créée le 1er décembre 2026 : reliée au compte commun, base vide, site et app pas encore en ligne. Couleur provisoire."],
-    ["reception", "", "", "Cloudflare Workers (OpenNext), pas encore publié", "Réception IA", "horsligne", "Pas encore en ligne : carte « bientôt en ligne » sur letabli.ai. Comptes propres à l'app, sans compte L’Établi."],
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
+  // Venus de l’ancien « Reste à faire » d’Infra : les gestes qui demandent Francois, affichés dans À faire (12 décembre 2026)
+  const sectionInfraAFaire = () => section("Infra : à faire par vous", `Relevé du ${INFRA_RELEVE}.`,
+    `<ol class="note-liste">${INFRA_A_FAIRE.filter(([, , vous]) => vous).map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`);
   const INFRA_A_FAIRE = [
     ["Étendre le bêta aux autres apps", "Après l'essai du Fanion par Francois : une base de test pour les apps de groupe, la barrière et les messages simulés pour les apps solo."],
-    ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre."],
-    ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre."],
-    ["Entrer le secret des courriels", "Un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet L’Établi – Console et Commis et le projet L’Établi – Compte, plus COURRIEL_ACTIF = 1 dans L’Établi – Compte. Les textos sont prêts depuis le 8 décembre 2026 (secrets Twilio dans L’Établi – Compte et dans le Worker du Fanion)."],
-    ["Envoyer un texto et un courriel d'essai", "Texto : dès maintenant, une invitation du Fanion à son propre numéro (envoyée du +1 438 901-7219). Courriel : dès que son secret est entré, un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console."],
+    ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre.", true],
+    ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre.", true],
+    ["Entrer le secret des courriels", "Un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet L’Établi – Console et Commis et le projet L’Établi – Compte, plus COURRIEL_ACTIF = 1 dans L’Établi – Compte. Les textos sont prêts depuis le 8 décembre 2026 (secrets Twilio dans L’Établi – Compte et dans le Worker du Fanion).", true],
+    ["Envoyer un texto et un courriel d'essai", "Texto : dès maintenant, une invitation du Fanion à son propre numéro (envoyée du +1 438 901-7219). Courriel : dès que son secret est entré, un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console.", true],
     ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
-    ["Laisser expirer holdingai.app", "Décidé le 8 décembre 2026 : désactiver le renouvellement automatique dans Cloudflare (Domain Registration). Les vieux liens et les courriels à @holdingai.app cesseront de fonctionner à l’échéance."],
+    ["Laisser expirer holdingai.app", "Décidé le 8 décembre 2026 : désactiver le renouvellement automatique dans Cloudflare (Domain Registration). Les vieux liens et les courriels à @holdingai.app cesseront de fonctionner à l’échéance.", true],
   ];
   // En direct (demande de Francois, 8 décembre 2026) : le Worker de la console visite chaque adresse (/api/etat-sites,
   // résultat gardé 2 minutes) et dit si elle répond, en combien de temps et quelle version est en ligne.
@@ -2233,64 +3181,66 @@
       .finally(() => { etat.sitesEnCours = false; if (etat.vue === "infra") rendre(); });
   }
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-infra-verifier]")) chargerSites(true); });
-  function sectionEnDirect() {
+  // 1. État des apps (Francois, 12 décembre 2026) : une ligne par app, un point vert ou rouge par adresse, l’app ouverte ou fermée
+  // (lu sur la vraie page : la page « arrive bientôt » des apps fermées jusqu’à la fin du bêta) et la version. Seuls les problèmes ressortent.
+  const sansTitre = (sous, corps) => `<section class="section">${sous ? `<p class="sous">${sous}</p>` : ""}${corps}</section>`;
+  function sectionEtatApps() {
     if (!etat.sites && !etat.sitesEnCours) setTimeout(() => chargerSites(false), 0);
     const bouton = `<button type="button" class="btn pale" data-infra-verifier ${etat.sitesEnCours ? "disabled" : ""}>${etat.sitesEnCours ? "Vérification…" : "Vérifier de nouveau"}</button>`;
     const j = etat.sites;
-    if (!j) return section("En direct", "La console visite chaque site et chaque app.", `<p class="note">Vérification en cours…</p>`);
-    if (j.erreur) return section("En direct", "", `<p class="note">La vérification n'a pas pu se faire (${esc(j.erreur)}).</p>${bouton}`);
+    if (!j) return sansTitre("", `<p class="note">Vérification en cours…</p>`);
+    if (j.erreur) return sansTitre("", `<p class="note">La vérification n'a pas pu se faire (${esc(j.erreur)}).</p>${bouton}`);
     const par = Object.fromEntries(j.sites.map((x) => [x.h, x]));
     const sec = (ms) => (ms / 1000).toLocaleString("fr-CA", { maximumFractionDigits: 1 }) + " s";
-    const pastille = (h) => {
-      const x = par[h]; if (!h) return `<span class="gris">—</span>`; if (!x) return `<span class="gris">non vérifié</span>`;
-      const t = x.ici ? `<span class="tampon">En ligne</span> <small>sert la console</small>`
-        : !x.ok ? `<span class="tampon refus">En panne</span> <small>${esc(x.code ? "code " + x.code : x.erreur || "")}</small>`
-        : x.ms > 3000 ? `<span class="tampon attente">Lent · ${sec(x.ms)}</span>` : `<span class="tampon">En ligne · ${sec(x.ms)}</span>`;
-      return `${t}${x.version ? `<br><small class="gris">version ${esc(x.version)}</small>` : ""}`;
-    };
-    const lignes = INFRA.filter(([, site, app]) => site || app).map(([k, site, app]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), pastille(site), pastille(app)]);
-    lignes.splice(lignes.findIndex((l, i) => INFRA.filter(([, s1, a1]) => s1 || a1)[i][0] === "fanion") + 1, 0, [`${puce("fanion")} <small>bêta</small>`, `<span class="gris">—</span>`, pastille("beta.lefanion.ai")]);
+    const point = (x, h) => !h ? `<span class="gris">—</span>` : !x ? `<span class="gris">non vérifié</span>`
+      : x.ici ? `<span class="point-etat ok" aria-hidden="true"></span>Répond`
+      : !x.ok ? `<span class="point-etat panne" aria-hidden="true"></span><b>En panne</b> <small>${esc(x.code ? "code " + x.code : x.erreur || "")}</small>`
+      : x.ms > 3000 ? `<span class="point-etat lent" aria-hidden="true"></span>Lent · ${sec(x.ms)}` : `<span class="point-etat ok" aria-hidden="true"></span>Répond`;
+    const ouverte = (x, h) => !h || !x || !x.ok ? `<span class="gris">—</span>` : x.fermee ? `<span class="tampon neutre">Fermée</span>` : `<span class="tampon">Ouverte</span>`;
+    const beta = (k) => { const x = (j.betas || {})[k]; return BETAS[k] ? (x ? point(x, x.h) : `<span class="point-etat ok" aria-hidden="true"></span>Répond`) : `<span class="gris">—</span>`; };
+    const lignes = INFRA.filter(([k, site, app]) => site || app || BETAS[k]).map(([k, site, app]) => { const a = par[app];
+      return [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), point(par[site], site), point(a, app), ouverte(a, app), beta(k), a && a.version ? `<small>${esc(a.version)}</small>` : `<span class="gris">—</span>`]; });
     const en = j.sites.filter((x) => !x.ok), quand = new Date(j.quand).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" });
-    return section("En direct", `${j.sites.length - en.length} adresses sur ${j.sites.length} répondent. Vérifié à ${quand} (gardé 2 minutes).`,
-      (en.length ? `<p class="note"><b>En panne :</b> ${en.map((x) => esc(x.h)).join(", ")}</p>` : "") +
-      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
+    return sansTitre(`Vérifié à ${quand}.`,
+      (en.length ? `<div class="bandeau"><b>En panne :</b> ${en.map((x) => esc(x.h)).join(", ")}</div>` : `<p class="note">Toutes les adresses répondent.</p>`) +
+      table([{ t: "App" }, { t: "Site" }, { t: "App" }, { t: "Ouverte?" }, { t: "Bêta" }, { t: "Version" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
   }
-  function vueInfra() {
-    const etatSite = { pret: `<span class="tampon">Prêt</span>`, corrige: `<span class="tampon">Corrigé</span>`, detail: `<span class="tampon attente">Un détail</span>`, horsligne: `<span class="tampon neutre">Pas en ligne</span>` };
-    const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
-    const prets = INFRA.filter((x) => x[5] === "pret" || x[5] === "corrige").length;
-    return section("Infra", `Où vit chaque app, l'état de son site et ce qui reste à faire. Relevé du ${INFRA_RELEVE}.`,
-        chiffres([[INFRA.filter((x) => x[1]).length, "sites"], [prets, "prêts"], [INFRA.filter((x) => x[5] === "corrige").length, "corrigés le 27-28 nov."], [INFRA_A_FAIRE.length, "à faire"]])) +
-      sectionEnDirect() +
-      section("Reste à faire", "Dans l'ordre où je les ferais.",
-        `<ol class="note-liste">${INFRA_A_FAIRE.map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`) +
-      section("Les sites", "Vérifiés sur ordinateur (1280 px) et sur téléphone (375 px) : mise en page, images, liens de l'accueil et bouton « Se connecter ».",
-        table([{ t: "App" }, { t: "Site" }, { t: "État" }, { t: "Note" }],
-          INFRA.map(([k, site, , , , e, note]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), lien(site), etatSite[e], note ? `<small>${esc(note)}</small>` : ""]), "")) +
-      section("Où vit chaque app", "Domaines achetés et gérés dans Cloudflare. Bases Supabase au Canada (ca-central-1). Connexion commune : compte.letabli.ai.",
-        table([{ t: "App" }, { t: "App en ligne" }, { t: "Hébergement" }, { t: "Projet Supabase" }],
-          INFRA.map(([k, , app, h, sb]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}Compte L'Établi</span>` : puce(k), lien(app), esc(h), esc(sb)]), "")) +
-      section("Messagerie", "Les textos et les courriels que les apps envoient au nom d'une personne (invitations, partages), signés « L'Établi ».",
-        `<ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Secrets en place le 8 décembre 2026 dans L’Établi – Compte et dans le Worker du Fanion (pelland). Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
+  // Infra en quatre blocs, du plus urgent au moins consulté (Francois, 12 décembre 2026) : État des apps, Envois, Courriels reçus,
+  // Où vit chaque app. « Reste à faire » va dans À faire (gestes de Francois); « Bon à savoir » et la phrase d’introduction sont retirés.
+  // Une page par bloc, choisie dans le sous-menu d’Infra (Francois, 12 décembre 2026)
+  function vueInfra(d) {
+    const v = etat.vue;
+    if (v === "infra-envois") return sectionEnvoisEchec() + sectionEnvoisApps() + sectionMessagerie();
+    if (v === "infra-courriels") return vueAiguillage() + sectionBloques(d || etat.d || {});
+    if (v === "infra-ou") return sectionOuVit();
+    return sectionEtatApps();
+  }
+  function sectionMessagerie() {
+    return `<section class="section"><details class="plus"><summary>Comment partent les textos et les courriels</summary>
+        <ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
         <li><b>Courriels</b> : depuis bonjour@letabli.ai, par Cloudflare Email Sending (activé le 1er décembre; DNS cf-bounce et DMARC ajoutés). Le Worker lecommis a la liaison EMAIL (console.letabli.ai/api/envoyer).</li>
-        <li><b>Fonction « envoyer »</b> du projet L’Établi – Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent. Tant qu'un canal n'est pas prêt, porte.js laisse l'app ouvrir Messages ou Courriel comme avant.</li>
-        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul>`) +
-      section("Bon à savoir", "",
-        `<ul class="note-liste"><li>Le bêta du Fanion (depuis le 7 décembre) : chaque changement passe d'abord par la branche beta et beta.lefanion.ai, avec sa propre base (« Le Fanion bêta »). Tout ce qui s'y envoie (textos, courriels, notifications) est simulé. « Publie » envoie beta dans main, qui met app.lefanion.ai à jour.</li>
-        <li>20 projets Supabase, tous en santé le 8 décembre, au Canada sauf Scotland Cup (États-Unis, projet à part). LoyaWorld a aussi le sien.</li>
-        <li>Les fonctions Supabase en ligne ont été comparées à GitHub le 28 novembre : elles sont à jour.</li>
-        <li>console-pont tourne dans 6 projets (Commis, Compte, Seuil et Voûte, Gousset, Tiroir, Fanion), avec la même version partout.</li>
-        <li>Fenêtre « Ajouter à mon écran d'accueil » sur les 15 sites, sur téléphone et iPad seulement (1er décembre). Son bouton ouvre l'app, qui montre tout de suite les étapes d'installation (installer.js, ?ecran-accueil). Pour la changer : ecran-accueil.js, le même fichier dans chaque site.</li>
-        <li>holdingai.app ne s'affiche plus nulle part : ses anciennes adresses redirigent vers letabli.ai, console.letabli.ai, compte.letabli.ai et app.lavoute.ai.</li>
-        <li>Plusieurs conversations avec Claude modifient parfois les mêmes dépôts : mieux vaut en avoir une seule à la fois par app.</li></ul>`);
+        <li><b>Fonction « envoyer »</b> du projet L’Établi – Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent.</li>
+        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul></details></section>`;
+  }
+  // Un seul tableau : site, adresse de l’app, hébergement, projet Supabase, et comment rouvrir une app fermée.
+  // Colonne « Tour du 28 nov. » : le verdict du tour des 15 sites (6e champ d’INFRA), remis le 13 décembre 2026 (Francois)
+  const VERDICT_TOUR = { pret: ["Prêt", ""], corrige: ["Corrigé", "attente"], horsligne: ["Hors ligne", "neutre"] };
+  function sectionOuVit() {
+    const lien = (a) => (a ? `<a href="https://${esc(a)}/" target="_blank" rel="noopener">${esc(a)}</a>` : `<span class="gris">—</span>`);
+    const par = Object.fromEntries(((etat.sites || {}).sites || []).map((x) => [x.h, x]));
+    return `<section class="section">` +
+      table([{ t: "App" }, { t: "Site" }, { t: "App en ligne" }, { t: "Tour du 28 nov." }, { t: "Hébergement" }, { t: "Projet Supabase" }],
+        INFRA.map(([k, site, app, h, sb, tour, note]) => [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), lien(site), lien(app),
+          VERDICT_TOUR[tour] ? `<span class="tampon ${VERDICT_TOUR[tour][1]}">${VERDICT_TOUR[tour][0]}</span>` : `<span class="gris">—</span>`,
+          esc(h) + ((par[app] || {}).fermee ? `<small>Fermée jusqu’à la fin du bêta. Pour la rouvrir : README de l’app, section « Fermeture ».</small>` : "") + (note ? `<small>${esc(note)}</small>` : ""), esc(sb)]), "") + `</section>`;
   }
 
   // ---------- V3 (brief « Nouvelle console », 6 décembre 2026) : menu principal, puis les outils. Pas de sélecteur global :
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
   // Arborescence de Francois (document « Arborescence », 8 décembre 2026) : Messages juste sous Aujourd’hui; CRM et Finance au menu principal;
   // Outils = Automatisations, Infra, Journal, Accès
-  const SECTIONS = [["aujourdhui", "Aujourd’hui"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
-  const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]];
+  const SECTIONS = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
+  const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]]; // + Engins et Accès pour le propriétaire
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
     aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -2298,6 +3248,8 @@
     contenu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
     vigie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
     gtm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19l6-6 4 4 6-8"/></svg>',
+    outils: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.6-.6-.6-2.6z"/></svg>',
+    engins: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
     automatisations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>',
     crm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.7c1.7.8 2.7 2.5 3 5.3"/></svg>',
     soutien: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg>',
@@ -2308,37 +3260,43 @@
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   };
   const SOUS = {
-    applications: [["applications", "Liste"], ["testeurs", "Testeurs bêta"]],
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
-    contenu: [["contenu", "Animations"], ["terrains", "Terrains"], ["textes", "Textes"]],
+    // Infra repliable comme Contenu : une page par bloc (Francois, 12 décembre 2026; « Outils » reste un simple titre)
+    infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
+    contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
-    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["problemes", "Problèmes"], ["aiguillage", "Aiguillage"]],
+    soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
+    // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
   };
   // Rubriques dont les sous-onglets vivent dans le menu (sous-menu) plutôt qu’en pastilles en haut de la page : Contenu et Soutien (Francois, 7 décembre 2026)
   // Depuis l’arborescence (8 décembre 2026) : toutes les rubriques à sous-pages, sauf Finance qui garde ses onglets en haut de la page
-  const SOUS_MENU = ["soutien", "applications", "contenu", "gtm", "crm", "automatisations"];
-  const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"], ["ventes", "Ventes et partenariats"], ["suivis", "Suivis"]];
+  const SOUS_MENU = ["contenu", "gtm", "crm", "automatisations", "infra"];
+  const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"]]; // « Ventes et partenariats » : statut d’une entreprise; « Testeurs » : statut d’un utilisateur (Francois, 12 décembre 2026). // Testeurs : déplacé d’Applications (Francois, 11 décembre 2026)
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
-  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels" };
-  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord", "reception"].map((k) => [k, nomApp[k]]);
+  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra-courriels", trouvailles: "vigie", veille: "vigie" };
+  const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord"] /* Réception IA retirée : elle ne fait pas partie de L’Établi (Francois, 12 décembre 2026) */.map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
-    aujourdhui: "Seulement ce qui demande un geste ou une décision : l’application, la raison et le geste à faire.",
+    standards: "", // phrase retirée (Francois, 12 décembre 2026)
+    aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
+    nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
     contenu: "Les outils de production et de révision du contenu des applications.", terrains: "Les terrains de golf du Fanion, du club reçu jusqu’à l’app : le même parcours que les animations.", textes: "Les textes des applications.",
-    vigie: "Missions de veille, sources et découvertes à examiner.",
+    vigie: "Missions, découvertes, trouvailles et sources.",
+    veille: "Les sites que La Vigie surveille.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
-    testeurs: "Les codes de testeur bêta et le mode bêta choisi par chaque personne.",
-    crm: "Utilisateurs, entreprises, ventes et partenariats, suivis.",
-    courriels: "Les courriels reçus aux adresses de L’Établi, et bientôt les envois des apps.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
-    problemes: "Questions et problèmes signalés dans les apps, et avis des testeurs.",
+    crm: "", // phrase retirée (Francois, 12 décembre 2026)
+    atraiter: "Tout ce qui arrive : courriels, idées, trouvailles, problèmes et avis des testeurs. Ce qui est traité sort de la liste.",
+    courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
+    problemes: "Questions et problèmes signalés par les membres dans les apps.",
+    beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
-    infra: "Où vit chaque app et ce qui reste à faire.", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
+    engins: "Les morceaux de code qu’une app peut prendre à une autre : où ils vivent, s’ils sont déjà partagés, qui en profiterait.", infra: "", "infra-envois": "", "infra-courriels": "", "infra-ou": "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
-  const titreVue = (v) => (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
+  const titreVue = (v) => PARENT[v] === "infra" ? "Infra · " + (SOUS.infra.find(([k]) => k === v) || [])[1] : (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
   const filtreApp = (garder) => `<label class="filtre-app">Application <select data-filtre-app><option value="">Toutes les applications</option>${APPS.filter(([k]) => !garder || garder.includes(k)).map(([k, m]) => `<option value="${k}" ${etat.app === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
   const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
@@ -2364,25 +3322,19 @@
   // Aperçu : avis, clients, inscriptions et coûts, selon l’application choisie dans l’en-tête
   function tuiles(d) {
     const k = etat.app, apps = k ? [k] : APPS.map(([a]) => a);
-    const tuile = (mot, v, detail, raison) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b><small>${detail}</small>`}</div>`;
-    const avisApps = apps.filter((a) => AVEC_AVIS.includes(a)), avis = avisApps.flatMap((a) => avisDe(d, a));
+    const tuile = (mot, v, detail, raison) => `<div class="tuile"><span class="tuile-mot">${mot}</span>${raison ? `<b class="indispo">Indisponible</b><small>${esc(raison)}</small>` : `<b>${v}</b>${detail ? `<small>${detail}</small>` : ""}`}</div>`;
     const ch = apps.map((a) => [a, chiffresApp(d, a)]);
     const payants = ch.filter(([, x]) => x.clients != null && !x.erreur);
-    const inscr = ch.filter(([, x]) => x.nouveaux != null && !x.erreur && !x.horsConsole);
     const fiche = k ? ch[0][1] : null;
+    // Seule la tuile « Clients payants » reste, sans sa ligne de détail; « Avis reçus » et « Inscriptions » retirées (Francois, 12 décembre 2026)
     return `<div class="tuiles">` +
-      tuile("Avis reçus", avis.filter((a) => J30(a.cree)).length, `30 derniers jours · ${avis.filter((a) => etatAvis(a) === "attente").length} en attente · ${avisApps.map((a) => nomApp[a]).join(", ")}`,
-        avisApps.length ? "" : "Cette app ne recueille pas encore d’avis dans la console.") +
-      tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), `en ce moment · ${payants.map(([a]) => nomApp[a]).join(", ")}`,
+      tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), "",
         payants.length ? "" : fiche && fiche.erreur ? `Données illisibles : ${fiche.erreur}` : fiche && fiche.gratuit ? "L’app est gratuite." : "La console ne lit pas de forfait payant pour cette app.") +
-      tuile("Inscriptions", inscr.reduce((s, [, x]) => s + x.nouveaux, 0), k ? `30 derniers jours · ${esc(fiche.source)}` : "30 derniers jours · foyers, groupes et comptes des apps",
-        inscr.length ? "" : fiche && (fiche.horsConsole || (fiche.erreur && `Données illisibles : ${fiche.erreur}`)) || "Aucune source lue.") +
-      tuile("Coûts de Claude", esc(cadUsd(coutsDe(d, k))), "30 derniers jours · mesurés dans les apps · factures complètes dans Coûts", "") +
       `</div>`;
   }
 
   // La file « À traiter » : une ligne par app et par raison, avec le geste à faire
-  function fileTaches(d) {
+  function fileTaches(d, appSeule) {
     const a = aTraiter(d), r = [];
     const parApp = (items, cle) => { const m = new Map(); for (const x of items) { const k = cle(x) || "holdingai"; m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()]; };
     for (const x of a.avis) {
@@ -2397,22 +3349,28 @@
     if (a.demandes.length) r.push({ app: "fanion", raison: pl(a.demandes.length, "demande de jeu", "demandes de jeux"), sorte: "Demande", geste: "Répondre", vue: "fanion" });
     if (a.essais.length) r.push({ app: "commis", raison: pl(a.essais.length, "essai finit cette semaine", "essais finissent cette semaine"), sorte: "Essai", geste: "Voir les foyers", vue: "commis", detail: "Rien à faire, sauf pour donner plus de temps." });
     for (const [k, n] of parApp(a.fils, (x) => x.app)) r.push({ app: k, raison: pl(n, "courriel à traiter", "courriels à traiter"), sorte: "Courriel", geste: "Lire et répondre", vue: "courriels" });
-    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
-    for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), (x) => x.app)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), sorte: "Problème", geste: "Ouvrir le problème", vue: "problemes" });
-    for (const k of a.crm) { const c = ((etat.crm || {}).contacts || []).find((x) => x.id === k.contact_id) || {};
-      r.push({ app: "holdingai", sorte: "Relance", raison: k.titre, detail: `${c.nom || "Contact"}, ${echeanceTexte(k)}`,
-        gestes: `<label class="btn pale fait"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> Fait</label><button class="btn pale" data-fiche="c:${esc(k.contact_id)}" data-vers-crm>Ouvrir la fiche</button>` }); }
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question" && x.source !== "beta"), lieuIdee)) r.push({ app: k, raison: pl(n, "idée à lire", "idées à lire"), sorte: "Idée", geste: "Lire", vue: "idees" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type !== "question" && x.source === "beta"), lieuIdee)) r.push({ app: k, raison: pl(n, "commentaire du bêta à lire", "commentaires du bêta à lire"), sorte: "Bêta", geste: "Lire", vue: "beta" });
+    for (const [k, n] of parApp(a.idees.filter((x) => x.type === "question"), lieuIdee)) r.push({ app: k, raison: pl(n, "question ou problème à traiter", "questions ou problèmes à traiter"), sorte: "Problème", geste: "Ouvrir le problème", vue: "problemes" });
     // Envois en échec (journal des envois) : les essais ne comptent pas
-    for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), sorte: "Envoi", geste: "Voir les problèmes", vue: "problemes", detail: "Prévenir l’organisateur, puis marquer réglé." });
+    for (const [k, n] of parApp(problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule), (x) => cleApp(x.app))) r.push({ app: k, raison: pl(n, "invitation non reçue", "invitations non reçues"), sorte: "Envoi", geste: "Voir dans Infra", vue: "infra", detail: "Prévenir l’organisateur, puis marquer réglé." });
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
-      .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, sorte: "Erreur", raison: "Données illisibles", detail: x.erreur, geste: "Actualiser", vue: "actualiser" }));
-    if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Actualiser", vue: "actualiser" });
-    const garde = (x) => !etat.app || x.app === etat.app;
+      .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, sorte: "Erreur", raison: "Données illisibles", detail: x.erreur, geste: "Réessayer", vue: "actualiser" }));
+    if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Réessayer", vue: "actualiser" });
+    const garde = (x) => appSeule ? x.app === appSeule : !etat.app || x.app === etat.app;
     const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison">${x.sorte ? `<span class="sorte">${esc(x.sorte)}</span>` : ""}<b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.gestes ? x.gestes : `${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}`}</div></div>`;
     for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", sorte: "Erreur", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir les tâches", vue: "taches" });
-    if (d.autoErreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Actualiser", vue: "actualiser" });
-    if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
-    if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Actualiser", vue: "actualiser" });
+    if (d.autoErreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Tâches planifiées illisibles", detail: d.autoErreur, geste: "Réessayer", vue: "actualiser" });
+    if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
+    if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
+    if (!appSeule) { verifierBriefs();
+      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir">Mettre à jour les briefs</button>` });
+      if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir">Vérifier et mettre à jour</button>` }); }
+    // « Plateforme » (Francois, 14 décembre 2026) : ce qui touche toutes les apps, à part, en haut de « À faire »
+    const plateforme = appSeule ? [] : [...erreurs.filter((x) => x.app === "holdingai"), ...r.filter((x) => x.app === "holdingai"),
+      ...lignesPlateforme().map((l) => ({ app: "holdingai", sorte: "Plateforme", raison: l.texte, detail: l.ou ? `Où : ${l.ou}` : "", // plus de bouton « Ouvrir … » (Francois, 14 décembre 2026)
+        gestes: `<button class="btn pale" type="button" data-plateforme-fait="${esc(l.texte)}">Fait</button>` }))];
+    if (!appSeule) { for (let i = r.length - 1; i >= 0; i--) if (r[i].app === "holdingai") r.splice(i, 1); for (let i = erreurs.length - 1; i >= 0; i--) if (erreurs[i].app === "holdingai") erreurs.splice(i, 1); }
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
     // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
     const decouvertes = vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner" && garde(x)).map((x) => {
@@ -2427,20 +3385,28 @@
     const ok = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const pour = etat.app ? ` pour ${esc(nomApp[etat.app])}` : "";
     const aJour = [
-      [!errs.length, "Aucune erreur : toutes les sources ont été lues."],
+      [!errs.length && !plateforme.some((x) => x.sorte === "Erreur"), "Aucune erreur : toutes les sources ont été lues."],
       [!demandes.some((x) => x.sorte === "Avis"), "Aucun avis à approuver."],
-      [!demandes.some((x) => x.sorte === "Courriel" || x.sorte === "Idée" || x.sorte === "Problème"), "Aucun courriel, idée ou problème en attente."],
+      [!demandes.some((x) => x.sorte === "Courriel" || x.sorte === "Idée" || x.sorte === "Bêta" || x.sorte === "Problème"), "Aucun courriel, idée, commentaire du bêta ou problème en attente."],
       [!demandes.some((x) => x.sorte === "Envoi"), "Aucun envoi en échec."],
       [!decouvertes.length, "Aucune découverte de La Vigie à examiner."],
       [!brouillons.length, "Aucun brouillon GTM à valider."],
     ].filter(([v]) => v);
-    return section(`À faire${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Le geste est sur la ligne.",
+    if (appSeule) return section(`Ce qui vous attend${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "",
+      tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien n’attend de geste pour cette app.</span></p></div>`);
+    const secPlateforme = etat.app ? "" : section(`Plateforme${plateforme.length ? ` <span class="compte-titre">${plateforme.length}</span>` : ""}`, "Ce qui touche toutes les apps : le compte commun, l’enveloppe des testeurs, les courriels, les briefs, la console.",
+      plateforme.length ? `<div class="taches">${plateforme.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien à faire pour la plateforme.</span></p></div>`);
+    return secPlateforme + section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
         tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
       (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "");
   }
-  // Aujourd’hui : seulement ce qui demande un geste ou une décision. Les chiffres sont dans Applications et Finance.
+  // « À faire » (ancien « Aujourd’hui », renommé par Francois le 12 décembre 2026) : 1. Décisions à prendre; 2. Suivis du CRM
+  // (à faire aujourd’hui, à venir, à planifier; chaque suivi reste aussi sur sa fiche); 3. Essais à documenter. Les chiffres sont dans Applications et Finance.
   function vueAujourdhui(d) {
-    return fileTaches(d);
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
+    const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
+    return fileTaches(d) + suivis + sectionInfraAFaire() +
+      section("Essais à documenter", "", `<p class="vide">Pas encore branché. Ici paraîtront les essais d’une idée à documenter (ce qu’on a observé, et la décision qui suit), quand le dossier d’une idée existera dans la console.</p>`);
   }
   // Le Fanion : l'événement utile est « première invitation envoyée » (journal des envois, 30 derniers jours, sans les essais)
   function activationFanion() {
@@ -2460,44 +3426,57 @@
         `Aucun club suivi pour l’instant. Ajoutez-en un dans CRM, Entreprises.`));
   }
   // Applications : adoption par app (chiffres réels lus), accès à la liste du CRM, puis la bêta (statut des apps et testeurs)
+  // L’album n’est pas encore dans les listes d’apps (chiffres, filtres), mais il a une page pour son brief
+  const pageApp = (k) => k === "album" || APPS.some(([a]) => a === k);
+  // Statut d’une app (décision de Francois, 12 décembre 2026) : une seule vérité, apps.statut du compte commun.
+  // Vide = En ligne. Le verrou de publication suit le statut (ce que dit la 3e colonne).
+  // « Dev » ajouté et « Ne pas bâtir » retiré (Francois, 13 décembre 2026)
+  const STATUTS_APP = [["dev", "Dev", "En développement, pas encore de bêta ouvert aux testeurs. Rien ne part vers la vraie app, même sur « publie »."],
+    ["beta", "Bêta", "Rien ne part vers la vraie app, même sur « publie »."],
+    ["", "En ligne", "Les nouveautés passent une à une, sur « publie »."],
+    ["veille", "En veille", "Seulement une correction (texte faux, sécurité, coût), sur « publie »."]];
+  const MOT_STATUT = { dev: ["Dev", " attente"], beta: ["Bêta", " attente"], enligne: ["En ligne", ""], veille: ["En veille", " neutre"], sans: ["Sans statut", " neutre"] };
+  const tamponStatut = (s) => `<span class="tampon${MOT_STATUT[s][1]}">${MOT_STATUT[s][0]}</span>`;
+  function statutsApps(d) {
+    const parCle = Object.fromEntries(((d.compte || {}).apps || []).filter((a) => a.slug !== "holdingai").map((a) => [cleApp(a.slug), a]));
+    return Object.fromEntries(APPS.map(([k]) => { const a = parCle[k];
+      return [k, !a ? "sans" : MOT_STATUT[a.statut] ? a.statut : a.statut == null && a.active !== false ? "enligne" : "sans"]; }));
+  }
+  function pastillesStatut(d, k) {
+    const fiche = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k), st = statutsApps(d)[k];
+    if (!fiche || etat.role === "lecture") return `<div class="statut-pastilles"><span class="statut-mot">Statut</span>${st ? tamponStatut(st) : `<span class="tampon neutre">Sans statut</span>`}</div>`;
+    const ordre = [["dev", "Dev"], ["beta", "Bêta"], ["", "En ligne"], ["veille", "En veille"]], courant = fiche.statut || "";
+    return `<div class="statut-pastilles" role="group" aria-label="Statut de ${esc(nomApp[k] || k)}"><span class="statut-mot">Statut</span>${ordre.map(([v, m]) =>
+      `<button class="filtre" type="button" data-statut-choix="${esc(fiche.slug)}" data-v="${v}" aria-pressed="${courant === v}" title="${esc((STATUTS_APP.find(([x]) => x === v) || ["", "", ""])[2])}">${m}</button>`).join("")}</div>`;
+  }
+  const choixStatut = (a) => `<label class="choix-app">Statut <select data-statut-app="${esc(a.slug)}">${STATUTS_APP.map(([v, m]) => `<option value="${v}" ${(a.statut || "") === v ? "selected" : ""}>${m}</option>`).join("")}</select></label>`;
   function vueActivation(d) {
     const c = d.compte || {}, cp = c.comptes || [];
     // Une carte par app, avec son symbole officiel; filtres Toutes, Avec inscriptions, En bêta (maquette, 7 décembre 2026)
     // « Bêta » seulement pour une app qui a une vraie version bêta (BETAS); les autres sont « En cours », sauf celles marquées disponibles (Francois, 10 décembre 2026)
-    const dispo = new Set((c.apps || []).filter((a) => a.active !== false && a.statut !== "beta").map((a) => cleApp(a.slug)));
-    const statut = Object.fromEntries(APPS.map(([k]) => [k, BETAS[k] ? "beta" : dispo.has(k) ? "enligne" : "dev"]));
+    const statut = statutsApps(d);
     const toutes = APPS.map(([k]) => [k, chiffresApp(d, k)]);
-    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["beta", "En bêta", ([k]) => statut[k] === "beta"], ["dev", "En cours", ([k]) => statut[k] === "dev"]];
+    const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["dev", "Dev", ([k]) => statut[k] === "dev"], ["beta", "Bêta", ([k]) => statut[k] === "beta"], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["veille", "En veille", ([k]) => statut[k] === "veille"], ["sans", "Sans statut", ([k]) => statut[k] === "sans"]].filter(([k], n) => n < 2 || APPS.some(([a]) => statut[a] === k));
     const f = F.find(([k]) => k === etat.filtreApps) || F[0];
     const carte = ([k, x]) => {
       const fa = k === "fanion" ? activationFanion() : null;
       const vals = x.horsConsole || x.erreur ? `<p class="gris">${esc(x.horsConsole || `Données illisibles : ${x.erreur}`)}</p>`
         : `<div class="vals"><div><b>${x.inscrits}</b><span>${esc(x.mot)}</span></div><div><b>${x.nouveaux}</b><span>en 30 jours</span></div></div>`;
       return `<article class="app-carte">
-        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${statut[k] === "beta" ? `<span class="tampon attente">Bêta</span>` : statut[k] === "enligne" ? `<span class="tampon">En ligne</span>` : `<span class="tampon neutre">En cours</span>`}</button>
+        <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${tamponStatut(statut[k])}</button>
         ${vals}
         <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
-        <button class="lien" data-aller="${k}/fonctions">Voir ses fonctions</button>
+        <button class="lien" data-aller="${k}/brief">Voir son brief</button>
       </article>`;
     };
     const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
-      (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Touchez Actualiser pour réessayer.</p>` : "") +
+      (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Rechargez la page pour réessayer.</p>` : "") +
       section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
-        (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) +
-      sectionClubsFanion() +
-      bandeauErreur(c, "Compte L’Établi") +
-      section("Comptes L’Établi", "Un seul compte par personne, pour toutes les apps branchées sur compte.letabli.ai. La liste des personnes est dans CRM, Utilisateurs.",
-        chiffres([[cp.length, cp.length > 1 ? "comptes L’Établi" : "compte L’Établi"], [cp.filter((x) => Date.now() - t(x.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"], ((n) => [n, `${n > 1 ? "connectés" : "connecté"} depuis 7 jours`])(cp.filter((x) => x.vu && Date.now() - t(x.vu) < 7 * JOUR).length)])) +
-      section("Mention « Bêta » dans les apps", "Ce que voient les membres, à part du statut de la liste ci-dessus. Une app en bêta affiche « Bêta » à côté de Philou, dans son menu, à l'entrée et sur les invitations. Une app disponible n'affiche rien. Le changement paraît dans l'app au prochain chargement.",
-        table([{ t: "App" }, { t: "Dans l’app" }, { t: "" }],
-          (c.apps || []).filter((a) => a.slug !== "holdingai" && a.active !== false).map((a) => [`${puce(cleApp(a.slug))}`,
-            a.statut === "beta" ? `<span class="tampon neutre">Affiche « Bêta »</span>` : `<span class="tampon">N’affiche rien</span>`,
-            `<button class="btn pale" data-statut-app="${esc(a.slug)}" data-statut="${a.statut === "beta" ? "" : "beta"}">${a.statut === "beta" ? "Enlever la mention" : "Afficher « Bêta »"}</button>`]),
-          "La liste des apps n'a pas pu être lue."));
+        (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) + // « En préparation » et « Clubs pilotes » retirés (Francois, 12 décembre 2026)
+      bandeauErreur(c, "Compte L’Établi"); // « Comptes L’Établi » retiré; « Statut des apps » : sur l’Aperçu de chaque app (Francois, 12 décembre 2026)
   }
-  const vueTesteurs = (d) => sectionTesteurs(d.compte || {});
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
   // Banque d’idées et Création : table idees_animation du compte commun (choix de Francois, 7 décembre 2026), lue et changée
   // par le pont console-pont. « Transférer vers Création » fait passer l’idée à l’étape Création, jusqu’à sa livraison.
@@ -2516,6 +3495,17 @@
   const SOURCES_ANIM = { trouvaille: "Trouvaille", membre: "Idée d’un membre", equipe: "Ajoutée par l’équipe" };
   const ETAPES_ANIM = { recue: "reçue", idee: "dans la banque depuis le", creation: "en création depuis le", a_produire: "à produire depuis le", produite: "produite le", en_attente: "en attente depuis le", publiee: "publiée le", ecartee: "écartée le" };
   const btnIa = (x, etape, mot, pale) => `<button class="btn${pale ? " pale" : ""}" data-idanim="${esc(x.id)}" data-etape="${etape}">${mot}</button>`;
+  // Le champ de changements n’apparaît qu’après un clic sur « Demander des changements », avec Envoyer et Annuler (Francois, 12 décembre 2026)
+  // Puis (même jour) : une fenêtre s’ouvre avec le champ, plutôt qu’un champ sur la fiche
+  const demandeIa = (x, attr, mot, autres) => ({ champ: "", gestes: `<button class="btn pale" type="button" ${attr}="${esc(x.id)}">${mot}</button>` + autres });
+  const fenetreChangements = (x) => saisir({ titre: `Changements : « ${x.titre} »`, info: "L’animation retourne à « Création » avec vos changements.", etiquette: "Changements voulus",
+    exemple: "ex. Plus lent au début, le texte est trop petit", bouton: "Envoyer" }).then((r) => (r && r.texte) || null);
+  // L’aperçu passe par le bêta : la vraie app est fermée pendant le bêta (12 décembre 2026)
+  // Le bêta demande la connexion d’un testeur : dans un cadre de la console, il montre l’écran de connexion. L’aperçu s’ouvre donc dans un onglet (bouton « Aperçu »),
+  // là où la connexion de testeur est gardée. Remettre à true quand le bêta acceptera ?apercu= sans connexion.
+  const APERCU_INTEGRE = false;
+  const urlApercu = (u) => String(u || "").replace(/^https:\/\/app\./, "https://beta.");
+  const btnApercu = (an) => an && an.apercu_url ? `<a class="btn pale" href="${esc(urlApercu(an.apercu_url))}" target="_blank" rel="noopener">Aperçu</a>` : "";
   const noteIa = (x, etiquette, exemple) => `<label class="anim-note">${etiquette}<textarea id="ia-note-${esc(x.id)}" rows="2" maxlength="2000" placeholder="${esc(exemple)}"></textarea></label>`;
   // Nouvelle version d’une animation publiée (Francois, 11 décembre 2026) : l’idée publiée ne bouge pas; la demande est une autre idée, reconnue
   // par son « source_detail ». L’animation fabriquée porte la clé « <cle>-v2 » (ou v3…) et remplace l’ancienne une fois publiée.
@@ -2533,42 +3523,45 @@
     const version = cleNouvelleVersion(x), bonneCle = (a) => !version || (String(a.cle || "").startsWith(`${version}-v`) && /^\d+$/.test(a.cle.slice(version.length + 2)));
     const libres = ((c || {}).animations || []).filter((a) => a.app === x.app && bonneCle(a) && !((c || {}).idees_animation || []).some((i) => i.animation_id === a.id));
     let gestes = "", champ = "";
-    if (x.etape === "recue") gestes = btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "ecartee", "Écarter", true);
+    if (x.etape === "recue") gestes = btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
     else if (x.etape === "idee") gestes = btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
-    else if (x.etape === "creation") gestes = (x.scenario ? (champ = noteIa(x, "Changements voulus", "ex. Montrer le coup de plus près, une seule règle à la fois"), "") +
-        `<button class="btn pale" data-ia-changer="${esc(x.id)}" ${ecrit ? "disabled" : ""}>Demander des changements</button>` + btnIa(x, "a_produire", "Produire")
-      : `<button class="btn" data-ia-texte="${esc(x.id)}" ${ecrit ? "disabled" : ""}>${ecrit ? "Écriture…" : "Écrire le texte"}</button>`) + btnIa(x, "idee", "Remettre dans la banque", true);
+    else if (x.etape === "creation" && x.scenario && !ecrit) ({ champ, gestes } = demandeIa(x, "data-ia-changer", "Changement", btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true)));
+    else if (x.etape === "creation") gestes = (x.scenario ? `<button class="btn pale" disabled>Écriture…</button>`
+      : `<button class="btn" data-ia-texte="${esc(x.id)}" ${ecrit ? "disabled" : ""}>${ecrit ? "Écriture…" : "Écrire le texte"}</button>`) + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true); // Écarter aussi en création (Francois, 14 décembre 2026)
     else if (x.etape === "a_produire") { champ = libres.length ? `<label class="anim-note">Animation fabriquée<select id="ia-anim-${esc(x.id)}">${libres.map((a) => `<option value="${esc(a.id)}">${esc(a.titre)}</option>`).join("")}</select></label>`
         : `<p class="note">À fabriquer : une fois l’animation ajoutée cachée dans l’app, elle se choisit ici.</p>`;
       gestes = (libres.length ? `<button class="btn" data-ia-produite="${esc(x.id)}">Marquer produite</button>` : "") + btnIa(x, "creation", "Revenir au texte", true); }
     // Sans animation rattachée, rien à regarder : pas de « Publier » (demande de Francois, 9 décembre 2026 : on accepte après avoir vu l’animation)
     else if ((x.etape === "produite" || x.etape === "en_attente") && !(an && an.apercu_url)) { champ = `<p class="note">Aucune animation n’est rattachée à cette idée : il n’y a rien à regarder, donc rien à publier. Renvoyez-la à produire; une fois l’animation fabriquée, choisissez-la et « Marquer produite ».</p>`;
       gestes = btnIa(x, "a_produire", "Renvoyer à produire") + btnIa(x, "ecartee", "Écarter", true); }
-    else if (x.etape === "produite" || x.etape === "en_attente") gestes = (champ = noteIa(x, "Modifications voulues", "ex. Plus lent au début, le texte est trop petit"), "") +
-        `<button class="btn pale" data-ia-modifier="${esc(x.id)}">Demander d’autres modifications</button>` + btnIa(x, "publiee", "Accepter et publier dans l’app") + btnIa(x, "ecartee", "Écarter", true);
+    else if (x.etape === "produite" || x.etape === "en_attente") ({ champ, gestes } = demandeIa(x, "data-ia-modifier", "Changement", btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true)));
+    // Animation produite : « Envoyer à Publié » et « Retour à la création » (Francois, 14 décembre 2026)
+    // Fiche produite : Aperçu, Changement, Accepter, Écarter (Francois, 12 décembre 2026)
+    if (x.etape === "produite" || x.etape === "en_attente") gestes = btnApercu(an) + gestes;
     else if (x.etape === "publiee") {
       const ouverte = an && an.cle ? demandeOuverte(c, an.cle) : null;
       if (ouverte) champ = `<p class="note"><b>Nouvelle version en préparation.</b> <button class="lien" type="button" data-ee="anim" data-geste="ouvrir" data-id="${esc(ouverte.id)}">Voir la demande</button></p>`;
-      else if (an && an.cle) { champ = noteIa(x, "Modifications voulues", "ex. Plus lent au début, le texte est trop petit");
-        gestes = `<button class="btn" data-ia-version="${esc(x.id)}">Demander des modifications</button>`; }
-      if (!nonRetirable(x)) gestes += btnIa(x, "produite", "Retirer de l’app", true); }
-    else gestes = btnIa(x, "recue", "Remettre dans les idées reçues", true);
+      else if (an && an.cle) ({ champ, gestes } = demandeIa(x, "data-ia-version", "Changement", ""));
+      gestes = btnApercu(an) + gestes;
+      if (!nonRetirable(x)) gestes += btnIa(x, "ecartee", "Écarter", true); } // publiée : Aperçu, Changement, Écarter (Francois, 12 décembre 2026)
+    else gestes = btnIa(x, "idee", "Remettre dans la banque", true);
     return `<article class="fiche" id="ia-${esc(x.id)}">
       <div class="tete"><span class="tampon neutre">${esc(SOURCES_ANIM[x.source] || SOURCES_ANIM.equipe)}</span>${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(ETAPES_ANIM[x.etape] || "")} ${esc(x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
       ${x.source_detail ? `<p class="note">${esc(x.source_detail)}</p>` : ""}
       ${x.description ? `<p>${esc(x.description)}</p>` : ""}
+      ${verifRecue(x) ? `<p class="note"><b>Samuel :</b> ${verifRecue(x)}</p>` : ""}
       ${texte}
       ${x.note && x.etape !== "recue" && x.etape !== "idee" ? `<p class="note"><b>Dernière demande :</b> ${esc(x.note)}</p>` : ""}
-      ${an && an.apercu_url && ["produite", "en_attente", "publiee"].includes(x.etape) ? `<div class="anim-apercu"><iframe src="${esc(an.apercu_url)}" title="Aperçu : ${esc(an.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+      ${APERCU_INTEGRE && an && an.apercu_url && ["produite", "en_attente", "publiee"].includes(x.etape) ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(an.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
       ${champ}
-      <div class="gestes">${gestes}${an && an.apercu_url ? `<a class="lien" href="${esc(an.apercu_url)}" target="_blank" rel="noopener">Ouvrir l’aperçu</a>` : ""}${deplacer || ""}</div></article>`;
+      <div class="gestes">${gestes}${deplacer || ""}</div></article>`;
   }
   // L’IA écrit (ou réécrit selon la note) le texte d’une animation, puis il est gardé dans L’Établi – Compte
-  async function ecrireTexteAnim(x, note) {
+  async function ecrireTexteAnim(x, note, quandMeme) {
     etat.iaTexte = etat.iaTexte || {}; if (etat.iaTexte[x.id]) return;
     etat.iaTexte[x.id] = true; rendre();
     try {
-      const corps = { action: "animation", idee: { id: x.id, app: x.app, titre: x.titre, section: x.section, description: x.description, source_detail: x.source_detail }, ancien: note ? x.scenario : undefined, note: note || undefined,
+      const corps = { action: "animation", idee: { id: x.id, app: x.app, titre: x.titre, section: x.section, description: x.description, source_detail: x.source_detail }, ancien: note ? x.scenario : undefined, note: note || undefined, quand_meme: quandMeme || undefined,
         autres: x.app === "fanion" ? ((etat.d.compte || {}).idees_animation || []).filter((y) => y.app === "fanion" && y.id !== x.id).map((y) => ({ titre: y.titre, section: y.section, etape: y.etape, description: y.description, scenario: y.scenario })) : undefined };
       let r = await appelAvis(corps);
       // L’animateur pense que ça existe déjà : on demande avant d’écrire
@@ -2593,11 +3586,11 @@
     if (ANIM.en) return; ANIM.en = true;
     try { const d = await appelAvis({ action: "animateur_lire" }); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], erreur: d.erreur || "" }); }
     catch (e) { ANIM.erreur = e.message; }
-    ANIM.en = false; ANIM.charge = true; if (etat.vue === "contenu") rendre();
+    ANIM.en = false; ANIM.charge = true; if (["contenu", "standards"].includes(etat.vue)) rendre();
   }
   function sectionAnimateur() {
     if (!ANIM.charge && !ANIM.en) setTimeout(chargerAnimateur, 0);
-    const haut = `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="creation">← Retour aux animations</button></p>`;
+    const haut = ""; // page à part (Contenu › Standards) : plus de lien de retour
     if (ANIM.erreur) return haut + `<div class="bandeau">${esc(ANIM.erreur)} <button class="lien" type="button" data-animateur="relire">Réessayer</button></div>`;
     if (!ANIM.charge && !ANIM.standards.length) return haut + `<p class="charge">Lecture…</p>`;
     const ecrire = etat.role !== "lecture", de = (k) => ANIM.standards.filter((x) => x.statut === k);
@@ -2609,15 +3602,24 @@
     const reaction = (x) => `<article class="fiche"><div class="tete"><span class="tampon${x.sorte === "refus" ? " refus" : x.sorte === "acceptation" ? "" : " attente"}">${SORTE[x.sorte] || esc(x.sorte)}</span><b>${esc(x.titre)}</b><span>${esc(jour(x.cree))}</span></div>
       ${x.note ? `<p>« ${esc(x.note)} »</p>` : x.sorte === "refus" ? `<p class="note">Raison inconnue : l’animateur n’en conclut rien.</p>${ecrire ? `<label class="anim-note">Pourquoi ? (facultatif)<textarea id="an-raison-${x.id}" rows="2" maxlength="2000"></textarea></label><div class="gestes">${g("raison", x.id, "Enregistrer la raison", "btn pale")}</div>` : ""}` : ""}</article>`;
     const prop = de("propose"), ecartes = de("ecarte");
-    return haut + section("Standards proposés", "L’animateur les a tirés de vos réactions. Aucun ne s’applique avant votre accord.", liste(prop.map(fiche), "Rien à décider.")) +
-      section("Standards en vigueur", "L’animateur les suit pour chaque texte du Fanion.", (ecrire ? `<form class="invite idanim" id="f-standard"><label class="large">Ajouter un standard<input id="an-neuf" required minlength="5" maxlength="400" placeholder="ex. Toujours finir par une phrase à retenir"></label><button class="btn" type="submit">Ajouter</button></form>` : "") + liste(de("actif").map(fiche), "Aucun standard.")) +
+    const tete = `<div class="titre-ligne"><h2 class="detail-titre">Animation</h2>${ecrire && !ANIM.ajout ? `<button class="btn" type="button" data-std-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
+    const form = ecrire && ANIM.ajout ? `<form class="invite idanim" id="f-standard"><label class="large">Nouveau standard<input id="an-neuf" required minlength="5" maxlength="400" placeholder="ex. Toujours finir par une phrase à retenir"></label><div class="gestes"><button class="btn" type="submit">Ajouter</button><button class="lien" type="button" data-std-ajout="fermer">Annuler</button></div></form>` : "";
+    return haut + tete + form + section("Standards proposés", "L’animateur les a tirés de vos réactions. Aucun ne s’applique avant votre accord.", liste(prop.map(fiche), "Rien à décider.")) +
+      section("Standards en vigueur", "L’animateur les suit pour chaque texte du Fanion.", liste(de("actif").map(fiche), "Aucun standard.")) +
       (ecartes.length ? `<details class="plus"><summary>Standards écartés (${ecartes.length})</summary>${liste(ecartes.map(fiche), "")}</details>` : "") +
       section("Vos réactions", "L’animateur relit les 12 dernières avant d’écrire.", liste(ANIM.reactions.map(reaction), "Aucune réaction pour l’instant."));
   }
   async function gesteAnimateur(corps, mot) {
-    try { const d = await appelAvis(corps); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], charge: true, edit: null }); toast(mot); rendre(); }
+    try { const d = await appelAvis(corps); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], charge: true, edit: null, ajout: corps.action === "animateur_standard" ? false : ANIM.ajout }); toast(mot); rendre(); }
     catch (err) { toast(err.message, true); }
   }
+  $("#page").addEventListener("click", (e) => {
+    const n = e.target.closest("[data-na-ajout]");
+    if (n) { NA.ajout = n.dataset.naAjout === "ouvrir"; rendre(); const i = document.getElementById("in-nouvelle"); if (i) i.focus(); return; }
+    const b = e.target.closest("[data-std-ajout],[data-tx-ajout]"); if (!b) return;
+    if (b.dataset.stdAjout) ANIM.ajout = b.dataset.stdAjout === "ouvrir"; else { TX.ajout = b.dataset.txAjout === "ouvrir"; if (TX.ajout) { TX.etape = "recu"; TX.id = null; } }
+    rendre(); const i = document.getElementById(ANIM.ajout && b.dataset.stdAjout ? "an-neuf" : "in-tx-titre"); if (i) i.focus();
+  });
   $("#page").addEventListener("click", (e) => {
     const b = e.target.closest("[data-animateur]"); if (!b) return;
     const g = b.dataset.animateur, id = Number(b.dataset.id), val = (i) => ((document.getElementById(i) || {}).value || "").trim();
@@ -2652,11 +3654,18 @@
       ${lot ? `<p><button class="lien" type="button" data-ee="${o.cle}" data-geste="tout" data-ids="${esc(vus.map((x) => x.id).join(","))}">Cocher ${vus.length > 1 ? `les ${vus.length}` : "cette ligne"}</button></p>` : ""}
       <div class="tu-liste${lot ? " tt-lot" : ""}">${montres.map((x) => { const [titre, detail, milieu] = o.ligne(x);
         return `<div class="tu-ligne tt-ligne">${lot ? `<input type="checkbox" data-ee-coche="${o.cle}" data-id="${esc(x.id)}" ${S.coches.has(x.id) ? "checked" : ""} aria-label="Cocher ${esc(x.titre)}">` : ""}
-        <span><b>${esc(titre)}</b><small>${esc(detail)}</small></span><span>${milieu}</span><span class="gestes"><button class="lien" type="button" data-ee="${o.cle}" data-geste="ouvrir" data-id="${esc(x.id)}">Voir la fiche</button>${ecrire ? choixDeplacer(o.cle, x.id, x.titre, o.options(x)) : ""}</span></div>`; }).join("") ||
+        <span><b>${esc(titre)}</b><small>${esc(detail)}</small></span><span>${milieu}</span><span class="gestes">${ecrire && o.gestes ? o.gestes(x) : ""}<button class="lien" type="button" data-ee="${o.cle}" data-geste="ouvrir" data-id="${esc(x.id)}">Voir la fiche</button></span></div>`; }).join("") || /* plus de « Déplacer vers… » (Francois, 12 décembre 2026) */
         `<p class="vide">${(o.filtres && S.filtre) || S.cherche ? "Rien ici avec ces filtres." : esc(o.vide)}</p>`}</div>
       ${vus.length > 40 ? `<p><button class="btn pale" type="button" data-ee="${o.cle}" data-geste="plus">${S.tout ? "Voir moins" : `Voir les ${vus.length - 40} autres`}</button></p>` : ""}
-      ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, o.mots[0], o.mots[1])}</span>${o.suite ? `<button class="btn" type="button" data-ee="${o.cle}" data-geste="lot" data-k="${o.suite[0]}">${o.suite[1]}</button>` : ""}${choixDeplacer(o.cle, "lot", "les lignes cochées", o.lot)}<button class="lien" type="button" data-ee="${o.cle}" data-geste="decocher">Décocher</button></div>` : ""}`;
+      ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, o.mots[0], o.mots[1])}</span>${o.suite ? `<button class="btn" type="button" data-ee="${o.cle}" data-geste="lot" data-k="${o.suite[0]}">${o.suite[1]}</button>` : ""}${(() => { const e = (o.lot || []).find(([k]) => /^ecart/.test(k)); return e ? `<button class="btn pale" type="button" data-ee="${o.cle}" data-geste="lot" data-k="${e[0]}">Écarter</button>` : ""; })()}<button class="lien" type="button" data-ee="${o.cle}" data-geste="decocher">Décocher</button></div>` : ""}`;
   }
+  // Après un geste sur une fiche : on reste dans la révision, la fiche suivante de la même étape s’ouvre; s’il n’en reste plus, retour à la liste (Francois, 12 décembre 2026)
+  const suivante = (file, id, encore) => { if (encore(id)) return id; /* encore dans la même étape : on y reste */ const i = file.indexOf(id); for (const y of [...file.slice(i + 1), ...file.slice(0, Math.max(i, 0))]) if (y !== id && encore(y)) return y; return null; };
+  const hautFiche = () => { const f = document.querySelector(".ee-fiche, #tt-dossier"); if (f) f.scrollIntoView({ block: "start" }); else window.scrollTo({ top: 0 }); };
+  const finEtape = (nom) => toast(`Il n’en reste plus dans « ${nom} ».`);
+  const animSuivanteApres = (id) => { if (AN.id !== id) return rendre(); const ici = AN.etape, tous = (etat.d.compte || {}).idees_animation || [];
+    AN.id = suivante(AN.file || [], id, (y) => { const x = tous.find((z) => z.id === y); return y !== id && !!x && ongletAnim(x.etape) === ici; });
+    rendre(); hautFiche(); if (!AN.id) setTimeout(() => finEtape(nomOnglet(ONGLETS_ANIM, ici)), 2500); };
   const teteFiche = (cle, items, id) => { const i = items.findIndex((x) => x.id === id);
     return `<div class="tt-haut"><button class="lien" type="button" data-ee="${cle}" data-geste="retour">← Retour à la liste</button>${i >= 0 && items.length > 1 ? `<span class="note">${i + 1} sur ${items.length}</span><button class="lien" type="button" data-ee="${cle}" data-geste="ouvrir" data-id="${esc(items[(i + 1) % items.length].id)}">Suivant →</button>` : ""}</div>`; };
   const nomOnglet = (onglets, k) => (onglets.find(([x]) => x === k) || ["", ""])[1].replace(/^\d\. /, "");
@@ -2669,13 +3678,17 @@
     const b = e.target.closest("[data-ee]"); if (!b) return;
     const cle = b.dataset.ee, S = ECRANS[cle], g = b.dataset.geste;
     if (g === "etape") { S.etape = b.dataset.k; S.id = null; S.tout = false; S.coches.clear(); return rendre(); }
-    if (g === "ouvrir") { S.id = b.dataset.id; rendre(); const f = document.querySelector(".ee-fiche"); if (f) f.scrollIntoView({ block: "start" }); return; }
+    if (g === "ouvrir") { S.id = b.dataset.id; if (cle === "anim") AN.note = null; rendre(); const f = document.querySelector(".ee-fiche"); if (f) f.scrollIntoView({ block: "start" }); return; }
     if (g === "retour") { S.id = null; return rendre(); }
     if (g === "plus") { S.tout = !S.tout; return rendre(); }
     if (g === "tout") { for (const x of b.dataset.ids.split(",")) S.coches.add(x); return rendre(); }
     if (g === "decocher") { S.coches.clear(); return rendre(); }
     if (g === "lot") { b.disabled = true; return deplacerParLot(cle, [...S.coches], b.dataset.k); }
     if (g === "texte-garder" || g === "texte-effacer") return gesteTexte(b, g);
+    if (g === "texte-vers") { const id = b.dataset.id, file = TX.file || [], ici = TX.etape; b.disabled = true;
+      return deplacerTextes([id], b.dataset.k).then((ok) => { if (!ok) { b.disabled = false; return rendre(); }
+        TX.id = suivante(file, id, (y) => { const t = (etat.trouv || []).find((z) => z.id === y); return !!t && etapeTexte(t) === ici; });
+        rendre(); hautFiche(); if (!TX.id) setTimeout(() => finEtape(nomOnglet(ONGLETS_TEXTE, ici)), 2500); }); }
   });
   $("#page").addEventListener("change", async (e) => {
     const x = e.target, dd = x.dataset || {};
@@ -2695,69 +3708,245 @@
     const f = document.getElementById(`ee-cherche-${cle}`); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
   });
   // ---------- Contenu › Animations
-  const ONGLETS_ANIM = [["recue", "1. Idées reçues"], ["idee", "2. Banque"], ["creation", "3. Création"], ["a_produire", "4. À produire"], ["produite", "5. Produites"], ["publiee", "6. Publiées"], ["ecartee", "Écartées"]];
+  // Francois, 12 décembre 2026 : « 1. Reçu » revient en tête (les idées qui arrivent : La Vigie, trouvailles, idées des membres), puis la Banque;
+  // « À produire » n’est plus un onglet : ces animations (à fabriquer) s’affichent dans « Création », sans changer leur étape dans la base.
+  const ONGLETS_ANIM = [["recue", "1. Reçu"], ["idee", "2. Banque"], ["creation", "3. Création"], ["produite", "4. Produites"], ["publiee", "5. Publiées"], ["ecartee", "Écartées"]];
+  const ongletAnim = (e) => e === "en_attente" ? "produite" : e === "a_produire" ? "creation" : e;
   const AIDE_ANIM = { recue: "Les trouvailles, les idées des membres (Messages › Idées, « Vers les animations ») et celles ajoutées à la main. On les écarte ou on les met dans la banque.",
     idee: "Les animations qu’on veut faire un jour. « Envoyer à la création » : l’IA écrit aussitôt le texte.",
     creation: "Le texte : ce qu’on veut dire et ce qu’on veut voir. Demandez des changements (l’IA réécrit) ou « Produire ».",
     a_produire: "En fabrication. Une fois l’animation ajoutée cachée dans l’app, choisissez-la dans la fiche et « Marquer produite ».",
-    produite: "Regardez l’aperçu : publiez dans l’app ou demandez des modifications. Une animation reste ici jusqu’à votre décision.",
+    produite: "", // phrase retirée (Francois, 12 décembre 2026)
     publiee: "Dans l’app : les membres les voient. Une modification demandée prépare une nouvelle version; l’actuelle reste en place.", ecartee: "Idées qu’on ne veut pas faire." };
   const animDe = (x) => ((etat.d.compte || {}).animations || []).find((a) => a.id === x.animation_id);
   // Où cette animation peut aller : « À produire » demande un texte, « Produites » une animation rattachée, « Publiées » un aperçu à regarder
   // Une animation publiée ne peut aller que vers « Produites » ou « Écartées » : la déplacer la retire de l’app (confirmation demandée)
   const versAnim = (x) => nonRetirable(x) ? [] : ONGLETS_ANIM.filter(([k]) => x.etape !== "publiee" || ["produite", "ecartee"].includes(k)).filter(([k]) => k !== x.etape && (k !== "a_produire" || x.scenario || x.animation_id) && (k !== "produite" || x.animation_id) && (k !== "publiee" || (animDe(x) || {}).apercu_url));
-  async function deplacerAnims(ids, etape) {
+  async function deplacerAnims(ids, etape, raison) {
     const tous = (etat.d.compte || {}).idees_animation || [], xs = ids.map((id) => tous.find((y) => y.id === id)).filter((x) => x && x.etape !== etape), un = xs.length === 1 ? xs[0] : null;
     if (!xs.length) return false;
     if (xs.some(nonRetirable)) { toast("Cette animation ne peut pas encore être retirée de l’app.", true); return false; }
     if (!un && xs.some((x) => x.etape === "publiee")) { toast("Retirez les animations publiées une à la fois.", true); return false; }
     if (etape === "publiee" && !(un && await confirmer({ titre: `Publier « ${un.titre} » ?`, texte: "Les membres de l’app la verront au prochain chargement.", bouton: "Publier" }))) return false;
-    if (un && un.etape === "publiee" && !(await confirmer({ titre: `Retirer « ${un.titre} » de l’app ?`, texte: "Les membres ne la verront plus. Vous pourrez la publier de nouveau.", bouton: "Retirer" }))) return false;
+    if (un && un.etape === "publiee" && !(await confirmer(etape === "ecartee" ? { titre: `Écarter « ${un.titre} » ?`, texte: "Elle sort de l’app : les membres ne la verront plus. Vous pourrez la reprendre depuis « Écartées ».", bouton: "Écarter" }
+      : { titre: `Retirer « ${un.titre} » de l’app ?`, texte: "Les membres ne la verront plus. Vous pourrez la publier de nouveau.", bouton: "Retirer" }))) return false;
+    if (etape === "a_produire" && un && un.etape === "creation" && !(await avantProduire(un))) return false;
     const aEcrire = etape === "creation" ? xs.filter((x) => !x.scenario) : [];
     if (aEcrire.length > 1 && !(await confirmer({ titre: `Envoyer ${xs.length} animations à la création ?`, texte: `L’IA écrit le texte de ${aEcrire.length} animations (quelques sous chacune).`, bouton: "Envoyer" }))) return false;
     if (etape === "ecartee" && xs.length > 1 && !(await confirmer({ titre: `Écarter ${xs.length} animations ?`, texte: "Vous pourrez les remettre depuis « Écartées ».", bouton: "Écarter" }))) return false;
     try { for (const x of xs) { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape }); const d0 = x.etape; Object.assign(x, r.idee); majAnimationLiee(x);
-      if (x.scenario || x.animation_id) { if (etape === "ecartee") noterReaction(x, "refus"); else if (etape === "publiee" || (etape === "a_produire" && d0 === "creation")) noterReaction(x, "acceptation"); } } }
+      if (x.scenario || x.animation_id) { if (etape === "ecartee") noterReaction(x, "refus", raison); else if (etape === "publiee" || (etape === "a_produire" && d0 === "creation")) noterReaction(x, "acceptation"); } } }
     catch (err) { toast(err.message, true); return false; }
     toast(etape === "publiee" ? `« ${un.titre} » publiée : elle paraît dans l’app au prochain chargement.` : un ? `« ${un.titre} » est dans « ${nomOnglet(ONGLETS_ANIM, etape)} ».` : `${xs.length} animations déplacées dans « ${nomOnglet(ONGLETS_ANIM, etape)} ».`);
     (async () => { for (const x of aEcrire) await ecrireTexteAnim(x); })();
     return true;
   }
+  // ---------- « À démêler » (11 décembre 2026, demande de Francois) : Samuel repère les animations pareilles, qui se recoupent, se complètent
+  // ou se contredisent. Il propose, Francois décide. Rien n’est effacé : une animation écartée se reprend dans « Écartées ».
+  const DEM = { charge: false, en: false, erreur: "", groupes: [], enCours: false, faitLe: null, ouvert: "", agit: false, verif: {}, verifEn: false };
+  const TYPES_DEM = { contredisent: ["Se contredisent", " refus"], pareilles: ["Pareilles", " attente"], recoupent: ["Se recoupent", " attente"], completent: ["Se complètent", ""] };
+  const DECISIONS_DEM = { different: "Pas pareil", serie: "En série", regle: "Réglé", garde: "Une seule gardée", fusion: "Fusionnées" };
+  const poserDem = (r) => Object.assign(DEM, { charge: true, groupes: r.groupes || [], enCours: !!r.en_cours, erreur: r.erreur || "", faitLe: r.fait_le || null });
+  const animsFanion = () => ((etat.d.compte || {}).idees_animation || []).filter((x) => x.app === "fanion" && x.etape !== "ecartee" && !cleNouvelleVersion(x));
+  const membresDem = (g) => g.ids.map((id) => animsFanion().find((x) => x.id === id)).filter(Boolean);
+  const groupesOuverts = () => { const rang = Object.keys(TYPES_DEM);
+    return DEM.groupes.filter((g) => !g.decision && membresDem(g).length >= (g.type === "contredisent" ? Math.min(g.ids.length, 2) : 2)).sort((a, b) => rang.indexOf(a.type) - rang.indexOf(b.type)); };
+  async function chargerDemeler() {
+    if (DEM.en) return; DEM.en = true;
+    try { poserDem(await appelAvis({ action: "demeler_lire" })); if (DEM.enCours) suivreDemeler().catch(() => {}); setTimeout(verifierRecus, 0); }
+    catch (e) { DEM.erreur = e.message; DEM.charge = true; }
+    DEM.en = false; if (etat.vue === "contenu" && (AN.etape === "demeler" || (DEM.groupes.length && !AN.id))) rendre();
+  }
+  let suiviDem = null;
+  const suivreDemeler = () => suiviDem || (suiviDem = (async () => {
+    try {
+      for (let i = 0; i < 75 && DEM.enCours; i++) { await new Promise((r) => setTimeout(r, 5000)); try { poserDem(await appelAvis({ action: "demeler_lire" })); } catch { /* on réessaie */ } }
+      if (DEM.enCours) { DEM.enCours = false; DEM.erreur = "L’analyse est plus longue que prévu. Réessayez dans un moment."; }
+    } finally { suiviDem = null; if (etat.vue === "contenu" && AN.etape === "demeler") rendre(); }
+  })());
+  async function demeler(cible, cibles) {
+    if (suiviDem) await suiviDem;
+    const r = await appelAvis({ action: "demeler", cible, cibles, sujets: animsFanion().map((x) => ({ id: x.id, titre: x.titre, section: x.section, etape: x.etape, description: x.description, scenario: x.scenario })) });
+    poserDem(r); if (r.inchange) return r;
+    if (DEM.enCours) { if (etat.vue === "contenu" && AN.etape === "demeler") rendre(); await suivreDemeler(); }
+    if (DEM.erreur) throw new Error(DEM.erreur);
+    return r;
+  }
+  // Une nouvelle idée arrive (appelé par pontApp) : Samuel la compare aux autres
+  async function demelerArrivee(x) {
+    if (!etat.d || etat.role === "lecture" || cleNouvelleVersion(x) || /^Fusion de /.test(x.source_detail || "")) return;
+    try { await demeler(x.id); } catch (e) { console.warn("Samuel n’a pas pu comparer :", e.message); return; }
+    const g = groupesOuverts().find((y) => y.ids.includes(x.id) && y.type !== "completent"); if (!g) return;
+    const autre = membresDem(g).find((y) => y.id !== x.id);
+    toast(`« ${x.titre} » ressemble à ${autre ? `« ${autre.titre} »` : "une autre"} : voyez « À démêler ».`);
+  }
+  // Chaque idée qui arrive dans « Reçus » (de l’app, de Samuel, d’une trouvaille ou de la console) : Samuel la compare tout de suite aux autres
+  // animations, sans qu’on le demande (Francois, 14 décembre 2026). Déjà comparée et inchangée : le serveur répond sans rappeler l’IA.
+  async function verifierRecus() {
+    if (DEM.verifEn || !etat.d || etat.role === "lecture") return; DEM.verifEn = true;
+    const montrer = () => { if (etat.vue === "contenu" && AN.etape === "recue") rendre(); };
+    try {
+      // Une idée à la fois (avec « cible ») : sans cible, plus de 25 changements font relire les 135 animations d’un coup et la réponse
+      // de Samuel est coupée (essai du 14 décembre 2026). Une idée déjà comparée et inchangée ne rappelle pas l’IA.
+      const xs = animsFanion().filter((y) => y.etape === "recue" && !DEM.verif[y.id]); if (!xs.length) return;
+      xs.forEach((x) => { DEM.verif[x.id] = "en"; }); montrer();
+      for (const x of xs) {
+        try { await demeler(x.id); DEM.verif[x.id] = "fait"; } catch (e) { DEM.verif[x.id] = "erreur"; console.warn("Samuel n’a pas pu comparer :", e.message); }
+        montrer();
+      }
+    } finally { DEM.verifEn = false; }
+  }
+  // Ce que Samuel a trouvé pour une idée reçue (ligne et fiche)
+  const verifRecue = (x) => {
+    if (x.etape !== "recue" || x.app !== "fanion" || cleNouvelleVersion(x)) return "";
+    const g = groupesOuverts().find((y) => y.ids.includes(x.id) && y.type !== "completent");
+    if (g) { const autres = membresDem(g).filter((y) => y.id !== x.id).map((y) => `« ${esc(y.titre)} »`).join(", ");
+      return `<span class="manque">${esc(TYPES_DEM[g.type][0])}${autres ? ` avec ${autres}` : ""} : voir « À démêler »</span>`; }
+    const v = DEM.verif[x.id];
+    return v === "en" ? "Samuel compare aux autres animations…" : v === "fait" ? "Rien de semblable" : v === "erreur" ? `<span class="manque">Comparaison impossible</span>` : "";
+  };
+  // Juste avant « Produire » : si le texte a changé depuis la dernière comparaison, Samuel regarde encore
+  async function avantProduire(x) {
+    if (x.app !== "fanion" || cleNouvelleVersion(x)) return true;
+    toast("Samuel vérifie si elle ressemble à une autre…");
+    try { await demeler(x.id); }
+    catch (e) { return confirmer({ titre: "Samuel n’a pas pu vérifier", texte: `${e.message} Produire « ${x.titre} » quand même ?`, bouton: "Produire quand même" }); }
+    const g = groupesOuverts().find((y) => y.ids.includes(x.id) && y.type !== "completent"); if (!g) return true;
+    const autres = membresDem(g).filter((y) => y.id !== x.id).map((y) => `« ${y.titre} »`).join(", ");
+    if (await confirmer({ titre: `« ${x.titre} » est à démêler`, texte: `${TYPES_DEM[g.type][0]}${autres ? ` (avec ${autres})` : ""}. ${g.raison} Produire quand même ?`, bouton: "Produire quand même" })) return true;
+    AN.etape = "demeler"; AN.id = null; DEM.ouvert = g.cle; return false;
+  }
+  function sectionDemeler() {
+    const haut = `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="idee">← Retour aux animations</button></p>`, ecrire = etat.role !== "lecture";
+    if (!DEM.charge) { if (!DEM.en) setTimeout(chargerDemeler, 0); return haut + `<p class="charge">Lecture…</p>`; }
+    const b = (g, geste, mot, cls = "btn pale", id = "") => `<button class="${cls}" type="button" data-dem="${geste}" data-g="${esc(g.cle)}" data-id="${esc(id)}" ${DEM.agit ? "disabled" : ""}>${mot}</button>`;
+    const cote = (g, x, n) => { const an = animDe(x), choix = g.type !== "contredisent" && ecrire && n > 1;
+      return `<div class="dem-cote"><p class="dem-nom"><b>${esc(x.titre)}</b>${g.garder === x.id && choix ? ` <span class="tampon">Samuel garderait celle-ci</span>` : ""}<small>${esc([x.section, nomOnglet(ONGLETS_ANIM, x.etape === "en_attente" ? "produite" : x.etape)].filter(Boolean).join(" · "))}</small></p>
+        ${APERCU_INTEGRE && an && an.apercu_url ? `<div class="anim-apercu"><iframe src="${esc(urlApercu(an.apercu_url))}" title="Aperçu : ${esc(x.titre)}" loading="lazy" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>` : ""}
+        ${x.description ? `<p>${esc(String(x.description).slice(0, 700))}</p>` : ""}${x.scenario ? `<details><summary>Lire le texte</summary><div class="scenario">${esc(x.scenario).replace(/\n/g, "<br>")}</div></details>` : ""}
+        <div class="gestes">${choix ? (n === 2 ? b(g, "garder", "Garder celle-ci", "btn", x.id) : b(g, "ecarter", "Écarter celle-ci", "btn pale", x.id)) : ""}${b(g, "fiche", "Voir la fiche", "lien", x.id)}</div></div>`; };
+    const fiche = (g) => { const xs = membresDem(g), [mot, cls] = TYPES_DEM[g.type] || TYPES_DEM.recoupent, ouvert = DEM.ouvert === g.cle;
+      return `<article class="fiche"><div class="tete"><span class="tampon${cls}">${mot}</span><b>${xs.map((x) => esc(x.titre)).join(" · ")}</b></div>
+        <p>${esc(g.raison)}</p>${(g.passages || []).map((p) => `<blockquote>${esc(p)}</blockquote>`).join("")}${g.type === "contredisent" ? `<p class="note alerte">À vérifier dans les règles officielles avant de corriger.</p>` : ""}${g.proposition ? `<p class="note"><b>Samuel propose :</b> ${esc(g.proposition)}</p>` : ""}
+        ${ouvert ? `<div class="dem-deux">${xs.map((x) => cote(g, x, xs.length)).join("")}</div>` : ""}
+        <div class="gestes">${b(g, "ouvrir", ouvert ? "Fermer" : xs.length > 1 ? "Comparer" : "Regarder", ouvert ? "lien" : "btn")}${!ecrire ? "" : g.type === "contredisent" ? b(g, "regle", "C’est réglé") + b(g, "different", "Pas de contradiction", "lien")
+          : b(g, "fusion", "Fusionner") + b(g, "serie", "En faire une série") + b(g, "different", "Ce n’est pas pareil", "lien")}</div></article>`; };
+    const ouverts = groupesOuverts(), tranches = DEM.groupes.filter((g) => g.decision), titreDe = (id) => { const x = ((etat.d.compte || {}).idees_animation || []).find((y) => y.id === id); return x ? x.titre : "(effacée)"; };
+    const ligne = (g) => `<article class="fiche"><div class="tete"><span class="tampon neutre">${esc(DECISIONS_DEM[g.decision] || g.decision)}</span><b>${g.ids.map((i) => esc(titreDe(i))).join(" · ")}</b></div>${ecrire ? `<div class="gestes">${b(g, "rouvrir", "Remettre à démêler", "lien")}</div>` : ""}</article>`;
+    const series = tranches.filter((g) => g.decision === "serie"), reste = tranches.filter((g) => g.decision !== "serie");
+    return haut + section("À démêler", "Samuel compare les animations du Fanion sur le sens. Il propose, vous décidez. Rien n’est effacé, et rien ne quitte l’app sans votre accord.",
+      (DEM.enCours || DEM.lot ? `<p class="charge">Samuel compare les animations${DEM.lot ? ` (lot ${esc(DEM.lot)})` : ""}… Cela peut prendre quelques minutes. Vous pouvez continuer ailleurs.</p>` : ecrire ? `<p><button class="btn${ouverts.length ? " pale" : ""}" type="button" data-dem="tout">Démêler toute la banque</button></p>` : "") +
+      (DEM.erreur ? `<div class="bandeau">${esc(DEM.erreur)}</div>` : "") + (DEM.faitLe ? `<p class="note">Dernière comparaison : ${esc(moment(DEM.faitLe))}</p>` : "") +
+      liste(ouverts.map(fiche), DEM.faitLe ? "Rien à démêler." : "Samuel n’a pas encore comparé la banque.")) +
+      (series.length ? section("Séries", "Des animations à montrer ensemble.", liste(series.map(ligne), "")) : "") +
+      (reste.length ? `<details class="plus"><summary>Déjà décidé (${reste.length})</summary>${liste(reste.map(ligne), "")}</details>` : "");
+  }
+  async function gesteDemeler(b) {
+    const geste = b.dataset.dem, g = DEM.groupes.find((y) => y.cle === b.dataset.g), xs = g ? membresDem(g) : [], id = b.dataset.id, x = xs.find((y) => y.id === id);
+    if (DEM.agit || (geste !== "tout" && !g) || (geste === "tout" && DEM.lot)) return;
+    if (geste === "ouvrir") { DEM.ouvert = DEM.ouvert === g.cle ? "" : g.cle; return rendre(); }
+    if (geste === "fiche") { if (!x) return; AN.etape = x.etape === "en_attente" ? "produite" : x.etape; AN.id = id; rendre(); return window.scrollTo({ top: 0 }); }
+    const decider = async (decision, neuf) => poserDem(await appelAvis({ action: "demeler_decider", groupe: g.cle, decision, neuf }));
+    DEM.agit = true;
+    try {
+      if (geste === "tout") {
+        if (!(await confirmer({ titre: "Démêler toute la banque ?", texte: "Samuel compare toutes les animations du Fanion, 15 à la fois. Environ 6 ¢ par lot qui a changé (jusqu’à 60 ¢ si tout a changé); ce qui n’a pas changé ne coûte rien.", bouton: "Démêler" }))) return;
+        DEM.agit = false;
+        // En lots de 15, chacun comparé à toutes les autres : d’un seul coup, la réponse pour 135 animations était coupée (Francois, 14 décembre 2026)
+        const ids = animsFanion().map((y) => y.id), lots = []; for (let i = 0; i < ids.length; i += 15) lots.push(ids.slice(i, i + 15));
+        let neuf = 0;
+        for (let i = 0; i < lots.length; i++) {
+          DEM.lot = `${i + 1} sur ${lots.length}`; if (etat.vue === "contenu" && AN.etape === "demeler") rendre();
+          try { const r = await demeler(undefined, lots[i]); if (!r.inchange) neuf++; }
+          catch (e) { DEM.lot = ""; toast(`Samuel s’est arrêté au lot ${i + 1} sur ${lots.length} : ${e.message} Relancez : les lots déjà faits ne coûtent plus rien.`, true); return; }
+        }
+        DEM.lot = ""; toast(neuf ? "Samuel a fini de comparer toute la banque." : "Rien de nouveau depuis la dernière comparaison.");
+      } else if (geste === "garder" || geste === "ecarter") {
+        const p = geste === "garder" ? xs.find((y) => y.id !== id) : x, garde = xs.find((y) => y !== p); if (!p || !garde) return;
+        const mot = `Doublon de « ${garde.titre} ».`;
+        // Une animation publiée : deplacerAnims demande elle-même avant de la retirer de l’app
+        if (p.etape !== "publiee" && !(await confirmer({ titre: `Écarter « ${p.titre} » ?`, texte: `${geste === "garder" ? `On garde « ${garde.titre} ». ` : ""}Vous pourrez la reprendre dans « Écartées ».`, bouton: "Écarter" }))) return;
+        if (await deplacerAnims([p.id], "ecartee", mot) && xs.length === 2) await decider("garde");
+      } else if (geste === "fusion") {
+        const noms = xs.map((y) => `« ${y.titre} »`), publiees = xs.filter((y) => y.etape === "publiee");
+        if (!(await confirmer({ titre: "Fusionner ces animations ?", texte: `Samuel écrit un seul texte à partir de ${noms.join(" et ")} (quelques sous). Il arrive dans « Création ». ${publiees.length ? "Celles déjà dans l’app y restent; les autres vont" : "Les anciennes vont"} dans « Écartées ».`, bouton: "Fusionner" }))) return;
+        const base = xs.find((y) => y.id === g.garder) || xs[0], part = Math.floor(3800 / xs.length);
+        const n = (await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre: base.titre.slice(0, 200), section: SECTIONS_ANIM.includes(base.section) ? base.section : "", source: "equipe", etape: "creation", source_detail: `Fusion de ${noms.join(" et ")}`.slice(0, 300),
+          description: xs.map((y) => `« ${y.titre} » : ${[y.description, y.scenario].filter(Boolean).join(" ")}`.slice(0, part)).join("\n\n").slice(0, 4000) })).idee;
+        etat.d.compte.idees_animation = [n, ...(etat.d.compte.idees_animation || [])];
+        await decider("fusion", n.id);
+        for (const y of xs.filter((z) => z.etape !== "publiee")) await deplacerAnims([y.id], "ecartee", `Fusionnée dans « ${n.titre} ».`);
+        toast("Samuel écrit le texte fusionné : voyez « Création »."); ecrireTexteAnim(n, "", true);
+      } else {
+        await decider(geste === "rouvrir" ? "ouvrir" : geste);
+        toast({ serie: "Gardées comme une série.", different: g.type === "contredisent" ? "Retenu : pas de contradiction." : "Retenu : Samuel ne les proposera plus ensemble.", regle: "Réglé.", rouvrir: "Remis à démêler." }[geste]);
+      }
+    } catch (err) { toast(err.message, true); }
+    finally { DEM.agit = false; if (etat.vue === "contenu") rendre(); }
+  }
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-dem]"); if (b) gesteDemeler(b); });
   function vueContenu(d) {
-    const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture", titre = `<h2 class="detail-titre">Animations</h2>`;
+    const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture";
+    // Le bouton d’ajout en haut, à droite du titre; le formulaire s’ouvre seulement sur demande (Francois, 12 décembre 2026)
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Animations</h2>${ecrire && !AN.ajout ? `<button class="btn" type="button" data-an-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
-    const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => (x.etape === "en_attente" ? "produite" : x.etape) === k); // « En attente » retirée le 10 décembre 2026
-    const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id));
-    if (AN.etape === "standards") return `<h2 class="detail-titre">Standards de l’animateur</h2>` + sectionAnimateur();
-    if (!AN.etape) AN.etape = ["produite", "creation", "a_produire", "idee"].find((k) => de(k).length) || "recue";
-    const items = de(AN.etape), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
-    if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, ecrire ? choixDeplacer("anim", ouverte.id, ouverte.titre, versAnim(ouverte)) : "")}</div>`;
+    const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => ongletAnim(x.etape) === k); // « En attente » retirée le 10 décembre 2026
+    const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id) && (!etat.app || cleApp(a.app) === etat.app));
+    // Les animations ajoutées cachées dans l’app sans passer par les étapes vivent dans les étapes elles-mêmes (Francois, 12 décembre 2026) :
+    // à approuver = 5. Produites; approuvées = 6. Publiées; refusées = Écartées (avec « Remettre à approuver »). Rien ne change dans l’app.
+    const HORS = { produite: "a_approuver", publiee: "approuvee", ecartee: "refusee" };
+    if (AN.etape === "standards") AN.etape = ""; // Standards : sa propre page (Contenu › Standards) depuis le 12 décembre 2026
+    // « À démêler » : une puce de plus dans la rangée des étapes (animations semblables ou contradictoires, Le Fanion)
+    // « À démêler » ne paraît que s’il y a quelque chose à démêler (Francois, 12 décembre 2026)
+    const avecDemeler = (!etat.app || etat.app === "fanion") && (groupesOuverts().length > 0 || AN.etape === "demeler"), ETAPES_BASE = ONGLETS_ANIM, ETAPES = avecDemeler ? [...ETAPES_BASE, ["demeler", "À démêler"]] : ETAPES_BASE;
+    if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
+    if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
+    else if (DEM.charge && !DEM.verifEn) setTimeout(verifierRecus, 0); // nouvelles arrivées pendant que la console est ouverte
+    if (AN.etape === "a_produire") AN.etape = "creation";
+    if (!AN.etape) AN.etape = ["recue", "produite", "creation", "idee"].find((k) => de(k).length) || "idee";
+    // Classées par app, l’app sous chaque titre (Francois, 12 décembre 2026)
+    const items = de(AN.etape).slice().sort((a, b) => (nomApp[a.app] || a.app || "").localeCompare(nomApp[b.app] || b.app || "", "fr")), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
+    AN.file = items.map((x) => x.id);
+    if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, "") /* plus de « Déplacer vers… » : seulement les gestes de l’étape (Francois, 12 décembre 2026) */}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
-    const nb = (k) => de(k).length + (k === "publiee" ? horsParcours("approuvee").length : k === "produite" ? horsParcours("a_approuver").length : 0);
-    const ajout = AN.etape === "recue" && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
+    const nb = (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
+    const ajout = AN.ajout && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
+      <label>App<select id="in-ia-app"><option value="">Philippe choisit</option>${APPS_TROUV.filter((k) => k !== "holdingai").map((k) => `<option value="${k}">${esc(nomApp[k] || k)}</option>`).join("")}</select></label>
       <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
       <label class="large">Ce qu’elle doit montrer (facultatif)<input id="in-ia-desc" maxlength="4000" placeholder="Une phrase : le geste, la règle ou la situation"></label>
-      <button class="btn" type="submit">Ajouter aux idées reçues</button></form>` : "";
+      <div class="gestes"><button class="btn" type="submit">Ajouter à la banque</button><button class="lien" type="button" data-an-ajout="fermer">Annuler</button></div></form>${blocPhilippe()}` : "";
     const milieu = (x) => { const an = animDe(x);
-      return x.etape === "creation" ? ((etat.iaTexte || {})[x.id] ? "L’IA écrit le texte…" : x.scenario ? "Texte écrit" : `<span class="manque">Texte à écrire</span>`)
+      return x.etape === "recue" ? verifRecue(x) : x.etape === "creation" ? ((etat.iaTexte || {})[x.id] ? "L’IA écrit le texte…" : x.scenario ? "Texte écrit" : `<span class="manque">Texte à écrire</span>`)
         : x.etape === "publiee" ? (an && an.cle && demandeOuverte(c, an.cle) ? "Nouvelle version en préparation" : "") : x.etape === "a_produire" ? (x.note ? "Modifications demandées" : "À fabriquer") : ["produite", "en_attente"].includes(x.etape) ? (an && an.apercu_url ? "Aperçu prêt" : `<span class="manque">Aucune animation rattachée</span>`) : ""; };
-    const lot = AN.etape === "publiee" ? null : [["recue", "Idées reçues"], ["idee", "Banque"], ["creation", "Création"], ["ecartee", "Écartées"]].filter(([k]) => k !== AN.etape);
+    const lot = AN.etape === "publiee" ? null : [["idee", "Banque"], ["creation", "Création"], ["ecartee", "Écartées"]].filter(([k]) => k !== AN.etape);
+    // Les boutons de l’étape sur chaque ligne, comme dans Contenu › Apps (Francois, 13 décembre 2026); « Voir la fiche » reste pour lire et demander des changements
+    const gestesLigne = (x) => { const an = animDe(x), ecrit = (etat.iaTexte || {})[x.id];
+      if (x.etape === "recue") return btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Envoyer à la création", true) + btnIa(x, "ecartee", "Écarter", true);
+      if (x.etape === "idee") return btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
+      if (x.etape === "creation") return ecrit ? "" : x.scenario ? btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true) : `<button class="btn" data-ia-texte="${esc(x.id)}">Écrire le texte</button>` + btnIa(x, "idee", "Remettre dans la banque", true);
+      if (x.etape === "produite" || x.etape === "en_attente") return an && an.apercu_url ? btnApercu(an) + btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true) : btnIa(x, "ecartee", "Écarter", true);
+      if (x.etape === "publiee") return btnApercu(an) + (nonRetirable(x) ? "" : btnIa(x, "ecartee", "Écarter", true));
+      if (x.etape === "ecartee") return btnIa(x, "idee", "Remettre dans la banque", true);
+      return ""; };
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
-    const trouv = AN.etape === "recue" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
-    return titre + ongletsEtapes("anim", AN, ONGLETS_ANIM, nb) + (!etat.app || etat.app === "fanion" ? `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="standards">Standards de l’animateur du Fanion</button></p>` : "") + `<section class="section"><p class="sous">${AIDE_ANIM[AN.etape]}</p>${ajout}` +
-      listeEtapes({ cle: "anim", items, options: versAnim, lot, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
-        ligne: (x) => [x.titre, [plusieurs ? nomApp[x.app] || x.app : "", x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
-      (AN.etape === "produite" ? sectionAnimations(c) : AN.etape === "publiee" && horsParcours("approuvee").length ? section("Publiées sans être passées par les étapes", "Elles paraissent dans l’app. « Remettre à approuver » les cache.", liste(horsParcours("approuvee").map((a) => ficheAnimation(a, false)), "")) : "");
+    const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
+    return titre + ongletsEtapes("anim", AN, ETAPES, nb) + `<section class="section">${ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
+      listeEtapes({ cle: "anim", items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
+        ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
+      (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
   }
-  // ---------- Contenu › Textes : les mêmes étapes (10 décembre 2026). Un texte est une trouvaille déplacée ici (Messages › Trouvailles) ou une idée
+  // ---------- Contenu › Textes : les mêmes étapes (10 décembre 2026). Un texte est une trouvaille déplacée ici (La Vigie › Trouvailles) ou une idée
   // ajoutée à la main; la console ne l’envoie nulle part : « Publiés » veut dire qu’on l’a mis soi-même dans l’app ou sur le site.
-  const ONGLETS_TEXTE = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produits"], ["publie", "5. Publiés"], ["attente", "En attente"], ["ecarte", "Écartés"]];
-  const AIDE_TEXTE = { recu: "Les trouvailles déplacées ici (Messages › Trouvailles) et les idées ajoutées à la main. On les écarte ou on les met dans la banque.",
+  // Francois, 12 décembre 2026 : la console n’écrit pas les textes, c’est le menu vers l’app. Reçus → Banque → Vers l’app (étape « publie » dans la base).
+  // Les anciennes étapes Création, Produits et En attente s’affichent dans la Banque, sans rien changer dans la base.
+  // Francois, 13 décembre 2026 : les mêmes 6 étapes qu’Animations reviennent (Reçus, Banque, Création, Produits, Publiés, Écartés).
+  const ONGLETS_TEXTE = [["recu", "1. Reçus"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produits"], ["publie", "5. Publiés"], ["ecarte", "Écartés"]];
+  const AIDE_TEXTE = { recu: "Les trouvailles déplacées ici (La Vigie › Trouvailles) et les idées ajoutées à la main. On les écarte ou on les met dans la banque.",
     banque: "Les textes qu’on veut écrire un jour.", creation: "En écriture : ouvrez la fiche pour écrire le texte et le garder.", produit: "Le texte est prêt : relisez-le, copiez-le, puis déplacez-le dans « Publiés » une fois en ligne.",
     publie: "Les textes mis en ligne. La console ne publie pas elle-même : c’est un suivi.", attente: "Textes gardés pour plus tard.", ecarte: "Idées qu’on ne veut pas écrire." };
-  const etapeTexte = (x) => x.etape || (x.statut === "utilisee" ? "publie" : x.statut === "ecartee" ? "ecarte" : "recu");
-  const versTexte = (x) => ONGLETS_TEXTE.filter(([k]) => k !== etapeTexte(x) && (!["produit", "publie"].includes(k) || x.contenu));
+  const etapeTexte = (x) => { const e = x.etape || (x.statut === "utilisee" ? "publie" : x.statut === "ecartee" ? "ecarte" : "recu"); return e === "attente" ? "banque" : e; };
+  const versTexte = (x) => ONGLETS_TEXTE.filter(([k]) => k !== etapeTexte(x));
   async function deplacerTextes(ids, etape) {
     const xs = ids.map((id) => (etat.trouv || []).find((y) => y.id === id)).filter((x) => x && etapeTexte(x) !== etape); if (!xs.length) return false;
     if (etape === "ecarte" && xs.length > 1 && !(await confirmer({ titre: `Écarter ${xs.length} textes ?`, texte: "Vous pourrez les remettre depuis « Écartés ».", bouton: "Écarter" }))) return false;
@@ -2782,51 +3971,386 @@
     catch (err) { b.disabled = false; toast(err.message, true); }
   }
   function vueTextes() {
-    const titre = `<h2 class="detail-titre">Textes</h2>`, ecrire = etat.role !== "lecture";
+    const ecrire = etat.role !== "lecture"; // bouton d’ajout en haut à droite, formulaire sur demande (Francois, 12 décembre 2026)
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Textes</h2>${ecrire && !TX.ajout ? `<button class="btn" type="button" data-tx-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
     if (etat.trouv === undefined) { chargerTrouvailles(); return titre + `<p class="charge">Lecture des textes…</p>`; }
     if (etat.trouvErreur) return titre + `<div class="bandeau">Les textes n’ont pas pu être lus : ${esc(etat.trouvErreur)}.</div>`;
     const tous = etat.trouv.filter((x) => x.destination === "texte"), de = (k) => tous.filter((x) => etapeTexte(x) === k);
-    if (!TX.etape) TX.etape = ["produit", "creation", "banque"].find((k) => de(k).length) || "recu";
-    const items = de(TX.etape), x = TX.id && tous.find((y) => y.id === TX.id);
+    if (!ONGLETS_TEXTE.some(([k]) => k === TX.etape)) TX.etape = "";
+    if (!TX.etape) TX.etape = ["recu", "banque"].find((k) => de(k).length) || "recu";
+    const items = de(TX.etape), x = TX.id && tous.find((y) => y.id === TX.id); TX.file = items.map((y) => y.id);
     if (x) {
-      const k = etapeTexte(x), ecrit = ecrire && ["creation", "produit", "attente"].includes(k), g = (geste, mot, cls, extra = "") => `<button class="${cls}" type="button" data-ee="texte" data-geste="${geste}" data-id="${esc(x.id)}" ${extra}>${mot}</button>`;
+      const k = etapeTexte(x), ecrit = ecrire && (k === "creation" || k === "produit"), g = (geste, mot, cls, extra = "") => `<button class="${cls}" type="button" data-ee="texte" data-geste="${geste}" data-id="${esc(x.id)}" ${extra}>${mot}</button>`;
       const app = `<label class="choix-app">App <select data-trouv-app="${esc(x.id)}">${[...APPS_TROUV, "aclasser"].map((a) => `<option value="${a}" ${x.app === a ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>`;
       const champ = ecrit ? `<label class="anim-note">Le texte<textarea id="tx-contenu" rows="10" maxlength="20000" placeholder="Écrivez le texte ici">${esc(x.contenu || "")}</textarea></label>` : x.contenu ? `<div class="scenario">${esc(x.contenu).replace(/\n/g, "<br>")}</div>` : "";
-      const gestes = (ecrit ? (k === "creation" ? g("texte-garder", "Garder et passer à Produits", "btn", 'data-k="produit"') : "") + g("texte-garder", "Garder le texte", "btn pale") : "") + choixDeplacer("texte", x.id, x.titre, versTexte(x)) + app + g("texte-effacer", "Effacer", "lien");
+      const gestes = (ecrit ? (k === "creation" ? g("texte-garder", "Garder et passer à Produits", "btn", 'data-k="produit"') : "") + g("texte-garder", "Garder le texte", "btn pale") : "") + ({ recu: g("texte-vers", "Mettre dans la banque", "btn", 'data-k="banque"') + g("texte-vers", "Écarter", "btn pale", 'data-k="ecarte"'),
+        banque: g("texte-vers", "Passer en création", "btn", 'data-k="creation"') + g("texte-vers", "Écarter", "btn pale", 'data-k="ecarte"'),
+        creation: g("texte-vers", "Remettre dans la banque", "lien", 'data-k="banque"'),
+        produit: g("texte-vers", "Marquer publié", "btn", 'data-k="publie"') + g("texte-vers", "Remettre en création", "btn pale", 'data-k="creation"'),
+        publie: g("texte-vers", "Remettre dans Produits", "btn pale", 'data-k="produit"'), ecarte: g("texte-vers", "Remettre dans les reçus", "btn pale", 'data-k="recu"') }[k] || "") + app + g("texte-effacer", "Effacer", "lien");
       return titre + `<div class="ee-fiche">${teteFiche("texte", items, x.id)}${ficheTrouvaille(x, { tampon: nomOnglet(ONGLETS_TEXTE, k), corps: champ, gestes: ecrire ? gestes : "" })}</div>`;
     }
     const apps = [...new Set(tous.map((y) => y.app))];
-    const ajout = TX.etape === "recu" && ecrire ? `<form class="invite idanim" id="f-texte"><label>Idée de texte<input id="in-tx-titre" required maxlength="200" placeholder="ex. Comment jouer un neuf trous"></label>
+    const ajout = TX.ajout && ecrire ? `<form class="invite idanim" id="f-texte"><label>Idée de texte<input id="in-tx-titre" required maxlength="200" placeholder="ex. Comment jouer un neuf trous"></label>
       <label>App<select id="in-tx-app">${[...APPS_TROUV, "aclasser"].map((a) => `<option value="${a}" ${a === (etat.app || "fanion") ? "selected" : ""}>${esc(nomApp[a] || a)}</option>`).join("")}</select></label>
-      <label class="large">Ce qu’il doit dire (facultatif)<input id="in-tx-desc" maxlength="4000"></label><button class="btn" type="submit">Ajouter aux reçus</button></form>` : "";
-    const lot = [["recu", "Reçus"], ["banque", "Banque"], ["creation", "Création"], ["attente", "En attente"], ["ecarte", "Écartés"]].filter(([k]) => k !== TX.etape);
-    return titre + ongletsEtapes("texte", TX, ONGLETS_TEXTE, (k) => de(k).length) + `<section class="section"><p class="sous">${AIDE_TEXTE[TX.etape]}</p>${ajout}` +
-      listeEtapes({ cle: "texte", items, options: versTexte, lot: TX.etape === "publie" ? null : lot, mots: ["texte coché", "textes cochés"], suite: TX.etape === "recu" ? ["banque", "Mettre dans la banque"] : TX.etape === "banque" ? ["creation", "Envoyer à la création"] : null,
+      <label class="large">Ce qu’il doit dire (facultatif)<input id="in-tx-desc" maxlength="4000"></label><div class="gestes"><button class="btn" type="submit">Ajouter aux reçus</button><button class="lien" type="button" data-tx-ajout="fermer">Annuler</button></div></form>` : "";
+    const lot = [["recu", "Reçus"], ["banque", "Banque"], ["creation", "Création"], ["produit", "Produits"], ["publie", "Publiés"], ["ecarte", "Écartés"]].filter(([k]) => k !== TX.etape);
+    return titre + ongletsEtapes("texte", TX, ONGLETS_TEXTE, (k) => de(k).length) + `<section class="section">${ajout}` + /* plus de paragraphe d’explication (Francois, 12 décembre 2026) */
+      listeEtapes({ cle: "texte", items, options: versTexte, lot, mots: ["texte coché", "textes cochés"], suite: TX.etape === "recu" ? ["banque", "Mettre dans la banque"] : TX.etape === "banque" ? ["creation", "Passer en création"] : TX.etape === "produit" ? ["publie", "Marquer publiés"] : null,
         filtres: apps.length > 1 ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : null, valeur: (y) => y.app, vide: "Aucun texte ici.",
-        ligne: (y) => [y.titre || "Trouvaille", `${nomApp[y.app] || y.app} · ${moment(y.cree)}`, etapeTexte(y) === "creation" ? (y.contenu ? "Texte commencé" : `<span class="manque">Texte à écrire</span>`) : ""] }) + `</section>`;
+        ligne: (y) => [y.titre || "Trouvaille", `${nomApp[y.app] || y.app} · ${moment(y.cree)}`, ""] }) + `</section>`;
   }
   $("#page").addEventListener("submit", async (e) => {
     if (e.target.id !== "f-texte") return; e.preventDefault();
     const bt = e.target.querySelector("button"), titre = document.getElementById("in-tx-titre").value.trim(); if (!titre) return;
     bt.disabled = true;
     try { const r = await appel({ action: "trouvaille.texte_ajouter", titre, app: document.getElementById("in-tx-app").value, texte: document.getElementById("in-tx-desc").value.trim() });
-      etat.trouv = [r.texte, ...(etat.trouv || [])]; rendre(); toast(`« ${titre} » ajouté aux reçus.`); }
+      etat.trouv = [r.texte, ...(etat.trouv || [])]; TX.ajout = false; rendre(); toast(`« ${titre} » ajouté aux reçus.`); }
     catch (err) { bt.disabled = false; toast(err.message, true); }
   });
+  // ---------- Contenu › Apps (11 décembre 2026, demande de Francois) : noter une idée d’app et suivre son étape.
+  // Rangées avec les trouvailles (app « nouvelle »). Une fois liée à une vraie app, son état se lit dans Applications : jamais deux vérités.
+  const NA = { etape: "", ouvert: "", devenue: "", app: {}, enCours: "", dernier: "", ajout: false };
+  // Contenu › Apps (Francois, 12 décembre 2026) : aussi les idées pour une app actuelle (app = la clé, destination « amelioration »)
+  const ideeApp = (x) => x.app !== "nouvelle" && x.destination === "amelioration";
+  // Francois, 13 décembre 2026 : Reçu, À l’étude, Déplacées, Écartées. Reçu → À l’étude ou Écarter; À l’étude → Vers une app, Nouvelle app ou Écarter.
+  const ETAPES_NOUV = [["recu", "Reçu"], ["banque", "À l’étude"], ["creation", "En construction"], ["produit", "En bêta"], ["ecarte", "Écartée"]];
+  const ONGLETS_NOUV = [["recu", "Reçu"], ["banque", "À l’étude"], ["envoyee", "Déplacées"], ["ecarte", "Écartées"], ["creation", "En construction"], ["produit", "En bêta"], ["app", "Devenues des apps"]];
+  const envoiNouv = (x) => { const m = /^envoye:(idee|texte|animation):([a-z]+)$/.exec(x.contenu || ""); return m && { sorte: m[1], app: m[2] }; };
+  const refNouv = (x) => `Vient de Nouvelles apps · réf. ${String(x.id).slice(0, 8)}`;
+  const copieNouv = (x) => { const v = envoiNouv(x); return !v ? null : v.sorte === "animation" ? ((etat.d.compte || {}).idees_animation || []).find((y) => y.source_detail === refNouv(x) && y.etape !== "ecartee") : (etat.trouv || []).find((y) => y.origine === x.id); };
+  const lienNouv = (x) => { const k = (/^app:([a-z]+)$/.exec(x.contenu || "") || [])[1]; return k && APPS.some(([a]) => a === k) ? k : ""; };
+  const ongletNouv = (x) => ONGLETS_NOUV.find(([k]) => k === (lienNouv(x) ? "app" : envoiNouv(x) ? "envoyee" : x.etape)) || ONGLETS_NOUV[0];
+  function vueNouvelles(d) {
+    const ecrire = etat.role !== "lecture";
+    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Apps</h2>${ecrire && !NA.ajout ? `<button class="btn" type="button" data-na-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
+    if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return titre + `<p class="charge">Lecture des idées…</p>`; }
+    if (etat.trouvErreur) return titre + `<div class="bandeau">Les idées n’ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>`;
+    const tous = etat.trouv.filter((x) => x.app === "nouvelle" || ideeApp(x)), de = (k) => tous.filter((x) => ongletNouv(x)[0] === k), statut = statutsApps(d);
+    // « En construction », « En bêta » et « Écartées » retirés (Francois, 12 décembre 2026); ils reparaissent seulement s’ils contiennent une idée
+    const onglets = ONGLETS_NOUV.filter(([k]) => ["recu", "banque", "envoyee", "ecarte"].includes(k) || de(k).length);
+    if (!onglets.some(([k]) => k === NA.etape)) NA.etape = (onglets.find(([k]) => !["ecarte", "envoyee"].includes(k) && de(k).length) || onglets[0])[0];
+    const btn = (x, geste, mot, cls, plus = "") => `<button class="${cls}" type="button" data-nouv="${geste}" data-id="${esc(x.id)}"${plus} ${NA.enCours ? "disabled" : ""}>${mot}</button>`;
+    const envoi = (x) => { const app = NA.app[x.id] || (ideeApp(x) ? x.app : "");
+      return `<div class="preuve vg-suite">
+        <label class="choix-app">Déplacer vers <select data-nouv-app="${esc(x.id)}"><option value="">Choisir</option>${appsTriees().map(([a, m]) => `<option value="${a}" ${a === app ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+        <div class="gestes">${btn(x, "envoyer", "Déplacer", "btn", ` data-sorte="idee" ${app ? "" : "disabled"}`)}${app ? `<span class="note">ou en faire</span>` + btn(x, "envoyer", "Un texte", "btn pale", ` data-sorte="texte"`) + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? btn(x, "envoyer", "Une animation", "btn pale", ` data-sorte="animation"`) : "") : ""}${btn(x, "fermer", "Fermer", "lien")}</div></div>`; };
+    const partie = (x) => { const v = envoiNouv(x), y = copieNouv(x), lieu = { idee: "La Vigie › Trouvailles", texte: "Contenu › Textes", animation: "Contenu › Animations" }[v.sorte];
+      return `<article class="fiche"><div class="tete"><span class="tampon neutre">Déplacée vers ${esc(versApp(v.app))}</span><span>${esc(moment(x.cree))}</span></div><h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}
+        <p class="note">${y ? `Dans ${lieu}.` : `Elle n’est plus dans ${lieu}.`}</p><div class="gestes">${y ? btn(x, "voir", "Voir", "btn") : ""}${ecrire ? btn(x, "annuler", "Annuler le déplacement", "lien") : ""}</div></article>`; };
+    const recus = [...((d.retour || {}).idees || []).filter((i) => lieuIdee(i) === "nouvelle").map(ficheIdee), ...((d.compte || {}).avis_testeurs || []).filter((a) => lieuTesteur(a) === "nouvelle").map(ficheAvisTesteur)];
+    const messages = recus.length ? section("Idées et problèmes déplacés ici", "Ils restent aussi dans Messages, sous « Nouvelle app ». La personne qui a écrit n’est pas avisée.", liste(recus, "")) : "";
+    const dernier = tous.find((x) => x.id === NA.dernier && envoiNouv(x));
+    // Les gestes selon l’étape (Francois, 13 décembre 2026) : plus de liste « Étape » ni d’« Effacer » avant « Écartées »
+    const etapeBtn = (x, e, mot, cls) => `<button class="${cls}" type="button" data-nouv="etape" data-e="${e}" data-id="${esc(x.id)}" ${NA.enCours ? "disabled" : ""}>${mot}</button>`;
+    const gestesNouv = (x, ia) => { const e = ongletNouv(x)[0];
+      if (e === "recu") return etapeBtn(x, "banque", "À l’étude", "btn") + etapeBtn(x, "ecarte", "Écarter", "btn pale");
+      if (e === "banque") return (NA.ouvert === x.id ? "" : btn(x, "ouvrir", "Vers une app", "btn")) + (ia ? btn(x, "nouvelle", "Nouvelle app", "btn pale") : NA.devenue === x.id ? "" : btn(x, "devenue", "Nouvelle app", "btn pale")) + etapeBtn(x, "ecarte", "Écarter", "btn pale");
+      if (e === "ecarte") return etapeBtn(x, "recu", "Remettre dans Reçu", "btn pale") + `<button class="lien" type="button" data-nouv-effacer="${esc(x.id)}">Effacer</button>`;
+      return etapeBtn(x, "banque", "Remettre à l’étude", "btn pale"); };
+    // « Nouvelle app » d’une idée d’app nouvelle : elle est devenue une app de la liste
+    const devenue = (x) => `<div class="preuve vg-suite"><label class="choix-app">Devenue l’app <select data-nouv-lien="${esc(x.id)}"><option value="">Choisir</option>${APPS.map(([a, m]) => `<option value="${a}">${esc(m)}</option>`).join("")}</select></label><div class="gestes">${btn(x, "fermer", "Fermer", "lien")}</div></div>`;
+    const fiche = (x) => { if (envoiNouv(x)) return partie(x); const ia = ideeApp(x), k = ia ? "" : lienNouv(x), l = (x.liens || [])[0];
+      return `<article class="fiche"><div class="tete"><span class="tampon neutre">${k ? MOT_STATUT[statut[k]][0] : esc(ongletNouv(x)[1])}</span><span><b>${ia ? esc(nomApp[x.app] || x.app) : "Nouvelle app"}</b></span>${x.vigie ? `<span>La Vigie</span>` : x.destination !== "amelioration" ? `<span>Trouvaille</span>` : ""}<span>${esc(moment(x.cree))}</span></div>
+        <h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}${l && /^https?:/.test(l.url) ? `<p class="note"><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80))}</a></p>` : ""}${(x.pieces || []).some((p) => p.url && /^image\//.test(p.type)) ? `<div class="images">${x.pieces.filter((p) => p.url && /^image\//.test(p.type) && !p.apercu).map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(p.url)}" alt="${esc(p.nom)}" loading="lazy"></a>`).join("")}</div>` : ""}
+        <div class="gestes">${k ? `<button class="btn" type="button" data-aller="${k}">Voir ${esc(nomApp[k])} dans Applications</button>` : ""}${!ecrire || k ? "" : gestesNouv(x, ia)}</div>${!ecrire || k ? "" : NA.ouvert === x.id ? envoi(x) : NA.devenue === x.id ? devenue(x) : ""}</article>`; };
+    return titre + (dernier ? `<div class="bandeau" role="status">« ${esc(dernier.titre)} » : déplacé vers ${esc(versApp(envoiNouv(dernier).app))}. ${btn(dernier, "voir", "Voir", "lien")} ${btn(dernier, "annuler", "Annuler", "lien")}</div>` : "") + (ecrire && NA.ajout ? `<form class="invite idanim" id="f-nouvelle"><label>Votre idée, en une phrase<input id="in-nouvelle" required maxlength="200" autocomplete="off"></label>
+      <label>Pour<select id="in-nouvelle-app"><option value="nouvelle">Une nouvelle app</option>${appsTriees().map(([a, m]) => `<option value="${a}">${esc(m)}</option>`).join("")}</select></label>
+      <div class="gestes"><button class="btn" type="submit">Noter l’idée</button><button class="lien" type="button" data-na-ajout="fermer">Annuler</button></div></form>` : "") +
+      `<div class="tt-etapes" role="group" aria-label="Étapes">${onglets.map(([k, m]) => `<button class="filtre" type="button" data-nouv-onglet="${k}" aria-pressed="${NA.etape === k}">${k === "ecarte" ? "Écartées" : m} (${de(k).length})</button>`).join("")}</div>` +
+      `<section class="section">${NA.etape === "app" ? `<p class="sous">Leur état vient de la page Applications.</p>` : ""}${liste(de(NA.etape).map(fiche), tous.length ? "Aucune idée à cette étape." : "Aucune idée notée pour l’instant.")}</section>` + messages;
+  }
+  $("#page").addEventListener("submit", async (e) => {
+    if (e.target.id !== "f-nouvelle") return; e.preventDefault();
+    const bt = e.target.querySelector("button"), titre = document.getElementById("in-nouvelle").value.trim(), app = document.getElementById("in-nouvelle-app").value || "nouvelle"; if (!titre || bt.disabled) return;
+    if (etat.trouv.some((x) => x.app === app && (app === "nouvelle" || ideeApp(x)) && sansAccent(x.titre).trim() === sansAccent(titre))) return toast("Cette idée est déjà notée.", true);
+    bt.disabled = true;
+    try { const r = await appel({ action: "trouvaille.nouvelle_ajouter", titre, app }); etat.trouv = [r.idee, ...(etat.trouv || [])]; NA.etape = "recu"; NA.ajout = false; rendre(); toast("Idée notée."); }
+    catch (err) { bt.disabled = false; toast(err.message, true); }
+  });
+  $("#page").addEventListener("change", async (e) => {
+    const dd = e.target.dataset || {}, id = dd.nouvEtape || dd.nouvLien; if (!id) return;
+    const x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
+    e.target.disabled = true;
+    try { const r = await appel({ action: "trouvaille.nouvelle", id, ...(dd.nouvEtape ? { etape: e.target.value } : { lien: e.target.value }) }); Object.assign(x, r.idee); toast(`Rangée dans « ${ongletNouv(x)[1]} ».`); }
+    catch (err) { toast(err.message, true); }
+    rendre();
+  });
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-nouv-onglet],[data-nouv-effacer]"); if (!b) return;
+    if (b.dataset.nouvOnglet) { NA.dernier = ""; NA.etape = b.dataset.nouvOnglet; return rendre(); }
+    const x = (etat.trouv || []).find((y) => y.id === b.dataset.nouvEffacer); if (!x) return;
+    if (!(await confirmer({ titre: "Effacer cette idée ?", texte: `« ${x.titre} » sera effacée. On ne peut pas revenir en arrière. Pour la garder sans la faire, choisissez l’étape « Écartée ».`, bouton: "Effacer" }))) return;
+    try { await appel({ action: "trouvaille.supprimer", id: x.id }); etat.trouv = etat.trouv.filter((y) => y.id !== x.id); toast("Idée effacée."); }
+    catch (err) { toast(err.message, true); }
+    rendre();
+  });
+  async function changerEtapeNouv(x, etape) {
+    if (NA.enCours) return;
+    if (etape === "ecarte" && !(await confirmer({ titre: "Écarter cette idée ?", texte: `« ${x.titre} » ira dans « Écartées ». Vous pourrez la remettre dans Reçu.`, bouton: "Écarter" }))) return;
+    NA.enCours = x.id; rendre();
+    try { Object.assign(x, (await appel({ action: "trouvaille.nouvelle", id: x.id, etape })).idee); toast(`« ${x.titre} » : ${ongletNouv(x)[1]}.`); }
+    catch (err) { toast(err.message, true); }
+    finally { NA.enCours = ""; NA.ouvert = ""; NA.devenue = ""; rendre(); }
+  }
+  // « Nouvelle app » d’une idée pour une app actuelle : elle devient une idée de nouvelle app, à l’étude
+  async function versNouvelleApp(x) {
+    if (NA.enCours) return;
+    NA.enCours = x.id; rendre();
+    try { await appel({ action: "trouvaille.app", id: x.id, app: "nouvelle" }); x.app = "nouvelle"; toast(`« ${x.titre} » : idée de nouvelle app.`); }
+    catch (err) { toast(err.message, true); }
+    finally { NA.enCours = ""; rendre(); }
+  }
+  // « Déplacer » une idée notée ici : c’est une idée pour une app qui existe déjà (à ne pas confondre avec « Devenue l’app »)
+  async function envoyerNouv(x, sorte) {
+    const app = NA.app[x.id] || (ideeApp(x) ? x.app : ""); if (!app || NA.enCours) return;
+    NA.enCours = x.id; rendre();
+    try {
+      const r = await appel({ action: "trouvaille.nouvelle_envoyer", id: x.id, sorte, app });
+      x.contenu = r.contenu;
+      const v = envoiNouv(x);
+      if (v && v.sorte === "animation") {
+        try {
+          const y = await animationDepuis(v.app, refNouv(x), x.titre, ["Vient de Nouvelles apps.", x.texte, ((x.liens || [])[0] || {}).url]);
+          if (y.etape === "ecartee") Object.assign(y, (await pontApp("compte", { action: "idee_animation_etape", id: y.id, etape: "idee" })).idee);
+        } catch (err) { x.contenu = (await appel({ action: "trouvaille.nouvelle_annuler", id: x.id })).contenu; throw err; }
+      }
+      if (r.copie) etat.trouv = [r.copie, ...etat.trouv.filter((y) => y.id !== r.copie.id)];
+      if (v) { NA.ouvert = ""; NA.dernier = x.id; toast(`${r.deja ? "Déjà déplacé" : "Déplacé"} vers ${versApp(v.app)}.`); window.scrollTo({ top: 0 }); }
+    } catch (err) { toast(err.message, true); }
+    finally { NA.enCours = ""; rendre(); }
+  }
+  async function annulerNouv(x) {
+    const v = envoiNouv(x); if (!v || NA.enCours) return;
+    NA.enCours = x.id; rendre();
+    try {
+      if (v.sorte === "animation") {
+        const frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) etat.d.compte.idees_animation = frais.idees_animation;
+        const y = copieNouv(x);
+        if (y && !["recue", "idee"].includes(y.etape)) throw new Error("L’app a déjà commencé à traiter cette idée : elle y reste.");
+        if (y) Object.assign(y, (await pontApp("compte", { action: "idee_animation_etape", id: y.id, etape: "ecartee" })).idee);
+      }
+      x.contenu = (await appel({ action: "trouvaille.nouvelle_annuler", id: x.id })).contenu;
+      etat.trouv = etat.trouv.filter((y) => y.origine !== x.id);
+      NA.dernier = ""; NA.etape = ongletNouv(x)[0]; toast("Annulé : l’idée est revenue dans la liste.");
+    } catch (err) { toast(err.message, true); }
+    finally { NA.enCours = ""; rendre(); }
+  }
+  $("#page").addEventListener("change", (e) => { const id = e.target.dataset && e.target.dataset.nouvApp; if (id) { NA.app[id] = e.target.value; rendre(); } });
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nouv]"); if (!b) return;
+    const x = (etat.trouv || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const g = b.dataset.nouv;
+    if (g === "envoyer") return envoyerNouv(x, b.dataset.sorte);
+    if (g === "annuler") return annulerNouv(x);
+    if (g === "voir") { const y = copieNouv(x); return y && allerSuite(y, envoiNouv(x).sorte); }
+    if (g === "etape") return changerEtapeNouv(x, b.dataset.e);
+    if (g === "nouvelle") return versNouvelleApp(x);
+    NA.dernier = ""; NA.ouvert = g === "ouvrir" ? x.id : ""; NA.devenue = g === "devenue" ? x.id : ""; rendre();
+  });
   // ---------- Soutien : Courriels, Idées, Problèmes
-  function vueSoutienCourriels(d) {
+  // Infra : les envois des apps (textos et confirmations) et les expéditeurs bloqués, sortis de Messages (Francois, 12 décembre 2026)
+  function sectionBloques(d) {
+    return ((d.bloques || []).length ? section("Expéditeurs bloqués", "Leurs courriels ne sont plus notés dans Messages. Une copie peut encore arriver dans votre boîte personnelle.",
+        table([{ t: "Expéditeur" }, { t: "Bloqué" }, { t: "Geste" }], d.bloques.map((x) => [`<span class="nom">${esc(x.adresse.startsWith("@") ? "Tout le domaine " + x.adresse.slice(1) : x.adresse)}</span>`, esc(moment(x.cree)), `<div class="gestes"><button class="lien" data-debloquer="${esc(x.adresse)}">Débloquer</button></div>`]), "")) : "");
+  }
+  function sectionEnvoisApps() {
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (etat.vue === "infra") rendre(); }), 0); }
     const env = envoisCrm(), b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
-    return vueCourriels(d) +
-      section("Envois des apps", "Les textos envoyés par les apps (Le Fanion d’abord : les invitations), avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés. Les courriels des apps s’ajouteront ici.",
+    return section("Envois des apps", "Les textos envoyés par les apps (Le Fanion d’abord : les invitations), avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés. Les courriels des apps s’ajouteront ici.",
         (!etat.crm ? `<p class="charge">Lecture du journal…</p>` :
           chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route (sans confirmation)"], [b.echoues, b.echoues > 1 ? "en échec" : "en échec"]]) +
           (b.essais ? `<p class="note">Plus ${pl(b.essais, "envoi d’essai", "envois d’essai")} (rien n’est parti), marqué${b.essais > 1 ? "s" : ""} « Essai ».</p>` : "") +
           tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")));
   }
-  // Idées : seulement les idées des membres. Trouvailles a sa propre page dans Messages; « Idées d’amélioration » est retiré (Francois, 8 décembre 2026)
+  // Idées : seulement les idées des membres. Trouvailles a sa propre page dans La Vigie; « Idées d’amélioration » est retiré (Francois, 8 décembre 2026)
   function vueSoutienIdees(d) {
     const r = d.retour || { idees: [], sondages: [], nouveautes: [] };
-    return vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question") } });
+    return vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question" && x.source !== "beta") } });
+  }
+  // Bêta : les commentaires des testeurs (Francois, 12 décembre 2026) : avis de vive voix (menu de Philippe) et idées envoyées depuis un bêta
+  // ---------- Programme bêta (brief de Francois, pilote Le Fanion du 19 décembre 2026; lot 1, 13 décembre 2026)
+  // Missions et profils du pilote : configuration dans le code (version « pilote-1 »), comme le permet le lot 1 du brief.
+  const PROFILS_BETA = [["organisateur-gang", "Organisateur de gang"], ["joueur-invite", "Joueur invité"], ["joueur-ligue", "Joueur de ligue ou de club"], ["pro-club", "Pro ou gérant de club"]];
+  const AISANCE_BETA = [["a-l-aise", "À l’aise avec le numérique"], ["moyenne", "Moyennement à l’aise"], ["peu-a-l-aise", "Peu à l’aise"]];
+  const MISSIONS_BETA = {
+    fanion: { version: "pilote-1", organisateur: [["profil", "Complète ton profil"], ["gang", "Prépare ta gang"], ["sortie", "Prépare ta prochaine sortie", "succes"],
+      ["jeu", "Choisis le jeu"], ["quatuors", "Forme les quatuors"], ["labo", "Explore le Laboratoire", "facultative"]],
+      participant: [["reponse", "Réponds à une invitation", "succes"]] },
+  };
+  const QUESTIONS_BETA = [["expliquer", "Comment expliquerais-tu l’app à un ami ?"], ["aide", "Qu’est-ce qui t’a le plus aidé ?"], ["hesite", "Où as-tu hésité ou décidé d’arrêter ?"], ["pourquoi", "Pourquoi ?"]];
+  const EVENEMENTS_BETA = { invite_sent: "invitation envoyée", invite_delivered: "invitation livrée", invite_failed: "invitation en échec", first_login: "première connexion",
+    role_selected: "rôle choisi", video_shown: "vidéo proposée", video_started: "vidéo commencée", video_progress: "vidéo en cours", video_completed: "vidéo terminée",
+    video_skipped: "vidéo passée", video_error: "vidéo en erreur", tour_started: "visite commencée", step_viewed: "étape vue", step_completed: "étape réussie",
+    step_skipped: "étape passée", tour_paused: "visite en pause", tour_resumed: "visite reprise", tour_completed: "visite terminée", mission_offered: "mission proposée",
+    mission_started: "mission commencée", help_requested: "indice demandé", facilitator_help: "aide de l’animateur", mission_deferred: "mission remise à plus tard",
+    mission_succeeded: "mission réussie", outing_saved: "partie enregistrée", attendance_confirmed: "présence confirmée", teams_saved: "quatuors enregistrés",
+    invitation_confirmed: "invitation confirmée", meaningful_action: "action utile", feedback_submitted: "avis envoyé", survey_answered: "sondage répondu",
+    reminder_sent: "relance envoyée", reminder_opened: "relance ouverte", app_error: "erreur de l’app" };
+  const BETA = {};
+  const nSur = (n, sur) => (sur ? `${n}/${sur} (${Math.round((100 * n) / sur)} %)` : "Non mesurable");
+  const quantile = (l, q) => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.ceil(q * s.length) - 1)]; };
+  const dureeBeta = (ms) => ms == null ? "–" : ms < 3600000 ? `${Math.round(ms / 60000)} min` : `${(ms / 3600000).toFixed(1).replace(".", ",")} h`;
+  async function chargerBeta(app) {
+    BETA[app] = { en: true };
+    try { BETA[app] = { d: await pontApp("compte", { action: "beta_programme", app }) }; } catch (e) { BETA[app] = { erreur: e.message }; }
+    if (pageApp(etat.vue) && etat.briefOnglet === "programme-beta") rendre();
+  }
+  function vueProgrammeBeta(d, k) {
+    const ficheApp = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k);
+    if (!ficheApp) return section("Bêta", "", `<p class="vide">Cette app n’est pas encore dans le compte commun : pas de programme bêta.</p>`);
+    const app = ficheApp.slug, x = BETA[app], cfg = MISSIONS_BETA[k];
+    if (etat.betaApp !== app) { etat.betaApp = app; etat.betaFiltres = {}; etat.betaFiche = null; etat.betaRegler = null; }
+    if (!x) setTimeout(() => chargerBeta(app), 0);
+    const choixApp = "";
+    if (!x || x.en) return `<div class="filtres-beta">${choixApp}</div><p class="charge">Lecture du programme…</p>`;
+    if (x.erreur) return `<div class="filtres-beta">${choixApp}</div><p class="vide alerte">Données indisponibles : ${esc(x.erreur)}</p>`;
+    const D = x.d, F = etat.betaFiltres || {}, vals = (k) => [...new Set(D.testeurs.map((t) => t[k]).filter(Boolean))].sort();
+    const sel = (k, mot, l) => `<label>${mot}<select data-beta-choix="${k}"><option value="">Tous</option>${l.map(([v, m]) => `<option value="${esc(v)}"${F[k] === v ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
+    const nomProfil = (v) => (PROFILS_BETA.find(([k]) => k === v) || [v, v || "–"])[1], nomAisance = (v) => (AISANCE_BETA.find(([k]) => k === v) || [v, v || "–"])[1];
+    const filtres = `<div class="filtres-beta">${choixApp}${sel("campagne", "Campagne", vals("campagne").map((v) => [v, v]))}${sel("cohorte", "Cohorte", vals("cohorte").map((v) => [v, v]))}` +
+      `${sel("profil", "Profil", PROFILS_BETA)}${sel("aisance", "Aisance", AISANCE_BETA)}${sel("role", "Rôle", [["organisateur", "Organisateur"], ["participant", "Participant"]])}</div>`;
+    // Les testeurs retenus : ni internes, ni hors des filtres. Les événements du mode pratique restent à part.
+    const internes = D.testeurs.filter((t) => t.interne).length;
+    const parCode = new Map(), evs = D.evenements.filter((e) => e.mode !== "pratique");
+    for (const e of evs) { if (!parCode.has(e.code)) parCode.set(e.code, []); parCode.get(e.code).push(e); }
+    const roleDe = (c) => { const l = parCode.get(c) || []; const r = [...l].reverse().find((e) => e.role); return r ? r.role : (D.testeurs.find((t) => t.code === c) || {}).profil === "joueur-invite" ? "participant" : "organisateur"; };
+    if (!cfg && !D.testeurs.some((tt) => tt.app === app) && !D.evenements.length) return section("Bêta", "", `<p class="vide">Pas de programme bêta pour ${esc(nomApp[k] || k)} pour l’instant. Il paraîtra ici quand l’app aura des missions et des codes testeur à son nom.</p>`);
+    const T = D.testeurs.filter((t) => !t.interne && ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || t[k] === F[k]) && (!F.role || roleDe(t.code) === F.role));
+    const codes = new Set(T.map((t) => t.code)), a = (nom, c) => (parCode.get(c) || []).filter((e) => e.nom === nom);
+    const entres = T.filter((t) => t.utilise_le || a("first_login", t.code).length);
+    const avec = (nom, m) => [...codes].filter((c) => (parCode.get(c) || []).some((e) => e.nom === nom && (!m || e.mission === m)));
+    // Par mission : commencée, réussie seule ou avec aide (indice ou animateur avant la première réussite), remise, jamais commencée
+    const lignesMission = (role) => (cfg ? cfg[role] : []).map(([m, mot, sorte]) => {
+      const debut = [...codes].filter((c) => (parCode.get(c) || []).some((e) => e.mission === m && ["mission_started", "mission_succeeded", "help_requested"].includes(e.nom)));
+      const exposes = avec("mission_offered", m), jamais = exposes.filter((c) => !debut.includes(c));
+      let seuls = 0, aides = 0, inconnue = 0;
+      for (const c of debut) {
+        const l = parCode.get(c), ok = l.find((e) => e.nom === "mission_succeeded" && e.mission === m); if (!ok) continue;
+        const aide = l.some((e) => e.mission === m && ["help_requested", "facilitator_help"].includes(e.nom) && t(e.le) <= t(ok.le));
+        if (aide) aides++; else seuls++;
+      }
+      const demandes = debut.filter((c) => parCode.get(c).some((e) => e.mission === m && e.nom === "help_requested")).length;
+      const remises = debut.filter((c) => parCode.get(c).some((e) => e.mission === m && e.nom === "mission_deferred")).length;
+      return [`${esc(mot)}${sorte === "succes" ? ` <span class="tampon">Premier succès</span>` : sorte === "facultative" ? ` <small>facultative</small>` : ""}`,
+        nSur(debut.length, codes.size), nSur(seuls + aides, debut.length), nSur(seuls, debut.length), nSur(aides, debut.length), nSur(demandes, debut.length), nSur(remises, debut.length), String(jamais.length)];
+    });
+    // Premier succès réel : temps écoulé entre la première connexion et la réussite (pas encore le temps actif)
+    const temps = [], succesM = cfg ? [...cfg.organisateur, ...cfg.participant].filter(([, , s]) => s === "succes").map(([m]) => m) : [];
+    let seuls24 = 0, admissibles = 0;
+    for (const c of codes) {
+      const l = parCode.get(c) || [], login = l.find((e) => e.nom === "first_login"), ok = l.find((e) => e.nom === "mission_succeeded" && succesM.includes(e.mission));
+      if (login && Date.now() - t(login.le) >= JOUR) { admissibles++; if (ok && t(ok.le) - t(login.le) <= JOUR && !l.some((e) => ["help_requested", "facilitator_help"].includes(e.nom) && e.mission === ok.mission && t(e.le) <= t(ok.le))) seuls24++; }
+      if (login && ok) temps.push(t(ok.le) - t(login.le));
+    }
+    const vid = (n) => avec(n).length, tour = (n) => avec(n).length, erreurs = avec("app_error").length;
+    const rep = D.reponses.filter((r) => codes.has(r.code)), notes = rep.filter((r) => r.question === "facilite" && r.note);
+    const moyenne = notes.length ? (notes.reduce((s, r) => s + r.note, 0) / notes.length).toFixed(1).replace(".", ",") : null;
+    const fiche = etat.betaFiche && codes.has(etat.betaFiche) ? etat.betaFiche : null;
+    const derniere = (c) => { const l = parCode.get(c) || []; return l.length ? l[l.length - 1] : null; };
+    const etatTesteur = (tt) => { const l = parCode.get(tt.code) || [], der = derniere(tt.code);
+      if (!tt.utilise_le && !l.length) return "Jamais connecté";
+      if (l.some((e) => e.nom === "mission_succeeded" && succesM.includes(e.mission))) return "Premier succès";
+      if (der && ["app_error", "help_requested"].includes(der.nom)) return "Bloqué ?";
+      return der && Date.now() - t(der.le) > JOUR ? "Interrompu" : "En cours"; };
+    const regler = etat.betaRegler && D.testeurs.find((tt) => tt.code === etat.betaRegler);
+    return filtres +
+      `<p class="note">Lu ${esc(moment(D.lu_le))}. ${pl(T.length, "testeur retenu", "testeurs retenus")}${internes ? `, ${pl(internes, "compte interne écarté", "comptes internes écartés")}` : ""}. Les événements du mode pratique sont comptés à part. <button class="lien" type="button" data-beta-geste="relire">Relire</button></p>` +
+      section("Vue d’ensemble", "Toujours en nombre sur total. « Non mesurable » quand personne n’est encore concerné.",
+        chiffres([[nSur(entres.length, T.length), "sont entrés (code utilisé)"], [nSur(seuls24, admissibles), "premier succès seuls en 24 h"],
+          [temps.length ? `${dureeBeta(quantile(temps, 0.5))} · ${dureeBeta(quantile(temps, 0.9))}` : "–", "médiane · 90e percentile jusqu’au premier succès"],
+          [nSur(erreurs, entres.length), "ont eu une erreur de l’app"]]) +
+        `<p class="note">Vidéo : ${nSur(vid("video_completed"), vid("video_started"))} terminées, ${vid("video_skipped")} passées, ${vid("video_error")} en erreur. Visite (facultative) : ${nSur(tour("tour_completed"), tour("tour_started"))} terminées. Le temps est le temps écoulé, pas encore le temps actif.</p>`) +
+      (cfg ? section("Missions de l’organisateur", `Parcours ${esc(cfg.version)}. Une réussite après un indice ou l’aide de l’animateur compte comme « avec aide ».`,
+          table([{ t: "Mission" }, { t: "Commencée" }, { t: "Réussie en tout" }, { t: "Réussie seule" }, { t: "Réussie avec aide" }, { t: "Indice demandé" }, { t: "Remise à plus tard" }, { t: "Proposée, jamais commencée", n: 1 }], lignesMission("organisateur"), "")) +
+        section("Mission du participant", "Les participants sans invitation ne comptent pas tant qu’ils ne peuvent pas agir.",
+          table([{ t: "Mission" }, { t: "Commencée" }, { t: "Réussie en tout" }, { t: "Réussie seule" }, { t: "Réussie avec aide" }, { t: "Indice demandé" }, { t: "Remise à plus tard" }, { t: "Proposée, jamais commencée", n: 1 }], lignesMission("participant"), ""))
+        : section("Missions", "", `<p class="vide">Aucune mission définie pour cette app pour l’instant.</p>`)) +
+      section("Questions de sortie", moyenne ? `Facilité : ${moyenne} sur 5 (${pl(notes.length, "note", "notes")}).` : "Aucune note de facilité pour l’instant.",
+        QUESTIONS_BETA.map(([q, mot]) => { const l = rep.filter((r) => r.question === q && r.texte);
+          return `<h3>${esc(mot)} <small>${pl(l.length, "réponse", "réponses")}</small></h3>${l.length ? `<ul class="beta-reponses">${l.map((r) => `<li>${esc(r.texte)} <small>${esc(r.code)} · ${esc(jour(r.maj))}</small></li>`).join("")}</ul>` : `<p class="vide">Aucune réponse.</p>`}`; }).join("")) +
+      section("Testeurs", "Le code sert de pseudonyme. Cliquez un code pour voir sa chronologie; « Régler » pour son profil, sa cohorte et sa campagne.",
+        (regler ? `<form id="f-beta-regler" class="crm-form" data-code="${esc(regler.code)}"><b>Régler ${esc(regler.code)}</b>
+          <label>Profil<select name="profil"><option value="">–</option>${PROFILS_BETA.map(([v, m]) => `<option value="${v}"${regler.profil === v ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+          <label>Aisance<select name="aisance"><option value="">–</option>${AISANCE_BETA.map(([v, m]) => `<option value="${v}"${regler.aisance === v ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+          <label>Cohorte<input name="cohorte" maxlength="40" value="${esc(regler.cohorte || "")}" placeholder="ex. accueil, acces-direct"></label>
+          <label>Campagne<input name="campagne" maxlength="40" value="${esc(regler.campagne || "")}" placeholder="ex. pilote-19-dec" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <label><input type="checkbox" name="interne"${regler.interne ? " checked" : ""}> Compte interne (écarté des chiffres)</label>
+          <div class="dlg-actions"><button class="btn" type="submit">Enregistrer</button><button class="lien" type="button" data-beta-geste="fermer">Annuler</button></div></form>` : "") +
+        (() => { // Trier (clic sur une colonne) et filtrer la liste, comme les codes de Messages › Bêta (Francois, 14 décembre 2026)
+          const BF = etat.bTstF = etat.bTstF || {}, BT = etat.bTstTri = etat.bTstTri || { col: "", sens: 1 };
+          const tous = D.testeurs.filter((tt) => ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || tt[k] === F[k]));
+          const cherche = String(BF.cherche || "").toLowerCase().trim();
+          const vus = tous.filter((tt) => (!BF.etat || etatTesteur(tt) === BF.etat) && (!BF.interne || (BF.interne === "oui") === !!tt.interne)
+            && (!cherche || [tt.code, tt.cohorte, tt.campagne, nomProfil(tt.profil)].filter(Boolean).join(" ").toLowerCase().includes(cherche)));
+          const cles = { code: (tt) => tt.code, profil: (tt) => tt.profil ? nomProfil(tt.profil) : "~", aisance: (tt) => tt.aisance ? nomAisance(tt.aisance) : "~", cohorte: (tt) => tt.cohorte || "~",
+            campagne: (tt) => tt.campagne || "~", etat: (tt) => etatTesteur(tt), activite: (tt) => (derniere(tt.code) || {}).le || "" };
+          if (BT.col && cles[BT.col]) vus.sort((a, b) => BT.sens * String(cles[BT.col](a)).localeCompare(String(cles[BT.col](b)), "fr", { numeric: true }));
+          const opt = (v, mot, cur) => `<option value="${esc(v)}"${cur === v ? " selected" : ""}>${esc(mot)}</option>`;
+          const tri = (col, mot) => ({ t: mot, html: `<button class="lien tri-col" type="button" data-btst-tri="${col}" aria-label="Trier par ${esc(mot)}">${esc(mot)}${BT.col === col ? (BT.sens > 0 ? " ▲" : " ▼") : ""}</button>` });
+          const etats = [...new Set(tous.map(etatTesteur))].sort((a, b) => a.localeCompare(b, "fr"));
+          return `<div class="filtres terr-outils"><input type="search" data-btst-f="cherche" id="btst-cherche" placeholder="Chercher un code, une cohorte ou une campagne" value="${esc(BF.cherche || "")}" aria-label="Chercher un testeur">
+            <select data-btst-f="etat" aria-label="État">${opt("", "Tous les états", BF.etat || "")}${etats.map((v) => opt(v, v, BF.etat)).join("")}</select>
+            <select data-btst-f="interne" aria-label="Comptes internes">${opt("", "Internes ou non", BF.interne || "")}${opt("non", "Sans les internes", BF.interne)}${opt("oui", "Internes seulement", BF.interne)}</select>
+            ${vus.length !== tous.length ? `<small>${vus.length} sur ${tous.length}</small> <button class="lien" type="button" data-btst-tri="effacer">Tout afficher</button>` : ""}</div>` +
+        table([tri("code", "Code"), tri("profil", "Profil"), tri("aisance", "Aisance"), tri("cohorte", "Cohorte"), tri("campagne", "Campagne"), tri("etat", "État"), tri("activite", "Dernière activité"), { t: "" }],
+          vus.map((tt) => { const der = derniere(tt.code);
+            return [`<button class="lien" type="button" data-beta-fiche="${esc(tt.code)}">${esc(tt.code)}</button>${tt.interne ? ` <span class="tampon neutre">Interne</span>` : ""}`,
+              esc(nomProfil(tt.profil)), esc(nomAisance(tt.aisance)), esc(tt.cohorte || "–"), esc(tt.campagne || "–"), esc(etatTesteur(tt)),
+              der ? `${esc(EVENEMENTS_BETA[der.nom] || der.nom)} <small>${esc(moment(der.le))}</small>` : "–",
+              etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>${btnInviter({ ...tt, app: tt.app || app })}` : ""]; }),
+          tous.length ? "Aucun testeur ne correspond aux filtres." : "Aucun code testeur pour cette app. Créez-en dans Messages › Bêta."); })()) +
+      (fiche ? section(`Chronologie de ${esc(fiche)}`, "Heure de Montréal. Les gestes du mode pratique sont marqués.",
+          `<ol class="beta-chrono">${D.evenements.filter((e) => e.code === fiche).map((e) => `<li><small>${esc(moment(e.le))}</small> ${esc(EVENEMENTS_BETA[e.nom] || e.nom)}${e.mission ? ` · ${esc(e.mission)}` : ""}${e.mode === "pratique" ? " · pratique" : ""}${e.source === "console" ? " · noté dans la console" : ""}${e.erreur ? ` · ${esc(e.erreur)}` : ""}</li>`).join("") || "<li>Aucun événement.</li>"}</ol>
+          ${cfg && etat.role !== "lecture" ? `<form id="f-beta-aide" class="crm-form" data-code="${esc(fiche)}"><b>Noter une aide de l’animateur</b>
+            <label>Mission<select name="mission">${[...cfg.organisateur.map((m) => [m[0], m[1], "organisateur"]), ...cfg.participant.map((m) => [m[0], m[1], "participant"])].map(([m, mot, r]) => `<option value="${m}|${r}">${esc(mot)}</option>`).join("")}</select></label>
+            <div class="dlg-actions"><button class="btn" type="submit">Noter l’aide</button></div></form>` : ""}`) : "");
+  }
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-btst-tri]"); if (!b) return;
+    const c = b.dataset.btstTri, T = etat.bTstTri = etat.bTstTri || { col: "", sens: 1 };
+    if (c === "effacer") etat.bTstF = {}; else if (T.col === c) T.sens = -T.sens; else { T.col = c; T.sens = c === "activite" ? -1 : 1; }
+    rendre(); });
+  $("#page").addEventListener("input", (e) => { const f = e.target.closest("[data-btst-f]"); if (!f) return;
+    (etat.bTstF = etat.bTstF || {})[f.dataset.btstF] = f.value; const fin = f.selectionEnd; rendre();
+    if (f.id === "btst-cherche") { const n = document.getElementById("btst-cherche"); if (n) { n.focus(); try { n.setSelectionRange(fin, fin); } catch {} } } });
+  $("#page").addEventListener("change", (e) => {
+    const k = e.target.dataset && e.target.dataset.betaChoix; if (!k) return;
+    if (k === "app") { etat.betaApp = e.target.value; etat.betaFiltres = {}; etat.betaFiche = null; } else etat.betaFiltres = { ...(etat.betaFiltres || {}), [k]: e.target.value };
+    rendre();
+  });
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-beta-geste],[data-beta-fiche],[data-beta-regler]"); if (!b) return;
+    if (b.dataset.betaFiche) { etat.betaFiche = etat.betaFiche === b.dataset.betaFiche ? null : b.dataset.betaFiche; return rendre(); }
+    if (b.dataset.betaRegler) { etat.betaRegler = b.dataset.betaRegler; return rendre(); }
+    if (b.dataset.betaGeste === "fermer") { etat.betaRegler = null; return rendre(); }
+    if (b.dataset.betaGeste === "relire") { delete BETA[etat.betaApp]; return rendre(); }
+  });
+  $("#page").addEventListener("submit", async (e) => {
+    const f = e.target; if (f.id !== "f-beta-regler" && f.id !== "f-beta-aide") return;
+    e.preventDefault(); const v = (n) => (f.elements[n] || {}).value || "", app = etat.betaApp, bouton = f.querySelector("button[type=submit]"); bouton.disabled = true;
+    try {
+      if (f.id === "f-beta-regler") {
+        const r = await pontApp("compte", { action: "testeur_regler", code: f.dataset.code, profil: v("profil"), aisance: v("aisance"), cohorte: v("cohorte"), campagne: v("campagne"), interne: f.elements.interne.checked });
+        if (etat.d && etat.d.compte) etat.d.compte.testeurs = r.testeurs; etat.betaRegler = null; delete BETA[app]; toast("Réglages enregistrés.");
+      } else {
+        const [mission, role] = v("mission").split("|");
+        BETA[app] = { d: await pontApp("compte", { action: "beta_aide", code: f.dataset.code, app, mission, role }) }; toast("Aide de l’animateur notée.");
+      }
+      rendre();
+    } catch (err) { bouton.disabled = false; toast(err.message, true); }
+  });
+  function vueBeta(d) {
+    const r = d.retour || { idees: [] }, F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévues"], ["faite", "Faites"], ["non", "Non retenues"], ["tous", "Toutes"]];
+    const ids = (r.idees || []).filter((x) => x.source === "beta" && (x.type !== "question" || x.origine === "compte")), av = (d.compte || {}).avis_testeurs || [];
+    if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
+    const f = F.some(([k]) => k === etat.filtreBeta) ? etat.filtreBeta : "recue", vis = ids.filter((i) => f === "tous" || i.statut === f);
+    return ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
+      sectionAvisTesteurs(d.compte || {}) +
+      section("Envoyés depuis un bêta", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…). L’app est sur chaque commentaire.",
+        `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
+        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.")) +
+      // Les codes testeur reviennent ici (13 décembre 2026) : ils n’étaient plus visibles depuis le retrait de la pastille Testeurs du CRM
+      sectionTesteurs(d.compte || {}, personnesCrm(d)));
   }
   // L'aiguillage des courriels (recus+<code>@letabli.ai), lu dans HoldingAI Compte (console_aiguillage) à l'ouverture de la rubrique.
   // Le journal ne garde que l'expéditeur, l'objet, les apps et le résultat, pendant 90 jours : jamais le contenu du courriel.
@@ -2835,7 +4359,7 @@
     etat.aiguillageEnCours = true;
     try { etat.aiguillage = await pontApp("compte", { action: "aiguillage" }); } catch (e) { etat.aiguillage = { erreur: e.message }; }
     etat.aiguillageEnCours = false;
-    if (etat.vue === "aiguillage") rendre();
+    if (etat.vue === "infra") rendre();
   }
   const RESULTATS_AIG = { remis: ["", "Remis"], rien: ["neutre", "Rien à faire"], gmail: ["neutre", "Confirmation Gmail"], inconnue: ["attente", "Adresse inconnue"], aucune_app: ["attente", "Aucune app"], echec: ["refus", "Échec"] };
   function vueAiguillage() {
@@ -2862,16 +4386,19 @@
           f === "echecs" ? "Aucun échec." : "Aucun courriel noté pour l’instant."));
   }
   function vueProblemes(d) {
-    const qs = ((d.retour || {}).idees || []).filter((x) => x.type === "question");
+    const tousQs = ((d.retour || {}).idees || []).filter((x) => x.type === "question"), apps = [...new Set(tousQs.map(lieuIdee))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const appF = apps.includes(etat.appIdee) ? etat.appIdee : "tous", qs = tousQs.filter((x) => appF === "tous" || lieuIdee(x) === appF);
     const F = [["recue", "À traiter"], ["etudiee", "À l’étude"], ["prevue", "Prévus"], ["faite", "Réglés"], ["non", "Non retenus"], ["tous", "Tous"]];
     const f = F.some(([k]) => k === etat.filtreProbleme) ? etat.filtreProbleme : "recue";
     const vus = qs.filter((x) => f === "tous" || x.statut === f);
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
-    return section("Questions et problèmes", "Ce que les personnes signalent avec « ? Questions et problèmes » dans les apps. Répondez par courriel; l’état sert à suivre le problème jusqu’à ce qu’il soit réglé.",
+    const nRegles = tousQs.filter((x) => x.statut === "faite").length; // trois chiffres en haut, comme dans Idées (Francois, 12 décembre 2026)
+    return `<section class="section">${chiffres([[tousQs.filter((x) => x.statut === "recue").length, "à traiter"], [tousQs.length, tousQs.length > 1 ? "questions et problèmes" : "question ou problème"], [nRegles, nRegles > 1 ? "réglés" : "réglé"]])}</section>` +
+      section("Questions et problèmes", "Ce que les personnes signalent avec « ? Questions et problèmes » dans les apps. Répondez par courriel; l’état sert à suivre le problème jusqu’à ce qu’il soit réglé.",
+        (apps.length > 1 ? `<div class="filtres">${[["tous", "Toutes les apps"], ...apps.map((k) => [k, nomApp[k] || k])].map(([k, m]) => `<button class="filtre" data-appidee="${k}" aria-pressed="${appF === k}">${k === "tous" ? "" : mini(k)}${esc(m)}</button>`).join("")}</div>` : "") +
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-probleme="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${qs.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vus.map(ficheIdee), f === "recue" ? "Aucun problème à traiter." : "Aucun problème dans cette liste.")) +
-      sectionAvisTesteurs(d.compte || {}) +
-      sectionEnvoisEchec();
+      ""; // Avis des testeurs : Messages › Bêta; « Envois en échec » : dans Outils › Infra depuis le 12 décembre 2026
   }
   // Envois en échec : un problème s'ouvre tout seul quand un texto n'arrive pas; il se règle seul si un renvoi réussit
   function sectionEnvoisEchec() {
@@ -2949,58 +4476,134 @@
   const gtmDe = (d) => d.gtm || { produits: [], brouillons: [] };
   const brouillonDe = (d, decouverteId) => gtmDe(d).brouillons.find((b) => b.decouverte_id === decouverteId);
   const pourApp = (x) => !etat.app || x.app === etat.app;
+  // « On en fait quoi ? » (Francois, 11 décembre 2026) : une découverte pertinente devient une idée, un texte, une animation ou une annonce.
+  // Une idée va dans La Vigie › Trouvailles et un texte dans Contenu › Textes (console_trouvailles); une animation dans « Idées reçues »
+  // (idees_animation); une annonce est le brouillon GTM. Chaque choix ne se fait qu’une fois par découverte.
+  const APPS_ANIMEES = ["fanion"]; // les apps qui ont le circuit des animations
+  const refVigie = (x) => `La Vigie · réf. ${String(x.id).slice(0, 8)}`;
+  const VG = { app: {}, plusTard: new Set(), enCours: new Set() };
+  const appVigie = (x) => VG.app[x.id] || x.app;
+  function suitesVigie(d, x) {
+    const tr = (s) => (etat.trouv || []).find((y) => y.vigie === x.id && y.vigie_sorte === s);
+    return { idee: tr("idee"), texte: tr("texte"), nouvelle: tr("nouvelle"), app: tr("app"), animation: ((d.compte || {}).idees_animation || []).find((y) => y.source_detail === refVigie(x) && y.app === appVigie(x)), annonce: brouillonDe(d, x.id) };
+  }
+  function suiteDecouverte(d, x) {
+    if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return { boutons: `<p class="note">Lecture…</p>`, envoye: "", archiver: "" }; }
+    const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
+    const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Contenu › Animations" : "La Vigie › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "La Vigie › Trouvailles"],
+      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, ongletAnim(y.etape))}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Apps, ${ongletNouv(y)[1]}`],
+      app: (y) => ["Une idée d’app", `Contenu › Apps, ${ongletNouv(y)[1]}`] };
+    // « Une animation » : une par app (n’importe quelle app depuis le 12 décembre 2026, Francois); toutes celles déjà faites sont listées
+    const anims = ((d.compte || {}).idees_animation || []).filter((y) => y.source_detail === refVigie(x));
+    const faits = Object.keys(ou).flatMap((k) => k === "animation" ? anims.map((y) => [k, y]) : s[k] ? [[k, s[k]]] : []).map(([k, y]) => { const [mot, lieu] = ou[k](y);
+      return `<li><b>${mot}</b>${y.app && y.app !== "nouvelle" ? ` pour ${esc(nomApp[y.app] || y.app)}` : ""} : ${esc(lieu)} <button class="lien" type="button" data-vg="voir" data-sorte="${k}" data-id="${esc(x.id)}"${k === "animation" ? ` data-anim="${esc(y.id)}"` : ""}>Voir</button></li>`; }).join("");
+    const bouton = (k, mot) => s[k] ? "" : `<button class="btn pale" type="button" data-vg="faire" data-sorte="${k}" data-id="${esc(x.id)}" ${VG.enCours.has(x.id) ? "disabled" : ""}>${mot}</button>`;
+    // Quatre choix seulement (Francois, 12 décembre 2026) : une animation, un texte, une idée d’app (Contenu › Apps) ou archiver.
+    // L’app est celle de la découverte; une découverte sans app réelle devient une idée de nouvelle app.
+    const reelle = !["holdingai", "aclasser", "nouvelle"].includes(app), sorteApp = reelle ? "app" : "nouvelle";
+    const choix = ((d.compte || {}).idees_animation && reelle && !anims.length ? bouton("animation", "Une animation") : "") + bouton("texte", "Un texte") + (s.app || s.nouvelle ? "" : bouton(sorteApp, "Une idée d’app"));
+    // Carte dépouillée (Francois, 12 décembre 2026) : trois boutons seulement; ce qui a été envoyé et « Archiver » vont dans « Détails »
+    return { boutons: ecrire && choix ? `<div class="gestes">${choix}</div>` : "", envoye: faits ? `<p class="note"><b>Envoyée :</b></p><ul class="note-liste">${faits}</ul>` : "",
+      archiver: !ecrire ? "" : x.statut === "a_examiner" ? `<button class="lien" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver sans l’envoyer</button>` : x.statut === "archive" ? `<button class="lien" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>` : "" };
+  }
+  function voirSuite(x, sorte, anim) {
+    const y = anim ? ((etat.d.compte || {}).idees_animation || []).find((z) => z.id === anim) : suitesVigie(etat.d, x)[sorte]; if (y) allerSuite(y, sorte);
+  }
+  function allerSuite(y, sorte) {
+    if (sorte === "annonce") return ouvrirBrouillon(y.id);
+    etat.app = "";
+    if (sorte === "animation") { AN.etape = y.etape === "en_attente" ? "produite" : y.etape; AN.id = y.id; return aller("contenu"); }
+    if (sorte === "nouvelle") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
+    if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
+    if (y.destination === "animation") { AN.etape = "idee"; AN.id = null; return aller("contenu"); }
+    if (y.destination === "amelioration") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
+    etat.trouvTraitees = y.statut !== "nouvelle"; aller("trouvailles");
+  }
+  // Une animation de plus dans « Idées reçues », au plus une par référence (relu juste avant : une autre fenêtre a pu la créer)
+  async function animationDepuis(app, ref, titre, parties) {
+    const c = etat.d.compte, frais = await pontApp("compte", { action: "tout" }); if (frais.idees_animation) c.idees_animation = frais.idees_animation;
+    const la = c.idees_animation.find((y) => y.source_detail === ref);
+    if (la) return la;
+    const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: titre.slice(0, 200), section: "", description: parties.filter(Boolean).join("\n\n").slice(0, 4000), source: "trouvaille", source_detail: ref, etape: "recue" });
+    c.idees_animation = [r.idee, ...c.idees_animation];
+    return r.idee;
+  }
+  async function faireSuite(x, sorte) {
+    if (VG.enCours.has(x.id)) return;
+    if (sorte === "annonce") return creerBrouillon(x.id);
+    const app = appVigie(x); VG.enCours.add(x.id); rendre();
+    try {
+      if (sorte === "animation") {
+        await animationDepuis(app, refVigie(x), (x.demo ? "Démonstration : " : "") + x.titre, [x.resume, x.raison && `Pourquoi : ${x.raison}`, x.url, x.extrait && `Extrait : ${x.extrait}`]);
+        // Envoyée : elle quitte « À examiner », comme pour un texte ou une idée (le serveur le fait pour eux)
+        if (x.statut === "a_examiner") { await rpc("vigie_decouverte_statut", { p_id: x.id, p_statut: "pertinent" }); }
+      } else {
+        const r = await appel({ action: "trouvaille.vigie", decouverte: x.id, sorte, app: sorte === "nouvelle" ? "nouvelle" : app });
+        etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];
+      }
+      if (x.statut === "a_examiner") x.statut = "pertinent";
+      toast({ app: "Ajoutée dans Contenu › Apps.", idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Apps.", animation: "Ajoutée dans Contenu › Animations, « Banque »." }[sorte]);
+    } catch (err) { toast(err.message, true); }
+    VG.enCours.delete(x.id); rendre();
+  }
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-vg]"); if (!b) return;
+    const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.id); if (!x) return;
+    const g = b.dataset.vg;
+    if (g === "faire") return faireSuite(x, b.dataset.sorte);
+    if (g === "voir") return voirSuite(x, b.dataset.sorte, b.dataset.anim);
+    if (g === "plus-tard") { VG.plusTard.add(x.id); rendre(); return toast("Elle reste dans « Pertinentes »."); }
+    if (g === "rouvrir") { VG.plusTard.delete(x.id); rendre(); }
+  });
+  $("#page").addEventListener("change", (e) => { const id = e.target.dataset && e.target.dataset.vgApp; if (id) { VG.app[id] = e.target.value; rendre(); } });
   function ficheDecouverte(d, x) {
     const [mot, cls] = STATUTS_DECOUVERTE[x.statut] || [x.statut, "neutre"];
-    const c = x.catalogue || null, b = brouillonDe(d, x.id), enCours = (etat.creations || {})[x.id];
+    const c = x.catalogue || null, b = brouillonDe(d, x.id), su = suiteDecouverte(d, x);
+    // Carte dépouillée (Francois, 12 décembre 2026) : l’app, la date, le titre, le résumé et trois boutons; le reste est gardé dans « Détails »
     return `<article class="fiche" id="decouverte-${esc(x.id)}">
-      <span class="tampon ${cls}">${esc(mot)}</span>
-      <div class="tete">${puce(x.app)}${x.demo ? tamponDemo : ""}<span>collectée ${esc(moment(x.collecte_le))}</span>${x.publie_le ? `<span>publiée le ${esc(jour(x.publie_le))}</span>` : `<span>date de publication inconnue</span>`}</div>
+      <div class="tete">${puce(x.app)}${x.demo ? tamponDemo : ""}<span>${esc(moment(x.collecte_le))}</span></div>
       <h3 class="objet">${esc(x.titre)}</h3>
       <p>${esc(x.resume)}</p>
+      ${su.boutons}
+      <details class="plus"><summary>Détails</summary>
+      <p class="note"><b>État :</b> ${esc(mot)}${x.publie_le ? ` · publiée le ${esc(jour(x.publie_le))}` : ""}</p>
       <p class="note"><b>Pourquoi c’est pertinent :</b> ${esc(x.raison)}</p>
       <div class="preuve"><p class="note"><b>Preuve :</b> ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url.replace(/^https:\/\//, ""))}</a>` : "aucune adresse (donnée de démonstration)"}</p>
         ${x.extrait ? `<blockquote>${esc(x.extrait)}</blockquote>` : ""}</div>
       ${x.incertitude ? `<p class="note alerte"><b>Incertitude :</b> ${esc(x.incertitude)}</p>` : ""}
       ${c ? `<p class="note"><b>Catalogue de ${esc(nomApp[x.app] || x.app)} :</b> ${esc(VERDICTS_CATALOGUE[c.verdict] || c.verdict || "")}${(c.proches || []).length ? ` (proche de ${c.proches.map((p) => `« ${esc(p)} »`).join(", ")})` : ""}. ${esc(c.note || "")}</p>` : `<p class="note">Comparaison avec le catalogue : indisponible.</p>`}
-      <div class="gestes">
-        ${b ? `<button class="btn" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button>`
-          : `<button class="btn" data-gtm-creer="${esc(x.id)}" ${enCours ? "disabled" : ""}>${enCours ? "Création du brouillon…" : "Créer un brouillon GTM"}</button>`}
-        ${x.statut !== "pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="pertinent">Pertinent</button>` : ""}
-        ${x.statut !== "non_pertinent" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="non_pertinent">Non pertinent</button>` : ""}
-        ${x.statut !== "archive" ? `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="archive">Archiver</button>` : `<button class="btn pale" data-vigie-statut="${esc(x.id)}" data-statut="a_examiner">Remettre à examiner</button>`}
-      </div></article>`;
+      ${su.envoye}${b ? `<p><button class="lien" data-ouvrir-brouillon="${esc(b.id)}">Voir le brouillon GTM</button></p>` : ""}${su.archiver ? `<p>${su.archiver}</p>` : ""}</details></article>`;
   }
   function vueVigie(d) {
     const v = vigieDe(d);
     if (v.erreur) return section("La Vigie", "", `<div class="bandeau">La Vigie n’a pas pu être lue : ${esc(v.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
     // Filtres Missions, Sources, Découvertes : une partie à la fois, sans menu d’application (demande de Francois, 8 décembre 2026)
     const missions = v.missions, toutes = v.decouvertes;
-    const partie = ["missions", "sources", "decouvertes"].includes(etat.vigiePartie) ? etat.vigiePartie : "decouvertes";
-    const nSources = 0;   // aucune source réelle raccordée pour l’instant
-    const parties = `<div class="filtres filtres-vigie" role="group" aria-label="Partie de La Vigie">${[["missions", "Missions", missions.length], ["sources", "Sources", nSources], ["decouvertes", "Découvertes", toutes.filter((x) => x.statut === "a_examiner").length]]
-      .map(([k, mot, n]) => `<button class="filtre" type="button" data-vigie-partie="${k}" aria-pressed="${partie === k}">${mot} <span class="gris">${n}</span></button>`).join("")}</div>`;
-    const f = etat.filtreVigie || "a_examiner";
-    const vues = f === "toutes" ? toutes : toutes.filter((x) => x.statut === f);
-    const F = [["a_examiner", "À examiner"], ["pertinent", "Pertinentes"], ["non_pertinent", "Non pertinentes"], ["archive", "Archivées"], ["toutes", "Toutes"]];
+    // Plus de « Pertinentes » ni « Toutes » (Francois, 12 décembre 2026) : une découverte envoyée va avec les archivées
+    const groupe = (x) => x.statut === "pertinent" ? "archive" : x.statut;
+    const F = [["a_examiner", "À examiner"], ["archive", "Archivées"]].concat(toutes.some((x) => x.statut === "non_pertinent") ? [["non_pertinent", "Non pertinentes"]] : []);
+    const f = F.some(([k]) => k === etat.filtreVigie) ? etat.filtreVigie : etat.filtreVigie === "pertinent" ? "archive" : "a_examiner";
+    const vues = toutes.filter((x) => groupe(x) === f);
     const libre = (x) => x ? esc(moment(x)) : `<span class="gris">—</span>`;
-    return `<section class="section">${parties}</section>` + (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
+    // Une seule page qui se lit de haut en bas : Missions, Découvertes, Trouvailles, Sources (Francois, 12 décembre 2026)
+    return (v.decouvertes.some((x) => x.demo) ? `<section class="section"><div class="bandeau"><b>Données de démonstration.</b> La collecte réelle des sites n’est pas encore raccordée : la mission et la découverte marquées « Démonstration » servent à essayer le parcours vers le GTM.</div></section>` : "") +
       `<section class="section">${tuilesListe((() => {
         const juges = toutes.filter((x) => x.statut === "pertinent" || x.statut === "non_pertinent"), bons = toutes.filter((x) => x.statut === "pertinent");
         return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
           ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
-          ["Sources en erreur", 0, "aucune source réelle raccordée", ""],
-          ["Coût par découverte utile", "", "", "Aucune collecte payante : la collecte réelle n’est pas raccordée."]]; })())}</section>` +
-      (partie === "missions" ? (
+          ["Sources en erreur", 0, "aucune source réelle raccordée", ""]] /* « Coût par découverte utile » retirée (Francois, 12 décembre 2026) : les coûts sont dans Finance */; })())}</section>` +
+      sectionBriefsVigie() + // sous les tuiles, avant Missions (Francois, 14 décembre 2026)
       section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
         table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
           missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
             return [`${puce(m.app)} <span class="nom">${esc(m.titre)}</span>${m.demo ? tamponDemo : ""}<small>Obligatoire : ${esc((cr.obligatoires || []).join(", ") || "—")} · Exclus : ${esc((cr.exclusions || []).join(", ") || "—")}</small>`,
               `<span class="tampon ${cls}">${esc(mot)}</span>`, (m.sources || []).length, esc(FREQUENCES[m.frequence] || m.frequence), libre(m.dernier_passage), libre(m.prochain_passage), esc(cad(Number(m.plafond_cout_usd || 0) * TAUX))]; }),
-          `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`))) : partie === "sources" ? (
-      section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""))) : (
-      section("Découvertes", "Chaque découverte montre sa preuve, sa date, la raison de pertinence, l’incertitude et la comparaison avec le catalogue.",
-        `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot}${k !== "toutes" ? ` (${toutes.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
-        liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste."))));
+          `Aucune mission${etat.app ? ` pour ${esc(nomApp[etat.app])}` : ""}.`)) +
+      section("Découvertes", "Un clic l’envoie dans Contenu : une animation, un texte ou une idée d’app. La preuve et la source sont dans « Détails ».",
+        `<div class="filtres" role="group" aria-label="Filtrer les découvertes">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot} (${toutes.filter((x) => groupe(x) === k).length})</button>`).join("")}</div>` +
+        liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste.")) +
+      vueTrouvailles() +
+      section("Sources", "Les sites que La Vigie surveille.", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""));
   }
   function ficheBrouillon(d, b) {
     const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id), ouvert = etat.brouillonOuvert === b.id;
@@ -3020,8 +4623,7 @@
     return `<section class="section">${tuilesListe([
         ["Brouillons", brouillons.length, `${brouillons.filter((b) => b.statut === "a_valider").length} à valider`, ""],
         ["Campagnes", 0, "aucune lancée (simulation)", ""],
-        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."],
-        ["Dépenses", "0 $", "simulation · budget publicitaire 0 $", ""]])}</section>` +
+        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."]] /* tuile « Dépenses » retirée : l’argent est dans Finance (Francois, 12 décembre 2026) */)}</section>` +
       section("Mode d’exécution", "",
         table([{ t: "" }, { t: "État" }, { t: "Détail" }], [
           [`<span class="nom">Mode</span>`, `<span class="tampon attente">Simulation</span>`, "Le GTM prépare et trace; il n’envoie, ne publie et n’achète rien."],
@@ -3116,16 +4718,16 @@
     const d = etat.d; if (!d) return;
     const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length
       + problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule).length;
-    const outils = etat.role === "proprio" ? [...OUTILS, ["acces", "Accès"]] : OUTILS;
+    const outils = etat.role === "proprio" ? [...OUTILS, ["engins", "Engins"], ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
-    const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k]));
-    if (!feuilles.includes(etat.vue) && !APPS.some(([k]) => k === etat.vue)) etat.vue = "aujourdhui";
-    const v = etat.vue, estApp = APPS.some(([k]) => k === v);
+    const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
+    if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
+    const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
     const actif = estApp ? "applications" : PARENT[v] || v;
     // Menu : un bouton par rubrique; une rubrique à sous-onglets ouvre son premier sous-onglet
     // Contenu et Soutien : leurs rubriques forment un sous-menu dans le menu, sans pastilles en haut de la page
     // Le CRM garde ses onglets internes (#crm/organisations…) : son sous-menu y mène directement
-    const sousDe = (k) => k === "crm" ? CRM_ONGLETS.map(([x, m]) => ["crm/" + x, m, v === "crm" && (etat.crmOnglet || "utilisateurs") === x]) : SOUS[k].map(([x, m]) => [x, m, v === x]);
+    const sousDe = (k) => k === "crm" ? CRM_ONGLETS.map(([x, m]) => ["crm/" + x, m, v === "crm" && (etat.crmOnglet || "utilisateurs") === x]) : SOUS[k].filter(([x]) => x !== "acces" || etat.role === "proprio").map(([x, m]) => [x, m, v === x]);
     const sousMenu = (k, mot) => `<div class="sous-menu" role="group" aria-label="${esc(mot)}">${sousDe(k).map(([x, m, ici]) => `<button class="onglet sous" data-vue="${x}" ${ici ? 'aria-current="page"' : ""}>${esc(m)}</button>`).join("")}</div>`;
     // Sous-rubriques repliées : seule la rubrique ouverte montre les siennes; un clic sur une rubrique l’ouvre (Francois, 9 décembre 2026)
     const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${SOUS_MENU.includes(k) ? `aria-expanded="${actif === k}"` : ""} ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${ICONES[k] || ""}<span class="mot">${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}${SOUS_MENU.includes(k) ? `<span class="chevron" aria-hidden="true"></span>` : ""}</button>` + (SOUS_MENU.includes(k) && actif === k ? sousMenu(k, mot) : "");
@@ -3133,24 +4735,28 @@
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
-    $("#barre-bas").innerHTML = [["aujourdhui", "Aujourd’hui"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
+    $("#barre-bas").innerHTML = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
       `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
-    const titre = estApp ? nomApp[v] : titreVue(v);
+    const va = terrains ? "fanion" : v, titre = estApp ? nomApp[va] : titreVue(v);
     const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-vue="${k}" aria-selected="${v === k}">${esc(m)}</button>`).join("")}</div>`
       : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(v) : ""}${esc(titre)}</h1>${mode}</div><p class="sous">${esc(estApp ? "Fiche de l’application." : DESCRIPTIONS[v] || "")}</p>${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, vigie: vueVigie, gtm: vueGtm, viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(), taches: (x) => vueAutomatisations(x, "taches"), testeurs: vueTesteurs,
-      crm: vueCrm, courriels: vueSoutienCourriels, idees: vueSoutienIdees, problemes: vueProblemes, aiguillage: vueAiguillage, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
-      infra: vueInfra, journal: vueJournal, acces: vueAcces,
+    // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
+      veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
+      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
-    const contenu = estApp && v !== "fanion" ? ongletsApp(v) + (etat.appOnglet === "fonctions" ? sectionFonctions(v) : vues[v] ? vues[v](d) : vueAppCompte(d, v))
+    const contenu = terrains ? ongletsApp("fanion", "operations") + pillsOpsFanion("terrains") + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
-    $("#page").innerHTML = tete + (estApp ? ouvrirApp(d, v) : "") + contenu;
+    $("#page").innerHTML = tete + bandeauDep() + contenu;
+    // Les boutons marqués « data-monter » vont en haut à droite, à côté du titre de la page (CRM, Francois, 12 décembre 2026)
+    $("#page").querySelectorAll("[data-monter]").forEach((el) => { const l = $("#page .tete-ligne"); if (l) l.appendChild(el); });
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
@@ -3158,17 +4764,22 @@
     $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
-    const adresse = "#" + v + (v === "crm" && etat.crmOnglet && etat.crmOnglet !== "utilisateurs" ? "/" + etat.crmOnglet : estApp && etat.appOnglet ? "/" + etat.appOnglet : "");
+    const adresse = "#" + v + (v === "crm" && etat.crmOnglet && etat.crmOnglet !== "utilisateurs" ? "/" + etat.crmOnglet : estApp && etat.appOnglet ? "/" + (etat.briefOnglet || etat.appOnglet) : "");
     if (location.hash !== adresse) history[etat.ajouterHistorique ? "pushState" : "replaceState"](null, "", adresse);
     etat.ajouterHistorique = false;
     etat.frais = null;
   }
   // Lit l’adresse (#vue ou #crm/onglet). Les anciennes adresses (#comptes, #applications…) mènent à leur nouvelle place.
   function lireAdresse() {
-    const [vue, sous] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
+    let [vue, sous] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/");
     if (!vue) return false;
+    if (vue === "testeurs") [vue, sous] = ["crm", "testeurs"]; // ancienne adresse (avant le 11 décembre 2026)
+    if (vue === "programme-beta") [vue, sous] = ["fanion", "programme-beta"]; // ancienne adresse (Messages, avant le 13 décembre 2026)
     etat.vue = ANCIENNES[vue] || vue;
-    etat.appOnglet = sous === "fonctions" ? sous : "";
+    etat.appOnglet = ["fonctions", "brief", "feuille", "docs", "programme-beta", "operations"].includes(sous) ? "brief" : ""; if (etat.appOnglet) etat.briefOnglet = sous;
+    if (etat.vue === "crm" && sous === "suivis") { etat.vue = "aujourdhui"; return true; }
+    if (etat.vue === "crm" && sous === "ventes") sous = "organisations";
+    if (etat.vue === "crm" && sous === "testeurs") { sous = "utilisateurs"; etat.crmFiltre = "testeurs"; }
     if (etat.vue === "crm") { etat.crmOnglet = CRM_ONGLETS.some(([k]) => k === sous) ? sous : "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; }
     return true;
   }
@@ -3187,7 +4798,8 @@
         d.couts = [...(d.couts || []), ...(p.couts || [])];
       } catch (e) { d.plumeau = { comptes: [], erreur: e.message }; }
       // Le Tiroir et Le Gousset (projets à part), lus en parallèle
-      const [ti, go, se, co, fa, be] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" }), pontApp("fanion", { action: "fanion" }), appel({ action: "betas" })]);
+      const [ti, go, se, co, fa, be, cl] = await Promise.allSettled([pontApp("tiroir", { action: "tout" }), pontApp("gousset", { action: "tout" }), pontApp("seuil", { action: "tout" }), pontApp("compte", { action: "tout" }), pontApp("fanion", { action: "fanion" }), appel({ action: "betas" }), appel({ action: "classement" })]);
+      CLASSE = cl.status === "fulfilled" ? cl.value.classement || {} : {}; classeErreur = cl.status === "fulfilled" ? "" : cl.reason.message;
       // Adresses bêta qui répondent; si la vérification échoue, la page Applications le dit
       d.betasErreur = be.status !== "fulfilled"; BETAS = d.betasErreur ? {} : be.value.betas || {};
       // Le Fanion : groupes, avis et demandes de jeux lus dans sa base Supabase (plus Firebase, 6 décembre 2026)
@@ -3202,10 +4814,10 @@
       etat.d = d; etat.courriel = d.courriel || ""; etat.role = d.role || "lecture"; rendre();
       crmCharger(); // le CRM se lit à part, puis la page se met à jour
     } catch (e) {
-      if (e.code === 401) { await sb.auth.signOut(); montrerPorte("Votre session est terminée. Reconnectez-vous."); }
-      else if (e.code === 403) { await sb.auth.signOut(); montrerPorte("Ce compte n'a pas accès à la console.", true); }
+      if (e.code === 401) { await sb.auth.signOut(); BRIEFS = {}; $("#page").innerHTML = ""; montrerPorte("Votre session est terminée. Reconnectez-vous."); }
+      else if (e.code === 403) { await sb.auth.signOut(); BRIEFS = {}; $("#page").innerHTML = ""; montrerPorte("Ce compte n'a pas accès à la console.", true); }
       else if (etat.d) toast(e.message, true);
-      else $("#page").innerHTML = `<p class="vide">Les données n'ont pas pu être lues (${esc(e.message)}). Touchez Actualiser pour réessayer.</p>`;
+      else $("#page").innerHTML = `<p class="vide">Les données n'ont pas pu être lues (${esc(e.message)}). Rechargez la page pour réessayer.</p>`;
     }
   }
   // Espaces, La Vigie et le GTM : lus pour l’espace choisi seulement (le serveur refuse les autres)
@@ -3224,9 +4836,10 @@
   }
 
   // Petite fenêtre de saisie (réponse à une idée, nouveauté)
-  function saisir({ titre, info, texte, bouton, champTitre, statut, statutActuel }) {
+  function saisir({ titre, info, texte, bouton, champTitre, statut, statutActuel, etiquette, exemple }) {
     return new Promise((res) => {
       const dlg = $("#dlg-saisie");
+      $('label[for="sa-texte"]').textContent = etiquette || "Texte"; $("#sa-texte").placeholder = exemple || "";
       $("#sa-titre").textContent = titre; $("#sa-info").textContent = info || "";
       $("#sa-l-titre").hidden = !champTitre; $("#sa-champ-titre").value = ""; $("#sa-champ-titre").required = !!champTitre;
       $("#sa-texte").value = texte || ""; $("#sa-ok").textContent = bouton;
@@ -3246,9 +4859,9 @@
   $("#page").addEventListener("submit", async (e) => {
     if (e.target.id !== "f-testeurs") return;
     e.preventDefault();
-    const nombre = Number($("#in-nb-codes").value), prefixe = $("#in-prefixe").value.trim().toUpperCase() || "BETA", b = $("#b-creer-codes");
-    etat.nbCodes = nombre; etat.prefixeCodes = prefixe; b.disabled = true;
-    try { const r = await pontApp("compte", { action: "testeurs_creer", nombre, prefixe }); etat.d.compte.testeurs = r.testeurs; rendre(); toast(`${(r.crees || []).length} codes créés.`); }
+    const nombre = Number($("#in-nb-codes").value), prefixe = $("#in-prefixe").value.trim().toUpperCase() || "BETA", b = $("#b-creer-codes"), app = $("#in-app-codes").value;
+    etat.nbCodes = nombre; etat.prefixeCodes = prefixe; etat.appCodes = app; b.disabled = true;
+    try { const r = await pontApp("compte", { action: "testeurs_creer", nombre, prefixe, app }); etat.d.compte.testeurs = r.testeurs; rendre(); toast(`${(r.crees || []).length} codes créés.`); }
     catch (err) { b.disabled = false; toast(err.message, true); }
   });
   // Banque d’idées d’animation : ajouter une idée
@@ -3257,10 +4870,41 @@
     e.preventDefault();
     const b = e.target.querySelector("button[type=submit]"), titre = $("#in-ia-titre").value.trim(); if (!titre) return;
     b.disabled = true;
-    try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: e.target.dataset.app || "fanion", titre, section: $("#in-ia-section").value, description: $("#in-ia-desc").value.trim(), source: "equipe", etape: "recue" });
-      etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])]; rendre(); toast(`« ${r.idee.titre} » ajoutée aux idées reçues.`); }
-    catch (err) { b.disabled = false; toast(err.message, true); }
+    const f = { titre, section: $("#in-ia-section").value, description: $("#in-ia-desc").value.trim() }, choisie = $("#in-ia-app").value;
+    try {
+      if (choisie) { const x = await ajouterAnim(f, choisie); rendre(); return toast(`« ${x.titre} » ajoutée à la banque.`); }
+      b.textContent = "Philippe lit l’idée…";
+      const p = await appelAvis({ action: "philippe_app", idee: f });
+      if (p.sur && p.app) { const x = await ajouterAnim(f, p.app); rendre(); return toast(`« ${x.titre} » ajoutée à la banque. Philippe l’a mise dans ${nomApp[p.app] || p.app}.`); }
+      PHIL = { ...f, app: p.app, autres: p.autres, raison: p.raison }; rendre();
+    } catch (err) { b.disabled = false; b.textContent = "Ajouter à la banque"; toast(err.message, true); }
   });
+  // Philippe, le gestionnaire : quand il doute de l’app d’une nouvelle animation, il le demande ici (rien n’est ajouté avant la réponse)
+  let PHIL = null;
+  function blocPhilippe() {
+    if (!PHIL) return "";
+    const choix = [PHIL.app, ...(PHIL.autres || [])].filter(Boolean);
+    return `<div class="bandeau philippe"><p><b>Philippe se demande : pour quelle app est « ${esc(PHIL.titre)} »?</b>${PHIL.raison ? ` ${esc(PHIL.raison)}` : ""}</p>
+      <div class="gestes">${choix.map((k) => `<button class="btn pale" type="button" data-philippe="${esc(k)}">${esc(nomApp[k] || k)}</button>`).join("")}
+      <label class="choix-app">Autre <select data-philippe-autre><option value="">Choisir…</option>${APPS_TROUV.filter((k) => k !== "holdingai" && !choix.includes(k)).map((k) => `<option value="${k}">${esc(nomApp[k] || k)}</option>`).join("")}</select></label>
+      <button class="lien" type="button" data-philippe="">Annuler</button></div></div>`;
+  }
+  async function ajouterAnim(f, app) {
+    const r = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: f.titre, section: f.section, description: f.description, source: "equipe", etape: "idee" });
+    etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])]; AN.ajout = false; return r.idee;
+  }
+  async function reponsePhilippe(app) {
+    const f = PHIL; PHIL = null; if (!app || !f) return rendre();
+    try { const x = await ajouterAnim(f, app); toast(`« ${x.titre} » ajoutée à la banque, dans ${nomApp[app] || app}.`); } catch (err) { PHIL = f; toast(err.message, true); }
+    rendre();
+  }
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-philippe]"); if (b) reponsePhilippe(b.dataset.philippe); });
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-an-ajout]"); if (!b) return;
+    AN.ajout = b.dataset.anAjout === "ouvrir"; if (AN.ajout) { AN.etape = "idee"; AN.id = null; } else PHIL = null;
+    rendre(); if (AN.ajout) { const i = $("#in-ia-titre"); if (i) i.focus(); }
+  });
+  $("#page").addEventListener("change", (e) => { if (e.target.matches && e.target.matches("[data-philippe-autre]") && e.target.value) reponsePhilippe(e.target.value); });
   $("#page").addEventListener("submit", (e) => {
     if (e.target.id !== "f-nouveaute") return;
     e.preventDefault();
@@ -3271,10 +4915,16 @@
   // Navigation : le titre de la page reçoit le focus (clavier et lecteur d'écran)
   const aller = (vue) => {
     if (vue === "actualiser") return $("#actualiser").click();
+    if (vue === "testeurs") vue = "crm/testeurs";
+    if (vue === "crm/suivis") vue = "aujourdhui";
+    if (vue === "crm/ventes") vue = "crm/organisations";
+    if (vue === "crm/testeurs") { vue = "crm/utilisateurs"; etat.crmFiltreVoulu = "testeurs"; }
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
-    // Page d’une app : « commis/fonctions » ouvre son onglet Fonctions
-    etat.appOnglet = vue.endsWith("/fonctions") ? "fonctions" : "";
-    if (etat.appOnglet) vue = vue.slice(0, -"/fonctions".length);
+    // Page d’une app : « commis/fonctions » ouvre son onglet Brief
+    if (vue === "programme-beta") vue = "fanion/programme-beta"; // Programme bêta : quitte Messages pour la page de chaque app (Francois, 13 décembre 2026)
+    const sousBrief = (/\/(fonctions|brief|feuille|docs|programme-beta|operations)$/.exec(vue) || [])[1];
+    etat.appOnglet = sousBrief ? "brief" : ""; if (sousBrief) etat.briefOnglet = sousBrief;
+    vue = vue.replace(/\/(fonctions|brief|feuille|docs|programme-beta|operations)$/, "");
     vue = ANCIENNES[vue] || vue;
     // Changer de rubrique par le menu remet les filtres à zéro; un sous-onglet garde le filtre d'application
     if (PARENT[vue] !== PARENT[etat.vue] || !PARENT[vue]) etat.app = "";
@@ -3302,7 +4952,7 @@
     if (b.dataset.vigiePartie) { etat.vigiePartie = b.dataset.vigiePartie; return rendre(); }
     if (b.dataset.voirDecouverte) {
       const x = vigieDe(etat.d).decouvertes.find((y) => y.id === b.dataset.voirDecouverte);
-      etat.filtreVigie = x ? x.statut : "toutes"; etat.vigiePartie = "decouvertes"; etat.vue = "vigie"; rendre();
+      etat.filtreVigie = x ? (x.statut === "pertinent" ? "archive" : x.statut) : "a_examiner"; etat.vue = "vigie"; rendre();
       const el = document.getElementById(`decouverte-${b.dataset.voirDecouverte}`); if (el) el.scrollIntoView({ block: "center" });
       return;
     }
@@ -3311,6 +4961,8 @@
       try {
         await rpc("vigie_decouverte_statut", { p_id: id, p_statut: statut });
         const x = vigieDe(etat.d).decouvertes.find((y) => y.id === id); if (x) x.statut = statut;
+        // « Pertinent » : la fiche reste à l’écran, dans « Pertinentes », avec « On en fait quoi ? »
+        if (statut === "pertinent") { VG.plusTard.delete(id); etat.filtreVigie = "pertinent"; rendre(); const el = document.getElementById(`decouverte-${id}`); if (el) el.scrollIntoView({ block: "center" }); return toast("Pertinente. On en fait quoi ?"); }
         rendre(); toast(`Découverte : ${STATUTS_DECOUVERTE[statut][0].toLowerCase()}.`);
       } catch (err) { b.disabled = false; toast(err.message, true); }
     }
@@ -3318,16 +4970,18 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-onglet]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-ops]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.crmOrg) { etat.crmRecherche = b.dataset.crmOrg; etat.crmOnglet = "utilisateurs"; etat.ajouterHistorique = true; rendre(); return; }
+    if (b.dataset.filtreBeta) { etat.filtreBeta = b.dataset.filtreBeta; rendre(); return; }
     if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
     if (b.dataset.filtreAiguillage) { etat.filtreAiguillage = b.dataset.filtreAiguillage; rendre(); }
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
-    if (b.dataset.fanionOnglet) { const f = b.dataset.fanionOnglet === "fonctions"; etat.appOnglet = f ? "fonctions" : ""; if (!f) etat.fanionOnglet = b.dataset.fanionOnglet; rendre(); }
+    // Depuis la page Terrains (une page à part), il faut revenir à l’onglet Opérations du Fanion : avant, la pastille ne faisait rien (Francois, 12 décembre 2026)
+    if (b.dataset.fanionOps) { etat.fanionOps = b.dataset.fanionOps; if (etat.vue !== "fanion" || etat.appOnglet !== "brief" || etat.briefOnglet !== "operations") return aller("fanion/operations"); rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
@@ -3342,8 +4996,12 @@
     gesteSource({ p_action: "retirer", p_id: x.id }, "Source retirée."); });
   $("#page").addEventListener("submit", async (e) => {
     if (e.target.id !== "f-terr-ajout") return; e.preventDefault();
-    const v = (i) => document.getElementById(i).value.trim(), nom = v("tt-nom"), site = v("tt-site"), bt = e.target.querySelector("button"); bt.disabled = true;
-    try { const r = await pontApp("fanion", { action: "repertoire_ajouter", region: v("tt-region"), clubs: [{ nom, ville: v("tt-ville"), site: site && !/^https?:/i.test(site) ? "https://" + site : site, region: v("tt-region"), parcours: [] }] });
+    const v = (i) => (document.getElementById(i) || {}).value?.trim() || "", nom = v("tt-nom"), site = siteValide(v("tt-site")), lieu = lieuChoisi(), bt = e.target.querySelector("button");
+    // Le site est obligatoire à l’ajout à la main (Francois, 14 décembre 2026); une page Facebook ou Chronogolf fait l’affaire
+    if (!site) { toast("Le site web du club est obligatoire : son site, ou à défaut sa page Facebook ou Chronogolf.", true); document.getElementById("tt-site").focus(); return; }
+    if (!lieu.region) { toast(lieu.manque, true); return; }
+    bt.disabled = true;
+    try { const r = await pontApp("fanion", { action: "repertoire_ajouter", region: lieu.region, clubs: [{ nom, ville: v("tt-ville"), site, region: lieu.region, ...(lieu.pays !== "Canada" || lieu.province !== "Québec" ? { pays: lieu.pays, province: lieu.province } : {}), parcours: [] }] });
       toast(r.ajoutes ? `« ${nom} » ajouté aux reçus.` : `« ${nom} » est déjà dans la liste.`, !r.ajoutes); REP.charge = false; return chargerRepertoire(); }
     catch (err) { bt.disabled = false; toast(err.message, true); }
   });
@@ -3360,8 +5018,8 @@
     else if (e.target.id === "terr-filtre") { TERR.filtre = e.target.value; const pos = e.target.selectionStart; rendre(); const f = document.getElementById("terr-filtre"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
     else if (/^par\d+$/.test(e.target.name || "") && TERR.edit) { lireTerrain(); const el = document.getElementById("terr-par"); if (el) el.textContent = parTerrain(TERR.edit) || "–"; }
   });
-  $("#actualiser").addEventListener("click", async () => { TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.aiguillage = null; etat.crmInv = null; etat.trouv = undefined; etat.avisTesteurEchec = false; for (const k in FONCTIONS) delete FONCTIONS[k]; await charger(true); toast("Données à jour."); });
-  $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; montrerPorte(""); });
+  $("#actualiser").addEventListener("click", async () => { BRIEFS = {}; TERR.charge = false; TERR.edit = null; REP.charge = false; etat.viralite = null; etat.aiguillage = null; etat.crmInv = null; etat.trouv = undefined; etat.avisTesteurEchec = false; for (const k in FONCTIONS) delete FONCTIONS[k]; await charger(true); toast("Données à jour."); });
+  $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; BRIEFS = {}; $("#page").innerHTML = ""; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
     if (b.hasAttribute("data-factures")) { etat.factures = null; rendre(); factures(true); return; }
@@ -3382,39 +5040,43 @@
       const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
       b.disabled = true;
       try {
-        const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app: "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
-          source: "trouvaille", source_detail: "Messages › Trouvailles", etape: "recue" });
+        const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app: x.app && x.app !== "aclasser" && x.app !== "holdingai" ? x.app : "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
+          source: "trouvaille", source_detail: "La Vigie › Trouvailles", etape: "recue" });
         etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
         try { await appel({ action: "trouvaille.statut", id: x.id, statut: "utilisee" }); x.statut = "utilisee"; } catch (e2) { /* l’idée est créée; la trouvaille reste à marquer */ }
-        rendre(); toast(`« ${r2.idee.titre} » ajoutée aux idées reçues.`);
+        rendre(); toast(`« ${r2.idee.titre} » ajoutée à « Reçu » des animations, pour ${nomApp[r2.idee.app] || r2.idee.app}.`);
       } catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
     if (b.dataset.idanim) {
-      b.disabled = true; await deplacerAnims([b.dataset.idanim], b.dataset.etape); rendre();
+      const id = b.dataset.idanim, file = AN.id === id ? (AN.file || []) : null, ici = AN.etape;
+      b.disabled = true; const ok = await deplacerAnims([id], b.dataset.etape);
+      if (ok && file) { const tous = (etat.d.compte || {}).idees_animation || [];
+        AN.id = suivante(file, id, (y) => { const x = tous.find((z) => z.id === y); return !!x && ongletAnim(x.etape) === ici; });
+        rendre(); hautFiche(); if (!AN.id) setTimeout(() => finEtape(nomOnglet(ONGLETS_ANIM, ici)), 2500); return; }
+      if (!ok) b.disabled = false; rendre();
       return;
     }
     if (b.dataset.iaTexte || b.dataset.iaChanger) {
       const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === (b.dataset.iaTexte || b.dataset.iaChanger)); if (!x) return;
-      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
-      if (b.dataset.iaChanger && !note) { toast("Écrivez d’abord les changements voulus.", true); champ && champ.focus(); return; }
+      const note = b.dataset.iaChanger ? await fenetreChangements(x) : ""; if (b.dataset.iaChanger && !note) return;
+      if (b.dataset.iaChanger) { AN.note = null; toast(`« ${x.titre} » : le texte est réécrit avec vos changements, dans « Création ».`); animSuivanteApres(x.id); }
       ecrireTexteAnim(x, note);
       return;
     }
     if (b.dataset.iaModifier) {
       const x = ((d.compte || {}).idees_animation || []).find((y) => y.id === b.dataset.iaModifier); if (!x) return;
-      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
-      if (!note) { toast("Écrivez d’abord les modifications voulues.", true); champ && champ.focus(); return; }
+      const note = await fenetreChangements(x); if (!note) return;
       b.disabled = true;
-      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "a_produire", note }); Object.assign(x, r.idee); noterReaction(x, "modification", note); rendre(); toast(`« ${x.titre} » renvoyée à la production avec vos modifications.`); }
+      try { const r = await pontApp("compte", { action: "idee_animation_etape", id: x.id, etape: "a_produire", note }); Object.assign(x, r.idee); noterReaction(x, "modification", note); AN.note = null;
+        toast(`« ${x.titre} » retourne à « Création » avec vos changements.`); animSuivanteApres(x.id); }
       catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
     if (b.dataset.iaVersion) {
       const c = d.compte || {}, x = (c.idees_animation || []).find((y) => y.id === b.dataset.iaVersion), an = x && animDe(x); if (!an || !an.cle) return;
-      const champ = document.getElementById(`ia-note-${x.id}`), note = champ ? champ.value.trim() : "";
-      if (!note) { toast("Écrivez d’abord les modifications voulues.", true); champ && champ.focus(); return; }
       if (demandeOuverte(c, an.cle)) return rendre();
+      const note = await fenetreChangements(x); if (!note) return;
       b.disabled = true;
       const detail = NOUV_VERSION + an.cle; let n = null;
       try {
@@ -3427,8 +5089,8 @@
         c.idees_animation = [n, ...c.idees_animation];
         if (x.scenario) Object.assign(n, (await pontApp("compte", { action: "idee_animation_scenario", id: n.id, scenario: x.scenario })).idee);
         Object.assign(n, (await pontApp("compte", { action: "idee_animation_etape", id: n.id, etape: "a_produire", note })).idee);
-        noterReaction(x, "modification", note); rendre();
-        toast(`Demande envoyée dans « À produire ». « ${x.titre} » reste dans l’app en attendant.`);
+        noterReaction(x, "modification", note); AN.note = null;
+        toast(`Demande envoyée dans « Création ». « ${x.titre} » reste dans l’app en attendant.`); animSuivanteApres(x.id);
       } catch (err) { if (n) { rendre(); toast(`La demande est créée, mais elle est restée dans « Création » : ${err.message}`, true); } else { b.disabled = false; toast(err.message, true); } }
       return;
     }
@@ -3444,10 +5106,10 @@
       const i = ((d.retour || {}).idees || []).find((y) => String(y.id) === b.dataset.ideeAnim); if (!i) return;
       const texte = String(i.texte || "").trim(), titre = (texte.split(/(?<=[.!?])\s/)[0] || texte).slice(0, 200);
       b.disabled = true;
-      try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: cleApp(i.app || "fanion"), titre: titre || "Idée d’un membre", section: "", description: texte.slice(0, 4000),
+      try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: lieuIdee(i) === "nouvelle" ? cleApp(i.app || "fanion") : lieuIdee(i), titre: titre || "Idée d’un membre", section: "", description: texte.slice(0, 4000),
           source: "membre", source_detail: `${i.prenom || "Un membre"} · ${nomApp[i.app] || i.app || ""}`.slice(0, 300), etape: "recue" });
         if (etat.d.compte) etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])];
-        b.textContent = "Dans les animations"; toast(`Ajoutée aux idées reçues de Contenu › Animations.`); }
+        b.textContent = "Dans les animations"; toast(`Ajoutée à « Reçu » de Contenu › Animations.`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
@@ -3474,7 +5136,10 @@
       return analyserAvisTesteurs([a], !!(etat.avisIdees || {})[cleAvisTesteur(a)]);
     }
     if (b.dataset.copierCode) {
-      try { await navigator.clipboard.writeText(b.dataset.copierCode); toast(`Code ${b.dataset.copierCode} copié.`); } catch (err) { toast("La copie n'a pas fonctionné : sélectionnez le code à la main.", true); }
+      // Un code pour une app : le code et l’adresse à essayer (le bêta s’il répond, sinon le site), prêts à envoyer
+      const k = b.dataset.copierApp ? cleApp(b.dataset.copierApp) : "", url = k ? BETAS[k] || SITES[k] || "" : "";
+      const texte = url ? `Ton code testeur pour ${nomApp[k] || k} : ${b.dataset.copierCode}\n${url}` : b.dataset.copierCode;
+      try { await navigator.clipboard.writeText(texte); toast(url ? `Code ${b.dataset.copierCode} copié avec l’adresse de ${nomApp[k] || k}.` : `Code ${b.dataset.copierCode} copié.`); } catch (err) { toast("La copie n'a pas fonctionné : sélectionnez le code à la main.", true); }
       return;
     }
     if (b.dataset.testeurActif) {
@@ -3483,16 +5148,6 @@
       b.disabled = true;
       try { const r = await pontApp("compte", { action: "testeur_actif", code, actif }); d.compte.testeurs = r.testeurs; rendre(); toast(actif ? `Code ${code} réactivé.` : `Code ${code} retiré.`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
-      return;
-    }
-    if (b.dataset.statutApp) {
-      const app = ((d.compte || {}).apps || []).find((a) => a.slug === b.dataset.statutApp); if (!app) return;
-      b.disabled = true;
-      try {
-        await pontApp("compte", { action: "statut_app", slug: app.slug, statut: b.dataset.statut || null });
-        app.statut = b.dataset.statut || null; rendre();
-        toast(app.statut === "beta" ? `${app.nom} est maintenant en bêta.` : `${app.nom} est maintenant disponible : « Bêta » n'est plus affiché.`);
-      } catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
     if (b.dataset.tiroir) {
