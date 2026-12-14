@@ -2347,12 +2347,15 @@
   // Taux utilisé pour les services facturés en $ US : taux du marché (≈ 1,37) + ≈ 2,5 % de frais de la carte.
   const TAUX = 1.40;
   // Frais fixes en $ US par mois. À tenir à jour quand un forfait, un projet ou un domaine change.
+  // Supabase : nombre de projets actifs de l’organisation, compté à la main (Supabase › Projects). Tous sont facturés, même ceux
+  // qui ne sont pas des apps de L’Établi : la facture est commune. 26 projets le 14 décembre 2026 (10 $ US par projet de plus).
+  const PROJETS_SUPABASE = 26, PROJETS_COMPTES_LE = "14 déc. 2026";
   const FRAIS_FIXES = [
-    { poste: "Supabase Pro", detail: "25 $ + 6 projets × 10 $ − 10 $ de crédit", usd: 75 },
+    { poste: `Supabase Pro (${PROJETS_SUPABASE} projets)`, detail: `25 $ + ${PROJETS_SUPABASE} projets × 10 $ − 10 $ de crédit · toute l’organisation, compté le ${PROJETS_COMPTES_LE} : à tenir à jour`, usd: 25 + PROJETS_SUPABASE * 10 - 10 },
     { poste: "Claude Pro", detail: "abonnement pour le développement", usd: 20 },
-    { poste: "Domaines .ai (5)", detail: "lecommis, fanion, letiroir, leplumeau, legousset · 80 $ par an chacun", usd: 5 * 80 / 12 },
+    { poste: "Domaines .ai (5, à vérifier)", detail: "lecommis, fanion, letiroir, leplumeau, legousset · 80 $ par an chacun · d’autres domaines ont été ajoutés depuis (liste à vérifier dans Cloudflare › Domain Registration)", usd: 5 * 80 / 12 },
     { poste: "Ancien domaine (redirections seulement)", detail: "≈ 15 $ par an", usd: 15 / 12 },
-    { poste: "Cloudflare", detail: "forfait gratuit (5 $ si on active la réponse aux courriels)", usd: 0 },
+    { poste: "Cloudflare", detail: "forfait gratuit, à vérifier (5 $ si on active la réponse aux courriels)", usd: 0 },
     { poste: "GitHub", detail: "forfait gratuit, 2 000 minutes d'Actions par mois", usd: 0 },
   ];
   const PRIX_COMMIS_MOIS = 19.99 / 12, STRIPE_MOIS = (19.99 * 0.029 + 0.30) / 12; // en $ CA
