@@ -1482,6 +1482,35 @@
   const memePersonne = (x, p) => { const q = x.personne || {}, cell = cellCrm(q.cellulaire), mail = mailCrm(q.courriel);
     return !!((cell && cell === p.cellulaire) || (mail && mail === p.courriel)); };
   const codesTesteur = (d, p) => ((d.compte || {}).testeurs || []).filter((x) => memePersonne(x, p));
+  // « Inviter » (Francois, 13 décembre 2026) : le texto et le courriel partent de VOTRE téléphone ou de votre courriel, déjà écrits.
+  // Le lien personnel porte le code (?ami=CODE, lu par l’enveloppe bêta des apps), et le rôle quand le code a un profil. Rien n’est gardé.
+  const ROLE_PROFIL = { "organisateur-gang": "organisateur", "pro-club": "organisateur", "joueur-invite": "participant", "joueur-ligue": "participant" };
+  const lienInvitation = (x) => { const k = cleApp(x.app || ""), b = k && BETAS[k]; if (!b) return "";
+    const u = new URL(b); u.searchParams.set("ami", x.code); if (ROLE_PROFIL[x.profil]) u.searchParams.set("role", ROLE_PROFIL[x.profil]); return u.toString(); };
+  const btnInviter = (x) => etat.role === "lecture" || !x.actif && x.actif !== undefined || !lienInvitation(x) ? "" : ` <button class="lien" type="button" data-inviter="${esc(x.code)}" data-app="${esc(x.app)}" data-profil="${esc(x.profil || "")}">Inviter</button>`;
+  function ouvrirInvitation(x) {
+    const k = cleApp(x.app), nom = nomApp[k] || k, lien = lienInvitation(x);
+    const texteDe = (prenom) => `Salut${prenom ? " " + prenom : ""}! Tu testes ${nom} avec moi samedi. Ton lien (ton code est dedans) : ${lien} Deux minutes, rien ne part pour vrai.`;
+    const dlg = document.createElement("dialog"); dlg.className = "dlg-inviter"; dlg.style.width = "min(520px, calc(100vw - 32px))";
+    dlg.innerHTML = `<form method="dialog" style="padding:24px;display:grid;gap:12px">
+      <b style="font-size:19px">Inviter avec le code ${esc(x.code)}</b>
+      <p class="note">Le message part de votre téléphone ou de votre courriel. Vérifiez-le, puis appuyez sur Envoyer dans l’app qui s’ouvre. Rien n’est gardé ici.</p>
+      <label>Prénom du testeur<input name="prenom" maxlength="40" autocomplete="off"></label>
+      <label>Message<textarea name="texte" rows="5" maxlength="600">${esc(texteDe(""))}</textarea></label>
+      <p class="note">Lien personnel : ${esc(lien)}</p>
+      <div class="gestes"><a class="btn" data-par="texto" href="#">Texto</a><a class="btn pale" data-par="courriel" href="#">Courriel</a><button class="btn pale" type="button" data-par="copier">Copier le message</button><button class="lien" value="fermer">Fermer</button></div></form>`;
+    document.body.appendChild(dlg);
+    const f = dlg.querySelector("form"), ta = f.texte; let touche = false;
+    const maj = () => { const t = ta.value.trim();
+      f.querySelector('[data-par="texto"]').href = `sms:?&body=${encodeURIComponent(t)}`;
+      f.querySelector('[data-par="courriel"]').href = `mailto:?subject=${encodeURIComponent(`Ton accès au bêta de ${nom}`)}&body=${encodeURIComponent(t)}`; };
+    f.prenom.addEventListener("input", () => { if (!touche) ta.value = texteDe(f.prenom.value.trim()); maj(); });
+    ta.addEventListener("input", () => { touche = true; maj(); });
+    f.querySelector('[data-par="copier"]').addEventListener("click", async () => { try { await navigator.clipboard.writeText(ta.value.trim()); toast("Message copié."); } catch { toast("La copie n’a pas fonctionné : sélectionnez le texte.", true); } });
+    dlg.addEventListener("close", () => dlg.remove());
+    maj(); dlg.showModal(); f.prenom.focus();
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-inviter]"); if (!b) return; e.preventDefault(); ouvrirInvitation({ code: b.dataset.inviter, app: b.dataset.app, profil: b.dataset.profil }); });
   function sectionTesteurs(c, gens = []) {
     const ts = c.testeurs;
     const sous = "Donnez un code à chaque testeur. Il crée son compte normalement (« Continuer »), entre le code une fois dans l'app, puis choisit dans son profil un « Mode bêta » : gratuit, payant, organisateur ou pro. Il peut en changer en tout temps. Un code retiré redonne l'app normale à la personne.";
@@ -1498,7 +1527,7 @@
       table([{ t: "Code" }, { t: "App" }, { t: "Testeur" }, { t: "Utilisé" }, { t: "Mode par app" }, { t: "État" }],
         ts.map((x) => {
           const p = x.personne, modes = Object.entries(x.modes || {});
-          return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}" data-copier-app="${esc(x.app || "")}">Copier</button>`,
+          return [`<span class="nom code-testeur">${esc(x.code)}</span> <button class="lien" data-copier-code="${esc(x.code)}" data-copier-app="${esc(x.app || "")}">Copier</button>${btnInviter(x)}`,
             x.app ? puce(cleApp(x.app)) : `<small>Toutes</small>`,
             `<div><span class="nom">${esc(p ? (p.nom || "Sans nom") : (x.nom || ""))}</span><small>${esc(p ? [x.nom, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") : "pas encore utilisé")}</small>${gens.filter((g) => memePersonne(x, g)).map((g) => `<small>Fiche CRM : ${ficheBtn(g)}</small>`).join("")}${(() => { const av = (c.avis_testeurs || []).filter((a) => a.code === x.code).length; return av ? `<small><button class="lien" data-vue="problemes">${pl(av, "avis envoyé", "avis envoyés")}</button></small>` : ""; })()}</div>`,
             esc(x.utilise_le ? jour(x.utilise_le) : "–"),
@@ -3825,7 +3854,7 @@
             return [`<button class="lien" type="button" data-beta-fiche="${esc(tt.code)}">${esc(tt.code)}</button>${tt.interne ? ` <span class="tampon neutre">Interne</span>` : ""}`,
               esc(nomProfil(tt.profil)), esc(nomAisance(tt.aisance)), esc(tt.cohorte || "–"), esc(tt.campagne || "–"), esc(etatTesteur(tt)),
               der ? `${esc(EVENEMENTS_BETA[der.nom] || der.nom)} <small>${esc(moment(der.le))}</small>` : "–",
-              etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>` : ""]; }),
+              etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>${btnInviter({ ...tt, app: tt.app || app })}` : ""]; }),
           "Aucun code testeur pour cette app. Créez-en dans Soutien › Bêta.")) +
       (fiche ? section(`Chronologie de ${esc(fiche)}`, "Heure de Montréal. Les gestes du mode pratique sont marqués.",
           `<ol class="beta-chrono">${D.evenements.filter((e) => e.code === fiche).map((e) => `<li><small>${esc(moment(e.le))}</small> ${esc(EVENEMENTS_BETA[e.nom] || e.nom)}${e.mission ? ` · ${esc(e.mission)}` : ""}${e.mode === "pratique" ? " · pratique" : ""}${e.source === "console" ? " · noté dans la console" : ""}${e.erreur ? ` · ${esc(e.erreur)}` : ""}</li>`).join("") || "<li>Aucun événement.</li>"}</ol>
