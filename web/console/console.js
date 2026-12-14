@@ -2099,11 +2099,11 @@
     return `<section class="section fx" data-fx-app="${esc(k)}">
       <header class="fx-tete"><h2>${esc(titre)}</h2><p>${phrase}</p>
         ${blocs.length ? `<div class="fx-etapes">${blocs.map((b) => `<button type="button" ${aller(b)}><b>${esc(b.nb)}</b><span>${esc(b.titre)}${b.court ? ` · ${esc(b.court)}` : ""}</span></button>`).join("")}</div>` : ""}</header>
-      ${blocs.length > 1 ? `<nav class="fx-liens" aria-label="Parties">${blocs.map((b) => `<button type="button" ${aller(b)}>${esc(b.titre)}</button>`).join("")}</nav>` : ""}
+      ${"" /* plus de rangée de liens sous les tuiles : les tuiles suffisent (Francois, 14 décembre 2026) */}
       ${avant}${blocs.map((b) => `<div class="fx-section" id="fx-${esc(b.id)}"><h3>${esc(b.titre)}</h3>${b.sous ? `<p class="sous">${b.sous}</p>` : ""}${b.html}</div>`).join("")}
     </section>`;
   }
-  // Un document en parties « ## », chaque partie en cartes « ### »; le texte avant la première partie va dans une carte « En bref »
+  // Un document en parties « ## », chaque partie en cartes « ### »; le texte avant la première partie n’est pas montré
   function blocsDocument(texte, feuille) {
     const parts = String(texte || "").split(/\n(?=## )/), intro = /^## /.test(parts[0]) ? "" : parts.shift();
     const carte = (t, corps) => corps.trim() || t ? `<article class="brief fx-carte">${t ? `<h4>${esc(t)}</h4>` : ""}${mdHtml(corps)}</article>` : "";
@@ -2115,7 +2115,7 @@
       return { id: `p${i + 1}`, titre: m ? m[2] : brut, nb: feuille ? items : m ? m[1] : i + 1, court: feuille ? (items > 1 ? "points" : "point") : "",
         html: cartes.length > 1 ? `<div class="fx-grille">${cartes.join("")}</div>` : cartes.join("") };
     });
-    return { blocs, avant: intro && intro.trim() ? `<div class="fx-section"><article class="brief fx-carte"><h4>En bref</h4>${mdHtml(intro)}</article></div>` : "" };
+    return { blocs, avant: "" }; // plus de carte « En bref » (titre et date du document) : Francois, 14 décembre 2026
   }
   // « Idées et documents reçus » (Francois, 13 décembre 2026) : les autres fichiers .md du dossier de l’app, en lecture seule.
   // Ceux de Francois portent une date dans leur nom (ex. clubs-tournois-ligues-2026-12-12.md) et passent en tête.
