@@ -1733,7 +1733,45 @@
     if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
     const f = (x.fiche || {}).brief;
     if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
-    return maj + section("Engins réutilisables", `Dernière mise à jour : ${esc(jour(f.modifie))}.`, `<article class="brief">${mdHtml(sansEntete(f))}</article>`);
+    return maj + pageEngins(sansEntete(f), f.modifie);
+  }
+  // Engins en statuts, comme le tableau blanc : partagé, copié (à extraire), à bâtir; copies qui divergent; prochains
+  // développements (Francois, 15 décembre 2026). Tout est lu dans le fichier : rien n’est ajouté à la main ici.
+  function pageEngins(texte, modifie) {
+    const L = texte.split("\n"), parties = [], avant = [];
+    let cur = null;
+    for (const l of L) { const h = /^##\s+(.*)$/.exec(l); if (h) { cur = { titre: h[1].trim(), lignes: [] }; parties.push(cur); } else (cur ? cur.lignes : avant).push(l); }
+    const corps = (p) => p ? p.lignes.join("\n").trim() : "", trouve = (re) => parties.find((p) => re.test(p.titre));
+    const pPremier = trouve(/extraire en premier/i), pBatir = trouve(/bâtir/i), pRisque = trouve(/divergent/i), pExtraits = trouve(/extraits/i);
+    const enLigne = (t) => mdHtml(t).replace(/^<p>|<\/p>$/g, "");
+    // Le tableau des engins : la colonne « Déjà partagé? » donne le statut
+    const iT = avant.findIndex((l) => /^\s*\|/.test(l)), fin = (() => { let j = iT; while (j >= 0 && j < avant.length && /^\s*\|/.test(avant[j])) j++; return j; })();
+    const cases = (t) => t.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim());
+    const rangs = iT < 0 ? [] : avant.slice(iT + 2, fin).map(cases).filter((r) => r.length >= 5);
+    const rang = {}; corps(pPremier).split("\n").forEach((l) => { const m = /^\s*(\d+)\.\s.*?\(([^)]*)\)/.exec(l); if (m) (m[2].match(/\d+/g) || []).forEach((n) => { rang[n] = rang[n] || m[1]; }); });
+    const extraits = {}; corps(pExtraits).split("\n").forEach((l) => { const m = /\*\*(\d+)\./.exec(l); if (m) extraits[m[1]] = /en cours/i.test(l) ? "Extraction en cours" : "Extrait"; });
+    const et = (c, t) => `<span class="eng-et ${c}">${esc(t)}</span>`;
+    const engins = rangs.map((r) => {
+      const [n, nom, fait, ou, partage, profit = ""] = r, p = partage.replace(/`/g, "");
+      const partageOk = /^(oui|codes partagés)/i.test(p), diverge = partageOk ? /version|différent|maison/i.test(p) : /en pratique|copies différentes/i.test(p);
+      return { n, nom, fait, ou, partage, profit, partageOk, diverge };
+    });
+    const nb = (f) => engins.filter(f).length, puces = (corps(pBatir).match(/^\s*[-*]\s+/gm) || []).length;
+    const tuile = (mot, v, detail) => `<div class="tuile"><span class="tuile-mot">${mot}</span><b>${v}</b><small>${detail}</small></div>`;
+    const haut = `<div class="tuiles eng-tuiles">${tuile(`${et("partage", "Partagé")}`, nb((e) => e.partageOk), "déjà extraits dans une pièce commune")}${tuile(`${et("copie", "À extraire")}`, nb((e) => !e.partageOk), "encore copiés d’app en app")}${tuile(`${et("abatir", "À bâtir")}`, puces, "décidés, pas encore commencés")}${tuile(`${et("diverge", "Diverge")}`, nb((e) => e.diverge), "copies qui ne sont plus pareilles")}</div>`;
+    const tetes = ["Engin", "Statut", "Ce que ça fait", "Où il est", "Apps qui en profiteraient"];
+    const td = (n, h) => `<td><span class="brief-col">${tetes[n]}</span>${h}</td>`;
+    const lignes = engins.map((e) => `<tr>${td(0, `<b>${esc(e.n)}. ${enLigne(e.nom)}</b>`)}${td(1, `<div class="eng-ets">${e.partageOk ? et("partage", "Partagé") : et("copie", "À extraire")}${e.diverge ? et("diverge", "Diverge") : ""}${rang[e.n] ? et("premier", `En premier (${rang[e.n]})`) : ""}${extraits[e.n] ? et("encours", extraits[e.n]) : ""}</div><small class="eng-detail">${enLigne(e.partage)}</small>`)}${td(2, enLigne(e.fait))}${td(3, enLigne(e.ou))}${td(4, enLigne(e.profit))}</tr>`).join("");
+    const tab = engins.length ? `<article class="brief"><div class="table-boite brief-table eng-table"><table><thead><tr>${tetes.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${lignes}</tbody></table></div></article>` : `<article class="brief">${mdHtml(avant.join("\n"))}</article>`;
+    const bloc = (titre, md) => md ? `<h4>${titre}</h4>${mdHtml(md)}` : "";
+    const prochains = bloc("En cours", corps(pExtraits)) + bloc("À extraire en premier", corps(pPremier)) + bloc("À corriger : copies qui divergent", corps(pRisque));
+    const notes = [engins.length ? avant.slice(0, iT).join("\n").trim() + "\n\n" + avant.slice(fin).join("\n").trim() : "",
+      ...parties.filter((p) => ![pPremier, pBatir, pRisque, pExtraits].includes(p)).map((p) => `### ${p.titre}\n${corps(p)}`)].join("\n\n").trim();
+    return section("Où en sont les engins", `Dernière mise à jour : ${esc(jour(modifie))}.`, haut) +
+      section("Les engins", "Le statut vient de la colonne « Déjà partagé? » du fichier. « Diverge » : des copies qui ne sont plus pareilles d’une app à l’autre.", tab) +
+      (corps(pBatir) ? section(`À bâtir ${et("abatir", "Décidé")}`, "Les nouveaux engins prévus.", `<article class="brief">${mdHtml(corps(pBatir))}</article>`) : "") +
+      (prochains ? section("Prochains développements", "Ce qui s’en vient pour les engins actuels.", `<article class="brief">${prochains}</article>`) : "") +
+      (notes ? section("Notes", "", `<article class="brief">${mdHtml(notes)}</article>`) : "");
   }
   // Markdown simple vers HTML : tout est échappé d'abord, puis seuls les titres, listes, tableaux, gras, code et liens https sont reconnus
   function mdHtml(source) {

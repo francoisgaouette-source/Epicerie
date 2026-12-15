@@ -363,6 +363,23 @@ td .gris + small, td small { display: block; }
 .tuile b { font-size: 32px; line-height: 1; font-weight: 750; font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .tuile b.indispo { font-size: 20px; color: var(--gris); font-stretch: 100%; }
 .tuile small { color: var(--gris); font-size: 13px; line-height: 1.4; }
+/* Engins : statuts aux couleurs du tableau blanc (15 décembre 2026) */
+.eng-et { display: inline-block; font-size: 12.5px; font-weight: 650; padding: 1px 8px; border-radius: 99px; white-space: nowrap; border: 1.5px solid transparent; }
+.eng-et.partage { background: #DCEBD5; color: #2B5A23; }
+.eng-et.copie { background: #F8DFC9; color: #8A3E12; }
+.eng-et.abatir { background: #E6DDF0; color: #5B3A7A; }
+.eng-et.diverge { background: transparent; border-color: #B5481A; color: #B5481A; }
+.eng-et.premier { background: #D9662F; color: #fff; }
+.eng-et.encours { background: #D6E4F0; color: #1F4E79; }
+@media (prefers-color-scheme: dark) { .eng-et.diverge { border-color: #E8875A; color: #E8875A; } }
+h2 .eng-et { vertical-align: 4px; margin-left: 6px; font-family: system-ui, sans-serif; }
+.eng-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.eng-tuiles .tuile-mot .eng-et { font-size: 13px; }
+.eng-ets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.eng-detail { display: block; color: var(--gris); font-size: 13px; line-height: 1.4; }
+.eng-table td:nth-child(1) { min-width: 9.5em; overflow-wrap: normal; } .eng-table td:nth-child(2) { min-width: 11em; }
+@media (max-width: 720px) { .eng-table td:nth-child(1), .eng-table td:nth-child(2) { min-width: 0; } }
+@media (max-width: 760px) { .eng-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Tuile qui s’ouvre d’un clic (tableau blanc des apps, 15 décembre 2026) */
 a.tuile-lien { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
 a.tuile-lien:hover { border-color: var(--marque); box-shadow: 0 4px 14px rgb(0 0 0 / .08); transform: translateY(-1px); }
