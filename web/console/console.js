@@ -3164,14 +3164,17 @@
     const en = entonnoirBeta(d);
     if (!d.betaEntonnoir) return `<p class="charge">Lecture…</p>`;
     if (!en) return `<p class="vide alerte">Le bêta n’a pas pu être lu : ${esc(d.betaEntonnoir.erreur || "")}</p>`;
-    const app = (a) => { const max = Math.max(1, a.n[0]);
+    const app = (a) => { const max = Math.max(1, ...a.n);
       return `<article class="fx-theme bd-app"><h4>${esc(nomApp[a.app] || a.nom || a.app)}</h4>
         <ol class="bd-etapes">${ETAPES_BETA.map(([k, mot], i) => { const pire = a.pire && a.pire.i === i;
-          return `<li class="${pire ? "pire" : ""}"><span class="bd-mot">${esc(mot)}</span><span class="bd-barre"><span style="width:${Math.round(a.n[i] / max * 100)}%"></span></span><b>${a.n[i]}</b>${i && a.n[i - 1] ? `<small>${Math.round(a.n[i] / a.n[i - 1] * 100)} %</small>` : "<small></small>"}</li>`; }).join("")}</ol>
+          return `<li class="${pire ? "pire" : ""}"><span class="bd-mot">${esc(mot)}</span><span class="bd-barre"><span style="width:${Math.round(a.n[i] / max * 100)}%"></span></span><b>${a.n[i]}</b>${i && a.n[i - 1] && a.n[i] <= a.n[i - 1] ? `<small>${Math.round(a.n[i] / a.n[i - 1] * 100)} %</small>` : "<small></small>"}</li>`; }).join("")}</ol>
+        ${!a.n[0] && a.n[1] ? `<p class="bd-note">Ses codes n’ont pas d’app attachée : ils sont comptés plus bas, dans « Codes sans app ». Ses arrivées viennent de ces codes.</p>` : ""}
+        ${!a.n[1] ? `<p class="bd-note">Aucune arrivée reçue de cette app pour l’instant.</p>` : ""}
         ${a.pire ? `<p class="bd-note">Le plus gros décrochage : entre « ${esc(ETAPES_BETA[a.pire.i - 1][1])} » et « ${esc(ETAPES_BETA[a.pire.i][1])} » (${a.pire.perdus} sur ${a.pire.de}).</p>` : `<p class="bd-note">Personne n’a encore commencé.</p>`}
         ${a.note ? `<p class="bd-note">${esc(a.note)}</p>` : ""}</article>`; };
     return section("Bêta en direct", `Lu à ${esc(new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date(en.maj || Date.now())))}. Lecture seulement : rien n’est envoyé aux testeurs. Les testeurs internes ne sont pas comptés.`,
-      `<div class="fx-grille bd-grille">${en.apps.map(app).join("")}</div>`) +
+      `<div class="fx-grille bd-grille">${en.apps.map(app).join("")}</div>` +
+      (en.sans_app && en.sans_app.code ? `<p class="bd-note">Codes sans app : ${en.sans_app.code} créé${en.sans_app.code > 1 ? "s" : ""}, ${en.sans_app.arrivee || 0} utilisé${(en.sans_app.arrivee || 0) > 1 ? "s" : ""}. Chacun compte dans l’app où le testeur arrive.</p>` : "")) +
       section("Analyste et Activation", "L’étape où le plus de gens décrochent, toutes apps confondues, et une seule correction.", `<article class="fx-theme">${blocDecrochage(en)}</article>`);
   }
   // Gestes des Agents et du Bêta en direct : tout passe par la base (propriétaire seulement); rien n’est envoyé aux testeurs
