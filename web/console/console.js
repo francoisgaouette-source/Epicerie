@@ -3331,6 +3331,8 @@
     return `<div class="tuiles">` +
       tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), "",
         payants.length ? "" : fiche && fiche.erreur ? `Données illisibles : ${fiche.erreur}` : fiche && fiche.gratuit ? "L’app est gratuite." : "La console ne lit pas de forfait payant pour cette app.") +
+      // Tableau blanc des apps : toute la tuile s’ouvre dans Claude (Francois, 15 décembre 2026)
+      `<a class="tuile tuile-lien" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer"><span class="tuile-mot">Tableau blanc</span><b class="tuile-action">Ouvrir <span aria-hidden="true">↗</span></b><small>Toutes les apps : statut, prochaines dates et prochaine étape. S’ouvre dans Claude.</small></a>` +
       `</div>`;
   }
 
@@ -4822,8 +4824,8 @@
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     // Tableau blanc des apps : un bouton en haut à droite d’Applications, l’explication en infobulle (Francois, 15 décembre 2026)
     // Tableau blanc des engins réutilisables, au même endroit sur la page Engins (Francois, 15 décembre 2026)
-    const coin = v === "applications" ? `<a class="btn pale" style="margin-left:auto" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer" title="Toutes les apps d’un coup d’œil : statut, prochaines dates et prochaine étape. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>`
-      : v === "engins" && etat.role === "proprio" ? `<a class="btn pale" style="margin-left:auto" href="https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG" target="_blank" rel="noopener noreferrer" title="Chaque engin en carte selon son état (partagé, copié, à bâtir), les copies qui divergent et les apps qui l’utilisent. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>` : "";
+    // Applications : le tableau blanc est une tuile à côté de « Clients payants » (Francois, 15 décembre 2026)
+    const coin = v === "engins" && etat.role === "proprio" ? `<a class="btn pale" style="margin-left:auto" href="https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG" target="_blank" rel="noopener noreferrer" title="Chaque engin en carte selon son état (partagé, copié, à bâtir), les copies qui divergent et les apps qui l’utilisent. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
