@@ -3428,7 +3428,8 @@
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     engins: "Les morceaux de code qu’une app peut prendre à une autre : où ils vivent, s’ils sont déjà partagés, qui en profiterait.", infra: "", "infra-envois": "", "infra-courriels": "", "infra-ou": "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
-  const titreVue = (v) => PARENT[v] === "infra" ? "Infra · " + (SOUS.infra.find(([k]) => k === v) || [])[1] : (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
+  const titreVue = (v) => PARENT[v] === "infra" ? (SOUS.infra.find(([k]) => k === v) || [])[1] : // sans « Infra · » devant (Francois, 15 décembre 2026)
+    (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
   const filtreApp = (garder) => `<label class="filtre-app">Application <select data-filtre-app><option value="">Toutes les applications</option>${APPS.filter(([k]) => !garder || garder.includes(k)).map(([k, m]) => `<option value="${k}" ${etat.app === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
   const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
