@@ -943,3 +943,8 @@ th .tri-col:hover { text-decoration: underline; }
 .cle-raccourci { display: block; box-sizing: border-box; width: 100%; max-width: 40rem; font-family: var(--mono, monospace); }
 .onglets-encours { margin: 0 0 6px; }
 .resume-bloc { font: 400 14px/1.3 system-ui, sans-serif; margin-left: 8px; }
+
+/* Mosaika – Console (Francois, 15 décembre 2026) : logo Mosaika, couleurs fixes du logo */
+.marque-mosaika svg { width: 30px; height: 30px; }
+.marque-mosaika b { font-family: "DM Sans", Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -.02em; color: #010C36; }
+@media (prefers-color-scheme: dark) { .marque-mosaika b { color: var(--encre); } }
