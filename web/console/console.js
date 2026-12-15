@@ -3167,7 +3167,7 @@
     const app = (a) => { const max = Math.max(1, ...a.n);
       return `<article class="fx-theme bd-app"><h4>${esc(nomApp[a.app] || a.nom || a.app)}</h4>
         <ol class="bd-etapes">${ETAPES_BETA.map(([k, mot], i) => { const pire = a.pire && a.pire.i === i;
-          return `<li class="${pire ? "pire" : ""}"><span class="bd-mot">${esc(mot)}</span><span class="bd-barre"><span style="width:${Math.round(a.n[i] / max * 100)}%"></span></span><b>${a.n[i]}</b>${i && a.n[i - 1] && a.n[i] <= a.n[i - 1] ? `<small>${Math.round(a.n[i] / a.n[i - 1] * 100)} %</small>` : "<small></small>"}</li>`; }).join("")}</ol>
+          return `<li class="${pire ? "pire" : ""}"><span class="bd-mot">${esc(mot)}</span><progress class="bd-barre" max="${max}" value="${a.n[i]}" aria-hidden="true"></progress><b>${a.n[i]}</b>${i && a.n[i - 1] && a.n[i] <= a.n[i - 1] ? `<small>${Math.round(a.n[i] / a.n[i - 1] * 100)} %</small>` : "<small></small>"}</li>`; }).join("")}</ol>
         ${!a.n[0] && a.n[1] ? `<p class="bd-note">Ses codes n’ont pas d’app attachée : ils sont comptés plus bas, dans « Codes sans app ». Ses arrivées viennent de ces codes.</p>` : ""}
         ${!a.n[1] ? `<p class="bd-note">Aucune arrivée reçue de cette app pour l’instant.</p>` : ""}
         ${a.pire ? `<p class="bd-note">Le plus gros décrochage : entre « ${esc(ETAPES_BETA[a.pire.i - 1][1])} » et « ${esc(ETAPES_BETA[a.pire.i][1])} » (${a.pire.perdus} sur ${a.pire.de}).</p>` : `<p class="bd-note">Personne n’a encore commencé.</p>`}
@@ -4956,7 +4956,7 @@
     // Tableau blanc des apps : un bouton en haut à droite d’Applications, l’explication en infobulle (Francois, 15 décembre 2026)
     // Tableau blanc des engins réutilisables, au même endroit sur la page Engins (Francois, 15 décembre 2026)
     // Applications : le tableau blanc est une tuile à côté de « Clients payants » (Francois, 15 décembre 2026)
-    const coin = v === "engins" && etat.role === "proprio" ? `<a class="btn pale" style="margin-left:auto" href="https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG" target="_blank" rel="noopener noreferrer" title="Chaque engin en carte selon son état (partagé, copié, à bâtir), les copies qui divergent et les apps qui l’utilisent. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>` : "";
+    const coin = v === "engins" && etat.role === "proprio" ? `<a class="btn pale coin-droite" href="https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG" target="_blank" rel="noopener noreferrer" title="Chaque engin en carte selon son état (partagé, copié, à bâtir), les copies qui divergent et les apps qui l’utilisent. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
