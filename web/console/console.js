@@ -2149,6 +2149,8 @@
       if (/^[^/]+\/engins-reutilisables\.md$/.test(f.webkitRelativePath || "")) { parApp.engins = { brief: f }; continue; }
       // « Plateforme » (14 décembre 2026) : la liste de ce qui touche toutes les apps, tenue par la session My Prompt
       if (/^[^/]+\/plateforme-a-faire\.md$/.test(f.webkitRelativePath || "")) { parApp.plateforme = { brief: f }; continue; }
+      // « Infra » (14 décembre 2026) : même format que la plateforme, tenu par la session My Prompt
+      if (/^[^/]+\/infra-a-faire\.md$/.test(f.webkitRelativePath || "")) { parApp.infra = { brief: f }; continue; }
       const a = /(?:^|\/)produits\/([a-z]+)\/([a-z0-9][a-z0-9._-]{0,90}\.md)$/i.exec(f.webkitRelativePath || "");
       if (a && !/^(brief|feuille-de-route)\.md$/.test(a[2])) { if (pageApp(a[1])) ((parApp[a[1]] = parApp[a[1]] || {}).autres = parApp[a[1]].autres || []).push(f); continue; }
       const m = /(?:^|\/)produits\/([a-z]+)\/(brief|feuille-de-route)\.md$/.exec(f.webkitRelativePath || ""); if (!m) continue;
@@ -2164,7 +2166,7 @@
   // envoyé; une app part si un de ses fichiers est nouveau, changé ou retiré. Le premier envoi d’un navigateur envoie tout.
   const BASE_DOSSIER = "etabli-console", CLE_DERNIER = "console.briefs.dernier", CLE_FICHIERS = "console.briefs.fichiers";
   const relatif = (f) => String(f.webkitRelativePath || "").replace(/^[^/]+\//, "");
-  const prefixeApp = (k) => k === "engins" ? "engins-reutilisables.md" : k === "plateforme" ? "plateforme-a-faire.md" : `produits/${k}/`;
+  const prefixeApp = (k) => k === "engins" ? "engins-reutilisables.md" : k === "plateforme" ? "plateforme-a-faire.md" : k === "infra" ? "infra-a-faire.md" : `produits/${k}/`;
   const envoyes = () => { try { return JSON.parse(localStorage.getItem(CLE_FICHIERS) || "{}"); } catch { return {}; } };
   const fichiersApp = (x) => [x.brief, x.feuille, ...(x.autres || [])].filter(Boolean);
   function appsChangees(parApp) {
@@ -2172,7 +2174,7 @@
     return Object.keys(parApp).filter((k) => { const l = fichiersApp(parApp[k]), chemins = new Set(l.map(relatif));
       return l.some((f) => vu[relatif(f)] !== f.lastModified) || Object.keys(vu).some((c) => c.startsWith(prefixeApp(k)) && !chemins.has(c)); });
   }
-  const nomsApps = (l) => l.map((k) => k === "engins" ? "Engins" : k === "plateforme" ? "Plateforme" : nomApp[k] || k).join(", ");
+  const nomsApps = (l) => l.map((k) => k === "engins" ? "Engins" : k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : nomApp[k] || k).join(", ");
   let briefsApps = [];
   const idb = (mode, f) => new Promise((res, rej) => { const o = indexedDB.open(BASE_DOSSIER, 1); o.onupgradeneeded = () => o.result.createObjectStore("dossiers");
     o.onerror = () => rej(o.error); o.onsuccess = () => { let t, q; try { t = o.result.transaction("dossiers", mode); q = f(t.objectStore("dossiers")); } catch (e) { return rej(e); } t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }; });
@@ -2180,7 +2182,7 @@
   async function fichiersDuDossier(dir) {
     const l = [], prendre = async (h, chemin) => { const f = await h.getFile(); l.push({ name: f.name, lastModified: f.lastModified, webkitRelativePath: chemin, text: () => f.text() }); };
     for await (const [nom, h] of dir.entries()) {
-      if (h.kind === "file" && ["engins-reutilisables.md", "plateforme-a-faire.md"].includes(nom)) await prendre(h, `${dir.name}/${nom}`);
+      if (h.kind === "file" && ["engins-reutilisables.md", "plateforme-a-faire.md", "infra-a-faire.md"].includes(nom)) await prendre(h, `${dir.name}/${nom}`);
       if (h.kind === "directory" && nom === "produits") for await (const [app, ha] of h.entries()) if (ha.kind === "directory")
         for await (const [n, hf] of ha.entries()) if (hf.kind === "file" && /\.md$/i.test(n)) await prendre(hf, `${dir.name}/produits/${app}/${n}`);
     }
@@ -2226,9 +2228,9 @@
     const l = [...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"], ...Object.values(SOUS).flat(), ...Object.entries(nomApp)];
     return (l.find(([, mot2]) => cleLigne(mot2) === m) || [])[0] || "";
   }
-  function lignesPlateforme() {
+  function lignesPlateforme(liste = "plateforme") {
     if (etat.role !== "proprio") return [];
-    const x = BRIEFS.plateforme; if (!x) { setTimeout(() => chargerBrief("plateforme").then(rendre), 0); return []; }
+    const x = BRIEFS[liste]; if (!x) { if (!x) BRIEFS[liste] = { en: true }; setTimeout(() => chargerBrief(liste).then(rendre), 0); return []; }
     const f = (x.fiche || {}).brief; if (!f) return [];
     let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
     return String(f.texte).split(/\r?\n/).map((l) => /^\s*[-*]\s+(?:\[ \]\s+)?(.+)$/.exec(l)).filter(Boolean).map((m) => {
@@ -2236,16 +2238,16 @@
       return { texte: sansEtiquettes(quoi), vue: endroitPlateforme(ou), ou, taille: tags.map(tailleDe).find(Boolean) || null, qui: tags.includes("session") ? "Une session" : "Francois" };
     }).filter((l) => l.texte && !faits.includes(cleLigne(l.texte)));
   }
-  async function plateformeFait(texte) {
-    const x = BRIEFS.plateforme || {}, f = (x.fiche || {}).brief; if (!f) return;
+  async function plateformeFait(texte, liste = "plateforme") {
+    const x = BRIEFS[liste] || {}, f = (x.fiche || {}).brief; if (!f) return;
     let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
     const dans = new Set(String(f.texte).split(/\r?\n/).map((l) => cleLigne(sansEtiquettes(l.replace(/^\s*[-*]\s+(?:\[ \]\s+)?/, "").split(/\s+(?:→|->)\s+/)[0]))));
     faits = [...new Set([...faits.filter((t) => dans.has(t)), cleLigne(texte)])];
-    const r = await appel({ action: "brief.envoyer", app: "plateforme", docs: { feuille: { texte: JSON.stringify(faits), modifie: new Date().toISOString() } } });
-    BRIEFS.plateforme = { ...x, fiche: r.fiche }; rendre(); toast("C’est noté comme fait.");
+    const r = await appel({ action: "brief.envoyer", app: liste, docs: { feuille: { texte: JSON.stringify(faits), modifie: new Date().toISOString() } } });
+    BRIEFS[liste] = { ...x, fiche: r.fiche }; rendre(); toast("C’est noté comme fait.");
   }
   $("#page").addEventListener("click", async (e) => { const b = e.target.closest("[data-plateforme-fait]"); if (!b) return; b.disabled = true;
-    try { await plateformeFait(b.dataset.plateformeFait); } catch (err) { b.disabled = false; toast(err.message, true); } });
+    try { await plateformeFait(b.dataset.plateformeFait, b.dataset.liste || "plateforme"); } catch (err) { b.disabled = false; toast(err.message, true); } });
   async function envoyerBriefs(fichiers) {
     const { parApp, inconnus } = briefsDuDossier(fichiers);
     if (!Object.keys(parApp).length) return toast("Aucun brief trouvé dans ce dossier. Choisissez le dossier « equipe-produit ».", true);
@@ -2262,7 +2264,7 @@
         const fiche = Object.keys(docs).length ? (await appel({ action: "brief.envoyer", app: k, docs })).fiche : avant.fiche;
         // Les autres documents : la liste envoyée remplace celle de la console (un fichier retiré du dossier sort aussi)
         let documents = avant.documents;
-        if (k !== "engins" && k !== "plateforme") documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
+        if (!["engins", "plateforme", "infra"].includes(k)) documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
         BRIEFS[k] = { fiche, documents }; for (const c of Object.keys(DOC_LU)) if (c.startsWith(k + "/")) delete DOC_LU[c];
         const vu = envoyes(); for (const c of Object.keys(vu)) if (c.startsWith(prefixeApp(k))) delete vu[c];
         for (const f of fichiersApp(parApp[k])) vu[relatif(f)] = f.lastModified; localStorage.setItem(CLE_FICHIERS, JSON.stringify(vu));
@@ -3164,18 +3166,17 @@
     ["accord", "", "", "Worker laccord-app (app.laccord.ai), pas encore publié", "L’Accord", "horsligne", "Créée le 1er décembre 2026 : reliée au compte commun, base vide, site et app pas encore en ligne. Couleur provisoire."],
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
-  // Venus de l’ancien « Reste à faire » d’Infra : les gestes qui demandent Francois, affichés dans À faire (12 décembre 2026)
-  const sectionInfraAFaire = () => section("Infra : à faire par vous", `Relevé du ${INFRA_RELEVE}.`,
-    `<ol class="note-liste">${INFRA_A_FAIRE.filter(([, , vous]) => vous).map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`);
-  const INFRA_A_FAIRE = [
-    ["Étendre le bêta aux autres apps", "Après l'essai du Fanion par Francois : une base de test pour les apps de groupe, la barrière et les messages simulés pour les apps solo."],
-    ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre.", true],
-    ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre.", true],
-    ["Entrer le secret des courriels", "Un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet L’Établi – Console et Commis et le projet L’Établi – Compte, plus COURRIEL_ACTIF = 1 dans L’Établi – Compte. Les textos sont prêts depuis le 8 décembre 2026 (secrets Twilio dans L’Établi – Compte et dans le Worker du Fanion).", true],
-    ["Envoyer un texto et un courriel d'essai", "Texto : dès maintenant, une invitation du Fanion à son propre numéro (envoyée du +1 438 901-7219). Courriel : dès que son secret est entré, un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console.", true],
-    ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
-    ["Laisser expirer holdingai.app", "Décidé le 8 décembre 2026 : désactiver le renouvellement automatique dans Cloudflare (Domain Registration). Les vieux liens et les courriels à @holdingai.app cesseront de fonctionner à l’échéance.", true],
-  ];
+  // À faire › Infra (14 décembre 2026) : lu dans infra-a-faire.md (equipe-produit, tenu par la session My Prompt), comme la plateforme.
+  // Plus de liste écrite dans le code : la console suit le fichier envoyé par « Mettre à jour les briefs ». « Fait » retire la ligne.
+  function sectionInfraAFaire() {
+    if (etat.role !== "proprio") return "";
+    const l = lignesPlateforme("infra"), x = BRIEFS.infra;
+    const corps = !x || x.en ? `<p class="charge">Lecture…</p>` : x.erreur ? `<p class="vide alerte">La liste n’a pas pu être lue : ${esc(x.erreur)}</p>`
+      : !(x.fiche || {}).brief ? `<p class="vide">La liste arrive avec « Mettre à jour les briefs » (La Vigie).</p>`
+      : l.length ? `<div class="taches">${l.map((t) => `<div class="ligne-tache">${puce("holdingai")}<div class="ligne-raison"><span class="sorte">Infra</span><b>${esc(t.texte)}</b><small>${esc([t.ou ? `Où : ${t.ou}` : "", t.qui !== "Francois" ? t.qui : "", t.taille ? (TAILLES.find(([k]) => k === t.taille) || [])[1] : "À estimer"].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" type="button" data-plateforme-fait="${esc(t.texte)}" data-liste="infra">Fait</button></div></div>`).join("")}</div>`
+      : `<p class="vide">Rien à faire pour l’infra.</p>`;
+    return section(`Infra${l.length ? ` <span class="compte-titre">${l.length}</span>` : ""}`, "Les gestes d’infra : domaines, clés, réglages des sites. Estimation et « Fait » comme dans « Travail à faire ».", corps);
+  }
   // En direct (demande de Francois, 8 décembre 2026) : le Worker de la console visite chaque adresse (/api/etat-sites,
   // résultat gardé 2 minutes) et dit si elle répond, en combien de temps et quelle version est en ligne.
   function chargerSites(forcer) {
@@ -3450,23 +3451,23 @@
   }
   function vueTravail(d) {
     const apps = APPS.map(([k]) => k).filter(pageApp);
-    const manque = ["plateforme", ...apps].filter((k) => !BRIEFS[k]);
+    const manque = ["plateforme", "infra", ...apps].filter((k) => !BRIEFS[k]);
     if (manque.length && !etat.travailEn) { etat.travailEn = true; setTimeout(() => Promise.all(manque.map(chargerBrief)).finally(() => { etat.travailEn = false; rendre(); }), 0); }
-    if (["plateforme", ...apps].some((k) => !BRIEFS[k] || BRIEFS[k].en)) return section("Travail à faire", "", `<p class="charge">Lecture des feuilles de route…</p>`);
+    if (["plateforme", "infra", ...apps].some((k) => !BRIEFS[k] || BRIEFS[k].en)) return section("Travail à faire", "", `<p class="charge">Lecture des feuilles de route…</p>`);
     const statut = statutsApps(d), F = [["tous", "Toutes les apps"], ["beta", "Bêta"], ["dev", "Dev"], ["enligne", "En ligne"], ["veille", "En veille"]];
     const filtre = F.some(([k]) => k === etat.filtreTravail) ? etat.filtreTravail : "tous";
     const erreurs = apps.filter((k) => BRIEFS[k].erreur);
-    const groupes = [["plateforme", lignesPlateforme().map((l) => ({ quoi: l.texte, taille: l.taille, qui: l.qui, ou: l.ou, fait: true }))],
+    const groupes = [...["plateforme", "infra"].map((k) => [k, lignesPlateforme(k).map((l) => ({ quoi: l.texte, taille: l.taille, qui: l.qui, ou: l.ou, fait: k }))]),
       ...apps.filter((k) => filtre === "tous" || statut[k] === filtre).map((k) => [k, ideesRetenues((((BRIEFS[k] || {}).fiche || {}).feuille || {}).texte)])]
       .filter(([, l]) => l.length);
     const pretes = (l) => l.filter((x) => !x.attente), heures = (l) => pretes(l).reduce((s, x) => s + (HEURES[x.taille] || 0), 0);
     const tout = groupes.flatMap(([, l]) => l), aEstimer = pretes(tout).filter((x) => !x.taille).length;
     const tampon = (x) => x.taille ? ((t) => `<span class="tampon neutre">${esc(t[1])}</span><small>${esc(t[2])}</small>`)(TAILLES.find(([k]) => k === x.taille)) : `<span class="tampon attente">À estimer</span>`;
     const rang = (x) => [`<span class="nom">${esc(x.quoi)}</span>${x.attente && x.cond ? `<small>Attend : ${esc(x.cond)}</small>` : x.ou ? `<small>Où : ${esc(x.ou)}</small>` : ""}`,
-      esc(x.qui), tampon(x), x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}">Fait</button>` : ""];
+      esc(x.qui), tampon(x), x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
     const bloc = ([k, l]) => { const p = pretes(l), a = l.filter((x) => x.attente), h = heures(l), sans = p.filter((x) => !x.taille).length;
       const resume = [pl(p.length, "tâche", "tâches"), h ? dureeTravail(h) : "", sans ? `${sans} à estimer` : ""].filter(Boolean).join(" · ");
-      const titre = `${k === "plateforme" ? "Plateforme" : esc(nomApp[k] || k)} <small class="gris" style="font: 400 14px/1.3 system-ui, sans-serif; margin-left: 8px">${esc(resume)}</small>${k === "plateforme" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
+      const titre = `${k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : esc(nomApp[k] || k)} <small class="gris" style="font: 400 14px/1.3 system-ui, sans-serif; margin-left: 8px">${esc(resume)}</small>${k === "plateforme" || k === "infra" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
       return section(titre, "", table([{ t: "Tâche" }, { t: "Qui agit" }, { t: "Estimation" }, { t: "" }],
         [...p.map(rang), ...(a.length ? [[`<small>Retenues, mais attendent une condition (${a.length}) : pas dans le total</small>`, "", "", ""], ...a.map(rang)] : [])], "")); };
     const totalH = groupes.reduce((s, [, l]) => s + heures(l), 0);
