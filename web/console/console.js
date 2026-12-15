@@ -2391,9 +2391,10 @@
   const FRAIS_FIXES = [
     { poste: `Supabase Pro (${PROJETS_SUPABASE} projets)`, detail: `25 $ + ${PROJETS_SUPABASE} projets × 10 $ − 10 $ de crédit · toute l’organisation, compté le ${PROJETS_COMPTES_LE} : à tenir à jour`, usd: 25 + PROJETS_SUPABASE * 10 - 10 },
     { poste: "Claude Pro", detail: "abonnement pour le développement", usd: 20 },
-    { poste: "Domaines .ai (5, à vérifier)", detail: "lecommis, fanion, letiroir, leplumeau, legousset · 80 $ par an chacun · d’autres domaines ont été ajoutés depuis (liste à vérifier dans Cloudflare › Domain Registration)", usd: 5 * 80 / 12 },
-    { poste: "Ancien domaine (redirections seulement)", detail: "≈ 15 $ par an", usd: 15 / 12 },
-    { poste: "Cloudflare", detail: "forfait gratuit, à vérifier (5 $ si on active la réponse aux courriels)", usd: 0 },
+    // Domaines (liste de Francois, 15 décembre 2026) : 25 domaines actifs, sites au forfait gratuit. Les noms ne sont pas écrits ici (dépôt public).
+    // Aucun prix inventé : usd null = « à lire dans Cloudflare », hors du total tant que le chiffre n’est pas connu.
+    { poste: "Domaines (25)", detail: "frais d’enregistrement annuels, à lire dans Cloudflare › Domain Registration (ou les factures Cloudflare) · le domaine de l’ancien nom n’est pas compté : renouvellement automatique désactivé", usd: null },
+    { poste: "Cloudflare, sites", detail: "forfait de site gratuit (Free Website) pour les 25 domaines", usd: 0 },
     { poste: "GitHub", detail: "forfait gratuit, 2 000 minutes d'Actions par mois", usd: 0 },
   ];
   const PRIX_COMMIS_MOIS = 19.99 / 12, STRIPE_MOIS = (19.99 * 0.029 + 0.30) / 12; // en $ CA
@@ -2461,7 +2462,7 @@
     const commun = somme(j30.filter((c) => !c.foyer_id && (c.app || "commis") === "commis"));
     const parFoyerMoyen = parFoyer.length ? parFoyer.reduce((s, x) => s + x.n, 0) / parFoyer.length : 0; // $ US par mois, sans les circulaires
     const parApp = grouper(j30, "app").map(([a, l]) => ({ a: a || "commis", l, n: somme(l) })).sort((x, y) => y.n - x.n);
-    const fixes = FRAIS_FIXES.reduce((s, f) => s + f.usd, 0), ia = somme(j30);
+    const fixes = FRAIS_FIXES.reduce((s, f) => s + (f.usd || 0), 0), ia = somme(j30);
 
     // Seuil de rentabilité de Le Commis : ce que laisse un foyer chaque mois, après Stripe et son coût d'IA
     const laisse = PRIX_COMMIS_MOIS - STRIPE_MOIS - parFoyerMoyen * TAUX;
@@ -2471,8 +2472,8 @@
     return `<section class="section">${chiffres([[fv ? cad(fixes * TAUX + fv.total) : cadUsd(fixes + ia), "par mois, tout compris"], [cadUsd(fixes), "frais fixes par mois"], [fv ? cad(fv.total) : cadUsd(ia), fv ? "frais variables, 30 derniers jours" : "Claude à l'utilisation, par mois"]])}</section>` /* tuile « foyers pour que Le Commis couvre tout » retirée (Francois, 12 décembre 2026) */ + haut +
       section("Frais fixes mensuels", `Montants en dollars canadiens, au taux de ${TAUX.toFixed(2).replace(".", ",")} $ CA pour 1 $ US (frais de carte compris). Ils servent à toutes les apps.`,
         table([{ t: "Poste" }, { t: "Détail" }, { t: "Par mois", n: 1 }],
-          [...FRAIS_FIXES.map((f) => [`<span class="nom">${esc(f.poste)}</span>`, esc(f.detail), esc(cadUsd(f.usd))]),
-            [`<span class="nom">Total fixe</span>`, "", `<b>${esc(cadUsd(fixes))}</b>`]], "")) +
+          [...FRAIS_FIXES.map((f) => [`<span class="nom">${esc(f.poste)}</span>`, esc(f.detail), f.usd == null ? `<span class="gris">à lire dans Cloudflare</span>` : esc(cadUsd(f.usd))]),
+            [`<span class="nom">Total fixe connu</span>${FRAIS_FIXES.some((f) => f.usd == null) ? "<small>sans les frais annuels des domaines</small>" : ""}`, "", `<b>${esc(cadUsd(fixes))}</b>`]], "")) +
       section("Le Commis : ce que laisse un foyer chaque mois", "L'abonnement de 19,99 $ par an, ramené au mois, moins les frais Stripe et le coût d'IA moyen d'un foyer.",
         table([{ t: "" }, { t: "Par mois", n: 1 }],
           [["Abonnement (19,99 $ ÷ 12)", esc(cad(PRIX_COMMIS_MOIS))], ["Frais Stripe", esc("− " + cad(STRIPE_MOIS))],
@@ -4634,7 +4635,7 @@
     if (!f) { factures(); return `<p class="charge">Lecture des factures…</p>`; }
     if (f.erreur) return section("Sommaire", "", `<p class="vide">Les factures n'ont pas pu être lues (${esc(f.erreur)}). <button class="lien" data-factures>Réessayer</button></p>`);
     const { a, tw, st, lignes } = calculFrais(f);
-    const fixes = FRAIS_FIXES.reduce((s, x) => s + x.usd, 0) * TAUX;
+    const fixes = FRAIS_FIXES.reduce((s, x) => s + (x.usd || 0), 0) * TAUX;
     const variable = (l) => l.claude + l.textos + l.stripe;
     const commun = fixes + variable(lignes.get("holdingai")) + variable(lignes.get("autre"));
     const apps = ORDRE_APPS.filter((k) => k !== "holdingai");
