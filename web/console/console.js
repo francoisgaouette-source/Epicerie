@@ -2211,12 +2211,6 @@
     if (!dir) { try { dir = await window.showDirectoryPicker({ id: "equipe-produit", mode: "read" }); } catch { return; } await idb("readwrite", (st) => st.put(dir, "equipe-produit")).catch(() => {}); }
     return envoyerBriefs(await fichiersDuDossier(dir));
   }
-  function sectionBriefsVigie() {
-    if (etat.role !== "proprio") return "";
-    const dernier = Number(localStorage.getItem(CLE_DERNIER) || 0);
-    return section("Briefs des apps", `Envoie les briefs, les feuilles de route, les documents reçus de chaque app et les engins réutilisables du dossier equipe-produit vers le stockage privé de la console (lisible par vous seulement).${briefsEtat === "change" ? ` <b>Changé depuis le dernier envoi : ${esc(nomsApps(briefsApps))}.</b>` : ""} Seuls les briefs nouveaux ou changés partent.`,
-      `<div class="gestes"><button class="btn${briefsEtat === "change" ? "" : " pale"}" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour")}</button>${dernier ? `<small class="espace-g">Fichier le plus récent envoyé : ${esc(moment(new Date(dernier).toISOString()))}</small>` : ""}</div>`);
-  }
   // Les lignes du fichier : « - Quoi faire → Endroit » (l’endroit est un nom du menu, « Contenu › Textes » ou le nom d’une app).
   // « Fait » retire la ligne : la liste des lignes faites est gardée avec le fichier, dans le stockage privé (place « feuille » de sa fiche).
   const cleLigne = (t) => t.toLowerCase().replace(/\s+/g, " ").trim();
@@ -3371,8 +3365,10 @@
     if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (!appSeule) { verifierBriefs();
-      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir">Mettre à jour les briefs</button>` });
-      if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir">Vérifier et mettre à jour</button>` }); }
+      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour les briefs")}</button>` });
+      if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Vérifier et mettre à jour")}</button>` }); }
+      // « Briefs des apps » n’est plus dans La Vigie (Francois, 15 décembre 2026) : si ce navigateur n’a jamais reçu le dossier, la ligne le demande ici
+      if (briefsEtat === "aucun") r.push({ app: "holdingai", sorte: "Briefs", raison: "Choisir le dossier equipe-produit", detail: "Une seule fois par navigateur : ensuite la console voit d’elle-même quand un brief, une feuille de route ou une liste de tâches change.", gestes: `<button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Choisir le dossier")}</button>` });
     // « Plateforme » (Francois, 14 décembre 2026) : ce qui touche toutes les apps, à part, en haut de « À faire »
     // Les tâches de plateforme-a-faire.md sont dans l’onglet « Travail à faire », avec leur estimation (Francois, 14 décembre 2026)
     const plateforme = appSeule ? [] : [...erreurs.filter((x) => x.app === "holdingai"), ...r.filter((x) => x.app === "holdingai")];
@@ -4666,7 +4662,6 @@
         return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
           ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
           ["Sources en erreur", 0, "aucune source réelle raccordée", ""]] /* « Coût par découverte utile » retirée (Francois, 12 décembre 2026) : les coûts sont dans Finance */; })())}</section>` +
-      sectionBriefsVigie() + // sous les tuiles, avant Missions (Francois, 14 décembre 2026)
       section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
         table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
           missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
