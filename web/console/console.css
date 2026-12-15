@@ -948,3 +948,10 @@ th .tri-col:hover { text-decoration: underline; }
 .marque-mosaika svg { width: 30px; height: 30px; }
 .marque-mosaika b { font-family: "DM Sans", Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -.02em; color: #010C36; }
 @media (prefers-color-scheme: dark) { .marque-mosaika b { color: var(--encre); } }
+
+/* Sélecteur de marque en haut du menu (Mosaika – Console, 15 décembre 2026) */
+.espaces { display: flex; gap: 4px; padding: 4px; margin: 0 0 12px; background: var(--doux); border: 1px solid var(--ligne); border-radius: 10px; }
+.espace { flex: 1; appearance: none; border: 0; background: none; padding: 8px 6px; border-radius: 7px; font: 600 14px/1.2 system-ui, sans-serif; color: var(--gris); cursor: pointer; min-height: 36px; }
+.espace:hover { color: var(--nuit); }
+.espace[aria-pressed="true"] { background: #fff; color: var(--nuit); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+@media (prefers-color-scheme: dark) { .espace[aria-pressed="true"] { background: var(--papier); color: var(--encre); } }
