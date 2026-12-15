@@ -649,7 +649,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .fx { margin-top: 18px; }
 .fx-tete { background: radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,.14), transparent 60%), linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.22)), var(--app-fond); color: #fff; border-radius: 16px; padding: 26px 22px 22px; }
 .fx .fx-tete h2 { color: #fff; margin: 0 0 6px; font-family: var(--titre); font-size: clamp(26px, 4.5vw, 36px); line-height: 1.08; font-weight: 800; letter-spacing: -.01em; }
-.fx-tete p { margin: 0; max-width: 64ch; opacity: .93; }
+.fx-tete p { margin: 0; opacity: .93; } /* toute la largeur (Francois, 15 décembre 2026) */
 .fx-etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
 .fx-etapes button { appearance: none; font: inherit; text-align: left; cursor: pointer; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.28); border-radius: 14px; padding: 12px 14px; color: #fff; min-height: 44px; }
 .fx-etapes button:hover { background: rgba(255,255,255,.2); }
@@ -662,7 +662,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .fx-section { padding-top: 26px; scroll-margin-top: 130px; }
 .fx-section > h3 { margin: 0 0 4px; font-family: var(--titre); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.12; color: var(--app); }
 .fx-section > h3:focus { outline: none; }
-.fx-section > .sous { margin: 0 0 14px; color: var(--gris); font-size: 15px; max-width: 70ch; }
+.fx-section > .sous { margin: 0 0 14px; color: var(--gris); font-size: 15px; }
 .fx-commun > h3 { color: var(--encre); }
 .fx-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; align-items: start; }
 .fx-theme { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 16px; padding: 14px 18px 8px; }
@@ -676,7 +676,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .fx-et.attente { background: var(--attente-pale); color: var(--attente); }
 .fx-et.toi { background: #B5481A; color: #fff; }
 .fx-et.nouveau { background: var(--tampon); color: var(--feuille); }
-.fx-alerte { background: var(--feuille); border: 2px solid var(--orange); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; max-width: 80ch; }
+.fx-alerte { background: var(--feuille); border: 2px solid var(--orange); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; }
 .fx-alerte h4 { margin: 0 0 4px; font-size: 17px; color: #B5481A; }
 .fx-alerte p { margin: 0; }
 @media (prefers-color-scheme: dark) { .fx-alerte h4 { color: var(--orange); } }
@@ -725,8 +725,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 
 /* Brief d’une app : texte long, tableaux empilés au téléphone */
 .brief { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 12px; padding: 6px 20px 18px; line-height: 1.6; overflow-wrap: anywhere; }
-.brief > * { max-width: 72ch; }
-.brief > .brief-table { max-width: none; }
+/* Brief, Fonctionnalités, Feuille de route, Idées et documents reçus : le texte prend toute la largeur de la carte (Francois, 15 décembre 2026) */
 .brief h3 { margin: 24px 0 8px; font-size: 19px; }
 .brief h4 { margin: 18px 0 6px; font-size: 16px; }
 .brief p, .brief ul, .brief ol { margin: 8px 0; }
