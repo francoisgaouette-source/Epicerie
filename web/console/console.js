@@ -308,7 +308,7 @@
     const cle = etat.partageNouvelle || "VOTRE-CLÉ";
     const etatCle = etat.partageNouvelle
       ? `<div class="bandeau">Votre clé (elle ne sera plus montrée : copiez-la maintenant dans le raccourci) :</div>
-         <p><input class="champ" readonly value="${esc(etat.partageNouvelle)}" aria-label="Clé du raccourci" style="display:block;box-sizing:border-box;width:100%;max-width:40rem;font-family:monospace" onclick="this.select()"></p>
+         <p><input class="champ cle-raccourci" readonly value="${esc(etat.partageNouvelle)}" aria-label="Clé du raccourci"></p>
          <p><button class="btn" type="button" data-partage="copier">Copier la clé</button></p>`
       : k ? `<p>Clé active (se termine par <b>${esc(k.fin)}</b>), créée le ${esc(quand(k.cree))}. ${k.utilisee ? `Dernier envoi : ${esc(quand(k.utilisee))}.` : "Aucun envoi pour l’instant."}</p>
          <p><button class="btn pale" type="button" data-partage="creer">Nouvelle clé</button> <button class="lien" type="button" data-partage="annuler">Annuler la clé</button></p>`
@@ -771,7 +771,7 @@
       ${marche}
       <h3 class="sous-titre">Choisir une région</h3>
       <div class="regions" role="group" aria-label="Régions">${[...REGIONS_QC, ...(horsQc.length || REP.region === AILLEURS ? [AILLEURS] : [])].map((r) => { const l = r === AILLEURS ? horsQc : tous.filter((c) => c.region === r), pr = l.filter((c) => c.ficheLe).length;
-        return `<button class="region" type="button" data-terr="rep-choisir" data-region="${esc(r)}" aria-pressed="${REP.region === r}"><b>${esc(r)}</b><span class="barre-prog"><i style="width:${l.length ? Math.round(pr / l.length * 100) : 0}%"></i></span><small>${l.length ? `${pr} ${pr > 1 ? "fiches prêtes" : "fiche prête"} sur ${l.length}` : "Pas encore répertoriée"}</small></button>`; }).join("")}</div>
+        return `<button class="region" type="button" data-terr="rep-choisir" data-region="${esc(r)}" aria-pressed="${REP.region === r}"><b>${esc(r)}</b><progress class="barre-prog" max="${l.length || 1}" value="${pr}" aria-hidden="true"></progress><small>${l.length ? `${pr} ${pr > 1 ? "fiches prêtes" : "fiche prête"} sur ${l.length}` : "Pas encore répertoriée"}</small></button>`; }).join("")}</div>
       <div class="filtres terr-outils"><input type="search" id="rep-cherche" placeholder="Chercher un club, une ville ou une adresse, dans toutes les régions" value="${esc(REP.cherche)}" aria-label="Chercher dans le répertoire"></div>
       <h3 class="sous-titre">${q ? `Recherche « ${esc(REP.cherche.trim())} » <small class="gris">${pl(choisis.length, "club", "clubs")}, toutes régions</small>` : `${esc(REP.region)} <small class="gris">${pl(REP.region === AILLEURS ? horsQc.length : parRegion(REP.region), "club", "clubs")}</small>`}</h3>
       ${t ? "" : `<div class="gestes rep-gestes">
@@ -3540,7 +3540,7 @@
   function vueAujourdhui(d) {
     // Deux onglets (Francois, 14 décembre 2026) : « À décider » (ce qui suit) et « Travail à faire » (le propriétaire seulement : il lit les feuilles de route)
     const onglet = etat.role === "proprio" && etat.afaire === "travail" ? "travail" : "decider";
-    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres" role="group" aria-label="Partie de « En cours »" style="margin:0 0 6px">${[["decider", "À décider"], ["travail", "Travail à faire"]]
+    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres onglets-encours" role="group" aria-label="Partie de « En cours »">${[["decider", "À décider"], ["travail", "Travail à faire"]]
       .map(([k, m]) => `<button class="filtre" type="button" data-afaire="${k}" aria-pressed="${onglet === k}">${m}</button>`).join("")}</div>`;
     if (onglet === "travail") return onglets + vueTravail(d);
     return onglets + vueDecider(d);
@@ -3595,7 +3595,7 @@
       esc(x.qui), tampon(x), x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
     const bloc = ([k, l]) => { const p = pretes(l), a = l.filter((x) => x.attente), h = heures(l), sans = p.filter((x) => !x.taille).length;
       const resume = [pl(p.length, "tâche", "tâches"), h ? dureeTravail(h) : "", sans ? `${sans} à estimer` : ""].filter(Boolean).join(" · ");
-      const titre = `${k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : esc(nomApp[k] || k)} <small class="gris" style="font: 400 14px/1.3 system-ui, sans-serif; margin-left: 8px">${esc(resume)}</small>${k === "plateforme" || k === "infra" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
+      const titre = `${k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : esc(nomApp[k] || k)} <small class="gris resume-bloc">${esc(resume)}</small>${k === "plateforme" || k === "infra" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
       return section(titre, "", table([{ t: "Tâche" }, { t: "Qui agit" }, { t: "Estimation" }, { t: "" }],
         [...p.map(rang), ...(a.length ? [[`<small>Retenues, mais attendent une condition (${a.length}) : pas dans le total</small>`, "", "", ""], ...a.map(rang)] : [])], "")); };
     const totalH = groupes.reduce((s, [, l]) => s + heures(l), 0);
@@ -3685,7 +3685,7 @@
   // Symbole officiel de chaque app (copié de maquettes-letabli/symboles); sans symbole : la première lettre sur sa couleur
   const SYMBOLES = ["commis", "coupdemain", "debours", "donne", "echange", "escale", "etabli", "fanion", "gousset", "nostalgie", "plumeau", "pourquoi", "remise", "seuil", "tiroir", "vestibule", "voute"];
   const symboleApp = (k) => SYMBOLES.includes(k) ? `<img class="sym" src="symboles/${k}-symbole.svg" alt="" width="36" height="36">`
-    : `<span class="sym lettre" style="background:var(--${esc(k)}, var(--marque))">${esc(String(nomApp[k] || k).replace(/^(L[’']|Le |La )/, "")[0] || "?")}</span>`;
+    : `<span class="sym lettre app-${esc(String(k).replace(/[^a-z0-9-]/gi, ""))}">${esc(String(nomApp[k] || k).replace(/^(L[’']|Le |La )/, "")[0] || "?")}</span>`;
   const SYMBOLE_FANION = `<svg class="symbole-app" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>`;
   const SECTIONS_ANIM = ["Règles", "Académie", "Étiquette", "Laboratoire"];
   // Parcours d’une animation, app par app (Francois, 9 décembre 2026) :
@@ -5566,5 +5566,7 @@
   function ouvrir() { $("#porte").hidden = true; $("#console").hidden = false; msg(""); lireAdresse(); charger(); }
 
   sb.auth.getSession().then(({ data }) => (data.session ? ouvrir() : montrerPorte("")));
+  // pas de onclick en ligne : la politique de sécurité de la console le bloque
+  document.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("cle-raccourci")) e.target.select(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && etat.d && !$("#dlg").open && !$("#dlg-rep").open) charger(true); });
 })();
