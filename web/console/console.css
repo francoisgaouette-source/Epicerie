@@ -373,7 +373,7 @@ td .gris + small, td small { display: block; }
 .eng-et.encours { background: #D6E4F0; color: #1F4E79; }
 @media (prefers-color-scheme: dark) { .eng-et.diverge { border-color: #E8875A; color: #E8875A; } }
 h2 .eng-et { vertical-align: 4px; margin-left: 6px; font-family: system-ui, sans-serif; }
-.eng-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.eng-tuiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .eng-tuiles .tuile-mot .eng-et { font-size: 13px; }
 .eng-ets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .eng-detail { display: block; color: var(--gris); font-size: 13px; line-height: 1.4; }
