@@ -1512,7 +1512,7 @@
   function sectionAvisTesteurs(c) {
     const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouvel avis et recommande une action.";
     const av = c.avis_testeurs;
-    if (!av) return section("Avis des testeurs", sous, `<div class="bandeau">Les avis n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
+    if (!av) return section("Avis", sous, `<div class="bandeau">Les avis n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     else if (!etat.avisTesteurEchec) {
       const aLire = av.filter((a) => a.statut === "nouveau" && !etat.avisIdees[cleAvisTesteur(a)] && !(etat.avisEnCours || {})[cleAvisTesteur(a)]);
@@ -1521,7 +1521,7 @@
     const nouveaux = av.filter((a) => a.statut === "nouveau"), traites = av.filter((a) => a.statut !== "nouveau");
     const rang = (a) => { const x = (etat.avisIdees || {})[cleAvisTesteur(a)]; return x ? { haute: 0, moyenne: 1, basse: 2 }[x.urgence] ?? 1 : -1; };
     nouveaux.sort((a, b) => rang(a) - rang(b) || t(b.cree_le) - t(a.cree_le));
-    return section("Avis des testeurs", sous,
+    return section("Avis", sous,
       chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]]) +
       liste(nouveaux.map(ficheAvisTesteur), "Aucun avis à traiter. Les avis de vive voix des testeurs arriveront ici.") +
       (traites.length ? `<details class="plus"><summary>Avis traités (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
@@ -1732,8 +1732,46 @@
     if (!x || x.en) return `<p class="charge">Lecture…</p>`;
     if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
     const f = (x.fiche || {}).brief;
-    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans La Vigie : il part avec les briefs, dans le stockage privé.</p>`;
-    return maj + section("Engins réutilisables", `Dernière mise à jour : ${esc(jour(f.modifie))}.`, `<article class="brief">${mdHtml(sansEntete(f))}</article>`);
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
+    return maj + pageEngins(sansEntete(f), f.modifie);
+  }
+  // Engins en statuts, comme le tableau blanc : partagé, copié (à extraire), à bâtir; copies qui divergent; prochains
+  // développements (Francois, 15 décembre 2026). Tout est lu dans le fichier : rien n’est ajouté à la main ici.
+  function pageEngins(texte, modifie) {
+    const L = texte.split("\n"), parties = [], avant = [];
+    let cur = null;
+    for (const l of L) { const h = /^##\s+(.*)$/.exec(l); if (h) { cur = { titre: h[1].trim(), lignes: [] }; parties.push(cur); } else (cur ? cur.lignes : avant).push(l); }
+    const corps = (p) => p ? p.lignes.join("\n").trim() : "", trouve = (re) => parties.find((p) => re.test(p.titre));
+    const pPremier = trouve(/extraire en premier/i), pBatir = trouve(/bâtir/i), pRisque = trouve(/divergent/i), pExtraits = trouve(/extraits/i);
+    const enLigne = (t) => mdHtml(t).replace(/^<p>|<\/p>$/g, "");
+    // Le tableau des engins : la colonne « Déjà partagé? » donne le statut
+    const iT = avant.findIndex((l) => /^\s*\|/.test(l)), fin = (() => { let j = iT; while (j >= 0 && j < avant.length && /^\s*\|/.test(avant[j])) j++; return j; })();
+    const cases = (t) => t.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim());
+    const rangs = iT < 0 ? [] : avant.slice(iT + 2, fin).map(cases).filter((r) => r.length >= 5);
+    const rang = {}; corps(pPremier).split("\n").forEach((l) => { const m = /^\s*(\d+)\.\s.*?\(([^)]*)\)/.exec(l); if (m) (m[2].match(/\d+/g) || []).forEach((n) => { rang[n] = rang[n] || m[1]; }); });
+    const extraits = {}; corps(pExtraits).split("\n").forEach((l) => { const m = /\*\*(\d+)\./.exec(l); if (m) extraits[m[1]] = /en cours/i.test(l) ? "Extraction en cours" : "Extrait"; });
+    const et = (c, t) => `<span class="eng-et ${c}">${esc(t)}</span>`;
+    const engins = rangs.map((r) => {
+      const [n, nom, fait, ou, partage, profit = ""] = r, p = partage.replace(/`/g, "");
+      const partageOk = /^(oui|codes partagés)/i.test(p), diverge = partageOk ? /version|différent|maison/i.test(p) : /en pratique|copies différentes/i.test(p);
+      return { n, nom, fait, ou, partage, profit, partageOk, diverge };
+    });
+    const nb = (f) => engins.filter(f).length, puces = (corps(pBatir).match(/^\s*[-*]\s+/gm) || []).length;
+    const tuile = (mot, v, detail) => `<div class="tuile"><span class="tuile-mot">${mot}</span><b>${v}</b><small>${detail}</small></div>`;
+    const haut = `<div class="tuiles eng-tuiles">${tuile(`${et("partage", "Partagé")}`, nb((e) => e.partageOk), "déjà extraits dans une pièce commune")}${tuile(`${et("copie", "À extraire")}`, nb((e) => !e.partageOk), "encore copiés d’app en app")}${tuile(`${et("abatir", "À bâtir")}`, puces, "décidés, pas encore commencés")}${tuile(`${et("diverge", "Diverge")}`, nb((e) => e.diverge), "copies qui ne sont plus pareilles")}<a class="tuile tuile-lien" href="https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG" target="_blank" rel="noopener noreferrer"><span class="tuile-mot">Tableau blanc</span><b class="tuile-action">Ouvrir <span aria-hidden="true">↗</span></b><small>Chaque engin en carte, selon son état. S’ouvre dans Claude.</small></a></div>`; // tableau blanc des engins en tuile, comme Applications (Francois, 15 décembre 2026)
+    const tetes = ["Engin", "Statut", "Ce que ça fait", "Où il est", "Apps qui en profiteraient"];
+    const td = (n, h) => `<td><span class="brief-col">${tetes[n]}</span>${h}</td>`;
+    const lignes = engins.map((e) => `<tr>${td(0, `<b>${esc(e.n)}. ${enLigne(e.nom)}</b>`)}${td(1, `<div class="eng-ets">${e.partageOk ? et("partage", "Partagé") : et("copie", "À extraire")}${e.diverge ? et("diverge", "Diverge") : ""}${rang[e.n] ? et("premier", `En premier (${rang[e.n]})`) : ""}${extraits[e.n] ? et("encours", extraits[e.n]) : ""}</div><small class="eng-detail">${enLigne(e.partage)}</small>`)}${td(2, enLigne(e.fait))}${td(3, enLigne(e.ou))}${td(4, enLigne(e.profit))}</tr>`).join("");
+    const tab = engins.length ? `<article class="brief"><div class="table-boite brief-table eng-table"><table><thead><tr>${tetes.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${lignes}</tbody></table></div></article>` : `<article class="brief">${mdHtml(avant.join("\n"))}</article>`;
+    const bloc = (titre, md) => md ? `<h4>${titre}</h4>${mdHtml(md)}` : "";
+    const prochains = bloc("En cours", corps(pExtraits)) + bloc("À extraire en premier", corps(pPremier)) + bloc("À corriger : copies qui divergent", corps(pRisque));
+    const notes = [engins.length ? avant.slice(0, iT).join("\n").trim() + "\n\n" + avant.slice(fin).join("\n").trim() : "",
+      ...parties.filter((p) => ![pPremier, pBatir, pRisque, pExtraits].includes(p)).map((p) => `### ${p.titre}\n${corps(p)}`)].join("\n\n").trim();
+    return section("Où en sont les engins", `Dernière mise à jour : ${esc(jour(modifie))}.`, haut) +
+      section("Les engins", "Le statut vient de la colonne « Déjà partagé? » du fichier. « Diverge » : des copies qui ne sont plus pareilles d’une app à l’autre.", tab) +
+      (corps(pBatir) ? section(`À bâtir ${et("abatir", "Décidé")}`, "Les nouveaux engins prévus.", `<article class="brief">${mdHtml(corps(pBatir))}</article>`) : "") +
+      (prochains ? section("Prochains développements", "Ce qui s’en vient pour les engins actuels.", `<article class="brief">${prochains}</article>`) : "") +
+      (notes ? section("Notes", "", `<article class="brief">${mdHtml(notes)}</article>`) : "");
   }
   // Markdown simple vers HTML : tout est échappé d'abord, puis seuls les titres, listes, tableaux, gras, code et liens https sont reconnus
   function mdHtml(source) {
@@ -2029,7 +2067,7 @@
     const parts = [
       CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k]) : "", // La Donne : le circuit des jeux (engin commun, 14 décembre 2026)
       env.length || pbs.length ? section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur.",
-        (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir À faire.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
+        (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir En cours.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
       trouv.length ? section("Trouvailles à traiter", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).", liste(trouv.map((x) => ficheTrouvaille(x)), "")) : "",
       an.length ? section("Animations", parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + ".", `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`) : "",
     ].filter(Boolean);
@@ -2087,10 +2125,10 @@
     const nomA = esc(nomApp[k] || k);
     if (o === "feuille") return onglets + note + (f.feuille
       ? ((r) => pageFx(k, "Feuille de route", `${nomA} : ce qui s’en vient, étape par étape. Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.feuille, true), true))
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
     return onglets + note + (f.brief
       ? ((r) => pageFx(k, "Brief", `${nomA} : l’idée, pour qui, et comment on la bâtit. Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.brief), false))
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
   }
   // Brief, Feuille de route et Idées : même habit que Fonctionnalités (Francois, 14 décembre 2026) : bandeau à la couleur de l’app,
   // une tuile par partie, liens vers les parties, puis les parties en cartes. Le texte des documents ne change pas.
@@ -2211,12 +2249,6 @@
     if (!dir) { try { dir = await window.showDirectoryPicker({ id: "equipe-produit", mode: "read" }); } catch { return; } await idb("readwrite", (st) => st.put(dir, "equipe-produit")).catch(() => {}); }
     return envoyerBriefs(await fichiersDuDossier(dir));
   }
-  function sectionBriefsVigie() {
-    if (etat.role !== "proprio") return "";
-    const dernier = Number(localStorage.getItem(CLE_DERNIER) || 0);
-    return section("Briefs des apps", `Envoie les briefs, les feuilles de route, les documents reçus de chaque app et les engins réutilisables du dossier equipe-produit vers le stockage privé de la console (lisible par vous seulement).${briefsEtat === "change" ? ` <b>Changé depuis le dernier envoi : ${esc(nomsApps(briefsApps))}.</b>` : ""} Seuls les briefs nouveaux ou changés partent.`,
-      `<div class="gestes"><button class="btn${briefsEtat === "change" ? "" : " pale"}" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour")}</button>${dernier ? `<small class="espace-g">Fichier le plus récent envoyé : ${esc(moment(new Date(dernier).toISOString()))}</small>` : ""}</div>`);
-  }
   // Les lignes du fichier : « - Quoi faire → Endroit » (l’endroit est un nom du menu, « Contenu › Textes » ou le nom d’une app).
   // « Fait » retire la ligne : la liste des lignes faites est gardée avec le fichier, dans le stockage privé (place « feuille » de sa fiche).
   const cleLigne = (t) => t.toLowerCase().replace(/\s+/g, " ").trim();
@@ -2235,7 +2267,7 @@
     let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
     return String(f.texte).split(/\r?\n/).map((l) => /^\s*[-*]\s+(?:\[ \]\s+)?(.+)$/.exec(l)).filter(Boolean).map((m) => {
       const tags = etiquettes(m[1]), [quoi, ...reste] = m[1].split(/\s+(?:→|->)\s+/), ou = sansEtiquettes(reste.join(" → ").split(/\s+(?:→|->)\s+/).pop() || "");
-      return { texte: sansEtiquettes(quoi), vue: endroitPlateforme(ou), ou, taille: tags.map(tailleDe).find(Boolean) || null, qui: tags.includes("session") ? "Une session" : "Francois" };
+      return { texte: sansEtiquettes(quoi), vue: endroitPlateforme(ou), ou, taille: tags.map(tailleDe).find(Boolean) || null, qui: tags.includes("session") ? "Une session" : "Francois", urgent: tags.includes("urgent") };
     }).filter((l) => l.texte && !faits.includes(cleLigne(l.texte)));
   }
   async function plateformeFait(texte, liste = "plateforme") {
@@ -3080,6 +3112,99 @@
       chiffres([[nps == null ? "–" : (nps > 0 ? "+" : "") + nps, "recommandation (NPS, 90 jours)"], [recents.length, "réponses au sondage (90 jours)"]]) +
       table([{ t: "Note", n: 1 }, { t: "Pourquoi" }, { t: "Foyer ou groupe" }, { t: "Quand" }], so.slice(0, 100).map((x) => [`<b>${x.note}</b> ${puce(x.app || "commis")}`, esc(x.raison || ""), esc(x.foyer || ""), esc(moment(x.cree))]), "Aucune réponse au sondage pour l'instant."));
   }
+  // ---------- GTM › Agents et Bêta en direct (Francois, 15 décembre 2026 : « Envoie 1 et 2 »)
+  // Les agents viennent de gtm_agents (base de la console); rien n’est inventé : sans action, la carte dit « Pas encore actif ».
+  // L’entonnoir lit les codes testeur, les événements et les réponses du bêta (compte commun) : lecture seulement, rien n’est envoyé.
+  const ETAPES_BETA = [["code", "Code créé"], ["arrivee", "Arrivée"], ["m1", "1re mission réussie"], ["m3", "3e mission réussie"], ["reponses", "Réponses de fin"]];
+  // Une seule correction par étape, écrite d’avance (aucun appel à l’IA); Francois l’approuve, la modifie ou la refuse
+  const CORRECTIONS_BETA = {
+    arrivee: "Francois écrit lui-même aux testeurs qui n’ont pas encore utilisé leur code, avec le lien direct. La console ne leur envoie rien.",
+    m1: "Proposer la première mission dès l’arrivée, avec le guide, au lieu de la laisser dans le menu.",
+    m3: "Dès qu’une mission est réussie, montrer tout de suite la suivante et combien il en reste.",
+    reponses: "Afficher les questions de fin juste après la 3e mission, quand le testeur est encore dans l’app.",
+  };
+  const lireAgents = (d) => rpc("console_gtm_agents", { p_espace: etat.espace }).then((r) => { d.gtmAgents = (r || {}).agents || []; d.gtmBeta = (r || {}).beta || []; }, (e) => { d.gtmAgents = { erreur: e.message }; });
+  function entonnoirBeta(d) {
+    const e = d.betaEntonnoir; if (!e || e.erreur) return null;
+    const apps = (e.apps || []).map((a) => { const n = ETAPES_BETA.map(([k]) => (a.etapes || {})[k] || 0); let pire = null;
+      for (let i = 1; i < n.length; i++) { const perdus = n[i - 1] - n[i]; if (perdus > 0 && (!pire || perdus > pire.perdus)) pire = { i, perdus, de: n[i - 1] }; }
+      return { ...a, n, pire }; });
+    let pire = null; for (const a of apps) if (a.pire && (!pire || a.pire.perdus > pire.perdus)) pire = { ...a.pire, app: a };
+    return { ...e, apps, pire };
+  }
+  function blocDecrochage(en) {
+    if (!en || !en.pire) return `<p class="vide">Pas encore de décrochage à montrer : aucun testeur n’a encore franchi d’étape.</p>`;
+    const p = en.pire, k = ETAPES_BETA[p.i][0], app = p.app.app, prop = ((etat.d || {}).gtmBeta || []).find((x) => x.cle === `beta:${app}:${k}`);
+    const texte = prop && prop.texte ? prop.texte : CORRECTIONS_BETA[k] || "", st = prop ? prop.statut : "a_valider";
+    const fin = st === "approuvee" ? "Approuvée par vous. Rien n’est envoyé : c’est à vous de l’appliquer." : st === "refusee" ? `Refusée${prop.motif ? ` : ${prop.motif}` : "."}` : "";
+    const gestes = `data-app="${esc(app)}" data-etape="${k}" data-perdus="${p.perdus}" data-de="${p.de}"`;
+    return `<div class="ag-decroche"><b>Où ça décroche :</b> ${esc(nomApp[app] || app)}, entre « ${esc(ETAPES_BETA[p.i - 1][1])} » et « ${esc(ETAPES_BETA[p.i][1])} » : ${p.perdus} sur ${p.de} s’arrêtent.
+      <p><b>Correction proposée${prop && prop.version > 1 ? " (votre version)" : ""} :</b> ${esc(texte)}</p>
+      ${fin ? `<p class="ag-dec">${esc(fin)}</p>` : `<div class="rangee"><button class="btn" data-beta-dec="approuver" ${gestes}>Approuver</button><button class="btn pale" data-beta-dec="modifier" ${gestes}>Modifier</button><button class="btn pale" data-beta-dec="refuser" ${gestes}>Refuser</button></div>`}</div>`;
+  }
+  function vueAgents(d) {
+    const A = d.gtmAgents;
+    if (!A) return `<p class="charge">Lecture…</p>`;
+    if (A.erreur) return `<p class="vide alerte">Les agents n’ont pas pu être lus : ${esc(A.erreur)}</p>`;
+    const actifs = A.filter((a) => a.etat === "actif").length, en = entonnoirBeta(d);
+    const carte = (a) => { const marche = a.etat === "actif", prop = a.proposition, cout = a.cout_mois_cents;
+      const decroche = a.role === "analyste" || a.role === "activation";
+      return `<article class="fx-theme ag-carte"><div class="ag-tete"><h4>${esc(a.nom)}</h4><span class="eng-et ${marche ? "partage" : "pause"}">${marche ? "En marche" : "En pause"}</span></div>
+        <p class="ag-cadence">${esc(a.cadence || "")}</p>
+        <dl class="ag-dl"><dt>Rôle</dt><dd>${esc(a.mission || "")}</dd>
+        <dt>Indicateur suivi</dt><dd>${a.indicateur ? esc(a.indicateur) : `<span class="vide-mot">À préciser</span>`}</dd>
+        <dt>Proposition de la semaine</dt><dd>${prop ? esc(prop.texte) : `<span class="vide-mot">Pas encore actif</span>`}</dd>
+        <dt>Coût IA du mois</dt><dd>${cout != null ? esc(argent(cout, "usd")) : `<span class="vide-mot">Pas encore actif</span>`}</dd></dl>
+        ${decroche ? `<div class="ag-beta"><h5>Bêta en direct</h5>${blocDecrochage(en)}</div>` : ""}
+        <button class="btn pale" data-agent-etat="${esc(a.role)}" data-vers="${marche ? "arrete" : "actif"}">${marche ? "Mettre en pause" : "Mettre en marche"}</button></article>`; };
+    return section(`Agents <span class="compte-titre">${A.length}</span>`, actifs ? `${actifs} en marche sur ${A.length}.` : "Tous en pause : aucun agent n’agit encore. Un agent en marche prépare des propositions; rien ne part sans votre accord.",
+      `<div class="fx-grille ag-grille">${A.map(carte).join("")}</div>`);
+  }
+  function vueBetaDirect(d) {
+    const en = entonnoirBeta(d);
+    if (!d.betaEntonnoir) return `<p class="charge">Lecture…</p>`;
+    if (!en) return `<p class="vide alerte">Le bêta n’a pas pu être lu : ${esc(d.betaEntonnoir.erreur || "")}</p>`;
+    const app = (a) => { const max = Math.max(1, ...a.n);
+      return `<article class="fx-theme bd-app"><h4>${esc(nomApp[a.app] || a.nom || a.app)}</h4>
+        <ol class="bd-etapes">${ETAPES_BETA.map(([k, mot], i) => { const pire = a.pire && a.pire.i === i;
+          return `<li class="${pire ? "pire" : ""}"><span class="bd-mot">${esc(mot)}</span><progress class="bd-barre" max="${max}" value="${a.n[i]}" aria-hidden="true"></progress><b>${a.n[i]}</b>${i && a.n[i - 1] && a.n[i] <= a.n[i - 1] ? `<small>${Math.round(a.n[i] / a.n[i - 1] * 100)} %</small>` : "<small></small>"}</li>`; }).join("")}</ol>
+        ${!a.n[0] && a.n[1] ? `<p class="bd-note">Ses codes n’ont pas d’app attachée : ils sont comptés plus bas, dans « Codes sans app ». Ses arrivées viennent de ces codes.</p>` : ""}
+        ${!a.n[1] ? `<p class="bd-note">Aucune arrivée reçue de cette app pour l’instant.</p>` : ""}
+        ${a.pire ? `<p class="bd-note">Le plus gros décrochage : entre « ${esc(ETAPES_BETA[a.pire.i - 1][1])} » et « ${esc(ETAPES_BETA[a.pire.i][1])} » (${a.pire.perdus} sur ${a.pire.de}).</p>` : `<p class="bd-note">Personne n’a encore commencé.</p>`}
+        ${a.note ? `<p class="bd-note">${esc(a.note)}</p>` : ""}</article>`; };
+    return section("Bêta en direct", `Lu à ${esc(new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date(en.maj || Date.now())))}. Lecture seulement : rien n’est envoyé aux testeurs. Les testeurs internes ne sont pas comptés.`,
+      `<div class="fx-grille bd-grille">${en.apps.map(app).join("")}</div>` +
+      (en.sans_app && en.sans_app.code ? `<p class="bd-note">Codes sans app : ${en.sans_app.code} créé${en.sans_app.code > 1 ? "s" : ""}, ${en.sans_app.arrivee || 0} utilisé${(en.sans_app.arrivee || 0) > 1 ? "s" : ""}. Chacun compte dans l’app où le testeur arrive.</p>` : "")) +
+      section("Analyste et Activation", "L’étape où le plus de gens décrochent, toutes apps confondues, et une seule correction.", `<article class="fx-theme">${blocDecrochage(en)}</article>`);
+  }
+  // Gestes des Agents et du Bêta en direct : tout passe par la base (propriétaire seulement); rien n’est envoyé aux testeurs
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-agent-etat],[data-beta-dec]"); if (!b || !etat.d || b.disabled) return;
+    const d = etat.d;
+    try {
+      b.disabled = true;
+      if (b.dataset.agentEtat) {
+        await rpc("console_gtm_agent_etat", { p_espace: etat.espace, p_role: b.dataset.agentEtat, p_etat: b.dataset.vers });
+        await lireAgents(d); rendre(); toast(b.dataset.vers === "actif" ? "En marche. Il ne fera rien sans votre accord." : "En pause."); return;
+      }
+      const { app, etape } = b.dataset, perdus = Number(b.dataset.perdus), de = Number(b.dataset.de), quoi = b.dataset.betaDec;
+      const deja = (d.gtmBeta || []).find((x) => x.cle === `beta:${app}:${etape}`), texte = deja && deja.texte ? deja.texte : CORRECTIONS_BETA[etape];
+      let motif = null, contenu = null;
+      if (quoi === "modifier") {
+        const r = await saisir({ titre: "Modifier la correction", info: "Votre version remplace celle proposée. Elle reste à approuver.", texte, bouton: "Garder ma version", etiquette: "Correction" });
+        if (!r || !r.texte) { b.disabled = false; return; }
+        contenu = { schema_version: 1, agent: "analyste", action: "correction_beta", etape, texte: r.texte.slice(0, 500), perdus, de };
+      }
+      if (quoi === "refuser") {
+        const r = await saisir({ titre: "Refuser la correction", info: `« ${texte} »`, bouton: "Refuser", etiquette: "Pourquoi? (une phrase)" });
+        if (!r || !r.texte) { b.disabled = false; return; }
+        motif = r.texte.slice(0, 500);
+      }
+      const p = await rpc("console_beta_correction", { p_espace: etat.espace, p_app: app, p_etape: etape, p_texte: texte, p_perdus: perdus, p_de: de });
+      await rpc("gtm_decider", { p_id: p.id, p_version: p.version, p_action: quoi, p_motif: motif, p_contenu: contenu });
+      await lireAgents(d); rendre(); toast(quoi === "approuver" ? "Approuvée. Rien n’est envoyé aux testeurs." : quoi === "refuser" ? "Refusée." : "Votre version est gardée; elle reste à approuver.");
+    } catch (err) { b.disabled = false; toast(err.message, true); }
+  });
   function vueViralite(d) {
     const per = etat.viralitePeriode || "30", depuis = per === "30" ? Date.now() - 30 * JOUR : 0;
     const v = etat.viralite;
@@ -3168,14 +3293,13 @@
   ];
   // À faire › Infra (14 décembre 2026) : lu dans infra-a-faire.md (equipe-produit, tenu par la session My Prompt), comme la plateforme.
   // Plus de liste écrite dans le code : la console suit le fichier envoyé par « Mettre à jour les briefs ». « Fait » retire la ligne.
+  // « En cours » (Francois, 15 décembre 2026) : seulement les tâches d’infra à très court terme, marquées [urgent] dans le fichier,
+  // juste sous Plateforme. Sans marque, rien ne paraît ici; toute la liste reste dans « Travail à faire » avec son estimation.
   function sectionInfraAFaire() {
     if (etat.role !== "proprio") return "";
-    const l = lignesPlateforme("infra"), x = BRIEFS.infra;
-    const corps = !x || x.en ? `<p class="charge">Lecture…</p>` : x.erreur ? `<p class="vide alerte">La liste n’a pas pu être lue : ${esc(x.erreur)}</p>`
-      : !(x.fiche || {}).brief ? `<p class="vide">La liste arrive avec « Mettre à jour les briefs » (La Vigie).</p>`
-      : l.length ? `<div class="taches">${l.map((t) => `<div class="ligne-tache">${puce("holdingai")}<div class="ligne-raison"><span class="sorte">Infra</span><b>${esc(t.texte)}</b><small>${esc([t.ou ? `Où : ${t.ou}` : "", t.qui !== "Francois" ? t.qui : "", t.taille ? (TAILLES.find(([k]) => k === t.taille) || [])[1] : "À estimer"].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" type="button" data-plateforme-fait="${esc(t.texte)}" data-liste="infra">Fait</button></div></div>`).join("")}</div>`
-      : `<p class="vide">Rien à faire pour l’infra.</p>`;
-    return section(`Infra${l.length ? ` <span class="compte-titre">${l.length}</span>` : ""}`, "Les gestes d’infra : domaines, clés, réglages des sites. Estimation et « Fait » comme dans « Travail à faire ».", corps);
+    const l = lignesPlateforme("infra").filter((t) => t.urgent);
+    if (!l.length) return "";
+    return section(`Infra <span class="compte-titre">${l.length}</span>`, "", `<div class="taches">${l.map((t) => `<div class="ligne-tache">${puce("holdingai")}<div class="ligne-raison"><span class="sorte">Infra</span><b>${esc(t.texte)}</b><small>${esc([t.ou ? `Où : ${t.ou}` : "", t.qui !== "Francois" ? t.qui : "", t.taille ? (TAILLES.find(([k]) => k === t.taille) || [])[1] : "À estimer"].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" type="button" data-plateforme-fait="${esc(t.texte)}" data-liste="infra">Fait</button></div></div>`).join("")}</div>`);
   }
   // En direct (demande de Francois, 8 décembre 2026) : le Worker de la console visite chaque adresse (/api/etat-sites,
   // résultat gardé 2 minutes) et dit si elle répond, en combien de temps et quelle version est en ligne.
@@ -3247,7 +3371,7 @@
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
   // Arborescence de Francois (document « Arborescence », 8 décembre 2026) : Messages juste sous Aujourd’hui; CRM et Finance au menu principal;
   // Outils = Automatisations, Infra, Journal, Accès
-  const SECTIONS = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
+  const SECTIONS = [["aujourdhui", "En cours"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
   const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]]; // + Engins et Accès pour le propriétaire
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
@@ -3272,7 +3396,7 @@
     // Infra repliable comme Contenu : une page par bloc (Francois, 12 décembre 2026; « Outils » reste un simple titre)
     infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
-    gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
+    gtm: [["gtm", "Campagnes"], ["agents", "Agents"], ["beta-direct", "Bêta en direct"], ["viralite", "Viralité"]], // Agents et Bêta en direct (Francois, 15 décembre 2026)
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
@@ -3338,6 +3462,8 @@
     return `<div class="tuiles">` +
       tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), "",
         payants.length ? "" : fiche && fiche.erreur ? `Données illisibles : ${fiche.erreur}` : fiche && fiche.gratuit ? "L’app est gratuite." : "La console ne lit pas de forfait payant pour cette app.") +
+      // Tableau blanc des apps : toute la tuile s’ouvre dans Claude (Francois, 15 décembre 2026)
+      `<a class="tuile tuile-lien" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer"><span class="tuile-mot">Tableau blanc</span><b class="tuile-action">Ouvrir <span aria-hidden="true">↗</span></b><small>Toutes les apps : statut, prochaines dates et prochaine étape. S’ouvre dans Claude.</small></a>` +
       `</div>`;
   }
 
@@ -3372,8 +3498,10 @@
     if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (!appSeule) { verifierBriefs();
-      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir">Mettre à jour les briefs</button>` });
-      if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir">Vérifier et mettre à jour</button>` }); }
+      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour les briefs")}</button>` });
+      if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Vérifier et mettre à jour")}</button>` }); }
+      // « Briefs des apps » n’est plus dans La Vigie (Francois, 15 décembre 2026) : si ce navigateur n’a jamais reçu le dossier, la ligne le demande ici
+      if (briefsEtat === "aucun") r.push({ app: "holdingai", sorte: "Briefs", raison: "Choisir le dossier equipe-produit", detail: "Une seule fois par navigateur : ensuite la console voit d’elle-même quand un brief, une feuille de route ou une liste de tâches change.", gestes: `<button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Choisir le dossier")}</button>` });
     // « Plateforme » (Francois, 14 décembre 2026) : ce qui touche toutes les apps, à part, en haut de « À faire »
     // Les tâches de plateforme-a-faire.md sont dans l’onglet « Travail à faire », avec leur estimation (Francois, 14 décembre 2026)
     const plateforme = appSeule ? [] : [...erreurs.filter((x) => x.app === "holdingai"), ...r.filter((x) => x.app === "holdingai")];
@@ -3403,7 +3531,7 @@
       tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien n’attend de geste pour cette app.</span></p></div>`);
     const secPlateforme = etat.app ? "" : section(`Plateforme${plateforme.length ? ` <span class="compte-titre">${plateforme.length}</span>` : ""}`, "Ce qui touche toutes les apps : le compte commun, l’enveloppe des testeurs, les courriels, les briefs, la console.",
       plateforme.length ? `<div class="taches">${plateforme.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien à faire pour la plateforme.</span></p></div>`);
-    return secPlateforme + section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
+    return secPlateforme + (etat.app ? "" : sectionInfraAFaire()) + section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
         tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
       (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "");
   }
@@ -3412,7 +3540,7 @@
   function vueAujourdhui(d) {
     // Deux onglets (Francois, 14 décembre 2026) : « À décider » (ce qui suit) et « Travail à faire » (le propriétaire seulement : il lit les feuilles de route)
     const onglet = etat.role === "proprio" && etat.afaire === "travail" ? "travail" : "decider";
-    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres" role="group" aria-label="Partie de « À faire »" style="margin:0 0 6px">${[["decider", "À décider"], ["travail", "Travail à faire"]]
+    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres" role="group" aria-label="Partie de « En cours »" style="margin:0 0 6px">${[["decider", "À décider"], ["travail", "Travail à faire"]]
       .map(([k, m]) => `<button class="filtre" type="button" data-afaire="${k}" aria-pressed="${onglet === k}">${m}</button>`).join("")}</div>`;
     if (onglet === "travail") return onglets + vueTravail(d);
     return onglets + vueDecider(d);
@@ -3420,7 +3548,7 @@
   function vueDecider(d) {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
     const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
-    return fileTaches(d) + suivis + sectionInfraAFaire() +
+    return fileTaches(d) + suivis +
       section("Essais à documenter", "", `<p class="vide">Pas encore branché. Ici paraîtront les essais d’une idée à documenter (ce qu’on a observé, et la décision qui suit), quand le dossier d’une idée existera dans la console.</p>`);
   }
   // ---------- « Travail à faire » (Francois, 14 décembre 2026) : tout le travail qui reste, avec une estimation de temps.
@@ -3476,7 +3604,7 @@
       <p class="sous">Tout le travail qui reste, avec le temps qu’il prendrait. Aucune date ni calendrier : une tâche faite disparaît. Grille : petit, moins d’une heure (1 h); petit à moyen, 2 à 4 h (3 h); moyen, une demi-journée à une journée (6 h); gros, plusieurs jours (3 jours). Un jour = 6 h.</p>
       <div class="filtres" role="group" aria-label="Filtrer par statut d’app">${F.map(([k, m]) => `<button class="filtre" type="button" data-filtre-travail="${k}" aria-pressed="${filtre === k}">${m}</button>`).join("")}</div></section>` +
       (erreurs.length ? `<div class="bandeau">Feuilles de route illisibles : ${esc(erreurs.map((k) => nomApp[k] || k).join(", "))}. Rechargez la page pour réessayer.</div>` : "") +
-      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour les briefs » (La Vigie).</p>`));
+      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour les briefs » (En cours).</p>`));
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-afaire], [data-filtre-travail]"); if (!b) return;
     if (b.dataset.afaire) etat.afaire = b.dataset.afaire; else etat.filtreTravail = b.dataset.filtreTravail; rendre(); });
@@ -3543,9 +3671,6 @@
     };
     const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
-      // Tableau blanc des apps (statuts, prochaines dates), page Claude privée de Francois (15 décembre 2026)
-      section("Tableau blanc", "Toutes les apps d’un coup d’œil : statut, prochaines dates et prochaine étape. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.",
-        `<p><a class="btn" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer">Ouvrir le tableau blanc</a></p>`) +
       (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Rechargez la page pour réessayer.</p>` : "") +
       section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
@@ -4419,13 +4544,14 @@
     const ids = (r.idees || []).filter((x) => x.source === "beta" && (x.type !== "question" || x.origine === "compte")), av = (d.compte || {}).avis_testeurs || [];
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     const f = F.some(([k]) => k === etat.filtreBeta) ? etat.filtreBeta : "recue", vis = ids.filter((i) => f === "tous" || i.statut === f);
-    return ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
+    // Titres « Avis » et « Reçus », explications sur toute la largeur (Francois, 15 décembre 2026)
+    return `<div class="pleine-largeur">` + ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
       sectionAvisTesteurs(d.compte || {}) +
-      section("Envoyés depuis un bêta", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…). L’app est sur chaque commentaire.",
+      section("Reçus", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…).",
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.")) +
       // Les codes testeur reviennent ici (13 décembre 2026) : ils n’étaient plus visibles depuis le retrait de la pastille Testeurs du CRM
-      sectionTesteurs(d.compte || {}, personnesCrm(d)));
+      sectionTesteurs(d.compte || {}, personnesCrm(d))) + `</div>`;
   }
   // L'aiguillage des courriels (recus+<code>@letabli.ai), lu dans HoldingAI Compte (console_aiguillage) à l'ouverture de la rubrique.
   // Le journal ne garde que l'expéditeur, l'objet, les apps et le résultat, pendant 90 jours : jamais le contenu du courriel.
@@ -4667,7 +4793,6 @@
         return [["Jugées pertinentes", juges.length ? `${Math.round(100 * bons.length / juges.length)} %` : "", `${bons.length} sur ${juges.length} découvertes jugées`, juges.length ? "" : "Aucune découverte jugée pour l’instant."],
           ["Doublons du catalogue", toutes.filter((x) => (x.catalogue || {}).verdict === "doublon").length, `sur ${pl(toutes.length, "découverte", "découvertes")}`, ""],
           ["Sources en erreur", 0, "aucune source réelle raccordée", ""]] /* « Coût par découverte utile » retirée (Francois, 12 décembre 2026) : les coûts sont dans Finance */; })())}</section>` +
-      sectionBriefsVigie() + // sous les tuiles, avant Missions (Francois, 14 décembre 2026)
       section("Missions", "Ce que La Vigie cherche, pour quelle app, à quelle fréquence et avec quel plafond de coût.",
         table([{ t: "Mission" }, { t: "État" }, { t: "Sources", n: 1 }, { t: "Fréquence" }, { t: "Dernier passage" }, { t: "Prochain passage" }, { t: "Plafond", n: 1 }],
           missions.map((m) => { const [mot, cls] = STATUTS_MISSION[m.statut] || [m.statut, "neutre"]; const cr = m.criteres || {};
@@ -4820,7 +4945,7 @@
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
-    $("#barre-bas").innerHTML = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
+    $("#barre-bas").innerHTML = [["aujourdhui", "En cours"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
       `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
@@ -4828,10 +4953,14 @@
     const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-vue="${k}" aria-selected="${v === k}">${esc(m)}</button>`).join("")}</div>`
       : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
+    // Tableau blanc des apps : un bouton en haut à droite d’Applications, l’explication en infobulle (Francois, 15 décembre 2026)
+    // Tableau blanc des engins réutilisables, au même endroit sur la page Engins (Francois, 15 décembre 2026)
+    // Applications : le tableau blanc est une tuile à côté de « Clients payants » (Francois, 15 décembre 2026)
+    const coin = ""; // Engins : le tableau blanc est maintenant une tuile, comme sur Applications (Francois, 15 décembre 2026)
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
@@ -4916,6 +5045,11 @@
     d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
     // Activation réelle (GTM lot 1, 14 décembre 2026) : les événements du Fanion sont relus, puis comptés par la base (sans les comptes test)
     // La relecture se fait en arrière-plan (au plus une fois aux 10 minutes) pour ne pas ralentir l’ouverture de la console.
+    // GTM › Agents (base de la console) et Bêta en direct (compte commun, lecture seulement), 15 décembre 2026
+    if ((d.role || etat.role) === "proprio") { // le rôle n’est pas encore dans etat au premier chargement
+      lireAgents(d).then(() => { if (["agents", "beta-direct"].includes(etat.vue)) rendre(); });
+      pontApp("compte", { action: "beta_entonnoir" }).then((r) => { d.betaEntonnoir = r; }, (e) => { d.betaEntonnoir = { erreur: e.message }; }).then(() => { if (["agents", "beta-direct"].includes(etat.vue)) rendre(); });
+    }
     const lireActivation = async () => { try { d.gtmActivation = (await rpc("gtm_aujourdhui", { p_espace: etat.espace })).activation || []; } catch (e) { d.gtmActivation = null; } };
     await lireActivation();
     if (etat.espace === "etabli" && !(Date.now() - (etat.gtmSynchroLe || 0) < 10 * 60e3)) {

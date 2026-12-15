@@ -104,6 +104,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Sections */
 .section > h2 { font-size: 21px; font-weight: 750; font-stretch: 112%; letter-spacing: -.015em; }
 .section > .sous { color: var(--gris); font-size: 14.5px; margin-top: 2px; max-width: 70ch; }
+.pleine-largeur .section > .sous { max-width: none; } /* Messages › Bêta : toute la largeur (Francois, 15 décembre 2026) */
 .section > .liste, .section > .table-boite, .section > .vide { margin-top: 14px; }
 .vide { border: 1.5px dashed var(--ligne); border-radius: 12px; padding: 18px; color: var(--gris); font-size: 15px; }
 .bandeau { background: var(--attente-pale); border-radius: 12px; padding: 16px 18px; font-size: 15px; }
@@ -362,6 +363,28 @@ td .gris + small, td small { display: block; }
 .tuile b { font-size: 32px; line-height: 1; font-weight: 750; font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .tuile b.indispo { font-size: 20px; color: var(--gris); font-stretch: 100%; }
 .tuile small { color: var(--gris); font-size: 13px; line-height: 1.4; }
+/* Engins : statuts aux couleurs du tableau blanc (15 décembre 2026) */
+.eng-et { display: inline-block; font-size: 12.5px; font-weight: 650; padding: 1px 8px; border-radius: 99px; white-space: nowrap; border: 1.5px solid transparent; }
+.eng-et.partage { background: #DCEBD5; color: #2B5A23; }
+.eng-et.copie { background: #F8DFC9; color: #8A3E12; }
+.eng-et.abatir { background: #E6DDF0; color: #5B3A7A; }
+.eng-et.diverge { background: transparent; border-color: #B5481A; color: #B5481A; }
+.eng-et.premier { background: #D9662F; color: #fff; }
+.eng-et.encours { background: #D6E4F0; color: #1F4E79; }
+@media (prefers-color-scheme: dark) { .eng-et.diverge { border-color: #E8875A; color: #E8875A; } }
+h2 .eng-et { vertical-align: 4px; margin-left: 6px; font-family: system-ui, sans-serif; }
+.eng-tuiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.eng-tuiles .tuile-mot .eng-et { font-size: 13px; }
+.eng-ets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.eng-detail { display: block; color: var(--gris); font-size: 13px; line-height: 1.4; }
+.eng-table td:nth-child(1) { min-width: 9.5em; overflow-wrap: normal; } .eng-table td:nth-child(2) { min-width: 11em; }
+@media (max-width: 720px) { .eng-table td:nth-child(1), .eng-table td:nth-child(2) { min-width: 0; } }
+@media (max-width: 760px) { .eng-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Tuile qui s’ouvre d’un clic (tableau blanc des apps, 15 décembre 2026) */
+a.tuile-lien { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+a.tuile-lien:hover { border-color: var(--marque); box-shadow: 0 4px 14px rgb(0 0 0 / .08); transform: translateY(-1px); }
+a.tuile-lien:focus-visible { outline: 3px solid var(--marque); outline-offset: 2px; }
+.tuile b.tuile-action { font-size: 24px; font-stretch: 100%; letter-spacing: 0; }
 @media (max-width: 760px) { .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .groupe-titre { font-size: 15.5px; font-weight: 700; margin: 20px 0 0; }
@@ -649,7 +672,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .fx { margin-top: 18px; }
 .fx-tete { background: radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,.14), transparent 60%), linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.22)), var(--app-fond); color: #fff; border-radius: 16px; padding: 26px 22px 22px; }
 .fx .fx-tete h2 { color: #fff; margin: 0 0 6px; font-family: var(--titre); font-size: clamp(26px, 4.5vw, 36px); line-height: 1.08; font-weight: 800; letter-spacing: -.01em; }
-.fx-tete p { margin: 0; max-width: 64ch; opacity: .93; }
+.fx-tete p { margin: 0; opacity: .93; } /* toute la largeur (Francois, 15 décembre 2026) */
 .fx-etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
 .fx-etapes button { appearance: none; font: inherit; text-align: left; cursor: pointer; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.28); border-radius: 14px; padding: 12px 14px; color: #fff; min-height: 44px; }
 .fx-etapes button:hover { background: rgba(255,255,255,.2); }
@@ -662,7 +685,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .fx-section { padding-top: 26px; scroll-margin-top: 130px; }
 .fx-section > h3 { margin: 0 0 4px; font-family: var(--titre); font-size: clamp(22px, 3.4vw, 28px); line-height: 1.12; color: var(--app); }
 .fx-section > h3:focus { outline: none; }
-.fx-section > .sous { margin: 0 0 14px; color: var(--gris); font-size: 15px; max-width: 70ch; }
+.fx-section > .sous { margin: 0 0 14px; color: var(--gris); font-size: 15px; }
 .fx-commun > h3 { color: var(--encre); }
 .fx-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; align-items: start; }
 .fx-theme { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 16px; padding: 14px 18px 8px; }
@@ -676,7 +699,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .fx-et.attente { background: var(--attente-pale); color: var(--attente); }
 .fx-et.toi { background: #B5481A; color: #fff; }
 .fx-et.nouveau { background: var(--tampon); color: var(--feuille); }
-.fx-alerte { background: var(--feuille); border: 2px solid var(--orange); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; max-width: 80ch; }
+.fx-alerte { background: var(--feuille); border: 2px solid var(--orange); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; }
 .fx-alerte h4 { margin: 0 0 4px; font-size: 17px; color: #B5481A; }
 .fx-alerte p { margin: 0; }
 @media (prefers-color-scheme: dark) { .fx-alerte h4 { color: var(--orange); } }
@@ -725,8 +748,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 
 /* Brief d’une app : texte long, tableaux empilés au téléphone */
 .brief { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 12px; padding: 6px 20px 18px; line-height: 1.6; overflow-wrap: anywhere; }
-.brief > * { max-width: 72ch; }
-.brief > .brief-table { max-width: none; }
+/* Brief, Fonctionnalités, Feuille de route, Idées et documents reçus : le texte prend toute la largeur de la carte (Francois, 15 décembre 2026) */
 .brief h3 { margin: 24px 0 8px; font-size: 19px; }
 .brief h4 { margin: 18px 0 6px; font-size: 16px; }
 .brief p, .brief ul, .brief ol { margin: 8px 0; }
@@ -858,3 +880,39 @@ th .tri-col:hover { text-decoration: underline; }
 .circ-jeu { margin: 10px 0; }
 .circ-jeu .manque { color: #B3302A; }
 @media (max-width: 720px) { .circ-ligne { grid-template-columns: minmax(0, 1fr); } }
+/* GTM › Agents et Bêta en direct (15 décembre 2026) */
+.eng-et.pause { background: var(--ligne); color: var(--gris); }
+.ag-grille { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.ag-carte { display: grid; gap: 8px; padding-bottom: 16px; }
+.ag-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ag-tete h4 { margin: 0; }
+.ag-cadence { margin: -6px 0 0; color: var(--gris); font-size: 13.5px; }
+.ag-dl { margin: 0; display: grid; gap: 2px; }
+.ag-dl dt { font-size: 12.5px; font-weight: 650; color: var(--gris); margin-top: 6px; }
+.ag-dl dd { margin: 0; font-size: 14.5px; }
+.vide-mot { color: var(--gris); font-style: italic; }
+.ag-carte > .btn { justify-self: start; margin-top: 4px; }
+.ag-beta { border-top: 1px solid var(--ligne); padding-top: 8px; }
+.ag-beta h5 { margin: 0 0 4px; font-size: 13px; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+.ag-decroche { font-size: 14.5px; line-height: 1.5; }
+.ag-decroche p { margin: 6px 0; }
+.ag-decroche .rangee { display: flex; flex-wrap: wrap; gap: 6px; }
+.ag-dec { font-weight: 650; color: var(--marque); }
+.bd-grille { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.bd-app h4 { margin: 0 0 8px; }
+.bd-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.bd-etapes li { display: grid; grid-template-columns: 9.5em 1fr 2.5em 3em; align-items: center; gap: 8px; font-size: 14px; border-radius: 8px; padding: 2px 4px; }
+.bd-etapes li.pire { background: #FBE7DA; }
+.bd-etapes b { text-align: right; font-variant-numeric: tabular-nums; }
+.bd-etapes small { color: var(--gris); text-align: right; font-variant-numeric: tabular-nums; }
+.bd-barre { appearance: none; -webkit-appearance: none; width: 100%; height: 10px; border: 0; background: var(--ligne); border-radius: 99px; overflow: hidden; color: var(--marque); }
+.bd-barre::-webkit-progress-bar { background: var(--ligne); border-radius: 99px; }
+.bd-barre::-webkit-progress-value { background: var(--marque); border-radius: 99px; }
+.bd-barre::-moz-progress-bar { background: var(--marque); border-radius: 99px; }
+.bd-etapes li.pire .bd-barre::-webkit-progress-value { background: #D9662F; }
+.bd-etapes li.pire .bd-barre::-moz-progress-bar { background: #D9662F; }
+.bd-note { margin: 10px 0 2px; font-size: 13.5px; color: var(--gris); }
+@media (prefers-color-scheme: dark) { .bd-etapes li.pire { background: rgb(217 102 47 / .18); } }
+@media (max-width: 560px) { .bd-etapes li { grid-template-columns: 7.5em 1fr 2em 2.8em; font-size: 13px; } }
+
+.coin-droite { margin-left: auto; } /* pas de style en ligne : la politique de sécurité de la console les bloque */

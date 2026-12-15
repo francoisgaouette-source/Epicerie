@@ -22,6 +22,10 @@
 //   HoldingAI Compte, idées et questions de la petite fenêtre commune (💡 et ?) : « tout » ajoute idees (table public.idees, lue ici
 //     avec la clé de service : la table reste en dépôt seulement pour le public);
 //     { action: "idee_statut", id, statut: "recue" | "etudiee" | "prevue" | "faite" | "non" } (gestion) → statut traduit pour la table
+//   HoldingAI Compte, entonnoir « Bêta en direct » (15 décembre 2026) : { action: "beta_entonnoir" } (lecture) →
+//     { maj, apps: [{ app: "fanion"|"commis"|"debours"|"donne", etapes: { code, arrivee, m1, m3, reponses } }], sans_app: { code, arrivee } }
+//     Codes distincts, comptes internes exclus. code : codes de l'app; arrivee : code utilisé ou first_login; m1 / m3 : au moins 1 / 3 missions
+//     distinctes réussies; reponses : au moins une réponse de sortie. Un code sans app compte dans l'app où ses événements arrivent.
 //   { action: "viralite" }                               → console_viralite() du projet (Commis, Gousset, Tiroir, HoldingAI Compte)
 //   HoldingAI Compte, aiguillage des courriels (10 décembre 2026) : { action: "aiguillage" }
 //     → console_aiguillage() : adresses, journal, résumé de 7 jours (proprio et gestion seulement : des objets de courriels)
@@ -105,6 +109,35 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await db.rpc("console_beta", { p_app: app });
       if (error) return json({ erreur: error.message }, 500);
       return json(data);
+    }
+    if (APP === "compte" && action === "beta_entonnoir") {
+      const [te, ev, re] = await Promise.all([
+        db.from("testeurs").select("code, app, utilise_le, interne").limit(10000),
+        db.from("beta_evenements").select("code, app, nom, mission").in("nom", ["first_login", "mission_succeeded"]).not("code", "is", null).limit(50000),
+        db.from("beta_reponses").select("code, app").not("code", "is", null).limit(50000)]);
+      const err = te.error || ev.error || re.error; if (err) return json({ erreur: err.message }, 500);
+      const NOMS: Record<string, string> = { fanion: "fanion", "le-fanion": "fanion", commis: "commis", "le-commis": "commis", debours: "debours", "le-debours": "debours", donne: "donne", "la-donne": "donne" };
+      const nomApp = (a: unknown) => NOMS[String(a || "")] || "";
+      const internes = new Set((te.data || []).filter((t) => t.interne).map((t) => t.code));
+      const ORDRE = ["fanion", "commis", "debours", "donne"];
+      const ens = () => ({ code: new Set<string>(), arrivee: new Set<string>(), missions: new Map<string, Set<string>>(), reponses: new Set<string>() });
+      const par: Record<string, ReturnType<typeof ens>> = Object.fromEntries(ORDRE.map((a) => [a, ens()]));
+      const sans = { code: new Set<string>(), arrivee: new Set<string>() };
+      for (const t of te.data || []) {
+        if (t.interne) continue;
+        const a = nomApp(t.app), cible = a ? par[a] : (t.app ? null : sans);
+        if (!cible) continue;
+        cible.code.add(t.code); if (t.utilise_le) cible.arrivee.add(t.code);
+      }
+      for (const e of ev.data || []) {
+        const a = nomApp(e.app); if (!a || internes.has(e.code)) continue;
+        if (e.nom === "first_login") par[a].arrivee.add(e.code);
+        else if (e.mission) { const m = par[a].missions.get(e.code) || new Set<string>(); m.add(String(e.mission)); par[a].missions.set(e.code, m); }
+      }
+      for (const r of re.data || []) { const a = nomApp(r.app); if (a && !internes.has(r.code)) par[a].reponses.add(r.code); }
+      const apps = ORDRE.map((a) => { const x = par[a], ms = [...x.missions.values()];
+        return { app: a, etapes: { code: x.code.size, arrivee: x.arrivee.size, m1: ms.filter((m) => m.size >= 1).length, m3: ms.filter((m) => m.size >= 3).length, reponses: x.reponses.size } }; });
+      return json({ maj: new Date().toISOString(), apps, sans_app: { code: sans.code.size, arrivee: sans.arrivee.size } });
     }
     if (action === "viralite") {
       const { data, error } = await db.rpc("console_viralite");
