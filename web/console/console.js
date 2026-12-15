@@ -2393,7 +2393,7 @@
     { poste: "Claude Pro", detail: "abonnement pour le développement", usd: 20 },
     // Domaines (liste de Francois, 15 décembre 2026) : 25 domaines actifs, sites au forfait gratuit. Les noms ne sont pas écrits ici (dépôt public).
     // Aucun prix inventé : usd null = « à lire dans Cloudflare », hors du total tant que le chiffre n’est pas connu.
-    { poste: "Domaines (25)", detail: "frais d’enregistrement annuels, à lire dans Cloudflare › Domain Registration (ou les factures Cloudflare) · le domaine de l’ancien nom n’est pas compté : renouvellement automatique désactivé", usd: null },
+    { poste: "Domaines (22 renouvelés)", detail: "frais d’enregistrement annuels, à lire dans Cloudflare › Domain Registration (ou les factures Cloudflare) · 25 domaines en tout : 3 ne sont pas comptés, renouvellement automatique désactivé (le domaine de l’ancien nom et 2 doublons, gardés jusqu’à leur expiration)", usd: null }, // 2 doublons coupés par Francois le 15 décembre 2026
     { poste: "Cloudflare, sites", detail: "forfait de site gratuit (Free Website) pour les 25 domaines", usd: 0 },
     { poste: "GitHub", detail: "forfait gratuit, 2 000 minutes d'Actions par mois", usd: 0 },
   ];
