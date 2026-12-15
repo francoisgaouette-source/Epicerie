@@ -1732,7 +1732,7 @@
     if (!x || x.en) return `<p class="charge">Lecture…</p>`;
     if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
     const f = (x.fiche || {}).brief;
-    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans La Vigie : il part avec les briefs, dans le stockage privé.</p>`;
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
     return maj + section("Engins réutilisables", `Dernière mise à jour : ${esc(jour(f.modifie))}.`, `<article class="brief">${mdHtml(sansEntete(f))}</article>`);
   }
   // Markdown simple vers HTML : tout est échappé d'abord, puis seuls les titres, listes, tableaux, gras, code et liens https sont reconnus
@@ -2087,10 +2087,10 @@
     const nomA = esc(nomApp[k] || k);
     if (o === "feuille") return onglets + note + (f.feuille
       ? ((r) => pageFx(k, "Feuille de route", `${nomA} : ce qui s’en vient, étape par étape. Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.feuille, true), true))
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
     return onglets + note + (f.brief
       ? ((r) => pageFx(k, "Brief", `${nomA} : l’idée, pour qui, et comment on la bâtit. Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.brief), false))
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans La Vigie.</p>`));
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
   }
   // Brief, Feuille de route et Idées : même habit que Fonctionnalités (Francois, 14 décembre 2026) : bandeau à la couleur de l’app,
   // une tuile par partie, liens vers les parties, puis les parties en cartes. Le texte des documents ne change pas.
@@ -3471,7 +3471,7 @@
       <p class="sous">Tout le travail qui reste, avec le temps qu’il prendrait. Aucune date ni calendrier : une tâche faite disparaît. Grille : petit, moins d’une heure (1 h); petit à moyen, 2 à 4 h (3 h); moyen, une demi-journée à une journée (6 h); gros, plusieurs jours (3 jours). Un jour = 6 h.</p>
       <div class="filtres" role="group" aria-label="Filtrer par statut d’app">${F.map(([k, m]) => `<button class="filtre" type="button" data-filtre-travail="${k}" aria-pressed="${filtre === k}">${m}</button>`).join("")}</div></section>` +
       (erreurs.length ? `<div class="bandeau">Feuilles de route illisibles : ${esc(erreurs.map((k) => nomApp[k] || k).join(", "))}. Rechargez la page pour réessayer.</div>` : "") +
-      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour les briefs » (La Vigie).</p>`));
+      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour les briefs » (En cours).</p>`));
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-afaire], [data-filtre-travail]"); if (!b) return;
     if (b.dataset.afaire) etat.afaire = b.dataset.afaire; else etat.filtreTravail = b.dataset.filtreTravail; rendre(); });
@@ -4820,7 +4820,9 @@
       : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
     // Tableau blanc des apps : un bouton en haut à droite d’Applications, l’explication en infobulle (Francois, 15 décembre 2026)
-    const coin = v === "applications" ? `<a class="btn pale" style="margin-left:auto" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer" title="Toutes les apps d’un coup d’œil : statut, prochaines dates et prochaine étape. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>` : "";
+    // Tableau blanc des engins réutilisables, au même endroit sur la page Engins (Francois, 15 décembre 2026)
+    const coin = v === "applications" ? `<a class="btn pale" style="margin-left:auto" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer" title="Toutes les apps d’un coup d’œil : statut, prochaines dates et prochaine étape. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>`
+      : v === "engins" && etat.role === "proprio" ? `<a class="btn pale" style="margin-left:auto" href="https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG" target="_blank" rel="noopener noreferrer" title="Chaque engin en carte selon son état (partagé, copié, à bâtir), les copies qui divergent et les apps qui l’utilisent. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
