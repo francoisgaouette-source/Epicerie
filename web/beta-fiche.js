@@ -71,6 +71,12 @@
           { texte: "Dites-moi ce que vous avez. On trouve votre souper.", image: "https://compte.letabli.ai/personnages/catherine.webp", effet: "zoom" },
         ],
       },
+      // Les 3 questions de sortie (acceptées le 13 décembre 2026); la 2e est propre au Commis (clé « commis-aide »)
+      questions: [
+        ["expliquer", "Comment expliqueriez-vous Le Commis à un ami?"],
+        ["commis-aide", "Qu’est-ce qui vous a le plus aidé : la liste, le souper ou Filmer?"],
+        ["hesite", "Où avez-vous hésité ou décidé d’arrêter?"],
+      ],
       benefices: [
         { titre: "Le souper, réglé à 17 h", texte: "Un premier choix et deux options avec ce que vous avez, en 20 minutes s’il le faut." },
         { titre: "Une liste pour toute la maison", texte: "Chacun ajoute de son côté; la liste se range par rayon et vous suit à l’épicerie." },
