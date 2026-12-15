@@ -29,7 +29,7 @@ begin
   r := public.gtm_proposer('etabli', 'essai', 'activation', 'activation:essai:evt-1', aide, '["entite-0001"]', 0);
   r2 := public.gtm_proposer('etabli', 'essai', 'activation', 'activation:essai:evt-1', aide, '["entite-0001"]', 0);
   p1 := (r ->> 'id')::uuid;
-  res := res || (case when (r ->> 'cree')::boolean and not (r2 ->> 'cree')::boolean and r2 ->> 'id' = r ->> 'id' then 'ok 1b une seule proposition' else 'ÉCHEC 1b ' || r || r2 end);
+  res := res || (case when (r ->> 'cree')::boolean and not (r2 ->> 'cree')::boolean and r2 ->> 'id' = r ->> 'id' then 'ok 1b une seule proposition' else 'ÉCHEC 1b ' || r::text || r2::text end);
   begin perform public.gtm_proposer('etabli', 'essai', 'activation', 'mauvaise', '{"agent": "x"}'); res := res || 'ÉCHEC 1c sortie invalide acceptée'::text;
   exception when others then res := res || 'ok 1c sortie invalide refusée'::text; end;
 
@@ -66,7 +66,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', a2, 'role', 'authenticated')::text, true);
   r2 := public.gtm_decider(p2, 1, 'approuver');
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
-  res := res || (case when (r ->> 'taches')::int = 12 and (r2 ->> 'deja')::boolean then 'ok 3a double approbation = 12 tâches, pas 24' else 'ÉCHEC 3a ' || r || r2 end);
+  res := res || (case when (r ->> 'taches')::int = 12 and (r2 ->> 'deja')::boolean then 'ok 3a double approbation = 12 tâches, pas 24' else 'ÉCHEC 3a ' || r::text || r2::text end);
   -- Changement du texte : la version périmée est refusée
   perform public.gtm_decider(p4, 1, 'modifier', null, aide || '{"observation": "v2"}');
   begin perform public.gtm_decider(p4, 1, 'approuver'); res := res || 'ÉCHEC 3b version périmée approuvée'::text;
@@ -86,37 +86,37 @@ begin
   -- Retour comme serveur pour les départs
   execute 'reset role';
   r := public.gtm_proposer('etabli', 'essai', 'activation', 'activation:essai:evt-1-bis', aide, '["entite-0001"]', 0);
-  res := res || (case when r ->> 'raison' = 'deja_refusee' then 'ok 3g proposition refusée pas resoumise' else 'ÉCHEC 3g ' || r end);
+  res := res || (case when r ->> 'raison' = 'deja_refusee' then 'ok 3g proposition refusée pas resoumise' else 'ÉCHEC 3g ' || r::text end);
 
   -- 2b. Les 12 autres sont contrôlés avant l’aide : celle qui a fini entre-temps n’en reçoit pas
   perform public.gtm_evenement_recevoir('etabli', 'essai', 'test', 'fin-9', 'first_task_completed', 'entite-0009', now());
   select id into x1 from public.gtm_executions where proposition_id = p2 and entite = 'entite-0009';
   select id into x2 from public.gtm_executions where proposition_id = p2 and entite = 'entite-0010';
   r := public.gtm_dispatch(x1);
-  res := res || (case when r ->> 'motif' = 'deja_fait' then 'ok 2b aide annulée : tâche déjà faite' else 'ÉCHEC 2b ' || r end);
+  res := res || (case when r ->> 'motif' = 'deja_fait' then 'ok 2b aide annulée : tâche déjà faite' else 'ÉCHEC 2b ' || r::text end);
   r := public.gtm_dispatch(x2);
-  res := res || (case when r ->> 'statut' = 'simulee' then 'ok 2c aide en simulation (rien ne sort)' else 'ÉCHEC 2c ' || r end);
+  res := res || (case when r ->> 'statut' = 'simulee' then 'ok 2c aide en simulation (rien ne sort)' else 'ÉCHEC 2c ' || r::text end);
 
   -- 4. Désabonnement (permission retirée) après approbation : aucun envoi, motif visible
   perform public.gtm_evenement_recevoir('etabli', 'essai', 'test', 'perm-11', 'permission_revoked', 'entite-0011', now());
   select id into x1 from public.gtm_executions where proposition_id = p2 and entite = 'entite-0011';
   r := public.gtm_dispatch(x1);
   select motif into r2 from (select to_jsonb(motif) motif from public.gtm_executions where id = x1) s;
-  res := res || (case when r ->> 'statut' = 'bloquee' and r2 #>> '{}' = 'permission_retiree' then 'ok 4 aucun envoi après retrait, motif gardé' else 'ÉCHEC 4 ' || r end);
+  res := res || (case when r ->> 'statut' = 'bloquee' and r2 #>> '{}' = 'permission_retiree' then 'ok 4 aucun envoi après retrait, motif gardé' else 'ÉCHEC 4 ' || r::text end);
 
   -- 5. 60 $ disponibles et deux tâches de 40 $ : une seule réservation
   select id into x1 from public.gtm_executions where proposition_id = p3 and entite = 'entite-b001';
   select id into x2 from public.gtm_executions where proposition_id = p3 and entite = 'entite-b002';
   r := public.gtm_dispatch(x1); r2 := public.gtm_dispatch(x2);
-  res := res || (case when r ->> 'statut' = 'simulee' and r2 ->> 'motif' = 'plafond' then 'ok 5 une réservation de 40 $, la seconde bloquée' else 'ÉCHEC 5 ' || r || r2 end);
+  res := res || (case when r ->> 'statut' = 'simulee' and r2 ->> 'motif' = 'plafond' then 'ok 5 une réservation de 40 $, la seconde bloquée' else 'ÉCHEC 5 ' || r::text || r2::text end);
 
   -- 6. Panne après soumission : statut inconnu, aucune répétition aveugle
   update public.gtm_executions set statut = 'inconnue' where id = x1;
   r := public.gtm_dispatch(x1);
   select tentative into n from public.gtm_executions where id = x1;
-  res := res || (case when r ->> 'motif' = 'verifier_chez_le_fournisseur' and n = 1 then 'ok 6 vérification chez le fournisseur, pas de 2e départ' else 'ÉCHEC 6 ' || r end);
+  res := res || (case when r ->> 'motif' = 'verifier_chez_le_fournisseur' and n = 1 then 'ok 6 vérification chez le fournisseur, pas de 2e départ' else 'ÉCHEC 6 ' || r::text end);
   r := public.gtm_dispatch(x2);
-  res := res || (case when r ->> 'motif' = 'deja_traitee' then 'ok 6b une tâche bloquée ne repart pas toute seule' else 'ÉCHEC 6b ' || r end);
+  res := res || (case when r ->> 'motif' = 'deja_traitee' then 'ok 6b une tâche bloquée ne repart pas toute seule' else 'ÉCHEC 6b ' || r::text end);
 
   -- 7. Deux espaces isolés; un bêta « payant » simulé (mode test) ne compte pas
   perform public.gtm_evenement_recevoir('etabli', 'essaib', 'test', 'beta-1', 'subscription_paid', 'entite-beta1', now(), true);
@@ -137,7 +137,7 @@ begin
   -- 9. Arrêt global puis reprise
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   r := public.gtm_arreter('etabli', 'Test d’arrêt');
-  res := res || (case when (r ->> 'taches_annulees')::int = 9 then 'ok 9a arrêt : 9 tâches en attente annulées' else 'ÉCHEC 9a ' || r end);
+  res := res || (case when (r ->> 'taches_annulees')::int = 9 then 'ok 9a arrêt : 9 tâches en attente annulées' else 'ÉCHEC 9a ' || r::text end);
   r := public.gtm_aujourdhui('etabli');
   res := res || (case when (r -> 'reglages' ->> 'arret_global')::boolean then 'ok 9b lecture toujours ouverte pendant l’arrêt' else 'ÉCHEC 9b' end);
   begin perform public.gtm_reprendre('etabli'); res := res || 'ÉCHEC 9c gestion relance'::text;
@@ -145,7 +145,7 @@ begin
   execute 'reset role';
   select id into x1 from public.gtm_executions where proposition_id = p2 and entite = 'entite-0012';
   r := public.gtm_dispatch(x1);
-  res := res || (case when r ->> 'statut' = 'annulee' then 'ok 9d aucun nouveau départ après l’arrêt' else 'ÉCHEC 9d ' || r end);
+  res := res || (case when r ->> 'statut' = 'annulee' then 'ok 9d aucun nouveau départ après l’arrêt' else 'ÉCHEC 9d ' || r::text end);
   select count(*) into n from public.console_journal where action in ('gtm.decision', 'gtm.arret') and cree > now() - interval '1 minute';
   res := res || (case when n >= 5 then 'ok 9e décisions et arrêt au journal' else 'ÉCHEC 9e ' || n end);
   begin update public.gtm_decisions set motif = 'x'; res := res || 'ÉCHEC 9f décision modifiée'::text;
