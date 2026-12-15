@@ -2149,6 +2149,8 @@
       if (/^[^/]+\/engins-reutilisables\.md$/.test(f.webkitRelativePath || "")) { parApp.engins = { brief: f }; continue; }
       // « Plateforme » (14 décembre 2026) : la liste de ce qui touche toutes les apps, tenue par la session My Prompt
       if (/^[^/]+\/plateforme-a-faire\.md$/.test(f.webkitRelativePath || "")) { parApp.plateforme = { brief: f }; continue; }
+      // « Infra » (14 décembre 2026) : même format que la plateforme, tenu par la session My Prompt
+      if (/^[^/]+\/infra-a-faire\.md$/.test(f.webkitRelativePath || "")) { parApp.infra = { brief: f }; continue; }
       const a = /(?:^|\/)produits\/([a-z]+)\/([a-z0-9][a-z0-9._-]{0,90}\.md)$/i.exec(f.webkitRelativePath || "");
       if (a && !/^(brief|feuille-de-route)\.md$/.test(a[2])) { if (pageApp(a[1])) ((parApp[a[1]] = parApp[a[1]] || {}).autres = parApp[a[1]].autres || []).push(f); continue; }
       const m = /(?:^|\/)produits\/([a-z]+)\/(brief|feuille-de-route)\.md$/.exec(f.webkitRelativePath || ""); if (!m) continue;
@@ -2164,7 +2166,7 @@
   // envoyé; une app part si un de ses fichiers est nouveau, changé ou retiré. Le premier envoi d’un navigateur envoie tout.
   const BASE_DOSSIER = "etabli-console", CLE_DERNIER = "console.briefs.dernier", CLE_FICHIERS = "console.briefs.fichiers";
   const relatif = (f) => String(f.webkitRelativePath || "").replace(/^[^/]+\//, "");
-  const prefixeApp = (k) => k === "engins" ? "engins-reutilisables.md" : k === "plateforme" ? "plateforme-a-faire.md" : `produits/${k}/`;
+  const prefixeApp = (k) => k === "engins" ? "engins-reutilisables.md" : k === "plateforme" ? "plateforme-a-faire.md" : k === "infra" ? "infra-a-faire.md" : `produits/${k}/`;
   const envoyes = () => { try { return JSON.parse(localStorage.getItem(CLE_FICHIERS) || "{}"); } catch { return {}; } };
   const fichiersApp = (x) => [x.brief, x.feuille, ...(x.autres || [])].filter(Boolean);
   function appsChangees(parApp) {
@@ -2172,7 +2174,7 @@
     return Object.keys(parApp).filter((k) => { const l = fichiersApp(parApp[k]), chemins = new Set(l.map(relatif));
       return l.some((f) => vu[relatif(f)] !== f.lastModified) || Object.keys(vu).some((c) => c.startsWith(prefixeApp(k)) && !chemins.has(c)); });
   }
-  const nomsApps = (l) => l.map((k) => k === "engins" ? "Engins" : k === "plateforme" ? "Plateforme" : nomApp[k] || k).join(", ");
+  const nomsApps = (l) => l.map((k) => k === "engins" ? "Engins" : k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : nomApp[k] || k).join(", ");
   let briefsApps = [];
   const idb = (mode, f) => new Promise((res, rej) => { const o = indexedDB.open(BASE_DOSSIER, 1); o.onupgradeneeded = () => o.result.createObjectStore("dossiers");
     o.onerror = () => rej(o.error); o.onsuccess = () => { let t, q; try { t = o.result.transaction("dossiers", mode); q = f(t.objectStore("dossiers")); } catch (e) { return rej(e); } t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }; });
@@ -2180,7 +2182,7 @@
   async function fichiersDuDossier(dir) {
     const l = [], prendre = async (h, chemin) => { const f = await h.getFile(); l.push({ name: f.name, lastModified: f.lastModified, webkitRelativePath: chemin, text: () => f.text() }); };
     for await (const [nom, h] of dir.entries()) {
-      if (h.kind === "file" && ["engins-reutilisables.md", "plateforme-a-faire.md"].includes(nom)) await prendre(h, `${dir.name}/${nom}`);
+      if (h.kind === "file" && ["engins-reutilisables.md", "plateforme-a-faire.md", "infra-a-faire.md"].includes(nom)) await prendre(h, `${dir.name}/${nom}`);
       if (h.kind === "directory" && nom === "produits") for await (const [app, ha] of h.entries()) if (ha.kind === "directory")
         for await (const [n, hf] of ha.entries()) if (hf.kind === "file" && /\.md$/i.test(n)) await prendre(hf, `${dir.name}/produits/${app}/${n}`);
     }
@@ -2218,30 +2220,34 @@
   // Les lignes du fichier : « - Quoi faire → Endroit » (l’endroit est un nom du menu, « Contenu › Textes » ou le nom d’une app).
   // « Fait » retire la ligne : la liste des lignes faites est gardée avec le fichier, dans le stockage privé (place « feuille » de sa fiche).
   const cleLigne = (t) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  // Étiquettes en fin de ligne (« [petit] », « [moyen] », « [session] ») : lues à part, jamais affichées dans le texte (14 décembre 2026)
+  const etiquettes = (t) => [...String(t || "").matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim().toLowerCase());
+  const sansEtiquettes = (t) => String(t || "").replace(/\s*\[[^\]]+\]/g, "").trim();
   function endroitPlateforme(mot) {
     const m = cleLigne(String(mot || "").split("›").pop()); if (!m) return "";
     const l = [...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"], ...Object.values(SOUS).flat(), ...Object.entries(nomApp)];
     return (l.find(([, mot2]) => cleLigne(mot2) === m) || [])[0] || "";
   }
-  function lignesPlateforme() {
+  function lignesPlateforme(liste = "plateforme") {
     if (etat.role !== "proprio") return [];
-    const x = BRIEFS.plateforme; if (!x) { setTimeout(() => chargerBrief("plateforme").then(rendre), 0); return []; }
+    const x = BRIEFS[liste]; if (!x) { if (!x) BRIEFS[liste] = { en: true }; setTimeout(() => chargerBrief(liste).then(rendre), 0); return []; }
     const f = (x.fiche || {}).brief; if (!f) return [];
     let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
     return String(f.texte).split(/\r?\n/).map((l) => /^\s*[-*]\s+(?:\[ \]\s+)?(.+)$/.exec(l)).filter(Boolean).map((m) => {
-      const [quoi, ou] = m[1].split(/\s+(?:→|->)\s+/); return { texte: quoi.trim(), vue: endroitPlateforme(ou), ou: (ou || "").trim() };
+      const tags = etiquettes(m[1]), [quoi, ...reste] = m[1].split(/\s+(?:→|->)\s+/), ou = sansEtiquettes(reste.join(" → ").split(/\s+(?:→|->)\s+/).pop() || "");
+      return { texte: sansEtiquettes(quoi), vue: endroitPlateforme(ou), ou, taille: tags.map(tailleDe).find(Boolean) || null, qui: tags.includes("session") ? "Une session" : "Francois" };
     }).filter((l) => l.texte && !faits.includes(cleLigne(l.texte)));
   }
-  async function plateformeFait(texte) {
-    const x = BRIEFS.plateforme || {}, f = (x.fiche || {}).brief; if (!f) return;
+  async function plateformeFait(texte, liste = "plateforme") {
+    const x = BRIEFS[liste] || {}, f = (x.fiche || {}).brief; if (!f) return;
     let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
-    const dans = new Set(String(f.texte).split(/\r?\n/).map((l) => cleLigne(l.replace(/^\s*[-*]\s+(?:\[ \]\s+)?/, "").split(/\s+(?:→|->)\s+/)[0])));
+    const dans = new Set(String(f.texte).split(/\r?\n/).map((l) => cleLigne(sansEtiquettes(l.replace(/^\s*[-*]\s+(?:\[ \]\s+)?/, "").split(/\s+(?:→|->)\s+/)[0]))));
     faits = [...new Set([...faits.filter((t) => dans.has(t)), cleLigne(texte)])];
-    const r = await appel({ action: "brief.envoyer", app: "plateforme", docs: { feuille: { texte: JSON.stringify(faits), modifie: new Date().toISOString() } } });
-    BRIEFS.plateforme = { ...x, fiche: r.fiche }; rendre(); toast("C’est noté comme fait.");
+    const r = await appel({ action: "brief.envoyer", app: liste, docs: { feuille: { texte: JSON.stringify(faits), modifie: new Date().toISOString() } } });
+    BRIEFS[liste] = { ...x, fiche: r.fiche }; rendre(); toast("C’est noté comme fait.");
   }
   $("#page").addEventListener("click", async (e) => { const b = e.target.closest("[data-plateforme-fait]"); if (!b) return; b.disabled = true;
-    try { await plateformeFait(b.dataset.plateformeFait); } catch (err) { b.disabled = false; toast(err.message, true); } });
+    try { await plateformeFait(b.dataset.plateformeFait, b.dataset.liste || "plateforme"); } catch (err) { b.disabled = false; toast(err.message, true); } });
   async function envoyerBriefs(fichiers) {
     const { parApp, inconnus } = briefsDuDossier(fichiers);
     if (!Object.keys(parApp).length) return toast("Aucun brief trouvé dans ce dossier. Choisissez le dossier « equipe-produit ».", true);
@@ -2258,7 +2264,7 @@
         const fiche = Object.keys(docs).length ? (await appel({ action: "brief.envoyer", app: k, docs })).fiche : avant.fiche;
         // Les autres documents : la liste envoyée remplace celle de la console (un fichier retiré du dossier sort aussi)
         let documents = avant.documents;
-        if (k !== "engins" && k !== "plateforme") documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
+        if (!["engins", "plateforme", "infra"].includes(k)) documents = (await appel({ action: "brief.documents", app: k, documents: await Promise.all((autres || []).map(async (f) => ({ nom: f.name, texte: await f.text(), modifie: new Date(f.lastModified).toISOString() }))) })).documents;
         BRIEFS[k] = { fiche, documents }; for (const c of Object.keys(DOC_LU)) if (c.startsWith(k + "/")) delete DOC_LU[c];
         const vu = envoyes(); for (const c of Object.keys(vu)) if (c.startsWith(prefixeApp(k))) delete vu[c];
         for (const f of fichiersApp(parApp[k])) vu[relatif(f)] = f.lastModified; localStorage.setItem(CLE_FICHIERS, JSON.stringify(vu));
@@ -2347,12 +2353,15 @@
   // Taux utilisé pour les services facturés en $ US : taux du marché (≈ 1,37) + ≈ 2,5 % de frais de la carte.
   const TAUX = 1.40;
   // Frais fixes en $ US par mois. À tenir à jour quand un forfait, un projet ou un domaine change.
+  // Supabase : nombre de projets actifs de l’organisation, compté à la main (Supabase › Projects). Tous sont facturés, même ceux
+  // qui ne sont pas des apps de L’Établi : la facture est commune. 26 projets le 14 décembre 2026 (10 $ US par projet de plus).
+  const PROJETS_SUPABASE = 26, PROJETS_COMPTES_LE = "14 déc. 2026";
   const FRAIS_FIXES = [
-    { poste: "Supabase Pro", detail: "25 $ + 6 projets × 10 $ − 10 $ de crédit", usd: 75 },
+    { poste: `Supabase Pro (${PROJETS_SUPABASE} projets)`, detail: `25 $ + ${PROJETS_SUPABASE} projets × 10 $ − 10 $ de crédit · toute l’organisation, compté le ${PROJETS_COMPTES_LE} : à tenir à jour`, usd: 25 + PROJETS_SUPABASE * 10 - 10 },
     { poste: "Claude Pro", detail: "abonnement pour le développement", usd: 20 },
-    { poste: "Domaines .ai (5)", detail: "lecommis, fanion, letiroir, leplumeau, legousset · 80 $ par an chacun", usd: 5 * 80 / 12 },
+    { poste: "Domaines .ai (5, à vérifier)", detail: "lecommis, fanion, letiroir, leplumeau, legousset · 80 $ par an chacun · d’autres domaines ont été ajoutés depuis (liste à vérifier dans Cloudflare › Domain Registration)", usd: 5 * 80 / 12 },
     { poste: "Ancien domaine (redirections seulement)", detail: "≈ 15 $ par an", usd: 15 / 12 },
-    { poste: "Cloudflare", detail: "forfait gratuit (5 $ si on active la réponse aux courriels)", usd: 0 },
+    { poste: "Cloudflare", detail: "forfait gratuit, à vérifier (5 $ si on active la réponse aux courriels)", usd: 0 },
     { poste: "GitHub", detail: "forfait gratuit, 2 000 minutes d'Actions par mois", usd: 0 },
   ];
   const PRIX_COMMIS_MOIS = 19.99 / 12, STRIPE_MOIS = (19.99 * 0.029 + 0.30) / 12; // en $ CA
@@ -3157,18 +3166,17 @@
     ["accord", "", "", "Worker laccord-app (app.laccord.ai), pas encore publié", "L’Accord", "horsligne", "Créée le 1er décembre 2026 : reliée au compte commun, base vide, site et app pas encore en ligne. Couleur provisoire."],
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
-  // Venus de l’ancien « Reste à faire » d’Infra : les gestes qui demandent Francois, affichés dans À faire (12 décembre 2026)
-  const sectionInfraAFaire = () => section("Infra : à faire par vous", `Relevé du ${INFRA_RELEVE}.`,
-    `<ol class="note-liste">${INFRA_A_FAIRE.filter(([, , vous]) => vous).map(([t, d]) => `<li><b>${esc(t)}</b><br><small>${esc(d)}</small></li>`).join("")}</ol>`);
-  const INFRA_A_FAIRE = [
-    ["Étendre le bêta aux autres apps", "Après l'essai du Fanion par Francois : une base de test pour les apps de groupe, la barrière et les messages simulés pour les apps solo."],
-    ["Faire valider les pages légales par un avocat", "Toutes les apps, en particulier celles du Débours et de L'Escale, écrites le 28 novembre.", true],
-    ["Essayer La Voûte avec un vrai compte", "Se connecter sur app.lavoute.ai, puis parler à Frank. L'adresse de retour et le relais ont changé le 27 novembre.", true],
-    ["Entrer le secret des courriels", "Un nouveau COURRIEL_SECRET, le même dans le Worker lecommis, le projet L’Établi – Console et Commis et le projet L’Établi – Compte, plus COURRIEL_ACTIF = 1 dans L’Établi – Compte. Les textos sont prêts depuis le 8 décembre 2026 (secrets Twilio dans L’Établi – Compte et dans le Worker du Fanion).", true],
-    ["Envoyer un texto et un courriel d'essai", "Texto : dès maintenant, une invitation du Fanion à son propre numéro (envoyée du +1 438 901-7219). Courriel : dès que son secret est entré, un vrai courriel depuis bonjour@letabli.ai, puis une réponse depuis la console. Aucun courriel n'est encore parti de la console.", true],
-    ["Laisser passer les statistiques de Cloudflare", "Le petit script de statistiques est bloqué par les règles de sécurité des sites : les visites ne sont pas comptées."],
-    ["Laisser expirer holdingai.app", "Décidé le 8 décembre 2026 : désactiver le renouvellement automatique dans Cloudflare (Domain Registration). Les vieux liens et les courriels à @holdingai.app cesseront de fonctionner à l’échéance.", true],
-  ];
+  // À faire › Infra (14 décembre 2026) : lu dans infra-a-faire.md (equipe-produit, tenu par la session My Prompt), comme la plateforme.
+  // Plus de liste écrite dans le code : la console suit le fichier envoyé par « Mettre à jour les briefs ». « Fait » retire la ligne.
+  function sectionInfraAFaire() {
+    if (etat.role !== "proprio") return "";
+    const l = lignesPlateforme("infra"), x = BRIEFS.infra;
+    const corps = !x || x.en ? `<p class="charge">Lecture…</p>` : x.erreur ? `<p class="vide alerte">La liste n’a pas pu être lue : ${esc(x.erreur)}</p>`
+      : !(x.fiche || {}).brief ? `<p class="vide">La liste arrive avec « Mettre à jour les briefs » (La Vigie).</p>`
+      : l.length ? `<div class="taches">${l.map((t) => `<div class="ligne-tache">${puce("holdingai")}<div class="ligne-raison"><span class="sorte">Infra</span><b>${esc(t.texte)}</b><small>${esc([t.ou ? `Où : ${t.ou}` : "", t.qui !== "Francois" ? t.qui : "", t.taille ? (TAILLES.find(([k]) => k === t.taille) || [])[1] : "À estimer"].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" type="button" data-plateforme-fait="${esc(t.texte)}" data-liste="infra">Fait</button></div></div>`).join("")}</div>`
+      : `<p class="vide">Rien à faire pour l’infra.</p>`;
+    return section(`Infra${l.length ? ` <span class="compte-titre">${l.length}</span>` : ""}`, "Les gestes d’infra : domaines, clés, réglages des sites. Estimation et « Fait » comme dans « Travail à faire ».", corps);
+  }
   // En direct (demande de Francois, 8 décembre 2026) : le Worker de la console visite chaque adresse (/api/etat-sites,
   // résultat gardé 2 minutes) et dit si elle répond, en combien de temps et quelle version est en ligne.
   function chargerSites(forcer) {
@@ -3367,9 +3375,8 @@
       if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir">Mettre à jour les briefs</button>` });
       if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir">Vérifier et mettre à jour</button>` }); }
     // « Plateforme » (Francois, 14 décembre 2026) : ce qui touche toutes les apps, à part, en haut de « À faire »
-    const plateforme = appSeule ? [] : [...erreurs.filter((x) => x.app === "holdingai"), ...r.filter((x) => x.app === "holdingai"),
-      ...lignesPlateforme().map((l) => ({ app: "holdingai", sorte: "Plateforme", raison: l.texte, detail: l.ou ? `Où : ${l.ou}` : "", // plus de bouton « Ouvrir … » (Francois, 14 décembre 2026)
-        gestes: `<button class="btn pale" type="button" data-plateforme-fait="${esc(l.texte)}">Fait</button>` }))];
+    // Les tâches de plateforme-a-faire.md sont dans l’onglet « Travail à faire », avec leur estimation (Francois, 14 décembre 2026)
+    const plateforme = appSeule ? [] : [...erreurs.filter((x) => x.app === "holdingai"), ...r.filter((x) => x.app === "holdingai")];
     if (!appSeule) { for (let i = r.length - 1; i >= 0; i--) if (r[i].app === "holdingai") r.splice(i, 1); for (let i = erreurs.length - 1; i >= 0; i--) if (erreurs[i].app === "holdingai") erreurs.splice(i, 1); }
     const demandes = r.filter(garde), errs = erreurs.filter(garde);
     // Découvertes : on peut créer le brouillon GTM d’ici, sans passer par La Vigie
@@ -3403,11 +3410,76 @@
   // « À faire » (ancien « Aujourd’hui », renommé par Francois le 12 décembre 2026) : 1. Décisions à prendre; 2. Suivis du CRM
   // (à faire aujourd’hui, à venir, à planifier; chaque suivi reste aussi sur sa fiche); 3. Essais à documenter. Les chiffres sont dans Applications et Finance.
   function vueAujourdhui(d) {
+    // Deux onglets (Francois, 14 décembre 2026) : « À décider » (ce qui suit) et « Travail à faire » (le propriétaire seulement : il lit les feuilles de route)
+    const onglet = etat.role === "proprio" && etat.afaire === "travail" ? "travail" : "decider";
+    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres" role="group" aria-label="Partie de « À faire »" style="margin:0 0 6px">${[["decider", "À décider"], ["travail", "Travail à faire"]]
+      .map(([k, m]) => `<button class="filtre" type="button" data-afaire="${k}" aria-pressed="${onglet === k}">${m}</button>`).join("")}</div>`;
+    if (onglet === "travail") return onglets + vueTravail(d);
+    return onglets + vueDecider(d);
+  }
+  function vueDecider(d) {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
     const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
     return fileTaches(d) + suivis + sectionInfraAFaire() +
       section("Essais à documenter", "", `<p class="vide">Pas encore branché. Ici paraîtront les essais d’une idée à documenter (ce qu’on a observé, et la décision qui suit), quand le dossier d’une idée existera dans la console.</p>`);
   }
+  // ---------- « Travail à faire » (Francois, 14 décembre 2026) : tout le travail qui reste, avec une estimation de temps.
+  // Aucune date, aucun calendrier : seulement ce qui reste et combien de temps ça prendrait. Une tâche faite disparaît.
+  // Sources, sans double saisie : les idées « Retenue » de la section « Fonctions à développer » de chaque feuille de route (colonne Effort)
+  // et plateforme-a-faire.md (étiquettes [petit] … [gros], [session]). Les deux arrivent par « Mettre à jour les briefs ».
+  // Grille : un jour = 6 h de travail. Les totaux additionnent les heures ci-dessous; une idée retenue qui attend une condition n’y entre pas.
+  const TAILLES = [["petit à moyen", "Petit à moyen", "2 à 4 h", 3], ["moyen à gros", "Moyen à gros", "environ 2 jours", 12],
+    ["petit", "Petit", "moins d’une heure", 1], ["moyen", "Moyen", "une demi-journée à une journée", 6], ["gros", "Gros", "plusieurs jours", 18]];
+  const tailleDe = (t) => { const x = String(t || "").replace(/[*_`]/g, "").trim().toLowerCase(); return (TAILLES.find(([k]) => x.startsWith(k)) || [])[0] || null; };
+  const HEURES = Object.fromEntries(TAILLES.map(([k, , , h]) => [k, h]));
+  const dureeTravail = (h) => h < 6 ? `≈ ${h} h` : `≈ ${String(Math.round(h / 6 * 10) / 10).replace(".", ",")} jour${h / 6 >= 2 ? "s" : ""}`;
+  // Les idées retenues d’une feuille de route : le tableau de la section « Fonctions à développer »
+  function ideesRetenues(texte) {
+    const m = /Fonctions à développer[^\n]*\n([\s\S]*?)(?=\n## |$)/.exec(String(texte || "")); if (!m) return [];
+    let tete = null; const l = [];
+    for (const ligne of m[1].split(/\r?\n/)) {
+      if (!ligne.startsWith("|")) continue;
+      const c = ligne.trim().replace(/^\||\|$/g, "").split("|").map((x) => x.trim());
+      if (!tete) { tete = c.map((x) => x.toLowerCase()); continue; }
+      if (/^[\s|:-]+$/.test(ligne)) continue;
+      const v = Object.fromEntries(tete.map((k, i) => [k, c[i] || ""])), st = v.statut || "";
+      if (!/^retenue?\b/i.test(st)) continue;
+      const cond = st.replace(/\s*\(\d+ déc[^)]*\)/g, "").replace(/^retenue?\s*[,:]?\s*/i, "").trim();
+      l.push({ quoi: (v["idée"] || "").replace(/[*`]/g, ""), taille: tailleDe(v.effort), cond, attente: /repouss|plus tard|ensuite|après/i.test(cond), qui: "Session de l’app" });
+    }
+    return l;
+  }
+  function vueTravail(d) {
+    const apps = APPS.map(([k]) => k).filter(pageApp);
+    const manque = ["plateforme", "infra", ...apps].filter((k) => !BRIEFS[k]);
+    if (manque.length && !etat.travailEn) { etat.travailEn = true; setTimeout(() => Promise.all(manque.map(chargerBrief)).finally(() => { etat.travailEn = false; rendre(); }), 0); }
+    if (["plateforme", "infra", ...apps].some((k) => !BRIEFS[k] || BRIEFS[k].en)) return section("Travail à faire", "", `<p class="charge">Lecture des feuilles de route…</p>`);
+    const statut = statutsApps(d), F = [["tous", "Toutes les apps"], ["beta", "Bêta"], ["dev", "Dev"], ["enligne", "En ligne"], ["veille", "En veille"]];
+    const filtre = F.some(([k]) => k === etat.filtreTravail) ? etat.filtreTravail : "tous";
+    const erreurs = apps.filter((k) => BRIEFS[k].erreur);
+    const groupes = [...["plateforme", "infra"].map((k) => [k, lignesPlateforme(k).map((l) => ({ quoi: l.texte, taille: l.taille, qui: l.qui, ou: l.ou, fait: k }))]),
+      ...apps.filter((k) => filtre === "tous" || statut[k] === filtre).map((k) => [k, ideesRetenues((((BRIEFS[k] || {}).fiche || {}).feuille || {}).texte)])]
+      .filter(([, l]) => l.length);
+    const pretes = (l) => l.filter((x) => !x.attente), heures = (l) => pretes(l).reduce((s, x) => s + (HEURES[x.taille] || 0), 0);
+    const tout = groupes.flatMap(([, l]) => l), aEstimer = pretes(tout).filter((x) => !x.taille).length;
+    const tampon = (x) => x.taille ? ((t) => `<span class="tampon neutre">${esc(t[1])}</span><small>${esc(t[2])}</small>`)(TAILLES.find(([k]) => k === x.taille)) : `<span class="tampon attente">À estimer</span>`;
+    const rang = (x) => [`<span class="nom">${esc(x.quoi)}</span>${x.attente && x.cond ? `<small>Attend : ${esc(x.cond)}</small>` : x.ou ? `<small>Où : ${esc(x.ou)}</small>` : ""}`,
+      esc(x.qui), tampon(x), x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
+    const bloc = ([k, l]) => { const p = pretes(l), a = l.filter((x) => x.attente), h = heures(l), sans = p.filter((x) => !x.taille).length;
+      const resume = [pl(p.length, "tâche", "tâches"), h ? dureeTravail(h) : "", sans ? `${sans} à estimer` : ""].filter(Boolean).join(" · ");
+      const titre = `${k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : esc(nomApp[k] || k)} <small class="gris" style="font: 400 14px/1.3 system-ui, sans-serif; margin-left: 8px">${esc(resume)}</small>${k === "plateforme" || k === "infra" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
+      return section(titre, "", table([{ t: "Tâche" }, { t: "Qui agit" }, { t: "Estimation" }, { t: "" }],
+        [...p.map(rang), ...(a.length ? [[`<small>Retenues, mais attendent une condition (${a.length}) : pas dans le total</small>`, "", "", ""], ...a.map(rang)] : [])], "")); };
+    const totalH = groupes.reduce((s, [, l]) => s + heures(l), 0);
+    return `<section class="section">${tuilesListe([["Tâches prêtes", pretes(tout).length, "", ""], ["Travail estimé", totalH ? dureeTravail(totalH) : "—", "", ""],
+        ["À estimer", aEstimer, "", ""], ["Attendent une condition", tout.filter((x) => x.attente).length, "pas dans le total", ""]])}
+      <p class="sous">Tout le travail qui reste, avec le temps qu’il prendrait. Aucune date ni calendrier : une tâche faite disparaît. Grille : petit, moins d’une heure (1 h); petit à moyen, 2 à 4 h (3 h); moyen, une demi-journée à une journée (6 h); gros, plusieurs jours (3 jours). Un jour = 6 h.</p>
+      <div class="filtres" role="group" aria-label="Filtrer par statut d’app">${F.map(([k, m]) => `<button class="filtre" type="button" data-filtre-travail="${k}" aria-pressed="${filtre === k}">${m}</button>`).join("")}</div></section>` +
+      (erreurs.length ? `<div class="bandeau">Feuilles de route illisibles : ${esc(erreurs.map((k) => nomApp[k] || k).join(", "))}. Rechargez la page pour réessayer.</div>` : "") +
+      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour les briefs » (La Vigie).</p>`));
+  }
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-afaire], [data-filtre-travail]"); if (!b) return;
+    if (b.dataset.afaire) etat.afaire = b.dataset.afaire; else etat.filtreTravail = b.dataset.filtreTravail; rendre(); });
   // Le Fanion : l'événement utile est « première invitation envoyée » (journal des envois, 30 derniers jours, sans les essais)
   function activationFanion() {
     if (!etat.crm) return { cellule: `<span class="gris">Lecture…</span>`, taux: `<span class="gris">—</span>` };
@@ -3471,6 +3543,9 @@
     };
     const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
+      // Tableau blanc des apps (statuts, prochaines dates), page Claude privée de Francois (15 décembre 2026)
+      section("Tableau blanc", "Toutes les apps d’un coup d’œil : statut, prochaines dates et prochaine étape. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.",
+        `<p><a class="btn" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer">Ouvrir le tableau blanc</a></p>`) +
       (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Rechargez la page pour réessayer.</p>` : "") +
       section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
@@ -4616,14 +4691,22 @@
         <div class="gestes"><button class="btn pale" data-voir-decouverte="${esc(b.decouverte_id)}">Voir la découverte</button></div>` : ""}
     </article>`;
   }
+  // Activation : sur 30 jours, la part des groupes (ou comptes) qui ont fait leur première vraie tâche. Jamais de chiffre inventé.
+  const MOTS_ACTIVATION = { fanion: ["groupe créé", "groupes créés", "a joué sa première partie", "ont joué leur première partie"] };
+  function activationApp(d, app) {
+    const a = (d.gtmActivation || []).find((x) => x.app === app);
+    if (!a || !a.demarres) return null;
+    const m = MOTS_ACTIVATION[app] || ["compte démarré", "comptes démarrés", "a fait sa première tâche", "ont fait leur première tâche"];
+    return { taux: a.taux, texte: `${a.premiere_tache} sur ${a.demarres} ${a.demarres > 1 ? m[1] : m[0]} ${a.premiere_tache > 1 ? m[3] : m[2]} (30 derniers jours)` };
+  }
   function vueGtm(d) {
-    const g = gtmDe(d);
+    const g = gtmDe(d), fa = activationApp(d, "fanion"), sy = d.gtmSynchro;
     if (g.erreur) return section("GTM", "", `<div class="bandeau">Le GTM n’a pas pu être lu : ${esc(g.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
     const brouillons = g.brouillons.filter(pourApp), produits = g.produits.filter(pourApp);
     return `<section class="section">${tuilesListe([
         ["Brouillons", brouillons.length, `${brouillons.filter((b) => b.statut === "a_valider").length} à valider`, ""],
         ["Campagnes", 0, "aucune lancée (simulation)", ""],
-        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."]] /* tuile « Dépenses » retirée : l’argent est dans Finance (Francois, 12 décembre 2026) */)}</section>` +
+        fa ? ["Activation · Le Fanion", `${fa.taux} %`, fa.texte, ""] : ["Activation · Le Fanion", "", "", sy && sy.pret === false ? "Données indisponibles : Le Fanion n’a pas pu être lu au complet." : sy && sy.erreur ? `Données indisponibles : ${sy.erreur}` : "Données indisponibles : aucun groupe créé dans les 30 derniers jours."]] /* tuile « Dépenses » retirée : l’argent est dans Finance (Francois, 12 décembre 2026) */)}</section>` +
       section("Mode d’exécution", "",
         table([{ t: "" }, { t: "État" }, { t: "Détail" }], [
           [`<span class="nom">Mode</span>`, `<span class="tampon attente">Simulation</span>`, "Le GTM prépare et trace; il n’envoie, ne publie et n’achète rien."],
@@ -4638,7 +4721,8 @@
       section("Campagnes", "", `<p class="vide">Aucune campagne.</p>`) +
       section("Résultats", "Attribués aux campagnes quand les événements des apps seront raccordés.",
         table([{ t: "Mesure" }, { t: "Valeur" }], [
-          [`<span class="nom">Activation</span>`, indispo("Les événements d’usage ne sont pas encore raccordés.")],
+          [`<span class="nom">Activation · Le Fanion</span><small>vrais groupes, lus sans rien changer dans l’app</small>`, fa ? `<b>${fa.taux} %</b><small>${esc(fa.texte)}</small>` : indispo("Aucun groupe créé dans les 30 derniers jours, ou Le Fanion n’a pas pu être lu.")],
+          [`<span class="nom">Activation · autres apps</span>`, indispo("Pas encore raccordées : Le Commis et Le Débours viennent ensuite.")],
           [`<span class="nom">Conversion payante</span>`, indispo("Les paiements ne sont pas encore reliés aux campagnes.")],
           [`<span class="nom">Coûts attribués</span>`, indispo("Aucune campagne.")]], "")) +
       section("Canaux", "", table([{ t: "Canal" }, { t: "État" }], [
@@ -4718,7 +4802,8 @@
     const d = etat.d; if (!d) return;
     const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length
       + problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule).length;
-    const outils = etat.role === "proprio" ? [...OUTILS, ["engins", "Engins"], ["acces", "Accès"]] : OUTILS;
+    // Engins juste au-dessus de Journal (Francois, 14 décembre 2026)
+    const outils = etat.role === "proprio" ? [...OUTILS.slice(0, -1), ["engins", "Engins"], OUTILS[OUTILS.length - 1], ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
     const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
@@ -4829,6 +4914,15 @@
     const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
     d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
     d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
+    // Activation réelle (GTM lot 1, 14 décembre 2026) : les événements du Fanion sont relus, puis comptés par la base (sans les comptes test)
+    // La relecture se fait en arrière-plan (au plus une fois aux 10 minutes) pour ne pas ralentir l’ouverture de la console.
+    const lireActivation = async () => { try { d.gtmActivation = (await rpc("gtm_aujourdhui", { p_espace: etat.espace })).activation || []; } catch (e) { d.gtmActivation = null; } };
+    await lireActivation();
+    if (etat.espace === "etabli" && !(Date.now() - (etat.gtmSynchroLe || 0) < 10 * 60e3)) {
+      etat.gtmSynchroLe = Date.now();
+      appel({ action: "gtm.synchro" }).then(async (r) => { d.gtmSynchro = r; if (r.recus) { await lireActivation(); if (etat.vue === "gtm") rendre(); } })
+        .catch((e) => { d.gtmSynchro = { erreur: e.message }; etat.gtmSynchroLe = 0; });
+    }
   }
   async function agir(corps, fait, frais) {
     try { await appel(corps); etat.frais = frais || null; toast(fait); await charger(true); }

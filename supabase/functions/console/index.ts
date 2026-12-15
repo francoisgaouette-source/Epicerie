@@ -134,6 +134,36 @@ async function donneesFanion() {
   };
 }
 
+// Équipe de commercialisation IA (GTM), lot 1 (Francois, 14 décembre 2026) : les vrais événements du Fanion, en lecture seule.
+// Lus par le même pont que la console (console-pont du projet Le Fanion, action « fanion », avec la connexion de la personne) :
+// rien n'est changé ni déployé dans Le Fanion. Un groupe créé = « task_started »; un groupe qui a au moins une partie =
+// « first_task_completed », daté de sa dernière partie vue (le pont ne donne pas la première; la date sert seulement à la fenêtre de 30 jours).
+// Le groupe n'est jamais nommé : un pseudonyme (HMAC) remplace son identifiant. Sans lecture complète, rien n'est envoyé.
+const FANION_PONT = "https://iuoaiambosdpsvsymupz.supabase.co/functions/v1/console-pont";
+async function pseudonyme(texte: string) {
+  const cle = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", cle, new TextEncoder().encode(texte)));
+  return "fanion-" + [...sig.slice(0, 12)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+// deno-lint-ignore no-explicit-any
+async function gtmFanion(admin: any, jeton: string) {
+  const r = await fetch(FANION_PONT, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ action: "fanion" }) });
+  // deno-lint-ignore no-explicit-any
+  const f = await r.json().catch(() => ({})) as any;
+  if (!r.ok || !f.pret || !Array.isArray(f.groupes)) return { pret: false, recus: 0, groupes: 0 };
+  const depuis = Date.now() - 90 * 864e5, evts: [string, string, string, number][] = [];
+  for (const g of f.groupes) {
+    const cree = Number(g.cree) || 0; if (!cree || cree < depuis || !g.id) continue;
+    const ent = await pseudonyme("groupe:" + g.id);
+    evts.push([`groupe:${g.id}:cree`, "task_started", ent, cree]);
+    if (Number(g.parties) > 0) evts.push([`groupe:${g.id}:premiere`, "first_task_completed", ent, Math.max(cree, Number(g.derniere_partie) || cree)]);
+  }
+  const res = await Promise.all(evts.map(([sid, type, ent, quand]) => admin.rpc("gtm_evenement_recevoir", { p_espace: "etabli", p_app: "fanion", p_source: "fanion",
+    p_source_id: sid, p_type: type, p_entite: ent, p_survenu: new Date(quand).toISOString(), p_mode_test: false })));
+  if (res.some((x) => x.error)) throw new Refus("Les événements du Fanion n'ont pas pu être gardés.", 500);
+  return { pret: true, recus: res.filter((x) => x.data === true).length, groupes: evts.filter((e) => e[1] === "task_started").length };
+}
+
 Deno.serve(async (req: Request) => {
   const CORS = cors(req.headers.get("Origin") || "");
   const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -177,6 +207,8 @@ Deno.serve(async (req: Request) => {
     if (action === "classement") return json({ classement: await listeClassement(admin) });
     // Versions bêta en ligne : chaque adresse de la liste est essayée au chargement de la console
     if (action === "betas") return json({ betas: await listeBetas() });
+    // GTM : relire les vrais événements du Fanion (lecture seule; chaque événement n'est gardé qu'une fois)
+    if (action === "gtm.synchro") return json(await gtmFanion(admin, jeton));
     // Briefs internes des apps : le propriétaire seulement, même pour lire
     if (action.startsWith("brief.")) return json(await actionBrief(action, b, admin, noter, role));
     if (role !== "proprio" && role !== "gestion") throw new Refus("Votre accès permet seulement de consulter.", 403);
