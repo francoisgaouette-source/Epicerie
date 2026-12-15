@@ -880,3 +880,34 @@ th .tri-col:hover { text-decoration: underline; }
 .circ-jeu { margin: 10px 0; }
 .circ-jeu .manque { color: #B3302A; }
 @media (max-width: 720px) { .circ-ligne { grid-template-columns: minmax(0, 1fr); } }
+/* GTM › Agents et Bêta en direct (15 décembre 2026) */
+.eng-et.pause { background: var(--ligne); color: var(--gris); }
+.ag-grille { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.ag-carte { display: grid; gap: 8px; padding-bottom: 16px; }
+.ag-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ag-tete h4 { margin: 0; }
+.ag-cadence { margin: -6px 0 0; color: var(--gris); font-size: 13.5px; }
+.ag-dl { margin: 0; display: grid; gap: 2px; }
+.ag-dl dt { font-size: 12.5px; font-weight: 650; color: var(--gris); margin-top: 6px; }
+.ag-dl dd { margin: 0; font-size: 14.5px; }
+.vide-mot { color: var(--gris); font-style: italic; }
+.ag-carte > .btn { justify-self: start; margin-top: 4px; }
+.ag-beta { border-top: 1px solid var(--ligne); padding-top: 8px; }
+.ag-beta h5 { margin: 0 0 4px; font-size: 13px; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+.ag-decroche { font-size: 14.5px; line-height: 1.5; }
+.ag-decroche p { margin: 6px 0; }
+.ag-decroche .rangee { display: flex; flex-wrap: wrap; gap: 6px; }
+.ag-dec { font-weight: 650; color: var(--marque); }
+.bd-grille { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.bd-app h4 { margin: 0 0 8px; }
+.bd-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.bd-etapes li { display: grid; grid-template-columns: 9.5em 1fr 2.5em 3em; align-items: center; gap: 8px; font-size: 14px; border-radius: 8px; padding: 2px 4px; }
+.bd-etapes li.pire { background: #FBE7DA; }
+.bd-etapes b { text-align: right; font-variant-numeric: tabular-nums; }
+.bd-etapes small { color: var(--gris); text-align: right; font-variant-numeric: tabular-nums; }
+.bd-barre { height: 10px; background: var(--ligne); border-radius: 99px; overflow: hidden; }
+.bd-barre span { display: block; height: 100%; background: var(--marque); border-radius: 99px; }
+.bd-etapes li.pire .bd-barre span { background: #D9662F; }
+.bd-note { margin: 10px 0 2px; font-size: 13.5px; color: var(--gris); }
+@media (prefers-color-scheme: dark) { .bd-etapes li.pire { background: rgb(217 102 47 / .18); } }
+@media (max-width: 560px) { .bd-etapes li { grid-template-columns: 7.5em 1fr 2em 2.8em; font-size: 13px; } }

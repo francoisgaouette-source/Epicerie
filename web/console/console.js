@@ -3112,6 +3112,96 @@
       chiffres([[nps == null ? "–" : (nps > 0 ? "+" : "") + nps, "recommandation (NPS, 90 jours)"], [recents.length, "réponses au sondage (90 jours)"]]) +
       table([{ t: "Note", n: 1 }, { t: "Pourquoi" }, { t: "Foyer ou groupe" }, { t: "Quand" }], so.slice(0, 100).map((x) => [`<b>${x.note}</b> ${puce(x.app || "commis")}`, esc(x.raison || ""), esc(x.foyer || ""), esc(moment(x.cree))]), "Aucune réponse au sondage pour l'instant."));
   }
+  // ---------- GTM › Agents et Bêta en direct (Francois, 15 décembre 2026 : « Envoie 1 et 2 »)
+  // Les agents viennent de gtm_agents (base de la console); rien n’est inventé : sans action, la carte dit « Pas encore actif ».
+  // L’entonnoir lit les codes testeur, les événements et les réponses du bêta (compte commun) : lecture seulement, rien n’est envoyé.
+  const ETAPES_BETA = [["code", "Code créé"], ["arrivee", "Arrivée"], ["m1", "1re mission réussie"], ["m3", "3e mission réussie"], ["reponses", "Réponses de fin"]];
+  // Une seule correction par étape, écrite d’avance (aucun appel à l’IA); Francois l’approuve, la modifie ou la refuse
+  const CORRECTIONS_BETA = {
+    arrivee: "Francois écrit lui-même aux testeurs qui n’ont pas encore utilisé leur code, avec le lien direct. La console ne leur envoie rien.",
+    m1: "Proposer la première mission dès l’arrivée, avec le guide, au lieu de la laisser dans le menu.",
+    m3: "Dès qu’une mission est réussie, montrer tout de suite la suivante et combien il en reste.",
+    reponses: "Afficher les questions de fin juste après la 3e mission, quand le testeur est encore dans l’app.",
+  };
+  const lireAgents = (d) => rpc("console_gtm_agents", { p_espace: etat.espace }).then((r) => { d.gtmAgents = (r || {}).agents || []; d.gtmBeta = (r || {}).beta || []; }, (e) => { d.gtmAgents = { erreur: e.message }; });
+  function entonnoirBeta(d) {
+    const e = d.betaEntonnoir; if (!e || e.erreur) return null;
+    const apps = (e.apps || []).map((a) => { const n = ETAPES_BETA.map(([k]) => (a.etapes || {})[k] || 0); let pire = null;
+      for (let i = 1; i < n.length; i++) { const perdus = n[i - 1] - n[i]; if (perdus > 0 && (!pire || perdus > pire.perdus)) pire = { i, perdus, de: n[i - 1] }; }
+      return { ...a, n, pire }; });
+    let pire = null; for (const a of apps) if (a.pire && (!pire || a.pire.perdus > pire.perdus)) pire = { ...a.pire, app: a };
+    return { ...e, apps, pire };
+  }
+  function blocDecrochage(en) {
+    if (!en || !en.pire) return `<p class="vide">Pas encore de décrochage à montrer : aucun testeur n’a encore franchi d’étape.</p>`;
+    const p = en.pire, k = ETAPES_BETA[p.i][0], app = p.app.app, prop = ((etat.d || {}).gtmBeta || []).find((x) => x.cle === `beta:${app}:${k}`);
+    const texte = prop && prop.texte ? prop.texte : CORRECTIONS_BETA[k] || "", st = prop ? prop.statut : "a_valider";
+    const fin = st === "approuvee" ? "Approuvée par vous. Rien n’est envoyé : c’est à vous de l’appliquer." : st === "refusee" ? `Refusée${prop.motif ? ` : ${prop.motif}` : "."}` : "";
+    const gestes = `data-app="${esc(app)}" data-etape="${k}" data-perdus="${p.perdus}" data-de="${p.de}"`;
+    return `<div class="ag-decroche"><b>Où ça décroche :</b> ${esc(nomApp[app] || app)}, entre « ${esc(ETAPES_BETA[p.i - 1][1])} » et « ${esc(ETAPES_BETA[p.i][1])} » : ${p.perdus} sur ${p.de} s’arrêtent.
+      <p><b>Correction proposée${prop && prop.version > 1 ? " (votre version)" : ""} :</b> ${esc(texte)}</p>
+      ${fin ? `<p class="ag-dec">${esc(fin)}</p>` : `<div class="rangee"><button class="btn" data-beta-dec="approuver" ${gestes}>Approuver</button><button class="btn pale" data-beta-dec="modifier" ${gestes}>Modifier</button><button class="btn pale" data-beta-dec="refuser" ${gestes}>Refuser</button></div>`}</div>`;
+  }
+  function vueAgents(d) {
+    const A = d.gtmAgents;
+    if (!A) return `<p class="charge">Lecture…</p>`;
+    if (A.erreur) return `<p class="vide alerte">Les agents n’ont pas pu être lus : ${esc(A.erreur)}</p>`;
+    const actifs = A.filter((a) => a.etat === "actif").length, en = entonnoirBeta(d);
+    const carte = (a) => { const marche = a.etat === "actif", prop = a.proposition, cout = a.cout_mois_cents;
+      const decroche = a.role === "analyste" || a.role === "activation";
+      return `<article class="fx-theme ag-carte"><div class="ag-tete"><h4>${esc(a.nom)}</h4><span class="eng-et ${marche ? "partage" : "pause"}">${marche ? "En marche" : "En pause"}</span></div>
+        <p class="ag-cadence">${esc(a.cadence || "")}</p>
+        <dl class="ag-dl"><dt>Rôle</dt><dd>${esc(a.mission || "")}</dd>
+        <dt>Indicateur suivi</dt><dd>${a.indicateur ? esc(a.indicateur) : `<span class="vide-mot">À préciser</span>`}</dd>
+        <dt>Proposition de la semaine</dt><dd>${prop ? esc(prop.texte) : `<span class="vide-mot">Pas encore actif</span>`}</dd>
+        <dt>Coût IA du mois</dt><dd>${cout != null ? esc(argent(cout, "usd")) : `<span class="vide-mot">Pas encore actif</span>`}</dd></dl>
+        ${decroche ? `<div class="ag-beta"><h5>Bêta en direct</h5>${blocDecrochage(en)}</div>` : ""}
+        <button class="btn pale" data-agent-etat="${esc(a.role)}" data-vers="${marche ? "arrete" : "actif"}">${marche ? "Mettre en pause" : "Mettre en marche"}</button></article>`; };
+    return section(`Agents <span class="compte-titre">${A.length}</span>`, actifs ? `${actifs} en marche sur ${A.length}.` : "Tous en pause : aucun agent n’agit encore. Un agent en marche prépare des propositions; rien ne part sans votre accord.",
+      `<div class="fx-grille ag-grille">${A.map(carte).join("")}</div>`);
+  }
+  function vueBetaDirect(d) {
+    const en = entonnoirBeta(d);
+    if (!d.betaEntonnoir) return `<p class="charge">Lecture…</p>`;
+    if (!en) return `<p class="vide alerte">Le bêta n’a pas pu être lu : ${esc(d.betaEntonnoir.erreur || "")}</p>`;
+    const app = (a) => { const max = Math.max(1, a.n[0]);
+      return `<article class="fx-theme bd-app"><h4>${esc(nomApp[a.app] || a.nom || a.app)}</h4>
+        <ol class="bd-etapes">${ETAPES_BETA.map(([k, mot], i) => { const pire = a.pire && a.pire.i === i;
+          return `<li class="${pire ? "pire" : ""}"><span class="bd-mot">${esc(mot)}</span><span class="bd-barre"><span style="width:${Math.round(a.n[i] / max * 100)}%"></span></span><b>${a.n[i]}</b>${i && a.n[i - 1] ? `<small>${Math.round(a.n[i] / a.n[i - 1] * 100)} %</small>` : "<small></small>"}</li>`; }).join("")}</ol>
+        ${a.pire ? `<p class="bd-note">Le plus gros décrochage : entre « ${esc(ETAPES_BETA[a.pire.i - 1][1])} » et « ${esc(ETAPES_BETA[a.pire.i][1])} » (${a.pire.perdus} sur ${a.pire.de}).</p>` : `<p class="bd-note">Personne n’a encore commencé.</p>`}
+        ${a.note ? `<p class="bd-note">${esc(a.note)}</p>` : ""}</article>`; };
+    return section("Bêta en direct", `Lu à ${esc(new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date(en.maj || Date.now())))}. Lecture seulement : rien n’est envoyé aux testeurs. Les testeurs internes ne sont pas comptés.`,
+      `<div class="fx-grille bd-grille">${en.apps.map(app).join("")}</div>`) +
+      section("Analyste et Activation", "L’étape où le plus de gens décrochent, toutes apps confondues, et une seule correction.", `<article class="fx-theme">${blocDecrochage(en)}</article>`);
+  }
+  // Gestes des Agents et du Bêta en direct : tout passe par la base (propriétaire seulement); rien n’est envoyé aux testeurs
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-agent-etat],[data-beta-dec]"); if (!b || !etat.d || b.disabled) return;
+    const d = etat.d;
+    try {
+      b.disabled = true;
+      if (b.dataset.agentEtat) {
+        await rpc("console_gtm_agent_etat", { p_espace: etat.espace, p_role: b.dataset.agentEtat, p_etat: b.dataset.vers });
+        await lireAgents(d); rendre(); toast(b.dataset.vers === "actif" ? "En marche. Il ne fera rien sans votre accord." : "En pause."); return;
+      }
+      const { app, etape } = b.dataset, perdus = Number(b.dataset.perdus), de = Number(b.dataset.de), quoi = b.dataset.betaDec;
+      const deja = (d.gtmBeta || []).find((x) => x.cle === `beta:${app}:${etape}`), texte = deja && deja.texte ? deja.texte : CORRECTIONS_BETA[etape];
+      let motif = null, contenu = null;
+      if (quoi === "modifier") {
+        const r = await saisir({ titre: "Modifier la correction", info: "Votre version remplace celle proposée. Elle reste à approuver.", texte, bouton: "Garder ma version", etiquette: "Correction" });
+        if (!r || !r.texte) { b.disabled = false; return; }
+        contenu = { schema_version: 1, agent: "analyste", action: "correction_beta", etape, texte: r.texte.slice(0, 500), perdus, de };
+      }
+      if (quoi === "refuser") {
+        const r = await saisir({ titre: "Refuser la correction", info: `« ${texte} »`, bouton: "Refuser", etiquette: "Pourquoi? (une phrase)" });
+        if (!r || !r.texte) { b.disabled = false; return; }
+        motif = r.texte.slice(0, 500);
+      }
+      const p = await rpc("console_beta_correction", { p_espace: etat.espace, p_app: app, p_etape: etape, p_texte: texte, p_perdus: perdus, p_de: de });
+      await rpc("gtm_decider", { p_id: p.id, p_version: p.version, p_action: quoi, p_motif: motif, p_contenu: contenu });
+      await lireAgents(d); rendre(); toast(quoi === "approuver" ? "Approuvée. Rien n’est envoyé aux testeurs." : quoi === "refuser" ? "Refusée." : "Votre version est gardée; elle reste à approuver.");
+    } catch (err) { b.disabled = false; toast(err.message, true); }
+  });
   function vueViralite(d) {
     const per = etat.viralitePeriode || "30", depuis = per === "30" ? Date.now() - 30 * JOUR : 0;
     const v = etat.viralite;
@@ -3303,7 +3393,7 @@
     // Infra repliable comme Contenu : une page par bloc (Francois, 12 décembre 2026; « Outils » reste un simple titre)
     infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
-    gtm: [["gtm", "Campagnes"], ["viralite", "Viralité"]],
+    gtm: [["gtm", "Campagnes"], ["agents", "Agents"], ["beta-direct", "Bêta en direct"], ["viralite", "Viralité"]], // Agents et Bêta en direct (Francois, 15 décembre 2026)
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
@@ -4867,7 +4957,7 @@
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
+    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
@@ -4952,6 +5042,11 @@
     d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
     // Activation réelle (GTM lot 1, 14 décembre 2026) : les événements du Fanion sont relus, puis comptés par la base (sans les comptes test)
     // La relecture se fait en arrière-plan (au plus une fois aux 10 minutes) pour ne pas ralentir l’ouverture de la console.
+    // GTM › Agents (base de la console) et Bêta en direct (compte commun, lecture seulement), 15 décembre 2026
+    if ((d.role || etat.role) === "proprio") { // le rôle n’est pas encore dans etat au premier chargement
+      lireAgents(d).then(() => { if (["agents", "beta-direct"].includes(etat.vue)) rendre(); });
+      pontApp("compte", { action: "beta_entonnoir" }).then((r) => { d.betaEntonnoir = r; }, (e) => { d.betaEntonnoir = { erreur: e.message }; }).then(() => { if (["agents", "beta-direct"].includes(etat.vue)) rendre(); });
+    }
     const lireActivation = async () => { try { d.gtmActivation = (await rpc("gtm_aujourdhui", { p_espace: etat.espace })).activation || []; } catch (e) { d.gtmActivation = null; } };
     await lireActivation();
     if (etat.espace === "etabli" && !(Date.now() - (etat.gtmSynchroLe || 0) < 10 * 60e3)) {
