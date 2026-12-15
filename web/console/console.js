@@ -2029,7 +2029,7 @@
     const parts = [
       CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k]) : "", // La Donne : le circuit des jeux (engin commun, 14 décembre 2026)
       env.length || pbs.length ? section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur.",
-        (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir À faire.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
+        (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir En cours.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
       trouv.length ? section("Trouvailles à traiter", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).", liste(trouv.map((x) => ficheTrouvaille(x)), "")) : "",
       an.length ? section("Animations", parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + ".", `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`) : "",
     ].filter(Boolean);
@@ -2235,7 +2235,7 @@
     let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
     return String(f.texte).split(/\r?\n/).map((l) => /^\s*[-*]\s+(?:\[ \]\s+)?(.+)$/.exec(l)).filter(Boolean).map((m) => {
       const tags = etiquettes(m[1]), [quoi, ...reste] = m[1].split(/\s+(?:→|->)\s+/), ou = sansEtiquettes(reste.join(" → ").split(/\s+(?:→|->)\s+/).pop() || "");
-      return { texte: sansEtiquettes(quoi), vue: endroitPlateforme(ou), ou, taille: tags.map(tailleDe).find(Boolean) || null, qui: tags.includes("session") ? "Une session" : "Francois" };
+      return { texte: sansEtiquettes(quoi), vue: endroitPlateforme(ou), ou, taille: tags.map(tailleDe).find(Boolean) || null, qui: tags.includes("session") ? "Une session" : "Francois", urgent: tags.includes("urgent") };
     }).filter((l) => l.texte && !faits.includes(cleLigne(l.texte)));
   }
   async function plateformeFait(texte, liste = "plateforme") {
@@ -3168,14 +3168,13 @@
   ];
   // À faire › Infra (14 décembre 2026) : lu dans infra-a-faire.md (equipe-produit, tenu par la session My Prompt), comme la plateforme.
   // Plus de liste écrite dans le code : la console suit le fichier envoyé par « Mettre à jour les briefs ». « Fait » retire la ligne.
+  // « En cours » (Francois, 15 décembre 2026) : seulement les tâches d’infra à très court terme, marquées [urgent] dans le fichier,
+  // juste sous Plateforme. Sans marque, rien ne paraît ici; toute la liste reste dans « Travail à faire » avec son estimation.
   function sectionInfraAFaire() {
     if (etat.role !== "proprio") return "";
-    const l = lignesPlateforme("infra"), x = BRIEFS.infra;
-    const corps = !x || x.en ? `<p class="charge">Lecture…</p>` : x.erreur ? `<p class="vide alerte">La liste n’a pas pu être lue : ${esc(x.erreur)}</p>`
-      : !(x.fiche || {}).brief ? `<p class="vide">La liste arrive avec « Mettre à jour les briefs » (La Vigie).</p>`
-      : l.length ? `<div class="taches">${l.map((t) => `<div class="ligne-tache">${puce("holdingai")}<div class="ligne-raison"><span class="sorte">Infra</span><b>${esc(t.texte)}</b><small>${esc([t.ou ? `Où : ${t.ou}` : "", t.qui !== "Francois" ? t.qui : "", t.taille ? (TAILLES.find(([k]) => k === t.taille) || [])[1] : "À estimer"].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" type="button" data-plateforme-fait="${esc(t.texte)}" data-liste="infra">Fait</button></div></div>`).join("")}</div>`
-      : `<p class="vide">Rien à faire pour l’infra.</p>`;
-    return section(`Infra${l.length ? ` <span class="compte-titre">${l.length}</span>` : ""}`, "Les gestes d’infra : domaines, clés, réglages des sites. Estimation et « Fait » comme dans « Travail à faire ».", corps);
+    const l = lignesPlateforme("infra").filter((t) => t.urgent);
+    if (!l.length) return "";
+    return section(`Infra <span class="compte-titre">${l.length}</span>`, "", `<div class="taches">${l.map((t) => `<div class="ligne-tache">${puce("holdingai")}<div class="ligne-raison"><span class="sorte">Infra</span><b>${esc(t.texte)}</b><small>${esc([t.ou ? `Où : ${t.ou}` : "", t.qui !== "Francois" ? t.qui : "", t.taille ? (TAILLES.find(([k]) => k === t.taille) || [])[1] : "À estimer"].filter(Boolean).join(" · "))}</small></div><div class="ligne-gestes"><button class="btn pale" type="button" data-plateforme-fait="${esc(t.texte)}" data-liste="infra">Fait</button></div></div>`).join("")}</div>`);
   }
   // En direct (demande de Francois, 8 décembre 2026) : le Worker de la console visite chaque adresse (/api/etat-sites,
   // résultat gardé 2 minutes) et dit si elle répond, en combien de temps et quelle version est en ligne.
@@ -3247,7 +3246,7 @@
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
   // Arborescence de Francois (document « Arborescence », 8 décembre 2026) : Messages juste sous Aujourd’hui; CRM et Finance au menu principal;
   // Outils = Automatisations, Infra, Journal, Accès
-  const SECTIONS = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
+  const SECTIONS = [["aujourdhui", "En cours"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
   const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]]; // + Engins et Accès pour le propriétaire
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
@@ -3403,7 +3402,7 @@
       tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien n’attend de geste pour cette app.</span></p></div>`);
     const secPlateforme = etat.app ? "" : section(`Plateforme${plateforme.length ? ` <span class="compte-titre">${plateforme.length}</span>` : ""}`, "Ce qui touche toutes les apps : le compte commun, l’enveloppe des testeurs, les courriels, les briefs, la console.",
       plateforme.length ? `<div class="taches">${plateforme.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien à faire pour la plateforme.</span></p></div>`);
-    return secPlateforme + section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
+    return secPlateforme + (etat.app ? "" : sectionInfraAFaire()) + section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
         tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
       (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "");
   }
@@ -3412,7 +3411,7 @@
   function vueAujourdhui(d) {
     // Deux onglets (Francois, 14 décembre 2026) : « À décider » (ce qui suit) et « Travail à faire » (le propriétaire seulement : il lit les feuilles de route)
     const onglet = etat.role === "proprio" && etat.afaire === "travail" ? "travail" : "decider";
-    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres" role="group" aria-label="Partie de « À faire »" style="margin:0 0 6px">${[["decider", "À décider"], ["travail", "Travail à faire"]]
+    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres" role="group" aria-label="Partie de « En cours »" style="margin:0 0 6px">${[["decider", "À décider"], ["travail", "Travail à faire"]]
       .map(([k, m]) => `<button class="filtre" type="button" data-afaire="${k}" aria-pressed="${onglet === k}">${m}</button>`).join("")}</div>`;
     if (onglet === "travail") return onglets + vueTravail(d);
     return onglets + vueDecider(d);
@@ -3420,7 +3419,7 @@
   function vueDecider(d) {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
     const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
-    return fileTaches(d) + suivis + sectionInfraAFaire() +
+    return fileTaches(d) + suivis +
       section("Essais à documenter", "", `<p class="vide">Pas encore branché. Ici paraîtront les essais d’une idée à documenter (ce qu’on a observé, et la décision qui suit), quand le dossier d’une idée existera dans la console.</p>`);
   }
   // ---------- « Travail à faire » (Francois, 14 décembre 2026) : tout le travail qui reste, avec une estimation de temps.
@@ -4820,7 +4819,7 @@
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
-    $("#barre-bas").innerHTML = [["aujourdhui", "À faire"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
+    $("#barre-bas").innerHTML = [["aujourdhui", "En cours"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
       `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
