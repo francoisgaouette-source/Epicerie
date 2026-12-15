@@ -3538,9 +3538,6 @@
     };
     const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
-      // Tableau blanc des apps (statuts, prochaines dates), page Claude privée de Francois (15 décembre 2026)
-      section("Tableau blanc", "Toutes les apps d’un coup d’œil : statut, prochaines dates et prochaine étape. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.",
-        `<p><a class="btn" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer">Ouvrir le tableau blanc</a></p>`) +
       (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Rechargez la page pour réessayer.</p>` : "") +
       section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
@@ -4822,9 +4819,11 @@
     const sous = SOUS[actif] && !SOUS_MENU.includes(actif) ? `<div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(titre)}">${SOUS[actif].map(([k, m]) => `<button class="onglet-app" role="tab" type="button" data-vue="${k}" aria-selected="${v === k}">${esc(m)}</button>`).join("")}</div>`
       : "";
     const mode = v === "gtm" || v === "viralite" ? `<span class="pastille-mode">Simulation · aucun envoi</span>` : etat.role === "lecture" ? `<span class="pastille-mode">Consultation seulement</span>` : "";
+    // Tableau blanc des apps : un bouton en haut à droite d’Applications, l’explication en infobulle (Francois, 15 décembre 2026)
+    const coin = v === "applications" ? `<a class="btn pale" style="margin-left:auto" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer" title="Toutes les apps d’un coup d’œil : statut, prochaines dates et prochaine étape. Il s’ouvre dans Claude; vous pouvez y déplacer et annoter les cartes.">Ouvrir le tableau blanc</a>` : "";
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
