@@ -1512,7 +1512,7 @@
   function sectionAvisTesteurs(c) {
     const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouvel avis et recommande une action.";
     const av = c.avis_testeurs;
-    if (!av) return section("Avis des testeurs", sous, `<div class="bandeau">Les avis n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
+    if (!av) return section("Avis", sous, `<div class="bandeau">Les avis n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     else if (!etat.avisTesteurEchec) {
       const aLire = av.filter((a) => a.statut === "nouveau" && !etat.avisIdees[cleAvisTesteur(a)] && !(etat.avisEnCours || {})[cleAvisTesteur(a)]);
@@ -1521,7 +1521,7 @@
     const nouveaux = av.filter((a) => a.statut === "nouveau"), traites = av.filter((a) => a.statut !== "nouveau");
     const rang = (a) => { const x = (etat.avisIdees || {})[cleAvisTesteur(a)]; return x ? { haute: 0, moyenne: 1, basse: 2 }[x.urgence] ?? 1 : -1; };
     nouveaux.sort((a, b) => rang(a) - rang(b) || t(b.cree_le) - t(a.cree_le));
-    return section("Avis des testeurs", sous,
+    return section("Avis", sous,
       chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]]) +
       liste(nouveaux.map(ficheAvisTesteur), "Aucun avis à traiter. Les avis de vive voix des testeurs arriveront ici.") +
       (traites.length ? `<details class="plus"><summary>Avis traités (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
@@ -4411,13 +4411,14 @@
     const ids = (r.idees || []).filter((x) => x.source === "beta" && (x.type !== "question" || x.origine === "compte")), av = (d.compte || {}).avis_testeurs || [];
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     const f = F.some(([k]) => k === etat.filtreBeta) ? etat.filtreBeta : "recue", vis = ids.filter((i) => f === "tous" || i.statut === f);
-    return ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
+    // Titres « Avis » et « Reçus », explications sur toute la largeur (Francois, 15 décembre 2026)
+    return `<div class="pleine-largeur">` + ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
       sectionAvisTesteurs(d.compte || {}) +
-      section("Envoyés depuis un bêta", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…). L’app est sur chaque commentaire.",
+      section("Reçus", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…).",
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.")) +
       // Les codes testeur reviennent ici (13 décembre 2026) : ils n’étaient plus visibles depuis le retrait de la pastille Testeurs du CRM
-      sectionTesteurs(d.compte || {}, personnesCrm(d)));
+      sectionTesteurs(d.compte || {}, personnesCrm(d))) + `</div>`;
   }
   // L'aiguillage des courriels (recus+<code>@letabli.ai), lu dans HoldingAI Compte (console_aiguillage) à l'ouverture de la rubrique.
   // Le journal ne garde que l'expéditeur, l'objet, les apps et le résultat, pendant 90 jours : jamais le contenu du courriel.

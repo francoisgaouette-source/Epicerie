@@ -104,6 +104,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Sections */
 .section > h2 { font-size: 21px; font-weight: 750; font-stretch: 112%; letter-spacing: -.015em; }
 .section > .sous { color: var(--gris); font-size: 14.5px; margin-top: 2px; max-width: 70ch; }
+.pleine-largeur .section > .sous { max-width: none; } /* Messages › Bêta : toute la largeur (Francois, 15 décembre 2026) */
 .section > .liste, .section > .table-boite, .section > .vide { margin-top: 14px; }
 .vide { border: 1.5px dashed var(--ligne); border-radius: 12px; padding: 18px; color: var(--gris); font-size: 15px; }
 .bandeau { background: var(--attente-pale); border-radius: 12px; padding: 16px 18px; font-size: 15px; }
