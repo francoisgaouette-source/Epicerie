@@ -4688,14 +4688,22 @@
         <div class="gestes"><button class="btn pale" data-voir-decouverte="${esc(b.decouverte_id)}">Voir la découverte</button></div>` : ""}
     </article>`;
   }
+  // Activation : sur 30 jours, la part des groupes (ou comptes) qui ont fait leur première vraie tâche. Jamais de chiffre inventé.
+  const MOTS_ACTIVATION = { fanion: ["groupe créé", "groupes créés", "a joué sa première partie", "ont joué leur première partie"] };
+  function activationApp(d, app) {
+    const a = (d.gtmActivation || []).find((x) => x.app === app);
+    if (!a || !a.demarres) return null;
+    const m = MOTS_ACTIVATION[app] || ["compte démarré", "comptes démarrés", "a fait sa première tâche", "ont fait leur première tâche"];
+    return { taux: a.taux, texte: `${a.premiere_tache} sur ${a.demarres} ${a.demarres > 1 ? m[1] : m[0]} ${a.premiere_tache > 1 ? m[3] : m[2]} (30 derniers jours)` };
+  }
   function vueGtm(d) {
-    const g = gtmDe(d);
+    const g = gtmDe(d), fa = activationApp(d, "fanion"), sy = d.gtmSynchro;
     if (g.erreur) return section("GTM", "", `<div class="bandeau">Le GTM n’a pas pu être lu : ${esc(g.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
     const brouillons = g.brouillons.filter(pourApp), produits = g.produits.filter(pourApp);
     return `<section class="section">${tuilesListe([
         ["Brouillons", brouillons.length, `${brouillons.filter((b) => b.statut === "a_valider").length} à valider`, ""],
         ["Campagnes", 0, "aucune lancée (simulation)", ""],
-        ["Activation et conversion", "", "", "Les événements des apps ne sont pas encore raccordés au GTM."]] /* tuile « Dépenses » retirée : l’argent est dans Finance (Francois, 12 décembre 2026) */)}</section>` +
+        fa ? ["Activation · Le Fanion", `${fa.taux} %`, fa.texte, ""] : ["Activation · Le Fanion", "", "", sy && sy.pret === false ? "Données indisponibles : Le Fanion n’a pas pu être lu au complet." : sy && sy.erreur ? `Données indisponibles : ${sy.erreur}` : "Données indisponibles : aucun groupe créé dans les 30 derniers jours."]] /* tuile « Dépenses » retirée : l’argent est dans Finance (Francois, 12 décembre 2026) */)}</section>` +
       section("Mode d’exécution", "",
         table([{ t: "" }, { t: "État" }, { t: "Détail" }], [
           [`<span class="nom">Mode</span>`, `<span class="tampon attente">Simulation</span>`, "Le GTM prépare et trace; il n’envoie, ne publie et n’achète rien."],
@@ -4710,7 +4718,8 @@
       section("Campagnes", "", `<p class="vide">Aucune campagne.</p>`) +
       section("Résultats", "Attribués aux campagnes quand les événements des apps seront raccordés.",
         table([{ t: "Mesure" }, { t: "Valeur" }], [
-          [`<span class="nom">Activation</span>`, indispo("Les événements d’usage ne sont pas encore raccordés.")],
+          [`<span class="nom">Activation · Le Fanion</span><small>vrais groupes, lus sans rien changer dans l’app</small>`, fa ? `<b>${fa.taux} %</b><small>${esc(fa.texte)}</small>` : indispo("Aucun groupe créé dans les 30 derniers jours, ou Le Fanion n’a pas pu être lu.")],
+          [`<span class="nom">Activation · autres apps</span>`, indispo("Pas encore raccordées : Le Commis et Le Débours viennent ensuite.")],
           [`<span class="nom">Conversion payante</span>`, indispo("Les paiements ne sont pas encore reliés aux campagnes.")],
           [`<span class="nom">Coûts attribués</span>`, indispo("Aucune campagne.")]], "")) +
       section("Canaux", "", table([{ t: "Canal" }, { t: "État" }], [
@@ -4901,6 +4910,15 @@
     const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
     d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
     d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
+    // Activation réelle (GTM lot 1, 14 décembre 2026) : les événements du Fanion sont relus, puis comptés par la base (sans les comptes test)
+    // La relecture se fait en arrière-plan (au plus une fois aux 10 minutes) pour ne pas ralentir l’ouverture de la console.
+    const lireActivation = async () => { try { d.gtmActivation = (await rpc("gtm_aujourdhui", { p_espace: etat.espace })).activation || []; } catch (e) { d.gtmActivation = null; } };
+    await lireActivation();
+    if (etat.espace === "etabli" && !(Date.now() - (etat.gtmSynchroLe || 0) < 10 * 60e3)) {
+      etat.gtmSynchroLe = Date.now();
+      appel({ action: "gtm.synchro" }).then(async (r) => { d.gtmSynchro = r; if (r.recus) { await lireActivation(); if (etat.vue === "gtm") rendre(); } })
+        .catch((e) => { d.gtmSynchro = { erreur: e.message }; etat.gtmSynchroLe = 0; });
+    }
   }
   async function agir(corps, fait, frais) {
     try { await appel(corps); etat.frais = frais || null; toast(fait); await charger(true); }
