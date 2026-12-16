@@ -3384,6 +3384,7 @@
   const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]]; // + Engins et Accès pour le propriétaire
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
+    mosaika: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>',
     aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     applications: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
     contenu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
@@ -3434,11 +3435,12 @@
     problemes: "Questions et problèmes signalés par les membres dans les apps.",
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
+    mosaika: "Les trois marques au même endroit, et où on en est des objectifs de l’année 1.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     engins: "Les morceaux de code qu’une app peut prendre à une autre : où ils vivent, s’ils sont déjà partagés, qui en profiterait.", infra: "", "infra-envois": "", "infra-courriels": "", "infra-ou": "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
   const titreVue = (v) => PARENT[v] === "infra" ? (SOUS.infra.find(([k]) => k === v) || [])[1] : // sans « Infra · » devant (Francois, 15 décembre 2026)
-    (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
+    (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([["mosaika", "Mosaika"], ...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
   const filtreApp = (garder) => `<label class="filtre-app">Application <select data-filtre-app><option value="">Toutes les applications</option>${APPS.filter(([k]) => !garder || garder.includes(k)).map(([k, m]) => `<option value="${k}" ${etat.app === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
   const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
@@ -4961,6 +4963,49 @@
         ${chiffresMarque(a)}</article>`; };
     return section("Liste", `Les apps de ${esc(nom)}. Leurs chiffres viendront quand chacune sera reliée à la console.`, `<div class="grille-apps">${l.map(carte).join("")}</div>`);
   }
+  // ---------- Mosaika : les trois marques et les objectifs de l’année 1 (propriétaire seulement, Francois, 15 décembre 2026)
+  // Les objectifs et les noms des marques viennent de la base (console_objectifs, console_espaces), jamais du code (dépôt public).
+  function vueMosaika(d) {
+    const m = d.mosaika;
+    if (!m) return `<p class="charge">Lecture des marques et des objectifs…</p>`;
+    const f = etat.factures; if (!f) factures();
+    const lignes = f && !f.erreur ? calculFrais(f) : null;
+    const ventes = lignes && lignes.st.pret && lignes.lignes ? [...lignes.lignes.values()].reduce((x, l) => x + l.ventes, 0) : null;
+    const payantsEtabli = APPS.map(([a]) => chiffresApp(d, a)).filter((x) => x.clients != null && !x.erreur).reduce((x, c) => x + c.clients, 0);
+    const appsDe = (mq) => Array.isArray(mq.apps) ? mq.apps : [];
+    const payantsAutres = m.marques.flatMap(appsDe).map((a) => a.chiffres && a.chiffres.comptes && a.chiffres.comptes.payants).filter((x) => x != null);
+    const reel = { etabli_payants: payantsEtabli, renfort_payants: payantsAutres.reduce((x, n) => x + n, 0), revenu_mois: ventes };
+    const nb = (n) => new Intl.NumberFormat("fr-CA").format(n);
+    const valeur = (o, n) => n == null ? "—" : o.unite === "cad_mois" ? `${cad(n)} / mois` : nb(n);
+    const objectifs = Array.isArray(m.objectifs) ? m.objectifs : [];
+    const ligneObj = (o) => { const n = reel[o.mesure], c = Number(o.cible), pc = n == null ? 0 : Math.min(100, Math.round(100 * n / c));
+      const note = o.mesure === "revenu_mois" ? (n == null ? "Ventes Stripe pas encore lues." : "Ventes des 30 derniers jours, lues dans Stripe.")
+        : o.mesure === "renfort_payants" && !payantsAutres.length ? "Aucun forfait payant lu pour l’instant." : "Clients payants lus par la console.";
+      return `<article class="fiche objectif"><div class="objectif-tete"><b>${esc(o.libelle)}</b><span class="objectif-chiffres"><span class="objectif-reel">${esc(valeur(o, n))}</span> sur ${esc(valeur(o, c))}</span></div>
+        <progress class="barre-prog" max="100" value="${pc}" aria-label="${esc(o.libelle)} : ${pc} %">${pc} %</progress>
+        <p class="note">${esc(note)}${o.echeance ? ` Échéance : ${esc(o.echeance)}.` : ""}</p></article>`; };
+    const blocObj = m.objectifs && m.objectifs.erreur ? `<p class="vide alerte">Objectifs non lus : ${esc(m.objectifs.erreur)}</p>`
+      : objectifs.length ? `<div class="objectifs">${objectifs.map(ligneObj).join("")}</div>` : `<p class="vide">Aucun objectif inscrit.</p>`;
+    // Une carte par marque
+    const k = (n, l) => `<div><dt>${esc(l)}</dt><dd>${esc(n == null ? "—" : typeof n === "number" ? nb(n) : n)}</dd></div>`;
+    const apps = ((d.compte || {}).apps || []).filter((a) => a.active !== false && cleApp(a.slug) !== "holdingai" && a.slug !== "holdingai");
+    const parStatut = (l, cle) => l.filter((a) => (a.statut || "") === cle).length;
+    const etabli = (d.espaces || []).find((x) => x.id === "etabli") || { nom: "L’Établi" };
+    const gens = personnesCrm(d).filter((p) => !horsCompte(p));
+    const carteEtabli = `<article class="app-carte marque-carte"><h3>${esc(etabli.nom)}</h3><dl class="marque-chiffres">${k(apps.length, "Apps")}${k(parStatut(apps, "beta"), "En bêta")}${k(parStatut(apps, ""), "En ligne")}${k(parStatut(apps, "veille"), "En veille")}
+      ${k(gens.length, "Utilisateurs")}${k(payantsEtabli, "Clients payants")}${k(cadUsd(coutsDe(d)), "Coût IA (30 j)")}</dl></article>`;
+    const carteAutre = (mq) => { const l = appsDe(mq), ch = l.map((a) => a.chiffres).filter((c) => c && !c.erreur);
+      const somme = (f) => ch.length ? ch.reduce((x, c) => x + (Number(f(c)) || 0), 0) : null;
+      const STAT = { beta: "Bêta", en_ligne: "En ligne", pas_en_ligne: "Pas en ligne", veille: "En veille" };
+      return `<article class="app-carte marque-carte"><h3>${esc(mq.nom)}</h3>${mq.apps && mq.apps.erreur ? `<p class="note alerte">Non lue : ${esc(mq.apps.erreur)}</p>`
+        : !l.length ? `<p class="vide">Aucune app inscrite pour l’instant.</p>`
+        : `<dl class="marque-chiffres">${k(l.length, "Apps")}${k(l.filter((a) => a.statut === "beta").length, "En bêta")}${k(l.filter((a) => a.statut === "en_ligne").length, "En ligne")}
+          ${k(somme((c) => c.comptes && c.comptes.total), "Comptes")}${k(payantsAutres.length ? somme((c) => c.comptes && c.comptes.payants) : 0, "Clients payants")}${k(ch.length ? cadUsd(somme((c) => c.cout_ia_usd && c.cout_ia_usd.derniers_30j)) : null, "Coût IA (30 j)")}</dl>
+          <p class="note">${l.map((a) => `${esc(a.nom)} : ${esc(STAT[a.statut] || a.statut)}`).join(" · ")}</p>`}</article>`; };
+    return section("Objectifs de l’année 1", "Le plan Mosaika. Ce sont des repères, pas des contraintes.", blocObj) +
+      section("Les marques", "Chaque marque, ses apps et ses chiffres. Les comptes de l’équipe et d’essai ne sont pas comptés pour L’Établi.",
+        `<div class="grille-apps marques">${carteEtabli}${m.marques.map(carteAutre).join("")}</div>`);
+  }
   function rendre() {
     const d = etat.d; if (!d) return;
     // Marques (Mosaika – Console, 15 décembre 2026) : L’Établi garde toutes ses pages; une autre marque n’a que des pages vides
@@ -4971,7 +5016,8 @@
     // Engins juste au-dessus de Journal (Francois, 14 décembre 2026)
     const outils = etat.role === "proprio" ? [...OUTILS.slice(0, -1), ["engins", "Engins"], OUTILS[OUTILS.length - 1], ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
-    const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
+    const sections = etat.role === "proprio" ? [["mosaika", "Mosaika"], ...SECTIONS] : SECTIONS; // vue des trois marques, en tête (Francois, 15 décembre 2026)
+    const feuilles = [...sections, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
     const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
     const actif = estApp ? "applications" : PARENT[v] || v;
@@ -4983,7 +5029,7 @@
     // Sous-rubriques repliées : seule la rubrique ouverte montre les siennes; un clic sur une rubrique l’ouvre (Francois, 9 décembre 2026)
     const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${SOUS_MENU.includes(k) ? `aria-expanded="${actif === k}"` : ""} ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${ICONES[k] || ""}<span class="mot">${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}${SOUS_MENU.includes(k) ? `<span class="chevron" aria-hidden="true"></span>` : ""}</button>` + (SOUS_MENU.includes(k) && actif === k ? sousMenu(k, mot) : "");
     const espaces = (d.espaces || []).length > 1 ? `<div class="espaces" role="group" aria-label="Marque">${d.espaces.map((x) => `<button type="button" class="espace" data-espace="${esc(x.id)}" aria-pressed="${x.id === etat.espace}">${esc(x.nom)}</button>`).join("")}</div>` : "";
-    $("#onglets").innerHTML = espaces + `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
+    $("#onglets").innerHTML = espaces + `<div class="menu-groupe" role="group" aria-label="Menu principal">${sections.map(bouton).join("")}</div>` +
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
@@ -5004,11 +5050,11 @@
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(autreMarque && v === "applications" ? "" : DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
-      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      mosaika: vueMosaika, crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
-    const COMMUNES = ["finance", "revenus", "couts", "engins", "infra", "infra-envois", "infra-courriels", "infra-ou", "journal", "acces"];
+    const COMMUNES = ["mosaika", "finance", "revenus", "couts", "engins", "infra", "infra-envois", "infra-courriels", "infra-ou", "journal", "acces"];
     const nomMarque = ((d.espaces || []).find((x) => x.id === etat.espace) || {}).nom || "cette marque";
     const contenu = autreMarque && v === "applications" ? vueMarqueApps(d, nomMarque)
       : autreMarque && (estApp || !COMMUNES.includes(v)) // page d’une autre marque : vide, sans lire les données de L’Établi
@@ -5082,6 +5128,23 @@
     }
   }
   // Espaces, La Vigie et le GTM : lus pour l’espace choisi seulement (le serveur refuse les autres)
+  // Apps d’une autre marque, avec leurs chiffres lus par leur lien en lecture (adresse dans la base, colonne pont; totaux seulement)
+  async function lireMarqueApps(espace) {
+    let l; try { l = await rpc("console_marque_apps", { p_espace: espace }); } catch (e) { return { erreur: e.message }; }
+    await Promise.all(l.filter((a) => a.pont).map(async (a) => {
+      try { const { data: s } = await sb.auth.getSession();
+        const r = await fetch(a.pont, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: "{}" });
+        const j = await r.json().catch(() => ({})); a.chiffres = r.ok ? j : { erreur: j.erreur || `Erreur ${r.status}` }; }
+      catch (e) { a.chiffres = { erreur: e.message }; } }));
+    return l;
+  }
+  // Vue Mosaika (propriétaire seulement) : objectifs (console_objectifs) et apps de chaque autre marque, lus en arrière-plan
+  async function lireMosaika(d) {
+    const autres = (d.espaces || []).filter((x) => x.id !== "etabli");
+    const [ob, ...ms] = await Promise.allSettled([rpc("console_objectifs"), ...autres.map((x) => lireMarqueApps(x.id))]);
+    d.mosaika = { objectifs: ob.status === "fulfilled" ? ob.value : { erreur: ob.reason.message },
+      marques: autres.map((x, i) => ({ ...x, apps: ms[i].status === "fulfilled" ? ms[i].value : { erreur: ms[i].reason.message } })) };
+  }
   async function chargerEspace(d) {
     try { d.espaces = await rpc("console_espaces"); } catch (e) { d.espaces = []; }
     try { d.auto = await rpc("console_automatisations"); d.autoErreur = ""; } catch (e) { d.auto = []; d.autoErreur = e.message; }
@@ -5089,19 +5152,14 @@
     if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; return; }
     const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
     // Apps d’une autre marque (console_marque_apps) : nom, état et adresse, lus de la base (Mosaika – Console, 15 décembre 2026)
-    if (etat.espace !== "etabli") { try { d.marqueApps = await rpc("console_marque_apps", { p_espace: etat.espace }); } catch (e) { d.marqueApps = { erreur: e.message }; } }
-    // Chiffres d’une app d’une autre marque : son lien en lecture (adresse lue dans la base, colonne pont), totaux seulement
-    if (Array.isArray(d.marqueApps)) await Promise.all(d.marqueApps.filter((a) => a.pont).map(async (a) => {
-      try { const { data: s } = await sb.auth.getSession();
-        const r = await fetch(a.pont, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: "{}" });
-        const j = await r.json().catch(() => ({})); a.chiffres = r.ok ? j : { erreur: j.erreur || `Erreur ${r.status}` }; }
-      catch (e) { a.chiffres = { erreur: e.message }; } }));
+    if (etat.espace !== "etabli") d.marqueApps = await lireMarqueApps(etat.espace);
     d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
     d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
     // Activation réelle (GTM lot 1, 14 décembre 2026) : les événements du Fanion sont relus, puis comptés par la base (sans les comptes test)
     // La relecture se fait en arrière-plan (au plus une fois aux 10 minutes) pour ne pas ralentir l’ouverture de la console.
     // GTM › Agents (base de la console) et Bêta en direct (compte commun, lecture seulement), 15 décembre 2026
     if ((d.role || etat.role) === "proprio") { // le rôle n’est pas encore dans etat au premier chargement
+      lireMosaika(d).then(() => { if (etat.vue === "mosaika") rendre(); });
       lireAgents(d).then(() => { if (["agents", "applications"].includes(etat.vue)) rendre(); });
       pontApp("compte", { action: "beta_entonnoir" }).then((r) => { d.betaEntonnoir = r; }, (e) => { d.betaEntonnoir = { erreur: e.message }; }).then(() => { if (["agents", "applications"].includes(etat.vue)) rendre(); });
     }
