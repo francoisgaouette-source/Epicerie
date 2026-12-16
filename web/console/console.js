@@ -2183,7 +2183,7 @@
       production: () => { const sp = sousProd(); return pillsProd(k, sp, nb) + corps[sp](); },
       animations: () => { const avant = etat.app; etat.app = k; try { return vueContenu(d0); } finally { etat.app = avant; } },
       sources: () => k === "fanion" ? sectionSources()
-        : section("Source", "Les sites que Samuel consulte en premier pour cette app.", `<p class="vide">Aucune source : Samuel ne fait pas de recherche pour cette app.</p>`),
+        : section("Source", "Les sites consultés en premier pour les recherches de cette app.", `<p class="vide">Aucune source pour cette app.</p>`) /* Samuel est le guide du Fanion seulement (Francois, 16 décembre 2026) */,
     };
     return pillsOps(k, o, nb) + corps[o]();
   }
