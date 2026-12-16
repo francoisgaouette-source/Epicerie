@@ -23,7 +23,7 @@
     { "titre": "À venir", "fonctions": [
       {"nom": "La raison partout", "quoi": "Écrire pourquoi on garde un lien, depuis le Raccourci iPhone, Android et l’extension.", "etat": "prevu"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Récupérer un lien mort", "quoi": "La nouvelle adresse, une copie archivée ou un remplacement.", "etat": "idee"},
       {"nom": "Liens sous surveillance", "quoi": "Un prix, une ouverture d’inscriptions, un retour en stock.", "etat": "idee"},
       {"nom": "Partager une sélection", "quoi": "Les proches votent et commentent, sans compte.", "etat": "idee"},

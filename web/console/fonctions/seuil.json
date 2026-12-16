@@ -24,7 +24,7 @@
       {"nom": "Une fiche par proche", "quoi": "Choisir ce que chacun peut voir.", "etat": "prevu"},
       {"nom": "Lettres et audios privés", "quoi": "Pour une personne précise, avec une vérification humaine avant toute remise.", "etat": "prevu"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Le sens derrière un souhait", "quoi": "Expliquer un choix dans ses mots.", "etat": "idee"}
     ] }
   ]

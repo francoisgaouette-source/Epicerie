@@ -30,7 +30,7 @@
       {"nom": "Comparer les emplacements", "quoi": "Les temps de route de chaque hébergement, sur la carte.", "etat": "prevu"},
       {"nom": "Journée hors ligne complète", "quoi": "Horaires, adresses et confirmations, sans connexion.", "etat": "prevu"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Heure de départ conseillée", "quoi": "Selon l’horaire et le trajet.", "etat": "idee"},
       {"nom": "Reprendre un voyage", "quoi": "Un itinéraire que des amis peuvent adapter.", "etat": "idee"},
       {"nom": "Lien avec Le Débours", "quoi": "Les reçus du voyage, partagés dans le groupe.", "etat": "idee"}

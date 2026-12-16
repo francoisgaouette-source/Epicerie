@@ -17,7 +17,7 @@
       {"nom": "Carnet de découvertes", "quoi": "Les fiches gardées sur l’appareil.", "etat": "ligne"},
       {"nom": "Partager une fiche", "quoi": "À un proche.", "etat": "ligne"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Montre à Emma", "quoi": "Une photo de ce qui intrigue ; Emma en explique le mécanisme.", "etat": "idee"},
       {"nom": "Un pourquoi en défi", "quoi": "Un ami choisit sa réponse, puis découvre le dessin.", "etat": "idee"},
       {"nom": "Je bloque ici", "quoi": "On touche un détail ; Emma le reprend autrement.", "etat": "idee"},

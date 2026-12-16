@@ -61,7 +61,7 @@
       {"nom": "Un créneau commun", "quoi": "Chacun donne ses disponibilités ; les moments où quatre joueurs peuvent jouer ressortent.", "etat": "prevu"},
       {"nom": "Démos d’une minute", "quoi": "Ce que donnent Joueur Plus et Capitaine ; quand l’app sera finie.", "etat": "prevu"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Le site du voyage", "quoi": "Une page à partager : programme, départs, coupe et photos.", "etat": "idee"},
       {"nom": "Le journal du voyage", "quoi": "Anecdotes, trophées et souvenirs, gardés après le retour.", "etat": "idee"},
       {"nom": "Lien avec L’Escale", "quoi": "Vols et hébergement du voyage de golf.", "etat": "idee"},

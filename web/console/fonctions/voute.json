@@ -31,7 +31,7 @@
       {"nom": "Fichier partagé toujours à jour", "quoi": "Demande une application native.", "etat": "prevu"},
       {"nom": "Lecture des photos et fichiers de l’appareil", "quoi": "En arrière-plan ; demande une application native.", "etat": "prevu"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Les dix premières minutes", "quoi": "Les premiers contacts et les besoins urgents, dès l’ouverture.", "etat": "idee"},
       {"nom": "Si je suis indisponible", "quoi": "Une fiche prête en trois minutes, partagée par section.", "etat": "idee"},
       {"nom": "Retrouver l’essentiel", "quoi": "Poser une question à ses fiches, avec la source de la réponse.", "etat": "idee"},

@@ -23,7 +23,7 @@
       {"nom": "Suggestions de Jean-Charles", "quoi": "Objets compatibles et solutions de rechange.", "etat": "prevu"},
       {"nom": "Rappels automatiques", "quoi": "Textos ou notifications.", "etat": "prevu"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Plusieurs cercles à la fois", "quoi": "Élargir une demande à un autre cercle.", "etat": "idee"},
       {"nom": "Entente de prêt signée", "quoi": "Avec L’Accord.", "etat": "idee"}
     ] }
