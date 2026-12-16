@@ -2140,7 +2140,7 @@
     const env = etat.crm ? envoisCrm().filter((e) => cleApp(e.app) === k && Date.now() - t(e.cree) < 30 * JOUR) : null;
     const jeux = k === "fanion" ? (((d.fanion || {}).demandes) || []) : [];
     const textes = (etat.trouv || []).filter((x) => x.destination === "texte" && x.app === k && ["recu", "banque", "creation", "produit"].includes(etapeTexte(x)));
-    const nb = { catalogue: cat, jeux: jeux.length, envois: env ? env.length : null, problemes: pbs ? pbs.length + qs.filter((x) => x.statut === "recue").length : null,
+    const nb = { catalogue: cat, jeux: jeux.length, envois: env ? env.length + (pbs ? pbs.length : 0) : null, problemes: qs.filter((x) => x.statut === "recue").length,
       idees: idees.filter((x) => x.statut === "recue").length + trouv.length, trouvailles: etat.trouv === undefined ? null : trouv.length, textes: etat.trouv === undefined ? null : textes.length,
       animations: an.filter((x) => !["publiee", "ecartee"].includes(ongletAnim(x.etape))).length, sources: k === "fanion" ? (SRC.liste ? SRC.liste.length : null) : 0 };
     nb.production = cat == null ? null : cat + nb.jeux; // les Sources sont une liste de réglages : hors du compte
@@ -2172,9 +2172,9 @@
       catalogue: () => CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k])
         : section("Catalogue", "Le contenu que l’équipe ajoute dans l’app : Reçu, Banque, Création, Produit, Publié, Écarté.", `<p class="vide">Aucun catalogue géré par la console pour cette app : son contenu ne passe pas encore par ce circuit.</p>`),
       jeux: () => section("Jeu", "Les jeux que les organisateurs demandent dans l’app.", (d0.fanion || {}).pret === false ? `<p class="vide alerte">Les demandes de jeux n’ont pas pu être lues.</p>` : liste(jeux.map(ficheDemande), "Aucune demande de jeu en attente.")),
-      envois: () => opsEnvois(k),
+      envois: () => opsEnvois(k) + sectionEnvoisEchec(k), // « Envoi en échec » déplacé de Problème vers Envoi (Francois, 16 décembre 2026)
       problemes: () => section("Problème", "Ce que les personnes signalent avec « ? Question ou problème ».", // fin de phrase retirée (Francois, 16 décembre 2026)
-        liste(qs.map(ficheIdee), "Aucune question ni aucun problème ouvert pour cette app.")) + sectionEnvoisEchec(k),
+        liste(qs.map(ficheIdee), "Aucune question ni aucun problème ouvert pour cette app.")),
       idees: () => section("Idée", "Les idées envoyées avec l’ampoule « Une idée? » dans l’app, pas encore faites ni refusées. Toute la liste : Message › Idée.",
         liste(idees.map(ficheIdee), "Aucune idée ouverte pour cette app.")) +
         section("Trouvaille", "Ce que vous avez repéré pour cette app (La Vigie › Trouvaille).",
@@ -3836,7 +3836,7 @@
   const symboleApp = (k) => SYMBOLES.includes(k) ? `<img class="sym" src="symboles/${k}-symbole.svg" alt="" width="36" height="36">`
     : `<span class="sym lettre app-${esc(String(k).replace(/[^a-z0-9-]/gi, ""))}">${esc(String(nomApp[k] || k).replace(/^(L[’']|Le |La )/, "")[0] || "?")}</span>`;
   const SYMBOLE_FANION = `<svg class="symbole-app" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>`;
-  const SECTIONS_ANIM = ["Règles", "Académie", "Étiquette", "Laboratoire"];
+  const SECTIONS_ANIM = ["Règles", "Académie", "Étiquette", "Laboratoire", "Histoire", "Jeux"]; // Histoire et Jeux (Francois, 16 décembre 2026)
   // Parcours d’une animation, app par app (Francois, 9 décembre 2026) :
   // Idées reçues (trouvailles, idées des membres, ajout à la main) → Banque d’idées → Création (l’IA écrit le texte dès l’arrivée)
   // → À produire (fabriquée par une session Claude dans le code de l’app, ajoutée cachée) → Produite → Publiée (ou Écartée).
@@ -4320,7 +4320,7 @@
       if (x.etape === "publiee") return btnApercu(an) + (nonRetirable(x) ? "" : btnIa(x, "idee", "Renvoyer à la banque", true)); // au lieu d’« Écarter » (Francois, 16 décembre 2026)
       if (x.etape === "ecartee") return btnIa(x, "idee", "Remettre dans la banque", true);
       return ""; };
-    const filtres = plusieurs ? ["App", apps.map((a) => [a, nomApp[a] || a])] : ["Section", [...SECTIONS_ANIM.map((x) => [x, x]), ["-", "Sans type"]]]; // « Sans type » (Francois, 16 décembre 2026)
+    const filtres = plusieurs ? ["App", apps.map((a) => [a, nomApp[a] || a])] : etat.app && etat.app !== "fanion" ? null /* types du Fanion seulement (Francois, 16 décembre 2026) */ : ["Section", [...SECTIONS_ANIM.map((x) => [x, x]), ["-", "Sans type"]]]; // « Sans type » (Francois, 16 décembre 2026)
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvaille déplacée ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
     return titre + (biblio ? "" : ongletsEtapes("anim", AN, ETAPES, nb)) + `<section class="section">${biblio ? pastillesPub : ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
