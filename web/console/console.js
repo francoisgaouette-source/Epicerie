@@ -4939,6 +4939,16 @@
 
   // Applications d’une autre marque : une carte par app, avec son état et son adresse; les chiffres viendront d’un lien en lecture avec chaque app
   const ETATS_MARQUE = { beta: ["Bêta", "attente"], en_ligne: ["En ligne", "ok"], pas_en_ligne: ["Pas en ligne", "neutre"], veille: ["En veille", "neutre"] };
+  function chiffresMarque(a) {
+    const c = a.chiffres;
+    if (!a.pont) return `<p class="note">Chiffres (comptes, activité) : à brancher.</p>`;
+    if (!c) return `<p class="note">Lecture des chiffres…</p>`;
+    if (c.erreur) return `<p class="note alerte">Chiffres non lus : ${esc(c.erreur)}</p>`;
+    const k = (n, l) => `<div><dt>${esc(l)}</dt><dd>${esc(String(n ?? "—"))}</dd></div>`;
+    const usd = (x) => `${Number(x || 0).toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $ US`;
+    return `<dl class="marque-chiffres">${k(c.comptes?.total, "Comptes")}${k(c.comptes?.nouveaux_7j, "Nouveaux (7 j)")}${k(c.comptes?.actifs_7j, "Actifs (7 j)")}
+      ${k(c.recus?.lus, "Reçus lus")}${k(c.recus?.echecs, "Lectures ratées")}${k(c.depenses?.a_verifier, "Dépenses à vérifier")}${k(usd(c.cout_ia_usd?.derniers_30j), "Coût IA (30 j)")}</dl>`;
+  }
   function vueMarqueApps(d, nom) {
     const l = d.marqueApps;
     if (!l) return `<p class="charge">Lecture…</p>`;
@@ -4948,7 +4958,7 @@
       return `<article class="app-carte marque-app"><div class="marque-app-tete"><h3>${esc(a.nom)}</h3><span class="tampon ${ton}">${esc(mot)}</span></div>
         ${a.description ? `<p class="marque-app-desc">${esc(a.description)}</p>` : ""}
         <p class="marque-app-lien">${a.adresse ? `<a href="${esc(a.adresse)}" target="_blank" rel="noopener">Ouvrir l’app ↗</a>` : `<span class="gris">Pas encore d’adresse</span>`}</p>
-        <p class="note">Chiffres (comptes, activité) : à brancher.</p></article>`; };
+        ${chiffresMarque(a)}</article>`; };
     return section("Liste", `Les apps de ${esc(nom)}. Leurs chiffres viendront quand chacune sera reliée à la console.`, `<div class="grille-apps">${l.map(carte).join("")}</div>`);
   }
   function rendre() {
@@ -5080,6 +5090,12 @@
     const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
     // Apps d’une autre marque (console_marque_apps) : nom, état et adresse, lus de la base (Mosaika – Console, 15 décembre 2026)
     if (etat.espace !== "etabli") { try { d.marqueApps = await rpc("console_marque_apps", { p_espace: etat.espace }); } catch (e) { d.marqueApps = { erreur: e.message }; } }
+    // Chiffres d’une app d’une autre marque : son lien en lecture (adresse lue dans la base, colonne pont), totaux seulement
+    if (Array.isArray(d.marqueApps)) await Promise.all(d.marqueApps.filter((a) => a.pont).map(async (a) => {
+      try { const { data: s } = await sb.auth.getSession();
+        const r = await fetch(a.pont, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: "{}" });
+        const j = await r.json().catch(() => ({})); a.chiffres = r.ok ? j : { erreur: j.erreur || `Erreur ${r.status}` }; }
+      catch (e) { a.chiffres = { erreur: e.message }; } }));
     d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
     d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
     // Activation réelle (GTM lot 1, 14 décembre 2026) : les événements du Fanion sont relus, puis comptés par la base (sans les comptes test)
