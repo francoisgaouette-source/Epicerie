@@ -3576,7 +3576,7 @@
   }
 
   // La file « À traiter » : une ligne par app et par raison, avec le geste à faire
-  function fileTaches(d, appSeule) {
+  function fileTaches(d, appSeule, suivis = "") {
     const a = aTraiter(d), r = [];
     const parApp = (items, cle) => { const m = new Map(); for (const x of items) { const k = cle(x) || "holdingai"; m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()]; };
     for (const x of a.avis) {
@@ -3639,9 +3639,11 @@
       tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien n’attend de geste pour cette app.</span></p></div>`);
     const secPlateforme = etat.app ? "" : section(`Plateforme${plateforme.length ? ` <span class="compte-titre">${plateforme.length}</span>` : ""}`, "Ce qui touche toutes les apps : le compte commun, l’enveloppe des testeurs, les courriels, les briefs, la console.",
       plateforme.length ? `<div class="taches">${plateforme.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien à faire pour la plateforme.</span></p></div>`);
-    return secPlateforme + (etat.app ? "" : sectionInfraAFaire()) + section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
+    // Ordre de la page (Francois, 16 décembre 2026) : À jour, Décisions, Suivis, Plateforme, Infra
+    return (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "") +
+      section(`Décisions à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
         tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
-      (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "");
+      suivis + secPlateforme + (etat.app ? "" : sectionInfraAFaire());
   }
   // « À faire » (ancien « Aujourd’hui », renommé par Francois le 12 décembre 2026) : 1. Décisions à prendre; 2. Suivis du CRM
   // (à faire aujourd’hui, à venir, à planifier; chaque suivi reste aussi sur sa fiche); 3. Essais à documenter. Les chiffres sont dans Applications et Finance.
@@ -3649,7 +3651,7 @@
   function vueDecider(d) {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
     const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
-    return fileTaches(d) + suivis +
+    return fileTaches(d, null, suivis) +
       section("Essais à documenter", "", `<p class="vide">Pas encore branché. Ici paraîtront les essais d’une idée à documenter (ce qu’on a observé, et la décision qui suit), quand le dossier d’une idée existera dans la console.</p>`);
   }
   // ---------- « Travail à faire » (Francois, 14 décembre 2026) : tout le travail qui reste, avec une estimation de temps.
