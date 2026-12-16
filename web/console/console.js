@@ -1550,9 +1550,9 @@
       </div>${panDep("a:" + k)}</article>`;
   }
   function sectionAvisTesteurs(c) {
-    const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouvel avis et recommande une action.";
+    const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouveau commentaire et recommande une action."; // « Commentaires » au lieu d’« Avis » (Francois, 16 décembre 2026)
     const av = c.avis_testeurs;
-    if (!av) return section("Avis", sous, `<div class="bandeau">Les avis n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
+    if (!av) return section("Commentaires", sous, `<div class="bandeau">Les commentaires n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     else if (!etat.avisTesteurEchec) {
       const aLire = av.filter((a) => a.statut === "nouveau" && !etat.avisIdees[cleAvisTesteur(a)] && !(etat.avisEnCours || {})[cleAvisTesteur(a)]);
@@ -1563,9 +1563,9 @@
     nouveaux.sort((a, b) => rang(a) - rang(b) || t(b.cree_le) - t(a.cree_le));
     // Les chiffres au-dessus du titre « Avis » (Francois, 16 décembre 2026)
     return `<section class="section">${chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]])}</section>` +
-      section("Avis", sous,
-      liste(nouveaux.map(ficheAvisTesteur), "Aucun avis à traiter. Les avis de vive voix des testeurs arriveront ici.") +
-      (traites.length ? `<details class="plus"><summary>Avis traité (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
+      section("Commentaires", sous,
+      liste(nouveaux.map(ficheAvisTesteur), "Aucun commentaire à traiter. Les commentaires de vive voix des testeurs arriveront ici.") +
+      (traites.length ? `<details class="plus"><summary>Commentaire traité (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
   }
   // Testeurs bêta (L’Établi – Compte, table testeurs) : un code par personne, entré une fois dans une app,
   // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
