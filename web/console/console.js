@@ -3290,6 +3290,7 @@
       return `<article class="fx-theme bd-app"><h4>${esc(nomApp[a.app] || a.nom || a.app)}</h4>
         <ol class="bd-etapes">${ETAPES_BETA.map(([k, mot], i) => { const pire = a.pire && a.pire.i === i;
           return `<li class="${pire ? "pire" : ""}"><span class="bd-mot">${esc(mot)}</span><progress class="bd-barre" max="${max}" value="${a.n[i]}" aria-hidden="true"></progress><b>${a.n[i]}</b>${i && a.n[i - 1] && a.n[i] <= a.n[i - 1] ? `<small>${Math.round(a.n[i] / a.n[i - 1] * 100)} %</small>` : "<small></small>"}</li>`; }).join("")}</ol>
+        ${(a.etapes || {}).passes != null ? `<p class="bd-note">À part : <b>${a.etapes.passes}</b> ${a.etapes.passes > 1 ? "ont passé" : "a passé"} les premiers pas${a.n[1] ? ` (sur ${a.n[1]} arrivée${a.n[1] > 1 ? "s" : ""})` : ""}.</p>` : ""}
         ${!a.n[0] && a.n[1] ? `<p class="bd-note">Ses codes n’ont pas d’app attachée : ils sont comptés plus bas, dans « Codes sans app ». Ses arrivées viennent de ces codes.</p>` : ""}
         ${!a.n[1] ? `<p class="bd-note">Aucune arrivée reçue de cette app pour l’instant.</p>` : ""}
         ${a.pire ? `<p class="bd-note">Le plus gros décrochage : entre « ${esc(ETAPES_BETA[a.pire.i - 1][1])} » et « ${esc(ETAPES_BETA[a.pire.i][1])} » (${a.pire.perdus} sur ${a.pire.de}).</p>` : `<p class="bd-note">Personne n’a encore commencé.</p>`}
