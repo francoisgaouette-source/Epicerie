@@ -2900,9 +2900,15 @@
     ]; // « Testeurs bêta », « Équipe et essais », « Invitations bêta » et le choix d’étape retirés (Francois, 12 décembre 2026)
     etat.crmEtape = null;
     const etiquettes = [...new Set(gens.flatMap((p) => p.etiquettes))].sort();
-    const vus = gens.filter((p) => (f === "tous" ? !horsCompte(p) : f === "autres" ? ["partenaire", "media", "autre"].includes(p.statut) : f === "testeurs" ? estTesteur(p) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()
+    // Filtres du profil de testeur (Francois, 16 décembre 2026) : profil, aisance, cohorte et campagne de la fiche
+    const PF = etat.crmProfil = etat.crmProfil || {}, champ = (p, k) => (p.contact && p.contact[k]) || "";
+    const valsPf = (k) => [...new Set(gens.map((p) => champ(p, k)).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")).map((v) => [v, v]);
+    const selPf = (k, tous, l) => l.length ? `<select data-crm-pf="${k}" aria-label="${esc(tous)}"><option value="">${esc(tous)}</option>${l.map(([v, m]) => `<option value="${esc(v)}"${PF[k] === v ? " selected" : ""}>${esc(m)}</option>`).join("")}</select>` : "";
+    const filtresPf = selPf("profil", "Tous les profils de testeur", PROFILS_BETA) + selPf("aisance", "Toutes les aisances", AISANCE_BETA) + selPf("cohorte", "Toutes les cohortes", valsPf("cohorte")) + selPf("campagne", "Toutes les campagnes", valsPf("campagne"));
+    const pfActif = CHAMPS_PROFIL.some((k) => PF[k]);
+    const vus = gens.filter((p) => (f === "tous" ? !horsCompte(p) || pfActif : f === "autres" ? ["partenaire", "media", "autre"].includes(p.statut) : f === "testeurs" ? estTesteur(p) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()
         : f === "equipe" ? horsCompte(p) : f === "inscrit" ? p.statut === "inscrit" || p.statut === "client" : p.statut === f)
-      && (!etat.crmEtape || p.etape === etat.crmEtape) && (!etat.crmEtiquette || p.etiquettes.includes(etat.crmEtiquette))
+      && (!etat.crmEtape || p.etape === etat.crmEtape) && (!etat.crmEtiquette || p.etiquettes.includes(etat.crmEtiquette)) && CHAMPS_PROFIL.every((k) => !PF[k] || champ(p, k) === PF[k])
       && (!q || [p.nom, p.courriel, p.cellulaire, p.organisation, ...p.etiquettes].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)));
     const listeHtml = erreur +
       (etat.crmApp ? `<section class="section"><div class="bandeau">Utilisateurs de ${puce(etat.crmApp)} seulement. <button class="lien" data-crm-app="">Voir tout le monde</button></div></section>` : "") +
@@ -2913,10 +2919,12 @@
       </div>
       <div class="crm-filtres" role="group" aria-label="Filtrer">${FILTRES.map(([k, mot]) => `<button class="filtre" data-crm-filtre="${k}" ${f === k ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${esc(mot)}</button>`).join("")}
         ${etiquettes.length ? `<select id="crm-etiquette" aria-label="Étiquette"><option value="">Toutes les étiquettes</option>${etiquettes.map((e) => `<option ${etat.crmEtiquette === e ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
+        ${filtresPf}${pfActif ? ` <button class="lien" type="button" data-crm-pf-effacer="1">Effacer les filtres de testeur</button>` : ""}
       </div>` + (f === "invitations" ? `</section>` + vueCrmInvitations(d, gens) : 
       table(volet ? [{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }] : [{ t: "Personne" }, { t: "Statut" }, { t: "Apps" }, { t: "Étiquettes" }, { t: "Prochaine tâche" }, { t: "Dernière activité" }],
         vus.slice(0, 500).map((p) => { const nom = `<button class="nom-fiche" data-fiche="${esc(p.cle)}" ${choisie && choisie.cle === p.cle ? 'aria-current="true"' : ""}>${esc(p.nom)}</button><small>${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(", "))}</small>`;
-          const st = tamponCrm(p) + (p.statut !== "testeur" && codesTesteur(d, p).some((x) => x.actif) ? ` <span class="tampon neutre">Testeur bêta</span>` : "");
+          const st = tamponCrm(p) + (p.statut !== "testeur" && codesTesteur(d, p).some((x) => x.actif) ? ` <span class="tampon neutre">Testeur bêta</span>` : "")
+            + (champ(p, "profil") ? `<small>${esc((PROFILS_BETA.find(([k]) => k === champ(p, "profil")) || ["", ""])[1])}</small>` : "");
           return volet ? [nom, st, appsCompact(p.apps, 1)] : [nom, st, appsCompact(p.apps, 2), esc(p.etiquettes.join(", ")),
           p.prochaine ? `${esc(p.prochaine.titre)}<small class="${p.prochaine.echeance && p.prochaine.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(p.prochaine))}</small>` : "",
           esc(p.derniere ? ilYA(p.derniere) : "")]; }),
@@ -3037,6 +3045,7 @@
     if (b.dataset.fiche) { const aCote = etat.vue === "crm" && (etat.crmOnglet || "utilisateurs") === "utilisateurs" && crmLarge(); etat.crmFiche = b.dataset.fiche; etat.crmEdition = false; rendre();
       if (aCote) { const v = document.querySelector(".volet"); if (v) v.scrollTop = 0; } else window.scrollTo({ top: 0 }); return true; }
     if (b.dataset.crmFiltre) { etat.crmFiltre = b.dataset.crmFiltre; rendre(); return true; }
+    if (b.dataset.crmPfEffacer) { etat.crmProfil = {}; rendre(); return true; }
     if (b.dataset.crmOrgStatut !== undefined) { etat.crmOrgStatut = b.dataset.crmOrgStatut; rendre(); return true; }
     if (b.hasAttribute("data-crm-etape-fiche")) { const p = ficheCourante(); if (!p) return true;
       try { const id = await assurerFiche(p); await gesteCrm({ action: "contact.enregistrer", contact: { id, etape: b.dataset.crmEtapeFiche } }, `Étape : ${NOM_ETAPE[b.dataset.crmEtapeFiche]}.`); } catch (e) { toast(e.message, true); }
@@ -5760,6 +5769,7 @@
     const el = e.target;
     if (el.id === "crm-etape") { etat.crmEtape = el.value || null; rendre(); }
     if (el.id === "crm-etiquette") { etat.crmEtiquette = el.value || null; rendre(); }
+    if (el.dataset && el.dataset.crmPf) { (etat.crmProfil = etat.crmProfil || {})[el.dataset.crmPf] = el.value || ""; rendre(); }
     if (el.dataset && el.dataset.crmTache) { el.disabled = true; await gesteCrm({ action: "tache.faite", id: el.dataset.crmTache, faite: el.checked }, el.checked ? "Tâche faite." : null); }
     if (el.id === "crm-import-fichier" && el.files && el.files[0]) {
       if (el.files[0].size > 2e6) { toast("Fichier trop gros (2 Mo au maximum).", true); return; }
