@@ -1550,27 +1550,25 @@
       </div>${panDep("a:" + k)}</article>`;
   }
   // « Commentaires » : deux pastilles, « Via la voix » (menu de Philippe) et « Via la plateforme » (l’ampoule du bêta) (Francois, 16 décembre 2026)
-  function sectionAvisTesteurs(c, plateforme) {
-    const via = etat.commVia === "plateforme" ? "plateforme" : "voix";
-    const pastilles = (nVoix) => `<div class="filtres" role="group" aria-label="Commentaires">${[["voix", "Via la voix", nVoix], ["plateforme", "Via la plateforme", plateforme.n]]
-      .map(([k, m, n]) => `<button class="filtre" type="button" data-comm-via="${k}" aria-pressed="${via === k}">${m}${n != null ? ` (${n})` : ""}</button>`).join("")}</div>`;
-    const corpsPlateforme = () => `<p class="sous">${plateforme.sous}</p>` + plateforme.html;
-    const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouveau commentaire et recommande une action."; // « Commentaires » au lieu d’« Avis » (Francois, 16 décembre 2026)
-    const av = c.avis_testeurs;
-    if (!av) return section("Commentaires", "", pastilles(null) + (via === "plateforme" ? corpsPlateforme() : `<p class="sous">${sous}</p><div class="bandeau">Les commentaires n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`));
+  // Commentaires du bêta : de vive voix (menu de Philippe) et par l’ampoule, dans une seule liste; les chiffres comptent tout
+  // (Francois, 16 décembre 2026 : « on se fout si c’est via la voix ou la plateforme »)
+  function sectionAvisTesteurs(c, idees) {
+    const sous = "Ce que les testeurs disent des apps en bêta, de vive voix ou par l’ampoule. Claude résume chaque nouveau commentaire de vive voix et recommande une action.";
+    const av = c.avis_testeurs || [];
+    const alerte = c.avis_testeurs ? "" : `<div class="bandeau">Les commentaires de vive voix n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`;
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     else if (!etat.avisTesteurEchec) {
       const aLire = av.filter((a) => a.statut === "nouveau" && !etat.avisIdees[cleAvisTesteur(a)] && !(etat.avisEnCours || {})[cleAvisTesteur(a)]);
       if (aLire.length && !etat.avisTesteurLecture) { etat.avisTesteurLecture = true; setTimeout(() => analyserAvisTesteurs(aLire).finally(() => { etat.avisTesteurLecture = false; }), 0); }
     }
-    const nouveaux = av.filter((a) => a.statut === "nouveau"), traites = av.filter((a) => a.statut !== "nouveau");
-    const rang = (a) => { const x = (etat.avisIdees || {})[cleAvisTesteur(a)]; return x ? { haute: 0, moyenne: 1, basse: 2 }[x.urgence] ?? 1 : -1; };
-    nouveaux.sort((a, b) => rang(a) - rang(b) || t(b.cree_le) - t(a.cree_le));
-    // Les chiffres au-dessus du titre « Avis » (Francois, 16 décembre 2026)
-    return `<section class="section">${chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]])}</section>` +
-      section("Commentaires", "", pastilles(nouveaux.length) + (via === "plateforme" ? corpsPlateforme() : `<p class="sous">${sous}</p>` +
-      liste(nouveaux.map(ficheAvisTesteur), "Aucun commentaire à traiter. Les commentaires de vive voix des testeurs arriveront ici.") +
-      (traites.length ? `<details class="plus"><summary>Commentaire traité (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : "")));
+    const urg = (a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence;
+    const rang = (x) => x.v ? ({ haute: 0, moyenne: 1, basse: 2 }[urg(x.x)] ?? 1) : 1;
+    const quand = (x) => t(x.cree_le || x.cree || x.created_at || 0);
+    const tous = [...av.map((a) => ({ x: a, v: true, neuf: a.statut === "nouveau", f: ficheAvisTesteur })), ...(idees || []).map((i) => ({ x: i, v: false, neuf: i.statut === "recue", f: ficheIdee }))];
+    const nouveaux = tous.filter((x) => x.neuf).sort((a, b) => rang(a) - rang(b) || quand(b.x) - quand(a.x)), traites = tous.filter((x) => !x.neuf).sort((a, b) => quand(b.x) - quand(a.x));
+    return `<section class="section">${chiffres([[nouveaux.length, "à traiter"], [nouveaux.filter((x) => x.v && urg(x.x) === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]])}</section>` +
+      section("Commentaires", sous, alerte + liste(nouveaux.map((x) => x.f(x.x)), "Aucun commentaire à traiter. Les commentaires des testeurs arriveront ici.") +
+        (traites.length ? `<details class="plus"><summary>Commentaire traité (${traites.length})</summary>${liste(traites.map((x) => x.f(x.x)), "")}</details>` : ""));
   }
   // Testeurs bêta (L’Établi – Compte, table testeurs) : un code par personne, entré une fois dans une app,
   // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
@@ -4754,12 +4752,9 @@
     const r = d.retour || { idees: [] }, F = [["recue", "À lire"], ["etudiee", "À l'étude"], ["prevue", "Prévue"], ["faite", "Faite"], ["non", "Non retenue"], ["tous", "Tout"]];
     const ids = (r.idees || []).filter((x) => x.source === "beta" && (x.type !== "question" || x.origine === "compte")), av = (d.compte || {}).avis_testeurs || [];
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
-    const f = F.some(([k]) => k === etat.filtreBeta) ? etat.filtreBeta : "recue", vis = ids.filter((i) => f === "tous" || i.statut === f);
     // Titres « Avis » et « Reçus », explications sur toute la largeur (Francois, 15 décembre 2026)
     return `<div class="pleine-largeur">` + ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
-      sectionAvisTesteurs(d.compte || {}, { n: ids.filter((i) => i.statut === "recue").length, sous: "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…).",
-        html: `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
-        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.") }) +
+      sectionAvisTesteurs(d.compte || {}, ids) +
       // Les codes testeur reviennent ici (13 décembre 2026) : ils n’étaient plus visibles depuis le retrait de la pastille Testeurs du CRM
       sectionTesteurs(d.compte || {}, personnesCrm(d))) + `</div>`;
   }
