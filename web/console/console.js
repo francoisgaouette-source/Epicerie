@@ -6,7 +6,7 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const JOUR = 864e5;
-  const etat = { vue: "aujourdhui", app: "", espace: "", d: null, courriel: "", role: "lecture", frais: null, filtre: "attente" };
+  const etat = { vue: "aujourdhui", app: "", espace: (() => { try { return localStorage.getItem("console.espace") || ""; } catch { return ""; } })(), d: null, courriel: "", role: "lecture", frais: null, filtre: "attente" };
 
   // ---------- dates et mots
   const fDate = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "short", year: "numeric" });
@@ -127,12 +127,14 @@
     const el = $("#toast"); el.textContent = msg; el.className = "toast" + (err ? " err" : ""); el.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, err ? 6000 : 2600);
   }
-  function confirmer({ titre, texte, bouton, raison }) {
+  // autre : un deuxième choix facultatif (ex. « Envoyer à démêler »), qui rend { autre: true }
+  function confirmer({ titre, texte, bouton, raison, autre }) {
     return new Promise((res) => {
       const dlg = $("#dlg");
       $("#dlg-titre").textContent = titre; $("#dlg-texte").textContent = texte; $("#dlg-ok").textContent = bouton;
+      $("#dlg-autre").hidden = !autre; $("#dlg-autre").textContent = autre || "";
       $("#dlg-raison-l").hidden = !raison; $("#dlg-raison").value = "";
-      dlg.onclose = () => res(dlg.returnValue === "ok" ? { raison: $("#dlg-raison").value.trim() } : null);
+      dlg.onclose = () => res(dlg.returnValue === "ok" ? { raison: $("#dlg-raison").value.trim() } : dlg.returnValue === "autre" ? { autre: true } : null);
       dlg.returnValue = ""; dlg.showModal();
     });
   }
@@ -308,7 +310,7 @@
     const cle = etat.partageNouvelle || "VOTRE-CLÉ";
     const etatCle = etat.partageNouvelle
       ? `<div class="bandeau">Votre clé (elle ne sera plus montrée : copiez-la maintenant dans le raccourci) :</div>
-         <p><input class="champ" readonly value="${esc(etat.partageNouvelle)}" aria-label="Clé du raccourci" style="display:block;box-sizing:border-box;width:100%;max-width:40rem;font-family:monospace" onclick="this.select()"></p>
+         <p><input class="champ cle-raccourci" readonly value="${esc(etat.partageNouvelle)}" aria-label="Clé du raccourci"></p>
          <p><button class="btn" type="button" data-partage="copier">Copier la clé</button></p>`
       : k ? `<p>Clé active (se termine par <b>${esc(k.fin)}</b>), créée le ${esc(quand(k.cree))}. ${k.utilisee ? `Dernier envoi : ${esc(quand(k.utilisee))}.` : "Aucun envoi pour l’instant."}</p>
          <p><button class="btn pale" type="button" data-partage="creer">Nouvelle clé</button> <button class="lien" type="button" data-partage="annuler">Annuler la clé</button></p>`
@@ -771,7 +773,7 @@
       ${marche}
       <h3 class="sous-titre">Choisir une région</h3>
       <div class="regions" role="group" aria-label="Régions">${[...REGIONS_QC, ...(horsQc.length || REP.region === AILLEURS ? [AILLEURS] : [])].map((r) => { const l = r === AILLEURS ? horsQc : tous.filter((c) => c.region === r), pr = l.filter((c) => c.ficheLe).length;
-        return `<button class="region" type="button" data-terr="rep-choisir" data-region="${esc(r)}" aria-pressed="${REP.region === r}"><b>${esc(r)}</b><span class="barre-prog"><i style="width:${l.length ? Math.round(pr / l.length * 100) : 0}%"></i></span><small>${l.length ? `${pr} ${pr > 1 ? "fiches prêtes" : "fiche prête"} sur ${l.length}` : "Pas encore répertoriée"}</small></button>`; }).join("")}</div>
+        return `<button class="region" type="button" data-terr="rep-choisir" data-region="${esc(r)}" aria-pressed="${REP.region === r}"><b>${esc(r)}</b><progress class="barre-prog" max="${l.length || 1}" value="${pr}" aria-hidden="true"></progress><small>${l.length ? `${pr} ${pr > 1 ? "fiches prêtes" : "fiche prête"} sur ${l.length}` : "Pas encore répertoriée"}</small></button>`; }).join("")}</div>
       <div class="filtres terr-outils"><input type="search" id="rep-cherche" placeholder="Chercher un club, une ville ou une adresse, dans toutes les régions" value="${esc(REP.cherche)}" aria-label="Chercher dans le répertoire"></div>
       <h3 class="sous-titre">${q ? `Recherche « ${esc(REP.cherche.trim())} » <small class="gris">${pl(choisis.length, "club", "clubs")}, toutes régions</small>` : `${esc(REP.region)} <small class="gris">${pl(REP.region === AILLEURS ? horsQc.length : parRegion(REP.region), "club", "clubs")}</small>`}</h3>
       ${t ? "" : `<div class="gestes rep-gestes">
@@ -1532,12 +1534,27 @@
   // Un testeur et une personne du CRM : reliés seulement par le même cellulaire ou le même courriel, jamais par le nom.
   const memePersonne = (x, p) => { const q = x.personne || {}, cell = cellCrm(q.cellulaire), mail = mailCrm(q.courriel);
     return !!((cell && cell === p.cellulaire) || (mail && mail === p.courriel)); };
-  const codesTesteur = (d, p) => ((d.compte || {}).testeurs || []).filter((x) => memePersonne(x, p));
+  const memeCode = (a, b) => !!a && !!b && String(a).toUpperCase() === String(b).toUpperCase();
+  const codesTesteur = (d, p) => ((d.compte || {}).testeurs || []).filter((x) => memePersonne(x, p) || (p.contact && memeCode(p.contact.code_testeur, x.code)));
+  // Profil du testeur bêta : il vit sur sa fiche CRM (Francois, 16 décembre 2026 : « selon moi il faut déplacer ça dans le CRM »).
+  // La fiche est trouvée par son « Code testeur », sinon par le même cellulaire ou le même courriel que la personne qui a utilisé le code.
+  // Les anciennes valeurs gardées avec le code (table testeurs du compte commun) ne servent plus que de repli.
+  const CHAMPS_PROFIL = ["profil", "aisance", "cohorte", "campagne"];
+  let gensCache = null;
+  const gensCrm = () => { if (!etat.d) return []; if (!gensCache || gensCache.d !== etat.d || gensCache.crm !== etat.crm) gensCache = { d: etat.d, crm: etat.crm, gens: personnesCrm(etat.d) }; return gensCache.gens; };
+  function ficheDuCode(code, gens = gensCrm()) {
+    const parCode = gens.find((g) => g.contact && memeCode(g.contact.code_testeur, code)); if (parCode) return parCode;
+    const x = (((etat.d || {}).compte || {}).testeurs || []).find((t) => memeCode(t.code, code));
+    const l = x && x.personne ? gens.filter((g) => memePersonne(x, g)) : [];
+    return l.find((g) => g.contact) || l[0] || null;
+  }
+  const profilDuCode = (code, ancien = {}, gens) => { const c = ((ficheDuCode(code, gens) || {}).contact) || {};
+    return Object.fromEntries(CHAMPS_PROFIL.map((k) => [k, c[k] || ancien[k] || null])); };
   // « Inviter » (Francois, 13 décembre 2026) : le texto et le courriel partent de VOTRE téléphone ou de votre courriel, déjà écrits.
   // Le lien personnel porte le code (?ami=CODE, lu par l’enveloppe bêta des apps), et le rôle quand le code a un profil. Rien n’est gardé.
   const ROLE_PROFIL = { "organisateur-gang": "organisateur", "pro-club": "organisateur", "joueur-invite": "participant", "joueur-ligue": "participant" };
   const lienInvitation = (x) => { const k = cleApp(x.app || ""), b = k && BETAS[k]; if (!b) return "";
-    const u = new URL(b); u.searchParams.set("ami", x.code); if (ROLE_PROFIL[x.profil]) u.searchParams.set("role", ROLE_PROFIL[x.profil]); return u.toString(); };
+    const u = new URL(b); u.searchParams.set("ami", x.code); const pr = profilDuCode(x.code, x).profil; if (ROLE_PROFIL[pr]) u.searchParams.set("role", ROLE_PROFIL[pr]); return u.toString(); };
   const btnInviter = (x) => etat.role === "lecture" || !x.actif && x.actif !== undefined || !lienInvitation(x) ? "" : ` <button class="lien" type="button" data-inviter="${esc(x.code)}" data-app="${esc(x.app)}" data-profil="${esc(x.profil || "")}">Inviter</button>`;
   function ouvrirInvitation(x) {
     const k = cleApp(x.app), nom = nomApp[k] || k, lien = lienInvitation(x);
@@ -1728,11 +1745,11 @@
   // Page « Engins » (sous Outils, propriétaire seulement) : les engins réutilisables entre les apps, document interne d’equipe-produit
   function vueEngins() {
     const x = BRIEFS.engins; if (!x) setTimeout(() => chargerBrief("engins"), 0);
-    const maj = ""; // le bouton « Mettre à jour les briefs » est dans La Vigie (Francois, 14 décembre 2026)
+    const maj = ""; // le bouton « Mettre à jour » est dans La Vigie (Francois, 14 décembre 2026)
     if (!x || x.en) return `<p class="charge">Lecture…</p>`;
     if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
     const f = (x.fiche || {}).brief;
-    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour » dans À décider (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
     return maj + pageEngins(sansEntete(f), f.modifie);
   }
   // Engins en statuts, comme le tableau blanc : partagé, copié (à extraire), à bâtir; copies qui divergent; prochains
@@ -2051,36 +2068,61 @@
     try { const d = await C.pont({ action: "ajouter", nom, site }); S.items.push(d.jeu); S.ajout = false; S.etape = "banque"; toast(`« ${nom} » est dans la banque.`); rendre(); }
     catch (er) { toast(er.message, true); }
   });
-  // Opérations : ce qui fait tourner l’app au quotidien, seulement ce qui existe vraiment pour elle
-  function sectionOperations(k) {
-    const d = etat.d || {};
-    if (k === "fanion") {
-      const o = OPS_FANION.some(([x]) => x === etat.fanionOps) && etat.fanionOps !== "terrains" ? etat.fanionOps : "envois";
-      return pillsOpsFanion(o) + (o === "sources" ? sectionSources() : opsEnvoisFanion());
-    }
-    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (pageApp(etat.vue)) rendre(); }), 0); }
+  // Opérations : la même structure pour toutes les apps (Francois, 16 décembre 2026) : cinq pastilles, toujours dans cet ordre.
+  // Une pastille vide reste visible et dit pourquoi; l’app ouvre sur la première qui a quelque chose à faire.
+  // Le catalogue du Fanion (les terrains) reste sa propre page, avec les mêmes pastilles en haut.
+  const OPS = [["catalogue", "Catalogue"], ["envois", "Envois et problèmes"], ["trouvailles", "Trouvailles"], ["animations", "Animations"], ["sources", "Sources"]];
+  const A_TRAITER = ["recu", "banque", "creation", "produit"];
+  function donneesOps(k) {
+    const d = etat.d || {}, C = CIRCUITS[k];
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (pageApp(etat.vue) || etat.vue === "terrains") rendre(); }), 0); }
     if (etat.trouv === undefined) setTimeout(chargerTrouvailles, 0);
-    const env = envoisCrm().filter((e) => cleApp(e.app) === k), pbs = problemesCrm().filter((p) => cleApp(p.app) === k && p.statut === "ouvert");
+    if (C && !circ(k).charge && !circ(k).en) setTimeout(() => chargerCircuit(k, C), 0);
+    if (k === "fanion" && SRC.liste === null) setTimeout(chargerSources, 0);
     const trouv = (etat.trouv || []).filter((x) => x.app === k && !x.destination && x.statut === "nouvelle");
     const an = (((d.compte || {}).idees_animation) || []).filter((x) => x.app === k);
-    const parEtape = ONGLETS_ANIM.map(([e, m]) => [m.replace(/^\d\. /, ""), an.filter((x) => ongletAnim(x.etape) === e).length]).filter(([, n]) => n);
-    const parts = [
-      CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k]) : "", // La Donne : le circuit des jeux (engin commun, 14 décembre 2026)
-      env.length || pbs.length ? section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur.",
-        (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir En cours.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
-      trouv.length ? section("Trouvailles à traiter", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).", liste(trouv.map((x) => ficheTrouvaille(x)), "")) : "",
-      an.length ? section("Animations", parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + ".", `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`) : "",
-    ].filter(Boolean);
-    return parts.length ? parts.join("") : section("Opérations", "", `<p class="vide">Rien à faire tourner pour l’instant : ni envois, ni trouvailles, ni animations pour cette app.${etat.crm && etat.trouv !== undefined ? "" : " Lecture…"}</p>`);
+    const pbs = etat.crm ? problemesCrm().filter((p) => cleApp(p.app) === k && p.statut === "ouvert") : null;
+    const cat = C ? (circ(k).charge ? circ(k).items.filter((x) => A_TRAITER.includes(x.etape)).length : null)
+      : k === "fanion" ? (REP.charge && TERR.charge ? REP.clubs.filter((c) => A_TRAITER.includes(etapeTerr(c))).length + TERR.demandes.length : null) : 0;
+    const nb = { catalogue: cat, envois: pbs ? pbs.length : null, trouvailles: etat.trouv === undefined ? null : trouv.length,
+      animations: an.filter((x) => !["publiee", "ecartee"].includes(ongletAnim(x.etape))).length, sources: k === "fanion" ? (SRC.liste ? SRC.liste.length : null) : 0 };
+    return { trouv, an, nb };
   }
-  const pillsOpsFanion = (o) => `<div class="filtres" role="group" aria-label="Opérations du Fanion">${OPS_FANION.map(([x, m]) => x === "terrains"
-    ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}</button>`
-    : `<button class="filtre" type="button" data-fanion-ops="${x}" aria-pressed="${o === x}">${m}</button>`).join("")}</div>`;
-  function opsEnvoisFanion() {
-    const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
-    return section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
-      !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
-        tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")) + sectionEnvoisEchec();
+  function choixOps(k, nb) {
+    const deja = (etat.ops || {})[k];
+    if (deja) return deja;
+    // La première pastille qui a quelque chose à faire (pas Sources, qui est une liste de réglages)
+    const p = OPS.find(([x]) => x !== "sources" && !(k === "fanion" && x === "catalogue") && nb[x] > 0);
+    return p ? p[0] : k === "fanion" ? "envois" : "catalogue";
+  }
+  const pillsOps = (k, o, nb) => `<div class="filtres" role="group" aria-label="Opérations de ${esc(nomApp[k] || k)}">${OPS.map(([x, m]) => {
+    const n = nb && nb[x] != null ? ` (${nb[x]})` : "";
+    return k === "fanion" && x === "catalogue"
+      ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}${n}</button>`
+      : `<button class="filtre" type="button" data-ops="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
+  function sectionOperations(k) {
+    const { trouv, an, nb } = donneesOps(k), o = choixOps(k, nb);
+    const corps = {
+      catalogue: () => CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k])
+        : section("Catalogue", "Le contenu que l’équipe ajoute dans l’app : Reçus, Banque, Création, Produits, Publiés, Écartés.", `<p class="vide">Aucun catalogue géré par la console pour cette app : son contenu ne passe pas encore par ce circuit.</p>`),
+      envois: () => opsEnvois(k),
+      trouvailles: () => section("Trouvailles", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).",
+        etat.trouv === undefined ? `<p class="charge">Lecture…</p>` : liste(trouv.map((x) => ficheTrouvaille(x)), "Aucune trouvaille à traiter pour cette app.")),
+      animations: () => {
+        const parEtape = ONGLETS_ANIM.map(([e, m]) => [m.replace(/^\d\. /, ""), an.filter((x) => ongletAnim(x.etape) === e).length]).filter(([, n]) => n);
+        return section("Animations", parEtape.length ? parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + "." : "",
+          (an.length ? "" : `<p class="vide">Aucune animation pour cette app.</p>`) + `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`);
+      },
+      sources: () => k === "fanion" ? sectionSources()
+        : section("Sources", "Les sites que Samuel consulte en premier pour cette app.", `<p class="vide">Aucune source : Samuel ne fait pas de recherche pour cette app.</p>`),
+    };
+    return pillsOps(k, o, nb) + corps[o]();
+  }
+  function opsEnvois(k) {
+    const env = etat.crm ? envoisCrm().filter((e) => cleApp(e.app) === k) : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
+    return section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
+      !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "envois en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
+        tableEnvois(env, "Aucun envoi noté pour cette app.")) + sectionEnvoisEchec(k);
   }
   // En haut de l’Aperçu : le statut de l’app et ce qui vous attend pour elle (tiré de À faire)
   function enBrefApp(d, k) {
@@ -2095,7 +2137,6 @@
   // Plus de bouton « Brief » en haut (Francois, 12 décembre 2026) : une seule rangée d’onglets sur chaque page d’app,
   // la page de l’app d’abord (Aperçu; Le Fanion : Résumé, Envois et problèmes, Sources de Samuel), puis ses documents.
   // Standard de Francois (12 décembre 2026) : Aperçu · Brief · Fonctionnalités · Feuille de route · Opérations, pour chaque app (Le Fanion compris)
-  const OPS_FANION = [["envois", "Envois et problèmes"], ["terrains", "Terrains"], ["sources", "Sources de Samuel"]]; // Sources après Terrains (Francois, 12 décembre 2026)
   const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"], ["docs", "Idées et documents reçus"]] : [["fonctions", "Fonctionnalités"]];
   function ongletsApp(k, choisi) {
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
@@ -2103,7 +2144,7 @@
     // « Télécharger en Word » au bout de la rangée d’onglets : brief, fonctionnalités et feuille de route dans un seul document (Francois, 12 décembre 2026)
     // Brief, Fonctionnalités et Feuille de route regroupés sous « Product management », en pastilles (Francois, 12 décembre 2026)
     const D = docsApp(), pm = D.some(([x]) => x === choisi);
-    // « Mettre à jour les briefs » quitte cet onglet pour Outils › Engins (Francois, 13 décembre 2026); « Télécharger en Word » devient « Word »
+    // « Mettre à jour » quitte cet onglet pour Outils › Engins (Francois, 13 décembre 2026); « Télécharger en Word » devient « Word »
     // « Word » descend sur la rangée des pastilles, à droite (Francois, 14 décembre 2026)
     const pastilles = pm ? `<div class="ligne-pastilles-pm"><div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>${word}</div>` : "";
     return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div></div>${pastilles}`;
@@ -2125,10 +2166,10 @@
     const nomA = esc(nomApp[k] || k);
     if (o === "feuille") return onglets + note + (f.feuille
       ? ((r) => pageFx(k, "Feuille de route", `${nomA} : ce qui s’en vient, étape par étape. Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.feuille, true), true))
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour » dans À décider (la ligne paraît quand un fichier a changé).</p>`));
     return onglets + note + (f.brief
       ? ((r) => pageFx(k, "Brief", `${nomA} : l’idée, pour qui, et comment on la bâtit. Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.brief), false))
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour » dans À décider (la ligne paraît quand un fichier a changé).</p>`));
   }
   // Brief, Feuille de route et Idées : même habit que Fonctionnalités (Francois, 14 décembre 2026) : bandeau à la couleur de l’app,
   // une tuile par partie, liens vers les parties, puis les parties en cartes. Le texte des documents ne change pas.
@@ -2197,7 +2238,7 @@
     }
     return { parApp, inconnus: [...inconnus] };
   }
-  // Un seul « Mettre à jour les briefs », dans La Vigie (Francois, 14 décembre 2026). Le navigateur garde l’accès au dossier
+  // Un seul « Mettre à jour », dans La Vigie (Francois, 14 décembre 2026). Le navigateur garde l’accès au dossier
   // equipe-produit choisi (Chrome : « Autoriser à chaque visite »); la console compare alors les dates des fichiers au dernier envoi
   // et met une ligne dans « À faire » quand un brief a changé. Rien du dossier ne part sans le clic sur le bouton.
   // Seulement les briefs qui ont changé (Francois, 14 décembre 2026) : la console retient, dans ce navigateur, la date de chaque fichier
@@ -2391,9 +2432,10 @@
   const FRAIS_FIXES = [
     { poste: `Supabase Pro (${PROJETS_SUPABASE} projets)`, detail: `25 $ + ${PROJETS_SUPABASE} projets × 10 $ − 10 $ de crédit · toute l’organisation, compté le ${PROJETS_COMPTES_LE} : à tenir à jour`, usd: 25 + PROJETS_SUPABASE * 10 - 10 },
     { poste: "Claude Pro", detail: "abonnement pour le développement", usd: 20 },
-    { poste: "Domaines .ai (5, à vérifier)", detail: "lecommis, fanion, letiroir, leplumeau, legousset · 80 $ par an chacun · d’autres domaines ont été ajoutés depuis (liste à vérifier dans Cloudflare › Domain Registration)", usd: 5 * 80 / 12 },
-    { poste: "Ancien domaine (redirections seulement)", detail: "≈ 15 $ par an", usd: 15 / 12 },
-    { poste: "Cloudflare", detail: "forfait gratuit, à vérifier (5 $ si on active la réponse aux courriels)", usd: 0 },
+    // Domaines (liste de Francois, 15 décembre 2026) : 25 domaines actifs, sites au forfait gratuit. Les noms ne sont pas écrits ici (dépôt public).
+    // Aucun prix inventé : usd null = « à lire dans Cloudflare », hors du total tant que le chiffre n’est pas connu.
+    { poste: "Domaines (22 renouvelés)", detail: "frais d’enregistrement annuels, à lire dans Cloudflare › Domain Registration (ou les factures Cloudflare) · 25 domaines en tout : 3 ne sont pas comptés, renouvellement automatique désactivé (le domaine de l’ancien nom et 2 doublons, gardés jusqu’à leur expiration)", usd: null }, // 2 doublons coupés par Francois le 15 décembre 2026
+    { poste: "Cloudflare, sites", detail: "forfait de site gratuit (Free Website) pour les 25 domaines", usd: 0 },
     { poste: "GitHub", detail: "forfait gratuit, 2 000 minutes d'Actions par mois", usd: 0 },
   ];
   const PRIX_COMMIS_MOIS = 19.99 / 12, STRIPE_MOIS = (19.99 * 0.029 + 0.30) / 12; // en $ CA
@@ -2461,7 +2503,7 @@
     const commun = somme(j30.filter((c) => !c.foyer_id && (c.app || "commis") === "commis"));
     const parFoyerMoyen = parFoyer.length ? parFoyer.reduce((s, x) => s + x.n, 0) / parFoyer.length : 0; // $ US par mois, sans les circulaires
     const parApp = grouper(j30, "app").map(([a, l]) => ({ a: a || "commis", l, n: somme(l) })).sort((x, y) => y.n - x.n);
-    const fixes = FRAIS_FIXES.reduce((s, f) => s + f.usd, 0), ia = somme(j30);
+    const fixes = FRAIS_FIXES.reduce((s, f) => s + (f.usd || 0), 0), ia = somme(j30);
 
     // Seuil de rentabilité de Le Commis : ce que laisse un foyer chaque mois, après Stripe et son coût d'IA
     const laisse = PRIX_COMMIS_MOIS - STRIPE_MOIS - parFoyerMoyen * TAUX;
@@ -2471,8 +2513,8 @@
     return `<section class="section">${chiffres([[fv ? cad(fixes * TAUX + fv.total) : cadUsd(fixes + ia), "par mois, tout compris"], [cadUsd(fixes), "frais fixes par mois"], [fv ? cad(fv.total) : cadUsd(ia), fv ? "frais variables, 30 derniers jours" : "Claude à l'utilisation, par mois"]])}</section>` /* tuile « foyers pour que Le Commis couvre tout » retirée (Francois, 12 décembre 2026) */ + haut +
       section("Frais fixes mensuels", `Montants en dollars canadiens, au taux de ${TAUX.toFixed(2).replace(".", ",")} $ CA pour 1 $ US (frais de carte compris). Ils servent à toutes les apps.`,
         table([{ t: "Poste" }, { t: "Détail" }, { t: "Par mois", n: 1 }],
-          [...FRAIS_FIXES.map((f) => [`<span class="nom">${esc(f.poste)}</span>`, esc(f.detail), esc(cadUsd(f.usd))]),
-            [`<span class="nom">Total fixe</span>`, "", `<b>${esc(cadUsd(fixes))}</b>`]], "")) +
+          [...FRAIS_FIXES.map((f) => [`<span class="nom">${esc(f.poste)}</span>`, esc(f.detail), f.usd == null ? `<span class="gris">à lire dans Cloudflare</span>` : esc(cadUsd(f.usd))]),
+            [`<span class="nom">Total fixe connu</span>${FRAIS_FIXES.some((f) => f.usd == null) ? "<small>sans les frais annuels des domaines</small>" : ""}`, "", `<b>${esc(cadUsd(fixes))}</b>`]], "")) +
       section("Le Commis : ce que laisse un foyer chaque mois", "L'abonnement de 19,99 $ par an, ramené au mois, moins les frais Stripe et le coût d'IA moyen d'un foyer.",
         table([{ t: "" }, { t: "Par mois", n: 1 }],
           [["Abonnement (19,99 $ ÷ 12)", esc(cad(PRIX_COMMIS_MOIS))], ["Frais Stripe", esc("− " + cad(STRIPE_MOIS))],
@@ -2789,7 +2831,7 @@
   function vueCrm(d) {
     if (!etat.crm) { crmCharger(); return `<p class="charge">Lecture du CRM…</p>`; }
     if (etat.crmImport) return vueCrmImport();
-    if (etat.crmFiche === "nouveau") return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` + section("Nouveau contact", "", formContact(null));
+    if (etat.crmFiche === "nouveau") return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` + section("Nouveau contact", "", formContact(etat.crmNouveauCode ? { type: "testeur", code_testeur: etat.crmNouveauCode } : null));
     const gens = personnesCrm(d);
     const onglet = etat.crmOnglet || "utilisateurs";
     if (etat.crmFiltreVoulu) { etat.crmFiltre = etat.crmFiltreVoulu; etat.crmFiltreVoulu = ""; }
@@ -2853,13 +2895,20 @@
       <label>Source<input name="source" maxlength="120" value="${v("source")}" placeholder="ex. salon, recommandation, site"></label>
       <label>Étiquettes<input name="etiquettes" value="${esc(((c && c.etiquettes) || []).join(", "))}" placeholder="séparées par des virgules"></label>
       <fieldset class="crm-apps"><legend>Apps qui l'intéressent</legend>${APPS_CRM.map((a) => `<label class="case"><input type="checkbox" name="apps" value="${a}" ${((c && c.apps) || []).includes(a) ? "checked" : ""}> ${esc(nomApp[a])}</label>`).join("")}</fieldset>
+      <fieldset class="crm-testeur"><legend>Testeur bêta</legend>
+        <label>Code testeur<input name="code_testeur" maxlength="40" value="${v("code_testeur")}" placeholder="ex. BETA-7K2P" autocomplete="off"></label>
+        <label>Profil<select name="profil"><option value="">–</option>${PROFILS_BETA.map(([k, m]) => `<option value="${k}"${c && c.profil === k ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+        <label>Aisance avec le numérique<select name="aisance"><option value="">–</option>${AISANCE_BETA.map(([k, m]) => `<option value="${k}"${c && c.aisance === k ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+        <label>Cohorte<input name="cohorte" maxlength="40" value="${v("cohorte")}" placeholder="ex. famille, amis"></label>
+        <label>Campagne<input name="campagne" maxlength="40" value="${v("campagne")}" placeholder="ex. pilote-19-dec" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+      </fieldset>
       <div class="dlg-actions"><button class="btn" type="submit">${c && c.id ? "Enregistrer" : "Ajouter le contact"}</button><button class="btn pale" type="button" data-crm="annuler">Annuler</button></div>
     </form>`;
   }
 
   function vueCrmFiche(d, p, volet = false) {
     const retour = `<p><button class="lien" data-crm="liste">${volet ? "Fermer la fiche" : "Retour à la liste"}</button></p>`;
-    if (etat.crmEdition) return retour + section(p.contact ? `Modifier ${esc(p.nom)}` : "Nouveau contact", "", formContact(p.contact || { nom: p.nom, courriel: p.courriel, cellulaire: p.cellulaire, type: p.type, apps: [...p.apps] }));
+    if (etat.crmEdition) return retour + section(p.contact ? `Modifier ${esc(p.nom)}` : "Nouveau contact", "", formContact(p.contact || { nom: p.nom, courriel: p.courriel, cellulaire: p.cellulaire, type: etat.crmNouveauCode ? "testeur" : p.type, apps: [...p.apps], code_testeur: etat.crmNouveauCode || "" }));
     const ouvertes = p.taches.filter((k) => !k.faite), faites = p.taches.filter((k) => k.faite);
     const activite = [
       ...p.notes.map((n) => ({ t: t(n.cree), html: `<article class="fiche"><div class="tete"><b>Note</b><span>${esc(moment(n.cree))}</span>${n.auteur ? `<span>${esc(n.auteur)}</span>` : ""}<button class="lien" data-crm-note-suppr="${esc(n.id)}" data-crm-ecrit>Supprimer</button></div><p class="reponse">${esc(n.texte)}</p></article>` })),
@@ -2869,7 +2918,7 @@
     ].sort((a, b) => b.t - a.t);
     return retour +
       `<section class="section crm-entete"><div><h2>${esc(p.nom)}</h2><p class="sous">${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") || "Aucune coordonnée")}</p></div>
-        <div class="crm-statut">${tamponCrm(p)}${codesTesteur(d, p).map((x) => `<button class="lien" type="button" data-vue="crm/testeurs">Testeur bêta : ${esc(x.code)}${x.actif ? "" : " (retiré)"}</button>`).join("")}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
+        <div class="crm-statut">${tamponCrm(p)}${codesTesteur(d, p).map((x) => `<button class="lien" type="button" data-vue="crm/testeurs">Testeur bêta : ${esc(x.code)}${x.actif ? "" : " (retiré)"}</button>`).join("")}${p.contact && p.contact.code_testeur && !codesTesteur(d, p).length ? `<span class="etiquette">Code testeur : ${esc(p.contact.code_testeur)}</span>` : ""}${p.contact ? [[PROFILS_BETA, p.contact.profil], [AISANCE_BETA, p.contact.aisance]].filter(([, v]) => v).map(([l, v]) => `<span class="etiquette">${esc((l.find(([k]) => k === v) || [v, v])[1])}</span>`).join("") + [["Cohorte", p.contact.cohorte], ["Campagne", p.contact.campagne]].filter(([, v]) => v).map(([m, v]) => `<span class="etiquette">${m} : ${esc(v)}</span>`).join("") : ""}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
       (p.type === "prospect" || p.etape ? `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-etape-fiche="${k}" aria-pressed="${p.etape === k}">${m}</button>`).join("")}</div></section>` : "") +
       `<div class="crm-colonnes"><div>` +
       section("Tâches", "", (ouvertes.length ? `<div class="liste">${ouvertes.map((k) => `<div class="fiche tache"><label class="case"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> ${esc(k.titre)}</label><small class="${k.echeance && k.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(k))}</small></div>`).join("")}</div>` : `<p class="vide">Aucune tâche ouverte.</p>`) +
@@ -2953,10 +3002,10 @@
     if (b.dataset.problemeRegler) { await gesteCrm({ action: "probleme.regler", id: b.dataset.problemeRegler, regle: b.dataset.regle !== "non" }, b.dataset.regle === "non" ? "Problème rouvert." : "Problème marqué réglé."); return true; }
     if (b.dataset.crmNoteSuppr) { if (await confirmer({ titre: "Supprimer cette note ?", texte: "Elle sera effacée pour de bon.", bouton: "Supprimer la note" })) gesteCrm({ action: "note.supprimer", id: b.dataset.crmNoteSuppr }, "Note supprimée."); return true; }
     if (!g) return false;
-    if (g === "liste") { etat.crmFiche = null; etat.crmEdition = false; etat.crmImport = null; rendre(); return true; }
+    if (g === "liste") { etat.crmFiche = null; etat.crmEdition = false; etat.crmImport = null; etat.crmNouveauCode = null; rendre(); return true; }
     if (g === "nouveau") { etat.crmFiche = "nouveau"; etat.crmEdition = true; rendre(); return true; }
     if (g === "modifier") { etat.crmEdition = true; rendre(); return true; }
-    if (g === "annuler") { etat.crmEdition = false; if (etat.crmFiche === "nouveau") etat.crmFiche = null; rendre(); return true; }
+    if (g === "annuler") { etat.crmEdition = false; etat.crmNouveauCode = null; if (etat.crmFiche === "nouveau") etat.crmFiche = null; rendre(); return true; }
     if (g === "supprimer") { const p = ficheCourante(); if (!p || !p.contact) return true;
       if (await confirmer({ titre: `Supprimer la fiche de ${p.nom} ?`, texte: "Ses notes et ses tâches seront effacées pour de bon. Son compte dans les apps n'est pas touché.", bouton: "Supprimer la fiche" })) {
         if (await gesteCrm({ action: "contact.supprimer", id: p.contact.id }, "Fiche supprimée.")) { etat.crmFiche = null; rendre(); } }
@@ -2988,10 +3037,11 @@
     if (form.id === "f-crm-contact") {
       const org = orgsCrm().find((o) => o.id === v("organisation_id"));
       const contact = { nom: v("nom"), organisation_id: org ? org.id : null, organisation: v("organisation") || (org ? org.nom : ""), courriel: v("courriel"), cellulaire: v("cellulaire"), type: v("type"), etape: v("etape") || (v("type") === "prospect" && !form.dataset.id ? "a_contacter" : null), source: v("source"),
-        etiquettes: v("etiquettes").split(",").map((x) => x.trim()).filter(Boolean), apps: fd.getAll("apps") };
+        etiquettes: v("etiquettes").split(",").map((x) => x.trim()).filter(Boolean), apps: fd.getAll("apps"),
+        code_testeur: v("code_testeur").toUpperCase(), profil: v("profil"), aisance: v("aisance"), cohorte: v("cohorte"), campagne: v("campagne").toLowerCase() };
       const p = ficheCourante();
       if (form.dataset.id) contact.id = form.dataset.id; else if (p && p.uid) contact.holdingai_uid = p.uid;
-      try { const r = await crm({ action: "contact.enregistrer", contact }); toast(contact.id ? "Fiche enregistrée." : "Contact ajouté."); etat.crmFiche = "c:" + r.contact.id; etat.crmEdition = false; await crmCharger(); }
+      try { const r = await crm({ action: "contact.enregistrer", contact }); toast(contact.id ? "Fiche enregistrée." : "Contact ajouté."); etat.crmFiche = "c:" + r.contact.id; etat.crmEdition = false; etat.crmNouveauCode = null; await crmCharger(); }
       catch (e) { toast(e.message, true); }
       return;
     }
@@ -3178,6 +3228,12 @@
       section("Analyste et Activation", "L’étape où le plus de gens décrochent, toutes apps confondues, et une seule correction.", `<article class="fx-theme">${blocDecrochage(en)}</article>`);
   }
   // Gestes des Agents et du Bêta en direct : tout passe par la base (propriétaire seulement); rien n’est envoyé aux testeurs
+  // Choix de la marque : gardé dans ce navigateur, puis la console relit l’espace choisi (le serveur refuse un espace non permis)
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-espace]"); if (!b || b.dataset.espace === etat.espace) return;
+    etat.espace = b.dataset.espace; try { localStorage.setItem("console.espace", etat.espace); } catch {}
+    charger(true);
+  });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-agent-etat],[data-beta-dec]"); if (!b || !etat.d || b.disabled) return;
     const d = etat.d;
@@ -3292,7 +3348,7 @@
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
   // À faire › Infra (14 décembre 2026) : lu dans infra-a-faire.md (equipe-produit, tenu par la session My Prompt), comme la plateforme.
-  // Plus de liste écrite dans le code : la console suit le fichier envoyé par « Mettre à jour les briefs ». « Fait » retire la ligne.
+  // Plus de liste écrite dans le code : la console suit le fichier envoyé par « Mettre à jour ». « Fait » retire la ligne.
   // « En cours » (Francois, 15 décembre 2026) : seulement les tâches d’infra à très court terme, marquées [urgent] dans le fichier,
   // juste sous Plateforme. Sans marque, rien ne paraît ici; toute la liste reste dans « Travail à faire » avec son estimation.
   function sectionInfraAFaire() {
@@ -3371,10 +3427,13 @@
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
   // Arborescence de Francois (document « Arborescence », 8 décembre 2026) : Messages juste sous Aujourd’hui; CRM et Finance au menu principal;
   // Outils = Automatisations, Infra, Journal, Accès
-  const SECTIONS = [["aujourdhui", "En cours"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
+  // « À décider » et « En cours » dans le menu (Francois, 16 décembre 2026) : En cours = le travail à faire, propriétaire seulement
+  const SECTIONS = [["aujourdhui", "À décider"], ["travail", "En cours"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
   const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]]; // + Engins et Accès pour le propriétaire
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
+    mosaika: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>',
+    travail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
     aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     applications: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
     contenu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
@@ -3396,7 +3455,7 @@
     // Infra repliable comme Contenu : une page par bloc (Francois, 12 décembre 2026; « Outils » reste un simple titre)
     infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
     contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
-    gtm: [["gtm", "Campagnes"], ["agents", "Agents"], ["beta-direct", "Bêta en direct"], ["viralite", "Viralité"]], // Agents et Bêta en direct (Francois, 15 décembre 2026)
+    gtm: [["gtm", "Campagnes"], ["agents", "Agents"], ["viralite", "Viralité"]], // Agents (Francois, 15 décembre 2026); Bêta en direct est sur Applications
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenus"], ["couts", "Coûts"]],
@@ -3407,10 +3466,11 @@
   const CRM_ONGLETS = [["utilisateurs", "Utilisateurs"], ["organisations", "Entreprises"]]; // « Ventes et partenariats » : statut d’une entreprise; « Testeurs » : statut d’un utilisateur (Francois, 12 décembre 2026). // Testeurs : déplacé d’Applications (Francois, 11 décembre 2026)
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
-  const ANCIENNES = { activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra-courriels", trouvailles: "vigie", veille: "vigie" };
+  const ANCIENNES = { "beta-direct": "applications", activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra-courriels", trouvailles: "vigie", veille: "vigie" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord"] /* Réception IA retirée : elle ne fait pas partie de L’Établi (Francois, 12 décembre 2026) */.map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     standards: "", // phrase retirée (Francois, 12 décembre 2026)
+    travail: "Tout le travail qui reste, app par app, avec une estimation de temps.",
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
@@ -3425,10 +3485,12 @@
     problemes: "Questions et problèmes signalés par les membres dans les apps.",
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
+    mosaika: "Les trois marques au même endroit, et où on en est des objectifs de l’année 1.",
     finance: "Revenus, coûts et résultat net en dollars canadiens, par application.", revenus: "Ventes lues dans Stripe et paiements reçus.", couts: "Frais fixes et variables, en dollars canadiens.",
     engins: "Les morceaux de code qu’une app peut prendre à une autre : où ils vivent, s’ils sont déjà partagés, qui en profiterait.", infra: "", "infra-envois": "", "infra-courriels": "", "infra-ou": "", journal: "Les gestes faits dans la console.", acces: "Qui peut ouvrir la console.",
   };
-  const titreVue = (v) => PARENT[v] === "infra" ? "Infra · " + (SOUS.infra.find(([k]) => k === v) || [])[1] : (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
+  const titreVue = (v) => PARENT[v] === "infra" ? (SOUS.infra.find(([k]) => k === v) || [])[1] : // sans « Infra · » devant (Francois, 15 décembre 2026)
+    (PARENT[v] ? [...SECTIONS, ...OUTILS].find(([k]) => k === PARENT[v])[1] : ([["mosaika", "Mosaika"], ...SECTIONS, ...OUTILS, ["engins", "Engins"], ["acces", "Accès"]].find(([k]) => k === v) || [])[1]);
   // Filtre par application, posé sur les écrans qui en ont besoin
   const filtreApp = (garder) => `<label class="filtre-app">Application <select data-filtre-app><option value="">Toutes les applications</option>${APPS.filter(([k]) => !garder || garder.includes(k)).map(([k, m]) => `<option value="${k}" ${etat.app === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
   const J30 = (v) => t(v) && Date.now() - t(v) < 30 * JOUR;
@@ -3498,7 +3560,7 @@
     if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (!appSeule) { verifierBriefs();
-      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour les briefs")}</button>` });
+      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour")}</button>` });
       if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Vérifier et mettre à jour")}</button>` }); }
       // « Briefs des apps » n’est plus dans La Vigie (Francois, 15 décembre 2026) : si ce navigateur n’a jamais reçu le dossier, la ligne le demande ici
       if (briefsEtat === "aucun") r.push({ app: "holdingai", sorte: "Briefs", raison: "Choisir le dossier equipe-produit", detail: "Une seule fois par navigateur : ensuite la console voit d’elle-même quand un brief, une feuille de route ou une liste de tâches change.", gestes: `<button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Choisir le dossier")}</button>` });
@@ -3537,14 +3599,7 @@
   }
   // « À faire » (ancien « Aujourd’hui », renommé par Francois le 12 décembre 2026) : 1. Décisions à prendre; 2. Suivis du CRM
   // (à faire aujourd’hui, à venir, à planifier; chaque suivi reste aussi sur sa fiche); 3. Essais à documenter. Les chiffres sont dans Applications et Finance.
-  function vueAujourdhui(d) {
-    // Deux onglets (Francois, 14 décembre 2026) : « À décider » (ce qui suit) et « Travail à faire » (le propriétaire seulement : il lit les feuilles de route)
-    const onglet = etat.role === "proprio" && etat.afaire === "travail" ? "travail" : "decider";
-    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres" role="group" aria-label="Partie de « En cours »" style="margin:0 0 6px">${[["decider", "À décider"], ["travail", "Travail à faire"]]
-      .map(([k, m]) => `<button class="filtre" type="button" data-afaire="${k}" aria-pressed="${onglet === k}">${m}</button>`).join("")}</div>`;
-    if (onglet === "travail") return onglets + vueTravail(d);
-    return onglets + vueDecider(d);
-  }
+  function vueAujourdhui(d) { return vueDecider(d); }
   function vueDecider(d) {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
     const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
@@ -3554,7 +3609,7 @@
   // ---------- « Travail à faire » (Francois, 14 décembre 2026) : tout le travail qui reste, avec une estimation de temps.
   // Aucune date, aucun calendrier : seulement ce qui reste et combien de temps ça prendrait. Une tâche faite disparaît.
   // Sources, sans double saisie : les idées « Retenue » de la section « Fonctions à développer » de chaque feuille de route (colonne Effort)
-  // et plateforme-a-faire.md (étiquettes [petit] … [gros], [session]). Les deux arrivent par « Mettre à jour les briefs ».
+  // et plateforme-a-faire.md (étiquettes [petit] … [gros], [session]). Les deux arrivent par « Mettre à jour ».
   // Grille : un jour = 6 h de travail. Les totaux additionnent les heures ci-dessous; une idée retenue qui attend une condition n’y entre pas.
   const TAILLES = [["petit à moyen", "Petit à moyen", "2 à 4 h", 3], ["moyen à gros", "Moyen à gros", "environ 2 jours", 12],
     ["petit", "Petit", "moins d’une heure", 1], ["moyen", "Moyen", "une demi-journée à une journée", 6], ["gros", "Gros", "plusieurs jours", 18]];
@@ -3595,7 +3650,7 @@
       esc(x.qui), tampon(x), x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
     const bloc = ([k, l]) => { const p = pretes(l), a = l.filter((x) => x.attente), h = heures(l), sans = p.filter((x) => !x.taille).length;
       const resume = [pl(p.length, "tâche", "tâches"), h ? dureeTravail(h) : "", sans ? `${sans} à estimer` : ""].filter(Boolean).join(" · ");
-      const titre = `${k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : esc(nomApp[k] || k)} <small class="gris" style="font: 400 14px/1.3 system-ui, sans-serif; margin-left: 8px">${esc(resume)}</small>${k === "plateforme" || k === "infra" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
+      const titre = `${k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : esc(nomApp[k] || k)} <small class="gris resume-bloc">${esc(resume)}</small>${k === "plateforme" || k === "infra" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
       return section(titre, "", table([{ t: "Tâche" }, { t: "Qui agit" }, { t: "Estimation" }, { t: "" }],
         [...p.map(rang), ...(a.length ? [[`<small>Retenues, mais attendent une condition (${a.length}) : pas dans le total</small>`, "", "", ""], ...a.map(rang)] : [])], "")); };
     const totalH = groupes.reduce((s, [, l]) => s + heures(l), 0);
@@ -3604,7 +3659,7 @@
       <p class="sous">Tout le travail qui reste, avec le temps qu’il prendrait. Aucune date ni calendrier : une tâche faite disparaît. Grille : petit, moins d’une heure (1 h); petit à moyen, 2 à 4 h (3 h); moyen, une demi-journée à une journée (6 h); gros, plusieurs jours (3 jours). Un jour = 6 h.</p>
       <div class="filtres" role="group" aria-label="Filtrer par statut d’app">${F.map(([k, m]) => `<button class="filtre" type="button" data-filtre-travail="${k}" aria-pressed="${filtre === k}">${m}</button>`).join("")}</div></section>` +
       (erreurs.length ? `<div class="bandeau">Feuilles de route illisibles : ${esc(erreurs.map((k) => nomApp[k] || k).join(", "))}. Rechargez la page pour réessayer.</div>` : "") +
-      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour les briefs » (En cours).</p>`));
+      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour » (À décider).</p>`));
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-afaire], [data-filtre-travail]"); if (!b) return;
     if (b.dataset.afaire) etat.afaire = b.dataset.afaire; else etat.filtreTravail = b.dataset.filtreTravail; rendre(); });
@@ -3674,7 +3729,8 @@
       (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Rechargez la page pour réessayer.</p>` : "") +
       section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
-        (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) + // « En préparation » et « Clubs pilotes » retirés (Francois, 12 décembre 2026)
+        (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) +
+      (etat.role === "proprio" ? vueBetaDirect(d) : "") + // Bêta en direct déplacé sous la liste des apps (Francois, 15 décembre 2026) // « En préparation » et « Clubs pilotes » retirés (Francois, 12 décembre 2026)
       bandeauErreur(c, "Compte L’Établi"); // « Comptes L’Établi » retiré; « Statut des apps » : sur l’Aperçu de chaque app (Francois, 12 décembre 2026)
   }
   // Contenu → Animation → Le Fanion : Banque d’idées, Création, Approbation, Publication (demande de Francois, 7 décembre 2026).
@@ -3685,7 +3741,7 @@
   // Symbole officiel de chaque app (copié de maquettes-letabli/symboles); sans symbole : la première lettre sur sa couleur
   const SYMBOLES = ["commis", "coupdemain", "debours", "donne", "echange", "escale", "etabli", "fanion", "gousset", "nostalgie", "plumeau", "pourquoi", "remise", "seuil", "tiroir", "vestibule", "voute"];
   const symboleApp = (k) => SYMBOLES.includes(k) ? `<img class="sym" src="symboles/${k}-symbole.svg" alt="" width="36" height="36">`
-    : `<span class="sym lettre" style="background:var(--${esc(k)}, var(--marque))">${esc(String(nomApp[k] || k).replace(/^(L[’']|Le |La )/, "")[0] || "?")}</span>`;
+    : `<span class="sym lettre app-${esc(String(k).replace(/[^a-z0-9-]/gi, ""))}">${esc(String(nomApp[k] || k).replace(/^(L[’']|Le |La )/, "")[0] || "?")}</span>`;
   const SYMBOLE_FANION = `<svg class="symbole-app" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>`;
   const SECTIONS_ANIM = ["Règles", "Académie", "Étiquette", "Laboratoire"];
   // Parcours d’une animation, app par app (Francois, 9 décembre 2026) :
@@ -3951,6 +4007,9 @@
   const membresDem = (g) => g.ids.map((id) => animsFanion().find((x) => x.id === id)).filter(Boolean);
   const groupesOuverts = () => { const rang = Object.keys(TYPES_DEM);
     return DEM.groupes.filter((g) => !g.decision && membresDem(g).length >= (g.type === "contredisent" ? Math.min(g.ids.length, 2) : 2)).sort((a, b) => rang.indexOf(a.type) - rang.indexOf(b.type)); };
+  // Les animations qui attendent une décision dans « À démêler » (Francois, 15 décembre 2026) : celles de Création sortent de son compte
+  // et « À démêler » compte celles-là seulement; dès qu’un groupe est tranché, elles reviennent dans « Création ».
+  const animsADemeler = () => new Set(groupesOuverts().flatMap((g) => membresDem(g).map((x) => x.id)));
   async function chargerDemeler() {
     if (DEM.en) return; DEM.en = true;
     try { poserDem(await appelAvis({ action: "demeler_lire" })); if (DEM.enCours) suivreDemeler().catch(() => {}); setTimeout(verifierRecus, 0); }
@@ -4013,8 +4072,11 @@
     catch (e) { return confirmer({ titre: "Samuel n’a pas pu vérifier", texte: `${e.message} Produire « ${x.titre} » quand même ?`, bouton: "Produire quand même" }); }
     const g = groupesOuverts().find((y) => y.ids.includes(x.id) && y.type !== "completent"); if (!g) return true;
     const autres = membresDem(g).filter((y) => y.id !== x.id).map((y) => `« ${y.titre} »`).join(", ");
-    if (await confirmer({ titre: `« ${x.titre} » est à démêler`, texte: `${TYPES_DEM[g.type][0]}${autres ? ` (avec ${autres})` : ""}. ${g.raison} Produire quand même ?`, bouton: "Produire quand même" })) return true;
-    AN.etape = "demeler"; AN.id = null; DEM.ouvert = g.cle; return false;
+    // Trois choix : produire quand même, envoyer à « À démêler » (Francois, 15 décembre 2026), ou annuler (rien ne bouge)
+    const choix = await confirmer({ titre: `« ${x.titre} » est à démêler`, texte: `${TYPES_DEM[g.type][0]}${autres ? ` (avec ${autres})` : ""}. ${g.raison} Produire quand même ?`, bouton: "Produire quand même", autre: "Envoyer à démêler" });
+    if (choix && !choix.autre) return true;
+    if (choix && choix.autre) { AN.etape = "demeler"; AN.id = null; DEM.ouvert = g.cle; toast(`« ${x.titre} » est dans « À démêler ».`); rendre(); }
+    return false;
   }
   function sectionDemeler() {
     const haut = `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="idee">← Retour aux animations</button></p>`, ecrire = etat.role !== "lecture";
@@ -4090,7 +4152,10 @@
     // Le bouton d’ajout en haut, à droite du titre; le formulaire s’ouvre seulement sur demande (Francois, 12 décembre 2026)
     const titre = `<div class="titre-ligne"><h2 class="detail-titre">Animations</h2>${ecrire && !AN.ajout ? `<button class="btn" type="button" data-an-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
-    const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => ongletAnim(x.etape) === k); // « En attente » retirée le 10 décembre 2026
+    const aDem = (!etat.app || etat.app === "fanion") && DEM.charge ? animsADemeler() : new Set();
+    const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => ongletAnim(x.etape) === k && !(k === "creation" && aDem.has(x.id))); // « En attente » retirée le 10 décembre 2026
+    // Le chiffre « À démêler » : seulement les animations sorties de Création, pour que les deux chiffres bougent ensemble (Francois, 15 décembre 2026)
+    const nbDem = siennes.filter((x) => ongletAnim(x.etape) === "creation" && aDem.has(x.id)).length;
     const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id) && (!etat.app || cleApp(a.app) === etat.app));
     // Les animations ajoutées cachées dans l’app sans passer par les étapes vivent dans les étapes elles-mêmes (Francois, 12 décembre 2026) :
     // à approuver = 5. Produites; approuvées = 6. Publiées; refusées = Écartées (avec « Remettre à approuver »). Rien ne change dans l’app.
@@ -4099,7 +4164,7 @@
     // « À démêler » : une puce de plus dans la rangée des étapes (animations semblables ou contradictoires, Le Fanion)
     // « À démêler » ne paraît que s’il y a quelque chose à démêler (Francois, 12 décembre 2026)
     const avecDemeler = (!etat.app || etat.app === "fanion") && (groupesOuverts().length > 0 || AN.etape === "demeler"), ETAPES_BASE = ONGLETS_ANIM, ETAPES = avecDemeler ? [...ETAPES_BASE, ["demeler", "À démêler"]] : ETAPES_BASE;
-    if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
+    if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? nbDem : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
     if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
     else if (DEM.charge && !DEM.verifEn) setTimeout(verifierRecus, 0); // nouvelles arrivées pendant que la console est ouverte
     if (AN.etape === "a_produire") AN.etape = "creation";
@@ -4109,7 +4174,7 @@
     AN.file = items.map((x) => x.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, "") /* plus de « Déplacer vers… » : seulement les gestes de l’étape (Francois, 12 décembre 2026) */}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
-    const nb = (k) => k === "demeler" ? groupesOuverts().length : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
+    const nb = (k) => k === "demeler" ? nbDem : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
     const ajout = AN.ajout && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
       <label>App<select id="in-ia-app"><option value="">Philippe choisit</option>${APPS_TROUV.filter((k) => k !== "holdingai").map((k) => `<option value="${k}">${esc(nomApp[k] || k)}</option>`).join("")}</select></label>
       <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
@@ -4405,18 +4470,21 @@
     const choixApp = "";
     if (!x || x.en) return `<div class="filtres-beta">${choixApp}</div><p class="charge">Lecture du programme…</p>`;
     if (x.erreur) return `<div class="filtres-beta">${choixApp}</div><p class="vide alerte">Données indisponibles : ${esc(x.erreur)}</p>`;
-    const D = x.d, F = etat.betaFiltres || {}, vals = (k) => [...new Set(D.testeurs.map((t) => t[k]).filter(Boolean))].sort();
+    // Profil, aisance, cohorte et campagne : lus sur la fiche CRM de chaque testeur (Francois, 16 décembre 2026)
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; }), 0); }
+    const gens = gensCrm(), TS = x.d.testeurs.map((tt) => ({ ...tt, ...profilDuCode(tt.code, tt, gens) }));
+    const D = x.d, F = etat.betaFiltres || {}, vals = (k) => [...new Set(TS.map((t) => t[k]).filter(Boolean))].sort();
     const sel = (k, mot, l) => `<label>${mot}<select data-beta-choix="${k}"><option value="">Tous</option>${l.map(([v, m]) => `<option value="${esc(v)}"${F[k] === v ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
     const nomProfil = (v) => (PROFILS_BETA.find(([k]) => k === v) || [v, v || "–"])[1], nomAisance = (v) => (AISANCE_BETA.find(([k]) => k === v) || [v, v || "–"])[1];
     const filtres = `<div class="filtres-beta">${choixApp}${sel("campagne", "Campagne", vals("campagne").map((v) => [v, v]))}${sel("cohorte", "Cohorte", vals("cohorte").map((v) => [v, v]))}` +
       `${sel("profil", "Profil", PROFILS_BETA)}${sel("aisance", "Aisance", AISANCE_BETA)}${sel("role", "Rôle", [["organisateur", "Organisateur"], ["participant", "Participant"]])}</div>`;
     // Les testeurs retenus : ni internes, ni hors des filtres. Les événements du mode pratique restent à part.
-    const internes = D.testeurs.filter((t) => t.interne).length;
+    const internes = TS.filter((t) => t.interne).length;
     const parCode = new Map(), evs = D.evenements.filter((e) => e.mode !== "pratique");
     for (const e of evs) { if (!parCode.has(e.code)) parCode.set(e.code, []); parCode.get(e.code).push(e); }
-    const roleDe = (c) => { const l = parCode.get(c) || []; const r = [...l].reverse().find((e) => e.role); return r ? r.role : (D.testeurs.find((t) => t.code === c) || {}).profil === "joueur-invite" ? "participant" : "organisateur"; };
+    const roleDe = (c) => { const l = parCode.get(c) || []; const r = [...l].reverse().find((e) => e.role); return r ? r.role : (TS.find((t) => t.code === c) || {}).profil === "joueur-invite" ? "participant" : "organisateur"; };
     if (!cfg && !D.testeurs.some((tt) => tt.app === app) && !D.evenements.length) return section("Bêta", "", `<p class="vide">Pas de programme bêta pour ${esc(nomApp[k] || k)} pour l’instant. Il paraîtra ici quand l’app aura des missions et des codes testeur à son nom.</p>`);
-    const T = D.testeurs.filter((t) => !t.interne && ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || t[k] === F[k]) && (!F.role || roleDe(t.code) === F.role));
+    const T = TS.filter((t) => !t.interne && ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || t[k] === F[k]) && (!F.role || roleDe(t.code) === F.role));
     const codes = new Set(T.map((t) => t.code)), a = (nom, c) => (parCode.get(c) || []).filter((e) => e.nom === nom);
     const entres = T.filter((t) => t.utilise_le || a("first_login", t.code).length);
     const avec = (nom, m) => [...codes].filter((c) => (parCode.get(c) || []).some((e) => e.nom === nom && (!m || e.mission === m)));
@@ -4453,9 +4521,9 @@
       if (l.some((e) => e.nom === "mission_succeeded" && succesM.includes(e.mission))) return "Premier succès";
       if (der && ["app_error", "help_requested"].includes(der.nom)) return "Bloqué ?";
       return der && Date.now() - t(der.le) > JOUR ? "Interrompu" : "En cours"; };
-    const regler = etat.betaRegler && D.testeurs.find((tt) => tt.code === etat.betaRegler);
+    const regler = etat.betaRegler && TS.find((tt) => tt.code === etat.betaRegler);
     return filtres +
-      `<p class="note">Lu ${esc(moment(D.lu_le))}. ${pl(T.length, "testeur retenu", "testeurs retenus")}${internes ? `, ${pl(internes, "compte interne écarté", "comptes internes écartés")}` : ""}. Les événements du mode pratique sont comptés à part. <button class="lien" type="button" data-beta-geste="relire">Relire</button></p>` +
+      `<p class="note">Lu ${esc(moment(D.lu_le))}. Profil, aisance, cohorte et campagne viennent de la fiche CRM de chaque testeur${etat.crm ? "" : " (lecture du CRM…)"}. ${pl(T.length, "testeur retenu", "testeurs retenus")}${internes ? `, ${pl(internes, "compte interne écarté", "comptes internes écartés")}` : ""}. Les événements du mode pratique sont comptés à part. <button class="lien" type="button" data-beta-geste="relire">Relire</button></p>` +
       section("Vue d’ensemble", "Toujours en nombre sur total. « Non mesurable » quand personne n’est encore concerné.",
         chiffres([[nSur(entres.length, T.length), "sont entrés (code utilisé)"], [nSur(seuls24, admissibles), "premier succès seuls en 24 h"],
           [temps.length ? `${dureeBeta(quantile(temps, 0.5))} · ${dureeBeta(quantile(temps, 0.9))}` : "–", "médiane · 90e percentile jusqu’au premier succès"],
@@ -4469,17 +4537,14 @@
       section("Questions de sortie", moyenne ? `Facilité : ${moyenne} sur 5 (${pl(notes.length, "note", "notes")}).` : "Aucune note de facilité pour l’instant.",
         QUESTIONS_BETA.map(([q, mot]) => { const l = rep.filter((r) => r.question === q && r.texte);
           return `<h3>${esc(mot)} <small>${pl(l.length, "réponse", "réponses")}</small></h3>${l.length ? `<ul class="beta-reponses">${l.map((r) => `<li>${esc(r.texte)} <small>${esc(r.code)} · ${esc(jour(r.maj))}</small></li>`).join("")}</ul>` : `<p class="vide">Aucune réponse.</p>`}`; }).join("")) +
-      section("Testeurs", "Le code sert de pseudonyme. Cliquez un code pour voir sa chronologie; « Régler » pour son profil, sa cohorte et sa campagne.",
+      section("Testeurs", "Le code sert de pseudonyme. Cliquez un code pour voir sa chronologie; « Fiche CRM » pour son profil, son aisance, sa cohorte et sa campagne; « Régler » pour l’écarter des chiffres (compte interne).",
         (regler ? `<form id="f-beta-regler" class="crm-form" data-code="${esc(regler.code)}"><b>Régler ${esc(regler.code)}</b>
-          <label>Profil<select name="profil"><option value="">–</option>${PROFILS_BETA.map(([v, m]) => `<option value="${v}"${regler.profil === v ? " selected" : ""}>${m}</option>`).join("")}</select></label>
-          <label>Aisance<select name="aisance"><option value="">–</option>${AISANCE_BETA.map(([v, m]) => `<option value="${v}"${regler.aisance === v ? " selected" : ""}>${m}</option>`).join("")}</select></label>
-          <label>Cohorte<input name="cohorte" maxlength="40" value="${esc(regler.cohorte || "")}" placeholder="ex. accueil, acces-direct"></label>
-          <label>Campagne<input name="campagne" maxlength="40" value="${esc(regler.campagne || "")}" placeholder="ex. pilote-19-dec" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <p class="note">Le profil, l’aisance, la cohorte et la campagne se règlent sur la fiche CRM de la personne. <button class="lien" type="button" data-beta-crm="${esc(regler.code)}">Ouvrir la fiche CRM</button></p>
           <label><input type="checkbox" name="interne"${regler.interne ? " checked" : ""}> Compte interne (écarté des chiffres)</label>
           <div class="dlg-actions"><button class="btn" type="submit">Enregistrer</button><button class="lien" type="button" data-beta-geste="fermer">Annuler</button></div></form>` : "") +
         (() => { // Trier (clic sur une colonne) et filtrer la liste, comme les codes de Messages › Bêta (Francois, 14 décembre 2026)
           const BF = etat.bTstF = etat.bTstF || {}, BT = etat.bTstTri = etat.bTstTri || { col: "", sens: 1 };
-          const tous = D.testeurs.filter((tt) => ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || tt[k] === F[k]));
+          const tous = TS.filter((tt) => ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || tt[k] === F[k]));
           const cherche = String(BF.cherche || "").toLowerCase().trim();
           const vus = tous.filter((tt) => (!BF.etat || etatTesteur(tt) === BF.etat) && (!BF.interne || (BF.interne === "oui") === !!tt.interne)
             && (!cherche || [tt.code, tt.cohorte, tt.campagne, nomProfil(tt.profil)].filter(Boolean).join(" ").toLowerCase().includes(cherche)));
@@ -4498,7 +4563,8 @@
             return [`<button class="lien" type="button" data-beta-fiche="${esc(tt.code)}">${esc(tt.code)}</button>${tt.interne ? ` <span class="tampon neutre">Interne</span>` : ""}`,
               esc(nomProfil(tt.profil)), esc(nomAisance(tt.aisance)), esc(tt.cohorte || "–"), esc(tt.campagne || "–"), esc(etatTesteur(tt)),
               der ? `${esc(EVENEMENTS_BETA[der.nom] || der.nom)} <small>${esc(moment(der.le))}</small>` : "–",
-              etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>${btnInviter({ ...tt, app: tt.app || app })}` : ""]; }),
+              (ficheDuCode(tt.code, gens) ? `<button class="lien" type="button" data-beta-crm="${esc(tt.code)}">Fiche CRM</button> ` : etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-crm="${esc(tt.code)}">Créer sa fiche CRM</button> ` : "") +
+              (etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>${btnInviter({ ...tt, app: tt.app || app })}` : "")]; }),
           tous.length ? "Aucun testeur ne correspond aux filtres." : "Aucun code testeur pour cette app. Créez-en dans Messages › Bêta."); })()) +
       (fiche ? section(`Chronologie de ${esc(fiche)}`, "Heure de Montréal. Les gestes du mode pratique sont marqués.",
           `<ol class="beta-chrono">${D.evenements.filter((e) => e.code === fiche).map((e) => `<li><small>${esc(moment(e.le))}</small> ${esc(EVENEMENTS_BETA[e.nom] || e.nom)}${e.mission ? ` · ${esc(e.mission)}` : ""}${e.mode === "pratique" ? " · pratique" : ""}${e.source === "console" ? " · noté dans la console" : ""}${e.erreur ? ` · ${esc(e.erreur)}` : ""}</li>`).join("") || "<li>Aucun événement.</li>"}</ol>
@@ -4519,7 +4585,12 @@
     rendre();
   });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-beta-geste],[data-beta-fiche],[data-beta-regler]"); if (!b) return;
+    const b = e.target.closest("[data-beta-geste],[data-beta-fiche],[data-beta-regler],[data-beta-crm]"); if (!b) return;
+    if (b.dataset.betaCrm) { // la fiche CRM du testeur; sans fiche, un nouveau contact avec le code déjà inscrit
+      const code = b.dataset.betaCrm, p = ficheDuCode(code);
+      etat.vue = "crm"; etat.crmOnglet = "utilisateurs"; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.crmImport = null; etat.betaRegler = null;
+      etat.crmFiche = p ? p.cle : "nouveau"; etat.crmEdition = !(p && p.contact); etat.crmNouveauCode = p && p.contact ? null : code;
+      etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.betaFiche) { etat.betaFiche = etat.betaFiche === b.dataset.betaFiche ? null : b.dataset.betaFiche; return rendre(); }
     if (b.dataset.betaRegler) { etat.betaRegler = b.dataset.betaRegler; return rendre(); }
     if (b.dataset.betaGeste === "fermer") { etat.betaRegler = null; return rendre(); }
@@ -4530,7 +4601,7 @@
     e.preventDefault(); const v = (n) => (f.elements[n] || {}).value || "", app = etat.betaApp, bouton = f.querySelector("button[type=submit]"); bouton.disabled = true;
     try {
       if (f.id === "f-beta-regler") {
-        const r = await pontApp("compte", { action: "testeur_regler", code: f.dataset.code, profil: v("profil"), aisance: v("aisance"), cohorte: v("cohorte"), campagne: v("campagne"), interne: f.elements.interne.checked });
+        const r = await pontApp("compte", { action: "testeur_regler", code: f.dataset.code, ...(() => { const a = ((BETA[app] || {}).d || { testeurs: [] }).testeurs.find((tt) => tt.code === f.dataset.code) || {}; return { profil: a.profil || "", aisance: a.aisance || "", cohorte: a.cohorte || "", campagne: a.campagne || "" }; })(), interne: f.elements.interne.checked });
         if (etat.d && etat.d.compte) etat.d.compte.testeurs = r.testeurs; etat.betaRegler = null; delete BETA[app]; toast("Réglages enregistrés.");
       } else {
         const [mission, role] = v("mission").split("|");
@@ -4602,9 +4673,9 @@
       ""; // Avis des testeurs : Messages › Bêta; « Envois en échec » : dans Outils › Infra depuis le 12 décembre 2026
   }
   // Envois en échec : un problème s'ouvre tout seul quand un texto n'arrive pas; il se règle seul si un renvoi réussit
-  function sectionEnvoisEchec() {
+  function sectionEnvoisEchec(k) {
     if (!etat.crm) return section("Envois en échec", "", `<p class="charge">Lecture…</p>`);
-    const ps = problemesCrm(), ouverts = ps.filter((p) => p.statut === "ouvert"), regles = ps.filter((p) => p.statut === "regle");
+    const ps = problemesCrm().filter((p) => !k || cleApp(p.app) === k), ouverts = ps.filter((p) => p.statut === "ouvert"), regles = ps.filter((p) => p.statut === "regle");
     const env = new Map(envoisCrm().map((e) => [e.id, e]));
     const orgDe = (e) => e && e.groupe && orgsCrm().find((o) => o.groupe === e.groupe);
     const ligne = (p) => { const e = env.get(p.envoi), o = orgDe(e);
@@ -4632,7 +4703,7 @@
     if (!f) { factures(); return `<p class="charge">Lecture des factures…</p>`; }
     if (f.erreur) return section("Sommaire", "", `<p class="vide">Les factures n'ont pas pu être lues (${esc(f.erreur)}). <button class="lien" data-factures>Réessayer</button></p>`);
     const { a, tw, st, lignes } = calculFrais(f);
-    const fixes = FRAIS_FIXES.reduce((s, x) => s + x.usd, 0) * TAUX;
+    const fixes = FRAIS_FIXES.reduce((s, x) => s + (x.usd || 0), 0) * TAUX;
     const variable = (l) => l.claude + l.textos + l.stripe;
     const commun = fixes + variable(lignes.get("holdingai")) + variable(lignes.get("autre"));
     const apps = ORDRE_APPS.filter((k) => k !== "holdingai");
@@ -4923,14 +4994,85 @@
     return quoi === "taches" ? planifiees() : services();
   }
 
+  // Applications d’une autre marque : une carte par app, avec son état et son adresse; les chiffres viendront d’un lien en lecture avec chaque app
+  const ETATS_MARQUE = { beta: ["Bêta", "attente"], en_ligne: ["En ligne", "ok"], pas_en_ligne: ["Pas en ligne", "neutre"], veille: ["En veille", "neutre"] };
+  function chiffresMarque(a) {
+    const c = a.chiffres;
+    if (!a.pont) return `<p class="note">Chiffres (comptes, activité) : à brancher.</p>`;
+    if (!c) return `<p class="note">Lecture des chiffres…</p>`;
+    if (c.erreur) return `<p class="note alerte">Chiffres non lus : ${esc(c.erreur)}</p>`;
+    const k = (n, l) => `<div><dt>${esc(l)}</dt><dd>${esc(String(n ?? "—"))}</dd></div>`;
+    const usd = (x) => `${Number(x || 0).toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $ US`;
+    return `<dl class="marque-chiffres">${k(c.comptes?.total, "Comptes")}${k(c.comptes?.nouveaux_7j, "Nouveaux (7 j)")}${k(c.comptes?.actifs_7j, "Actifs (7 j)")}
+      ${k(c.recus?.lus, "Reçus lus")}${k(c.recus?.echecs, "Lectures ratées")}${k(c.depenses?.a_verifier, "Dépenses à vérifier")}${k(usd(c.cout_ia_usd?.derniers_30j), "Coût IA (30 j)")}</dl>`;
+  }
+  function vueMarqueApps(d, nom) {
+    const l = d.marqueApps;
+    if (!l) return `<p class="charge">Lecture…</p>`;
+    if (l.erreur) return `<p class="vide alerte">Les apps de ${esc(nom)} n’ont pas pu être lues : ${esc(l.erreur)}</p>`;
+    if (!l.length) return section("Liste", "", `<p class="vide">« ${esc(nom)} » : aucune app inscrite pour l’instant.</p>`);
+    const carte = (a) => { const [mot, ton] = ETATS_MARQUE[a.statut] || [a.statut, "neutre"];
+      return `<article class="app-carte marque-app"><div class="marque-app-tete"><h3>${esc(a.nom)}</h3><span class="tampon ${ton}">${esc(mot)}</span></div>
+        ${a.description ? `<p class="marque-app-desc">${esc(a.description)}</p>` : ""}
+        <p class="marque-app-lien">${a.adresse ? `<a href="${esc(a.adresse)}" target="_blank" rel="noopener">Ouvrir l’app ↗</a>` : `<span class="gris">Pas encore d’adresse</span>`}</p>
+        ${chiffresMarque(a)}</article>`; };
+    return section("Liste", `Les apps de ${esc(nom)}. Leurs chiffres viendront quand chacune sera reliée à la console.`, `<div class="grille-apps">${l.map(carte).join("")}</div>`);
+  }
+  // ---------- Mosaika : les trois marques et les objectifs de l’année 1 (propriétaire seulement, Francois, 15 décembre 2026)
+  // Les objectifs et les noms des marques viennent de la base (console_objectifs, console_espaces), jamais du code (dépôt public).
+  function vueMosaika(d) {
+    const m = d.mosaika;
+    if (!m) return `<p class="charge">Lecture des marques et des objectifs…</p>`;
+    const f = etat.factures; if (!f) factures();
+    const lignes = f && !f.erreur ? calculFrais(f) : null;
+    const ventes = lignes && lignes.st.pret && lignes.lignes ? [...lignes.lignes.values()].reduce((x, l) => x + l.ventes, 0) : null;
+    const payantsEtabli = APPS.map(([a]) => chiffresApp(d, a)).filter((x) => x.clients != null && !x.erreur).reduce((x, c) => x + c.clients, 0);
+    const appsDe = (mq) => Array.isArray(mq.apps) ? mq.apps : [];
+    const payantsAutres = m.marques.flatMap(appsDe).map((a) => a.chiffres && a.chiffres.comptes && a.chiffres.comptes.payants).filter((x) => x != null);
+    const reel = { etabli_payants: payantsEtabli, renfort_payants: payantsAutres.reduce((x, n) => x + n, 0), revenu_mois: ventes };
+    const nb = (n) => new Intl.NumberFormat("fr-CA").format(n);
+    const valeur = (o, n) => n == null ? "—" : o.unite === "cad_mois" ? `${cad(n)} / mois` : nb(n);
+    const objectifs = Array.isArray(m.objectifs) ? m.objectifs : [];
+    const ligneObj = (o) => { const n = reel[o.mesure], c = Number(o.cible), pc = n == null ? 0 : Math.min(100, Math.round(100 * n / c));
+      const note = o.mesure === "revenu_mois" ? (n == null ? "Ventes Stripe pas encore lues." : "Ventes des 30 derniers jours, lues dans Stripe.")
+        : o.mesure === "renfort_payants" && !payantsAutres.length ? "Aucun forfait payant lu pour l’instant." : "Clients payants lus par la console.";
+      return `<article class="fiche objectif"><div class="objectif-tete"><b>${esc(o.libelle)}</b><span class="objectif-chiffres"><span class="objectif-reel">${esc(valeur(o, n))}</span> sur ${esc(valeur(o, c))}</span></div>
+        <progress class="barre-prog" max="100" value="${pc}" aria-label="${esc(o.libelle)} : ${pc} %">${pc} %</progress>
+        <p class="note">${esc(note)}${o.echeance ? ` Échéance : ${esc(o.echeance)}.` : ""}</p></article>`; };
+    const blocObj = m.objectifs && m.objectifs.erreur ? `<p class="vide alerte">Objectifs non lus : ${esc(m.objectifs.erreur)}</p>`
+      : objectifs.length ? `<div class="objectifs">${objectifs.map(ligneObj).join("")}</div>` : `<p class="vide">Aucun objectif inscrit.</p>`;
+    // Une carte par marque
+    const k = (n, l) => `<div><dt>${esc(l)}</dt><dd>${esc(n == null ? "—" : typeof n === "number" ? nb(n) : n)}</dd></div>`;
+    const apps = ((d.compte || {}).apps || []).filter((a) => a.active !== false && cleApp(a.slug) !== "holdingai" && a.slug !== "holdingai");
+    const parStatut = (l, cle) => l.filter((a) => (a.statut || "") === cle).length;
+    const etabli = (d.espaces || []).find((x) => x.id === "etabli") || { nom: "L’Établi" };
+    const gens = personnesCrm(d).filter((p) => !horsCompte(p));
+    const carteEtabli = `<article class="app-carte marque-carte"><h3>${esc(etabli.nom)}</h3><dl class="marque-chiffres">${k(apps.length, "Apps")}${k(parStatut(apps, "beta"), "En bêta")}${k(parStatut(apps, ""), "En ligne")}${k(parStatut(apps, "veille"), "En veille")}
+      ${k(gens.length, "Utilisateurs")}${k(payantsEtabli, "Clients payants")}${k(cadUsd(coutsDe(d)), "Coût IA (30 j)")}</dl></article>`;
+    const carteAutre = (mq) => { const l = appsDe(mq), ch = l.map((a) => a.chiffres).filter((c) => c && !c.erreur);
+      const somme = (f) => ch.length ? ch.reduce((x, c) => x + (Number(f(c)) || 0), 0) : null;
+      const STAT = { beta: "Bêta", en_ligne: "En ligne", pas_en_ligne: "Pas en ligne", veille: "En veille" };
+      return `<article class="app-carte marque-carte"><h3>${esc(mq.nom)}</h3>${mq.apps && mq.apps.erreur ? `<p class="note alerte">Non lue : ${esc(mq.apps.erreur)}</p>`
+        : !l.length ? `<p class="vide">Aucune app inscrite pour l’instant.</p>`
+        : `<dl class="marque-chiffres">${k(l.length, "Apps")}${k(l.filter((a) => a.statut === "beta").length, "En bêta")}${k(l.filter((a) => a.statut === "en_ligne").length, "En ligne")}
+          ${k(somme((c) => c.comptes && c.comptes.total), "Comptes")}${k(payantsAutres.length ? somme((c) => c.comptes && c.comptes.payants) : 0, "Clients payants")}${k(ch.length ? cadUsd(somme((c) => c.cout_ia_usd && c.cout_ia_usd.derniers_30j)) : null, "Coût IA (30 j)")}</dl>
+          <p class="note">${l.map((a) => `${esc(a.nom)} : ${esc(STAT[a.statut] || a.statut)}`).join(" · ")}</p>`}</article>`; };
+    return section("Objectifs de l’année 1", "Le plan Mosaika. Ce sont des repères, pas des contraintes.", blocObj) +
+      section("Les marques", "Chaque marque, ses apps et ses chiffres. Les comptes de l’équipe et d’essai ne sont pas comptés pour L’Établi.",
+        `<div class="grille-apps marques">${carteEtabli}${m.marques.map(carteAutre).join("")}</div>`);
+  }
   function rendre() {
     const d = etat.d; if (!d) return;
-    const n = aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length
+    // Marques (Mosaika – Console, 15 décembre 2026) : L’Établi garde toutes ses pages; une autre marque n’a que des pages vides
+    // tant que ses apps ne sont pas branchées. Les noms des marques viennent de la base (console_espaces), jamais du code.
+    const autreMarque = !!etat.espace && etat.espace !== "etabli";
+    const n = autreMarque ? 0 : aTraiter(d).n + vigieDe(d).decouvertes.filter((x) => x.statut === "a_examiner").length + gtmDe(d).brouillons.filter((b) => b.statut === "a_valider").length
       + problemesCrm().filter((p) => p.statut === "ouvert" && !p.simule).length;
     // Engins juste au-dessus de Journal (Francois, 14 décembre 2026)
     const outils = etat.role === "proprio" ? [...OUTILS.slice(0, -1), ["engins", "Engins"], OUTILS[OUTILS.length - 1], ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
-    const feuilles = [...SECTIONS, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
+    const sections = etat.role === "proprio" ? [["mosaika", "Mosaika"], ...SECTIONS] : SECTIONS.filter(([k]) => k !== "travail"); // vue des trois marques, en tête (Francois, 15 décembre 2026)
+    const feuilles = [...sections, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
     const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
     const actif = estApp ? "applications" : PARENT[v] || v;
@@ -4941,11 +5083,14 @@
     const sousMenu = (k, mot) => `<div class="sous-menu" role="group" aria-label="${esc(mot)}">${sousDe(k).map(([x, m, ici]) => `<button class="onglet sous" data-vue="${x}" ${ici ? 'aria-current="page"' : ""}>${esc(m)}</button>`).join("")}</div>`;
     // Sous-rubriques repliées : seule la rubrique ouverte montre les siennes; un clic sur une rubrique l’ouvre (Francois, 9 décembre 2026)
     const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${SOUS_MENU.includes(k) ? `aria-expanded="${actif === k}"` : ""} ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${ICONES[k] || ""}<span class="mot">${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}${SOUS_MENU.includes(k) ? `<span class="chevron" aria-hidden="true"></span>` : ""}</button>` + (SOUS_MENU.includes(k) && actif === k ? sousMenu(k, mot) : "");
-    $("#onglets").innerHTML = `<div class="menu-groupe" role="group" aria-label="Menu principal">${SECTIONS.map(bouton).join("")}</div>` +
+    const espaces = (d.espaces || []).length > 1 ? `<div class="espaces" role="group" aria-label="Marque">${d.espaces.map((x) => `<button type="button" class="espace" data-espace="${esc(x.id)}" aria-pressed="${x.id === etat.espace}">${esc(x.nom)}</button>`).join("")}</div>` : "";
+    // « Mosaika » monte au-dessus du sélecteur de marque : elle couvre les trois marques (Francois, 16 décembre 2026)
+    const enTete = sections.filter(([k]) => k === "mosaika"), reste = sections.filter(([k]) => k !== "mosaika");
+    $("#onglets").innerHTML = (enTete.length ? `<div class="menu-groupe" role="group" aria-label="Toutes les marques">${enTete.map(bouton).join("")}</div>` : "") + espaces + `<div class="menu-groupe" role="group" aria-label="Menu principal">${reste.map(bouton).join("")}</div>` +
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
-    $("#barre-bas").innerHTML = [["aujourdhui", "En cours"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
+    $("#barre-bas").innerHTML = [["aujourdhui", "À décider"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
       `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
@@ -4959,14 +5104,19 @@
     const coin = ""; // Engins : le tableau blanc est maintenant une tuile, comme sur Applications (Francois, 15 décembre 2026)
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(autreMarque && v === "applications" ? "" : DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
+    const vues = { aujourdhui: vueAujourdhui, travail: (x) => vueTravail(x), applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
-      crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      mosaika: vueMosaika, crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
-    const contenu = terrains ? ongletsApp("fanion", "operations") + pillsOpsFanion("terrains") + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
+    const COMMUNES = ["mosaika", "finance", "revenus", "couts", "engins", "infra", "infra-envois", "infra-courriels", "infra-ou", "journal", "acces"];
+    const nomMarque = ((d.espaces || []).find((x) => x.id === etat.espace) || {}).nom || "cette marque";
+    const contenu = autreMarque && v === "applications" ? vueMarqueApps(d, nomMarque)
+      : autreMarque && (estApp || !COMMUNES.includes(v)) // page d’une autre marque : vide, sans lire les données de L’Établi
+      ? section(nomMarque, "", `<p class="vide">« ${esc(nomMarque)} » : rien n’est encore branché dans la console. Cette page se remplira quand ses apps le seront.</p><p class="note">Finance, Infra, Engins, Journal et Accès sont communs à toutes les marques.</p>`)
+      : terrains ? ongletsApp("fanion", "operations") + pillsOps("fanion", "catalogue", donneesOps("fanion").nb) + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + bandeauDep() + contenu;
     // Les boutons marqués « data-monter » vont en haut à droite, à côté du titre de la page (CRM, Francois, 12 décembre 2026)
@@ -4975,7 +5125,7 @@
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
     if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-ia-texte],[data-ia-changer],[data-ia-modifier],[data-ia-version],[data-ia-produite],[data-idee-anim],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source,[data-deplacer],[data-ee-coche],[data-geste^=texte-],#f-texte").forEach((b) => b.remove());
-    $("#pied").textContent = `Connecté : ${etat.courriel}${etat.role === "lecture" ? " (consultation seulement)" : ""}. Données lues à ${new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date())}.`;
+    $("#pied").textContent = etat.role === "lecture" ? "Consultation seulement." : ""; // ligne « Connecté : … » retirée (Francois, 15 décembre 2026)
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
     const adresse = "#" + v + (v === "crm" && etat.crmOnglet && etat.crmOnglet !== "utilisateurs" ? "/" + etat.crmOnglet : estApp && etat.appOnglet ? "/" + (etat.briefOnglet || etat.appOnglet) : "");
@@ -5035,20 +5185,40 @@
     }
   }
   // Espaces, La Vigie et le GTM : lus pour l’espace choisi seulement (le serveur refuse les autres)
+  // Apps d’une autre marque, avec leurs chiffres lus par leur lien en lecture (adresse dans la base, colonne pont; totaux seulement)
+  async function lireMarqueApps(espace) {
+    let l; try { l = await rpc("console_marque_apps", { p_espace: espace }); } catch (e) { return { erreur: e.message }; }
+    await Promise.all(l.filter((a) => a.pont).map(async (a) => {
+      try { const { data: s } = await sb.auth.getSession();
+        const r = await fetch(a.pont, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: "{}" });
+        const j = await r.json().catch(() => ({})); a.chiffres = r.ok ? j : { erreur: j.erreur || `Erreur ${r.status}` }; }
+      catch (e) { a.chiffres = { erreur: e.message }; } }));
+    return l;
+  }
+  // Vue Mosaika (propriétaire seulement) : objectifs (console_objectifs) et apps de chaque autre marque, lus en arrière-plan
+  async function lireMosaika(d) {
+    const autres = (d.espaces || []).filter((x) => x.id !== "etabli");
+    const [ob, ...ms] = await Promise.allSettled([rpc("console_objectifs"), ...autres.map((x) => lireMarqueApps(x.id))]);
+    d.mosaika = { objectifs: ob.status === "fulfilled" ? ob.value : { erreur: ob.reason.message },
+      marques: autres.map((x, i) => ({ ...x, apps: ms[i].status === "fulfilled" ? ms[i].value : { erreur: ms[i].reason.message } })) };
+  }
   async function chargerEspace(d) {
     try { d.espaces = await rpc("console_espaces"); } catch (e) { d.espaces = []; }
     try { d.auto = await rpc("console_automatisations"); d.autoErreur = ""; } catch (e) { d.auto = []; d.autoErreur = e.message; }
     if (!d.espaces.some((x) => x.id === etat.espace)) etat.espace = (d.espaces[0] || {}).id || "";
     if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; return; }
     const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
+    // Apps d’une autre marque (console_marque_apps) : nom, état et adresse, lus de la base (Mosaika – Console, 15 décembre 2026)
+    if (etat.espace !== "etabli") d.marqueApps = await lireMarqueApps(etat.espace);
     d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
     d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
     // Activation réelle (GTM lot 1, 14 décembre 2026) : les événements du Fanion sont relus, puis comptés par la base (sans les comptes test)
     // La relecture se fait en arrière-plan (au plus une fois aux 10 minutes) pour ne pas ralentir l’ouverture de la console.
     // GTM › Agents (base de la console) et Bêta en direct (compte commun, lecture seulement), 15 décembre 2026
     if ((d.role || etat.role) === "proprio") { // le rôle n’est pas encore dans etat au premier chargement
-      lireAgents(d).then(() => { if (["agents", "beta-direct"].includes(etat.vue)) rendre(); });
-      pontApp("compte", { action: "beta_entonnoir" }).then((r) => { d.betaEntonnoir = r; }, (e) => { d.betaEntonnoir = { erreur: e.message }; }).then(() => { if (["agents", "beta-direct"].includes(etat.vue)) rendre(); });
+      lireMosaika(d).then(() => { if (etat.vue === "mosaika") rendre(); });
+      lireAgents(d).then(() => { if (["agents", "applications"].includes(etat.vue)) rendre(); });
+      pontApp("compte", { action: "beta_entonnoir" }).then((r) => { d.betaEntonnoir = r; }, (e) => { d.betaEntonnoir = { erreur: e.message }; }).then(() => { if (["agents", "applications"].includes(etat.vue)) rendre(); });
     }
     const lireActivation = async () => { try { d.gtmActivation = (await rpc("gtm_aujourdhui", { p_espace: etat.espace })).activation || []; } catch (e) { d.gtmActivation = null; } };
     await lireActivation();
@@ -5198,7 +5368,7 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-ops]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-ops]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
@@ -5209,7 +5379,7 @@
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
     // Depuis la page Terrains (une page à part), il faut revenir à l’onglet Opérations du Fanion : avant, la pastille ne faisait rien (Francois, 12 décembre 2026)
-    if (b.dataset.fanionOps) { etat.fanionOps = b.dataset.fanionOps; if (etat.vue !== "fanion" || etat.appOnglet !== "brief" || etat.briefOnglet !== "operations") return aller("fanion/operations"); rendre(); }
+    if (b.dataset.ops) { const k = b.dataset.app; (etat.ops = etat.ops || {})[k] = b.dataset.ops; if (etat.vue !== k || etat.appOnglet !== "brief" || etat.briefOnglet !== "operations") return aller(`${k}/operations`); rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
@@ -5566,5 +5736,7 @@
   function ouvrir() { $("#porte").hidden = true; $("#console").hidden = false; msg(""); lireAdresse(); charger(); }
 
   sb.auth.getSession().then(({ data }) => (data.session ? ouvrir() : montrerPorte("")));
+  // pas de onclick en ligne : la politique de sécurité de la console le bloque
+  document.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("cle-raccourci")) e.target.select(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && etat.d && !$("#dlg").open && !$("#dlg-rep").open) charger(true); });
 })();

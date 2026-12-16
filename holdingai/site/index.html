@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="L’Établi, atelier québécois d’applications simples en français : Le Fanion, Le Commis, Le Plumeau, Le Tiroir, Le Gousset, Le Seuil, La Voûte, Le Pourquoi, La Nostalgie, Le Vestibule, La Donne, L’Échange, L’Escale, Le Débours, Le Coup de main, La Remise, L’Accord, L’album et Le Chef.">
+<meta name="description" content="L’Établi, des applications simples pour les familles du Québec, en français : Le Débours et Le Commis (finances et achats), Le Fanion et La Donne (loisirs et sorties), Le Plumeau (maison et quotidien), La Voûte (documents et patrimoine).">
 <meta property="og:title" content="L’Établi">
 <meta property="og:description" content="On y fabrique de bons outils pour vous. Des apps simples pour le quotidien, faites au Québec, en français.">
 <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
@@ -15,21 +15,22 @@
 <meta property="og:url" content="https://letabli.ai/">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,ital,wght@8..60,0,600;8..60,0,700;8..60,1,400;8..60,1,600&family=DM+Sans:wght@400;500;600&display=swap">
 <style>
-/* L'Établi — charte : Encre, Chêne, Ardoise, Copeau, Papier; Fraunces (titres, logo), Inter (texte).
+/* L'Établi — guide de marque Mosaika (déc. 2026) : bleu nuit #010C36 sur blanc, bleu franc #0161FC, corail #E05A47 (repères seulement);
+   Source Serif 4 700 (titres, logo), DM Sans (texte, boutons 600). Jamais de turquoise.
    Interfaces plates : filets fins plutôt qu'ombres. Chaque app prête sa couleur à l'étau du symbole (--etau). */
 :root{
-  --papier:#FAF3E6; --carte:#FBF8F2; --encre:#1C1A17; --chene:#D9662F; --chene-texte:#A9441A; --ardoise:#2A4B26; --nuit:#192A1A; --bouton:#C4511B;
-  --copeau:#E3D3B8; --filet:#E3D8C6; --gris:#6B6257; --doux:#EDE5D7;
+  --papier:#FFFFFF; --carte:#F5F7FB; --encre:#010C36; --chene:#E05A47; --chene-texte:#0161FC; --ardoise:#2B3556; --nuit:#010C36; --bouton:#0161FC;
+  --copeau:#D7DEEE; --filet:#DDE2EE; --gris:#4A5372; --doux:#EEF2F9;
   --bg:var(--papier); --surface:var(--carte); --ink:var(--encre); --muted:var(--gris); --line:var(--filet); --soft:var(--doux);
   --brand:var(--ardoise); --amber:var(--chene); --amber-ink:#FFFFFF; --mint:var(--chene-texte);
-  --f-display:Fraunces, Georgia, "Times New Roman", serif;
-  --f-body:Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-mono:Inter, system-ui, sans-serif;
+  --f-display:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-body:"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"DM Sans", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --papier:#1C1A17; --carte:#24211D; --encre:#F4EFE6; --gris:#BDB3A3; --filet:#3A352E; --doux:#2E2A25; --ardoise:#C9D2D6; --chene-texte:#D9A86C;
+  --papier:#010C36; --carte:#0B1A4A; --encre:#F2F5FB; --gris:#B7C0DA; --filet:#22305E; --doux:#13235A; --ardoise:#D5DCEE; --chene-texte:#8FB6FF;
   color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.6;
@@ -37,7 +38,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);fo
 .wrap{max-width:1120px;margin:0 auto}
 a{color:inherit}
 a:focus-visible,button:focus-visible{outline:2px solid var(--chene);outline-offset:3px;border-radius:6px}
-h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.08;letter-spacing:-.015em;font-weight:800}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.08;letter-spacing:-.015em;font-weight:700}
 p{margin:0}
 .label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .etabli{display:inline-block;width:1em;height:1em;color:var(--ink);vertical-align:-.12em}
@@ -45,7 +46,7 @@ p{margin:0}
 
 /* En-tête */
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.mark{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:800;font-size:24px;text-decoration:none;letter-spacing:-.01em}
+.mark{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:24px;text-decoration:none;letter-spacing:-.01em}
 .mark svg{width:30px;height:30px;flex:none}
 nav{display:flex;gap:10px 24px;flex-wrap:wrap;align-items:center;font-size:15px}
 nav a{text-decoration:none;color:var(--muted);font-weight:500}
@@ -66,20 +67,20 @@ nav a.nav-compte:hover{background:var(--ink);color:var(--bg)}
 .compte-s .c-bas{display:flex;gap:16px 24px;align-items:center;flex-wrap:wrap;margin-top:28px}
 .compte-s .c-bas p{margin:0;color:var(--muted);font-size:15px;max-width:520px}
 @media (max-width:560px){.compte-s .c-haut{grid-template-columns:1fr}.compte-s .c-haut img{width:72px;height:72px}}
-nav .ico{width:18px;height:18px;flex:none;color:var(--etau,#D9662F)}
-.contact h2 .ico{width:.9em;height:.9em;vertical-align:-.08em;margin-right:.25em;color:var(--etau,#D9662F)}
+nav .ico{width:18px;height:18px;flex:none;color:var(--etau,#E05A47)}
+.contact h2 .ico{width:.9em;height:.9em;vertical-align:-.08em;margin-right:.25em;color:var(--etau,#E05A47)}
 .idee h2 .ico{width:.9em;height:.9em;vertical-align:-.08em;margin-right:.25em;color:#F2B48C}
 
 /* Héros */
 .hero{padding-block:72px 80px;display:grid;grid-template-columns:1.2fr .8fr;gap:56px;align-items:end}
 .hero .devise{display:flex;align-items:center;gap:10px;margin-bottom:22px}
 .hero .devise .etabli{width:22px;height:22px}
-.hero h1{font-size:clamp(44px,6.8vw,84px);font-weight:800;letter-spacing:-.025em}
+.hero h1{font-size:clamp(44px,6.8vw,84px);font-weight:700;letter-spacing:-.025em}
 .hero h1 em{font-style:italic;font-weight:400;color:var(--chene-texte)}
 .hero .side{display:flex;flex-direction:column;gap:22px;min-width:0}
 .hero .side p{color:var(--ardoise);font-size:19px;max-width:38ch}
 .btn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;background:var(--encre);color:var(--papier);
-  text-decoration:none;font-weight:500;font-size:15px;padding:13px 20px;border-radius:8px;transition:background .15s}
+  text-decoration:none;font-weight:600;font-size:15px;padding:13px 20px;border-radius:8px;transition:background .15s}
 .btn:hover{background:var(--ardoise)}
 .btn.accent{background:var(--encre);color:var(--papier)}
 
@@ -99,7 +100,7 @@ section{padding-block:72px;border-top:1px solid var(--line)}
 .feature p.desc{color:var(--ardoise);max-width:52ch}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-block:26px}
 .facts div{border-top:2px solid var(--ink);padding-top:10px}
-.facts b{display:block;font-family:var(--f-display);font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.facts b{display:block;font-family:var(--f-display);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .facts span{font-size:14px;color:var(--muted)}
 .actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .actions a.link{font-weight:500;text-decoration-thickness:1px;text-underline-offset:5px;color:var(--chene-texte)}
@@ -108,7 +109,7 @@ section{padding-block:72px;border-top:1px solid var(--line)}
 /* Cartes d'exemple */
 .card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px;font-variant-numeric:tabular-nums}
 .card-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
-.card-top strong{font-family:var(--f-display);font-size:22px;font-weight:800}
+.card-top strong{font-family:var(--f-display);font-size:22px;font-weight:700}
 .table-scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
@@ -135,12 +136,12 @@ dialog.fiche::backdrop{background:rgba(28,26,23,.55)}
 .f-in{padding:28px;display:flex;flex-direction:column;gap:18px}
 .f-haut{display:flex;gap:18px;align-items:center}
 .f-haut .v-face{width:96px;height:96px;flex:none;cursor:pointer}
-.f-haut h2{font-size:30px;font-weight:800;margin:0}
+.f-haut h2{font-size:30px;font-weight:700;margin:0}
 .f-haut p{margin:4px 0 0;color:var(--muted)}
 .f-etapes{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .f-etapes li{border-top:1px solid var(--line);padding-top:12px}
 .f-etapes .lab{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--chene-texte)}
-.f-etapes b{display:block;font-family:var(--f-display);font-weight:800;font-size:19px;margin:2px 0 2px}
+.f-etapes b{display:block;font-family:var(--f-display);font-weight:700;font-size:19px;margin:2px 0 2px}
 .f-etapes p{margin:0;color:var(--muted);font-size:15.5px}
 .f-bas{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:16px}
 .f-bas p{flex:1 1 220px;margin:0;font-size:15px}
@@ -174,6 +175,12 @@ dialog.fiche::backdrop{background:rgba(28,26,23,.55)}
 .mini .go:hover{color:var(--chene-texte)}
 @media (max-width:900px){.minis{grid-template-columns:1fr}}
 
+/* Les 4 univers */
+.univers{margin:44px 0 18px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-top:2px solid var(--encre);padding-top:14px}
+.univers h3{font-size:clamp(24px,3vw,30px)}
+.univers p{color:var(--muted);font-size:15px}
+.autres{margin-top:56px}
+
 /* Approche */
 .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
 .principles > div{border-top:2px solid var(--ink);padding-top:16px}
@@ -197,14 +204,14 @@ dialog.fiche::backdrop{background:rgba(28,26,23,.55)}
 .mail button{font:inherit;font-weight:500;font-size:14px;border:0;background:var(--encre);color:var(--papier);border-radius:8px;padding:9px 14px;cursor:pointer}
 
 /* Pied de page : la planche sombre de la marque */
-.pied{margin-top:24px;background:#1C1A17;color:#F4EFE6;border-radius:12px;padding:36px clamp(22px,4vw,44px);display:grid;grid-template-columns:1fr 1.4fr;gap:28px}
-.pied .mark{color:#F4EFE6;font-size:28px}
+.pied{margin-top:24px;background:#010C36;color:#FFFFFF;border-radius:12px;padding:36px clamp(22px,4vw,44px);display:grid;grid-template-columns:1fr 1.4fr;gap:28px}
+.pied .mark{color:#FFFFFF;font-size:28px}
 .pied .mark svg{width:36px;height:36px}
-.pied .devise{color:#BDB3A3;margin-top:10px}
-.pied p{font-size:14px;color:#BDB3A3}
+.pied .devise{color:#B7C0DA;margin-top:10px}
+.pied p{font-size:14px;color:#B7C0DA}
 .pied .mark span{font-size:inherit;color:inherit}
-.pied .etabli,.pied .mark{color:#F4EFE6}
-.pied a{color:#E3D3B8}
+.pied .etabli,.pied .mark{color:#FFFFFF}
+.pied a{color:#C9D6FF}
 footer{padding-block:24px 36px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px}
 
 @media (max-width:900px){.minis{grid-template-columns:1fr}}
@@ -233,7 +240,7 @@ footer{padding-block:24px 36px;display:flex;justify-content:space-between;gap:16
 .idee .i-rang{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .idee .i-vis{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:15px}
 .idee .i-vis input{accent-color:var(--chene)}
-.idee .i-envoyer{margin-top:18px;background:var(--bouton);color:#fff;border:0;border-radius:12px;padding:13px 22px;font:700 18px var(--f-display);cursor:pointer}
+.idee .i-envoyer{margin-top:18px;background:var(--bouton);color:#fff;border:0;border-radius:12px;padding:13px 22px;font:600 17px var(--f-body);cursor:pointer}
 .idee .i-envoyer:disabled{opacity:.6;cursor:default}
 .idee .i-note{font-size:13px;color:var(--gris);margin:10px 0 0}
 .idee .i-merci{display:none;background:var(--papier);color:var(--nuit);border-radius:16px;padding:22px;font-size:17px}
@@ -245,18 +252,21 @@ header .mark{font-size:32px;gap:12px}
 header .mark svg{width:46px;height:46px}
 .hero{padding:0!important;gap:0!important;display:grid;grid-template-columns:1fr 1.15fr;align-items:stretch;background:var(--papier);color:var(--nuit);border-radius:22px;margin-top:22px;position:relative;overflow:hidden;border:1px solid var(--filet);min-height:440px}
 .h-gauche{padding:56px 0 52px 56px;position:relative;z-index:2}
-.hero h1{font-size:clamp(42px,5.6vw,72px);font-weight:800;letter-spacing:-.02em;line-height:1.02;margin:0 0 10px;color:var(--nuit)}
+.hero h1{font-size:clamp(42px,5.6vw,72px);font-weight:700;letter-spacing:-.02em;line-height:1.02;margin:0 0 10px;color:var(--nuit)}
 .hero h1 em{font-style:normal;color:var(--nuit)}
 .h-trait{display:block;width:170px;height:12px;margin:0 0 26px}
-.hero .h-gauche>p{font-size:19px;line-height:1.5;color:#4B4A40;max-width:40ch;margin:0 0 28px}
+.hero .h-gauche>p{font-size:19px;line-height:1.5;color:#2B3556;max-width:40ch;margin:0 0 28px}
 .h-actions{display:flex;flex-wrap:wrap;gap:12px}
-.btn.clair{background:var(--bouton);color:#fff;font-family:var(--f-display);font-weight:700;border-radius:12px}
-.btn.clair:hover{background:#A9441A}
+.h-sig{font-family:var(--f-display);font-weight:700;font-size:20px;color:var(--chene-texte);margin:0 0 12px}
+.h-taches{list-style:none;margin:-10px 0 28px;padding:0;display:grid;gap:6px;font-size:17px;color:var(--ardoise)}
+.h-taches a{font-weight:600;color:var(--chene-texte);text-underline-offset:4px}
+.btn.clair{background:var(--bouton);color:#fff;font-family:var(--f-body);font-weight:600;border-radius:12px}
+.btn.clair:hover{background:#014BC4}
 .btn.ligne{background:transparent;color:var(--nuit);border:1.5px solid var(--nuit);font:inherit;cursor:pointer;border-radius:12px}
 .btn.ligne:hover{background:rgba(25,42,26,.06)}
 .h-atelier{position:relative;margin:0;min-height:100%}
 .h-atelier img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 25%}
-.h-atelier::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,var(--papier) 0%,rgba(250,243,230,0) 22%);pointer-events:none}
+.h-atelier::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,var(--papier) 0%,rgba(255,255,255,0) 22%);pointer-events:none}
 .h-portrait{position:absolute;inset:0;z-index:1;border:0;padding:0;background:none;cursor:pointer}
 .h-signature{position:absolute;right:28px;bottom:26px;z-index:2;background:var(--papier);color:var(--nuit);font-size:16px;padding:8px 16px;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.25);transform:rotate(-2deg)}
 .h-signature b{font-family:var(--f-display);font-size:18px}
@@ -266,7 +276,7 @@ header .mark svg{width:46px;height:46px}
   .hero{grid-template-columns:1fr}
   .h-gauche{padding:34px 24px 30px}
   .h-atelier{order:-1;min-height:250px}
-  .h-atelier::before{background:linear-gradient(0deg,var(--papier) 0%,rgba(250,243,230,0) 25%)}
+  .h-atelier::before{background:linear-gradient(0deg,var(--papier) 0%,rgba(255,255,255,0) 25%)}
   .h-signature{right:16px;bottom:18px}
 }
 @media (prefers-reduced-motion:reduce){.h-bulle{animation:none}.h-portrait{transition:none}}
@@ -276,7 +286,7 @@ header .mark svg{width:46px;height:46px}
 <body>
 <div class="wrap">
   <header>
-    <a class="mark" href="#top" aria-label="L’Établi, accueil"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg><span>L’Établi</span></a>
+    <a class="mark" href="#top" aria-label="L’Établi, accueil"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#E05A47)"/></svg><span>L’Établi</span></a>
     <nav aria-label="Navigation principale">
       <a href="#apps">Nos apps</a>
       <a href="#approche">Notre approche</a>
@@ -288,9 +298,14 @@ header .mark svg{width:46px;height:46px}
 
   <div class="hero" id="top">
     <div class="h-gauche">
-      <h1>Des outils simples pour le quotidien.</h1>
-      <svg class="h-trait" viewBox="0 0 170 12" aria-hidden="true"><path d="M3 8c40-6 100-7 164-2" fill="none" stroke="#D9662F" stroke-width="4" stroke-linecap="round"/></svg>
-      <p>Des applications pratiques, une à la fois, comme un artisan fabrique ses outils : sans fioritures, solides, et pensées pour servir tous les jours. Faites au Québec, en français.</p>
+      <p class="h-sig">+ simple, + de temps.</p>
+      <h1>Qui a payé quoi au chalet?</h1>
+      <svg class="h-trait" viewBox="0 0 170 12" aria-hidden="true"><path d="M3 8c40-6 100-7 164-2" fill="none" stroke="#E05A47" stroke-width="4" stroke-linecap="round"/></svg>
+      <p>Dans Le Débours, ajoutez les reçus et indiquez qui a participé. Chacun voit ce qu’il doit et à qui envoyer le virement.</p>
+      <ul class="h-taches">
+        <li>Qu’est-ce qui manque pour le souper? <a href="#u-finances">Le Commis</a></li>
+        <li>Qui joue samedi? <a href="#u-loisirs">Le Fanion</a></li>
+      </ul>
       <div class="h-actions"><a class="btn clair" href="#apps">Voir nos apps</a><button type="button" class="btn ligne" data-fiche="philippe" aria-haspopup="dialog">Rencontrer Philippe</button></div>
     </div>
     <div class="h-atelier">
@@ -303,48 +318,15 @@ header .mark svg{width:46px;height:46px}
   <section id="apps" aria-labelledby="apps-h">
     <div class="sec-head">
       <h2 id="apps-h">Nos apps</h2>
-      <span class="label">20 apps</span>
+      <span class="label">4 univers du quotidien</span>
     </div>
-    <p class="compte-commun"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Un seul compte pour toutes les apps de L’Établi : vous vous connectez une fois, et il vous suit d’une app à l’autre.</p>
+    <p class="compte-commun"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#E05A47)"/></svg></span>Un seul compte pour toutes les apps de L’Établi : vous vous connectez une fois, et il vous suit d’une app à l’autre.</p>
     <p class="indice">Chaque app a son assistant : touchez un visage pour qu’il vous explique l’app.</p>
 
-    <article class="feature" style="--etau:#3FA772">
-      <div>
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/fanion.svg" alt="" width="18" height="18">En ligne</span><button type="button" class="visage" data-fiche="leo" aria-haspopup="dialog" aria-label="Samuel, le caddie du Fanion : découvrir l’app"><span class="v-face"><img src="personnages/samuel.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Samuel</span></button></div>
-        <h3>Le Fanion</h3>
-        <div class="sub">Le 19e · le golf entre amis, organisé</div>
-        <p class="desc">Le Fanion offre les dates, recueille les disponibilités, forme les quatuors, compte les points pendant la partie et dit qui doit quoi à la fin. Fini les 40 textos du jeudi soir. Ça marche aussi l’hiver, en simulateur.</p>
-        <div class="facts">
-          <div><b>7</b><span>jeux inclus, du Nassau au Wolf</span></div>
-          <div><b>0 $</b><span>jusqu’à 4 joueurs</span></div>
-          <div><b>49 $</b><span>par groupe, par saison (prix fondateur)</span></div>
-        </div>
-        <div class="actions">
-          <a class="btn" href="https://lefanion.ai/" target="_blank" rel="noopener">Découvrir Le Fanion ↗</a>
-          <a class="link" href="https://app.fanion.ai/" target="_blank" rel="noopener">Essayer gratuitement</a>
-        </div>
-      </div>
-
-      <figure class="card" aria-label="Exemple de carte de pointage dans Le Fanion" style="margin:0">
-        <div class="card-top"><strong>Trou 8 · Normale 4</strong><span class="label">Game à Pelland</span></div>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Joueur</th><th>Brut</th><th>Coups</th><th>Net</th><th>Pts</th></tr></thead>
-            <tbody>
-              <tr><td><span class="team" style="background:#3B6FD8"></span>Marc</td><td>5</td><td><span class="dot"></span></td><td>4</td><td class="pos">+2</td></tr>
-              <tr><td><span class="team" style="background:#3B6FD8"></span>Julie</td><td>4</td><td></td><td>4</td><td></td></tr>
-              <tr><td><span class="team" style="background:#D8483B"></span>Steve</td><td>6</td><td><span class="dot"></span></td><td>5</td><td></td></tr>
-              <tr><td><span class="team" style="background:#D8483B"></span>Pat</td><td>7</td><td><span class="dot"></span></td><td>6</td><td>−2</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="card-foot"><span>Bleus mènent de <b>6 pts</b></span><span>Skin reportée au 9</span></div>
-      </figure>
-    </article>
-
+    <div class="univers" id="u-finances"><h3>Finances et achats</h3><p>Les dépenses partagées et l’épicerie de la maison</p></div>
     <article class="feature commis" style="--etau:#1F5B3A">
       <div>
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/commis.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="rosalie" aria-haspopup="dialog" aria-label="Catherine, votre commis : découvrir l’app"><span class="v-face"><img src="personnages/catherine.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Catherine</span></button></div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/commis.svg" alt="" width="18" height="18">En essai</span><button type="button" class="visage" data-fiche="rosalie" aria-haspopup="dialog" aria-label="Catherine, votre commis : découvrir l’app"><span class="v-face"><img src="personnages/catherine.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Catherine</span></button></div>
         <h3>Le Commis</h3>
         <div class="sub">L’épicerie de la maison, bien tenue</div>
         <p class="desc">Le Commis garde votre liste d’épicerie et ce qu’il reste à la maison. Photographiez votre facture : les articles entrent dans l’inventaire, avec leur date de péremption. Il compare le coût de votre liste chez IGA, Metro, Maxi, Super C et Provigo. Toute la maison partage la même liste.</p>
@@ -376,6 +358,61 @@ header .mark svg{width:46px;height:46px}
       </figure>
     </article>
     <div class="minis">
+      <article class="mini" style="--etau:#2F6B4F">
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/debours.svg" alt="" width="18" height="18">En essai</span><button type="button" class="visage" data-fiche="frank" aria-haspopup="dialog" aria-label="Marie-Eve, du Débours : découvrir l’app"><span class="v-face"><img src="https://lanostalgie.ai/img/marie-eve-visage.jpg" alt="" style="display:block;width:100%;height:100%;object-fit:cover"></span><span class="v-nom">Marie-Eve</span></button></div>
+        <h3>Le Débours</h3>
+        <div class="sub">Qui doit quoi, réglé sans chicane</div>
+        <p>Une photo du reçu, et le groupe sait qui doit quoi. Pour les voyages de groupe, le couple, la colocation et le chalet : chacun voit sa part, en dollars canadiens.</p>
+        <ul><li>Le reçu lu par Marie-Eve, article par article</li><li>Partage à parts égales, par article ou par foyer</li><li>Le taux de change affiché</li></ul>
+        <a class="go" href="https://ledebours.ai/" target="_blank" rel="noopener">Découvrir Le Débours ↗</a>
+      </article>
+    </div>
+    <div class="univers" id="u-loisirs"><h3>Loisirs et sorties</h3><p>Le golf entre amis et les soirées de jeux</p></div>
+    <article class="feature" style="--etau:#3FA772">
+      <div>
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/fanion.svg" alt="" width="18" height="18">En essai</span><button type="button" class="visage" data-fiche="leo" aria-haspopup="dialog" aria-label="Samuel, le caddie du Fanion : découvrir l’app"><span class="v-face"><img src="personnages/samuel.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Samuel</span></button></div>
+        <h3>Le Fanion</h3>
+        <div class="sub">Le 19e · le golf entre amis, organisé</div>
+        <p class="desc">Le Fanion offre les dates, recueille les disponibilités, forme les quatuors, compte les points pendant la partie et dit qui doit quoi à la fin. Fini les 40 textos du jeudi soir. Ça marche aussi l’hiver, en simulateur.</p>
+        <div class="facts">
+          <div><b>7</b><span>jeux inclus, du Nassau au Wolf</span></div>
+          <div><b>0 $</b><span>jusqu’à 4 joueurs</span></div>
+          <div><b>49 $</b><span>par groupe, par saison (prix fondateur)</span></div>
+        </div>
+        <div class="actions">
+          <a class="btn" href="https://lefanion.ai/" target="_blank" rel="noopener">Découvrir Le Fanion ↗</a>
+          <a class="link" href="https://app.fanion.ai/" target="_blank" rel="noopener">Essayer gratuitement</a>
+        </div>
+      </div>
+
+      <figure class="card" aria-label="Exemple de carte de pointage dans Le Fanion" style="margin:0">
+        <div class="card-top"><strong>Trou 8 · Normale 4</strong><span class="label">Game à Pelland</span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Joueur</th><th>Brut</th><th>Coups</th><th>Net</th><th>Pts</th></tr></thead>
+            <tbody>
+              <tr><td><span class="team" style="background:#3B6FD8"></span>Marc</td><td>5</td><td><span class="dot"></span></td><td>4</td><td class="pos">+2</td></tr>
+              <tr><td><span class="team" style="background:#3B6FD8"></span>Julie</td><td>4</td><td></td><td>4</td><td></td></tr>
+              <tr><td><span class="team" style="background:#D8483B"></span>Steve</td><td>6</td><td><span class="dot"></span></td><td>5</td><td></td></tr>
+              <tr><td><span class="team" style="background:#D8483B"></span>Pat</td><td>7</td><td><span class="dot"></span></td><td>6</td><td>−2</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-foot"><span>Bleus mènent de <b>6 pts</b></span><span>Skin reportée au 9</span></div>
+      </figure>
+    </article>
+    <div class="minis">
+      <article class="mini" style="--etau:#D7263D">
+        <div class="tete"><span class="pill"><img class="app-ico" src="icones/donne.svg" alt="" width="18" height="18">En essai</span><button type="button" class="visage" data-fiche="marcel" aria-haspopup="dialog" aria-label="Mireille, de La Donne : découvrir l’app"><span class="v-face"><img src="personnages/mireille.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Mireille</span></button></div>
+        <h3>La Donne</h3>
+        <div class="sub">C’est à qui la donne?</div>
+        <p>Les règles des jeux de cartes, de dés et de société, expliquées en deux minutes et en animation. Puis on invite les amis et on fixe la soirée de jeux.</p>
+        <ul><li>27 jeux, du Rami à Azul, avec carnet de points</li><li>Le groupe d’amis, invités par texto</li><li>La soirée : on choisit la date ensemble</li></ul>
+        <a class="go" href="https://ladonne.ai/" target="_blank" rel="noopener">Découvrir La Donne ↗</a>
+      </article>
+    </div>
+    <div class="univers" id="u-maison"><h3>Maison et quotidien</h3><p>Ce qui se range une fois pour toutes</p></div>
+    <div class="minis">
       <article class="mini" style="--etau:#5B2A86">
         <div class="tete"><span class="pill"><img class="app-ico" src="icones/plumeau.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="colette" aria-haspopup="dialog" aria-label="Émile, du Plumeau : découvrir l’app"><span class="v-face"><img src="personnages/emile.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Émile</span></button></div>
         <h3>Le Plumeau</h3>
@@ -384,30 +421,9 @@ header .mark svg{width:46px;height:46px}
         <ul><li>Import de vos favoris en un geste</li><li>Ménage guidé des vieux liens</li><li>Gratuit</li></ul>
         <a class="go" href="https://leplumeau.ai/" target="_blank" rel="noopener">Ouvrir Le Plumeau ↗</a>
       </article>
-      <article class="mini" style="--etau:#2F5D50">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/tiroir.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="gaston" aria-haspopup="dialog" aria-label="Christian, du Tiroir : découvrir l’app"><span class="v-face"><img src="personnages/christian.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Christian</span></button></div>
-        <h3>Le Tiroir</h3>
-        <div class="sub">La fiche de chaque appareil de la maison</div>
-        <p>Une photo de la facture suffit : Le Tiroir note le modèle, le numéro de série et la garantie, puis vous rappelle la date de retour et l’entretien. Tout est prêt le jour d’un bris.</p>
-        <ul><li>Lecture automatique des factures</li><li>Rappels de garantie et d’entretien</li><li>5 fiches gratuites, puis 29 $ par année</li></ul>
-        <a class="go" href="https://letiroir.ai/" target="_blank" rel="noopener">Ouvrir Le Tiroir ↗</a>
-      </article>
-      <article class="mini" style="--etau:#B0491F">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/gousset.png" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="margaux" aria-haspopup="dialog" aria-label="Raphaëlle, du Gousset : découvrir l’app"><span class="v-face"><img src="personnages/raphaelle.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Raphaëlle</span></button></div>
-        <h3>Le Gousset</h3>
-        <div class="sub">Vos soldes et vos abonnements, avec Raphaëlle</div>
-        <p>Raphaëlle lit l’onglet Promotions de votre Gmail et garde les offres qui comptent, vos codes promo et vos abonnements. Elle vous écrit seulement quand c’est utile.</p>
-        <ul><li>Offres et codes promo au même endroit</li><li>Alerte avant la fin d’un essai gratuit</li><li>Baisses de prix sur votre liste</li></ul>
-        <a class="go" href="https://legousset.ai/" target="_blank" rel="noopener">Ouvrir Le Gousset ↗</a>
-      </article>
-      <article class="mini" style="--etau:#3A2347">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/seuil.png" alt="" width="18" height="18">Nouveau · gratuit</span><button type="button" class="visage" data-fiche="edouard-seuil" aria-haspopup="dialog" aria-label="Maxence, du Seuil : découvrir l’app"><span class="v-face"><img src="personnages/maxence.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Maxence</span></button></div>
-        <h3>Le Seuil</h3>
-        <div class="sub">Si je pars demain, mes proches trouveraient-ils l’essentiel?</div>
-        <p>Une liste gratuite de 34 questions en 8 sections, à cocher d’une touche. Elle montre ce qui reste à régler.</p>
-        <ul><li>34 questions, 8 sections</li><li>Ce qui reste, à copier ou à imprimer</li><li>Gratuit · vos réponses vous suivent sur tous vos appareils</li></ul>
-        <a class="go" href="https://leseuil.ai/" target="_blank" rel="noopener">Ouvrir Le Seuil ↗</a>
-      </article>
+    </div>
+    <div class="univers" id="u-documents"><h3>Documents et patrimoine</h3><p>Ce que vos proches devront trouver</p></div>
+    <div class="minis">
       <article class="mini" style="--etau:#C8962E">
         <div class="tete"><span class="pill"><img class="app-ico" src="icones/voute.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="edouard-voute" aria-haspopup="dialog" aria-label="Frank, de La Voûte : découvrir l’app"><span class="v-face"><img src="personnages/frank.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Frank</span></button></div>
         <h3>La Voûte</h3>
@@ -415,110 +431,6 @@ header .mark svg{width:46px;height:46px}
         <p>Un guide vous pose les bonnes questions, une à la fois, en 5 séances&nbsp;: testament, papiers, argent, maison et numérique, volontés. Il rassemble ce que votre liquidateur devra trouver.</p>
         <ul><li>Chiffrée, avec une copie chiffrée dans votre compte</li><li>Ce qui est destiné à chaque proche s’ouvre avec son code</li><li>Un fichier prêt à remettre au liquidateur</li></ul>
         <a class="go" href="https://lavoute.ai/" target="_blank" rel="noopener">Ouvrir La Voûte ↗</a>
-      </article>
-      <article class="mini" style="--etau:#E8462A">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/pourquoi.png" alt="" width="18" height="18">Nouveau · gratuit</span><button type="button" class="visage" data-fiche="simon" aria-haspopup="dialog" aria-label="Emma, du Pourquoi : découvrir l’app"><span class="v-face"><img src="personnages/emma.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Emma</span></button></div>
-        <h3>Le Pourquoi</h3>
-        <div class="sub">C’est quoi, et comment ça marche?</div>
-        <p>Tape une chose qui t’intrigue : Emma te l’explique en une minute, avec un dessin qui se construit sous tes yeux, et il te le lit à voix haute.</p>
-        <ul><li>Le concept en une phrase, puis le dessin étape par étape</li><li>Un curseur « Et si…? » et une question pour vérifier</li><li>Une surprise chaque jour · gratuit</li></ul>
-        <a class="go" href="https://lepourquoi.ai/" target="_blank" rel="noopener">Découvrir Le Pourquoi ↗</a>
-      </article>
-      <article class="mini" style="--etau:#C2381F">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/nostalgie.png" alt="" width="18" height="18">Nouveau · gratuit</span><button type="button" class="visage" data-fiche="jeanne" aria-haspopup="dialog" aria-label="Louis-Éric, de La Nostalgie : découvrir l’app"><span class="v-face"><img src="personnages/louis-eric.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Louis-Éric</span></button></div>
-        <h3>La Nostalgie</h3>
-        <div class="sub">Ton enfance, retrouvée</div>
-        <p>Entre ton année de naissance et l’endroit où tu as grandi : La Nostalgie retrouve la télé du samedi matin, les bonbons du dépanneur et les jouets de tes 5 à 12 ans. Puis tu défies tes amis.</p>
-        <ul><li>Québec et États-Unis, des années 1950 à 2010</li><li>Un défi de 10 souvenirs à envoyer à tes amis</li><li>Gratuit</li></ul>
-        <a class="go" href="https://lanostalgie.ai/" target="_blank" rel="noopener">Découvrir La Nostalgie ↗</a>
-      </article>
-      <article class="mini" style="--etau:#E0664F">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/vestibule.png" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="charlotte" aria-haspopup="dialog" aria-label="Charlotte, du Vestibule : découvrir l’app"><span class="v-face"><img src="personnages/charlotte.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Charlotte</span></button></div>
-        <h3>Le Vestibule</h3>
-        <div class="sub">Laissez le travail à la porte</div>
-        <p>Chaque soir, Charlotte vous accueille au vestibule : une minute pour déposer le travail, voir ce qu’il faut pour demain à l’école, et penser à quelqu’un qui compte.</p>
-        <ul><li>Les courriels de l’école, enfin à leur place</li><li>Demain à la maison : sacs, formulaires, sorties</li><li>30 jours gratuits, puis 19,99 $ par année pour la famille</li></ul>
-        <a class="go" href="https://levestibule.ai/" target="_blank" rel="noopener">Découvrir Le Vestibule ↗</a>
-      </article>
-      <article class="mini" style="--etau:#D7263D">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/donne.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="marcel" aria-haspopup="dialog" aria-label="Mireille, de La Donne : découvrir l’app"><span class="v-face"><img src="personnages/mireille.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Mireille</span></button></div>
-        <h3>La Donne</h3>
-        <div class="sub">C’est à qui la donne?</div>
-        <p>Les règles des jeux de cartes, de dés et de société, expliquées en deux minutes et en animation. Puis on invite les amis et on fixe la soirée de jeux.</p>
-        <ul><li>27 jeux, du Rami à Azul, avec carnet de points</li><li>Le groupe d’amis, invités par texto</li><li>La soirée : on choisit la date ensemble</li></ul>
-        <a class="go" href="https://ladonne.ai/" target="_blank" rel="noopener">Découvrir La Donne ↗</a>
-      </article>
-      <article class="mini" style="--etau:#1F5FBF">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/echange.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="samuel-echange" aria-haspopup="dialog" aria-label="Samuel, de L’Échange : découvrir l’app"><span class="v-face"><img src="personnages/samuel.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Samuel</span></button></div>
-        <h3>L’Échange</h3>
-        <div class="sub">Les soirées de raquette, organisées</div>
-        <p>Pickleball, tennis, badminton et les autres sports de raquette : les soirées, les rotations et le pointage, sans casse-tête pour l’organisateur.</p>
-        <ul><li>Six sports de raquette</li><li>Les rotations faites pour vous</li><li>Le pointage pendant la soirée</li></ul>
-        <a class="go" href="https://app.lechange.ai/" target="_blank" rel="noopener">Ouvrir L’Échange ↗</a>
-      </article>
-      <article class="mini" style="--etau:#0F4C5C">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/escale.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="maxence" aria-haspopup="dialog" aria-label="Caroline, de L’Escale : découvrir l’app"><span class="v-face"><img src="personnages/caroline.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Caroline</span></button></div>
-        <h3>L’Escale</h3>
-        <div class="sub">Tout votre voyage, au même endroit</div>
-        <p>Transférez vos confirmations de réservation : L’Escale construit l’itinéraire jour par jour, et Caroline répond aux questions pendant le voyage.</p>
-        <ul><li>Vols, hôtels et voitures lus pour vous</li><li>L’écran Aujourd’hui, à l’heure locale</li><li>Le voyage partagé avec les autres voyageurs</li></ul>
-        <a class="go" href="https://lescale.ai/" target="_blank" rel="noopener">Découvrir L’Escale ↗</a>
-      </article>
-      <article class="mini" style="--etau:#2F6B4F">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/debours.svg" alt="" width="18" height="18">Bientôt</span><button type="button" class="visage" data-fiche="frank" aria-haspopup="dialog" aria-label="Marie-Eve, du Débours : découvrir l’app"><span class="v-face"><img src="https://lanostalgie.ai/img/marie-eve-visage.jpg" alt="" style="display:block;width:100%;height:100%;object-fit:cover"></span><span class="v-nom">Marie-Eve</span></button></div>
-        <h3>Le Débours</h3>
-        <div class="sub">Qui doit quoi, réglé sans chicane</div>
-        <p>Une photo du reçu, et le groupe sait qui doit quoi. Pour les voyages de groupe, le couple, la colocation et le chalet : chacun voit sa part, en dollars canadiens.</p>
-        <ul><li>Le reçu lu par Marie-Eve, article par article</li><li>Partage à parts égales, par article ou par foyer</li><li>Le taux de change affiché</li></ul>
-        <a class="go" href="https://ledebours.ai/" target="_blank" rel="noopener">Découvrir Le Débours ↗</a>
-      </article>
-      <article class="mini" style="--etau:#3D5A73">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/coup-de-main.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="emma-coupdemain" aria-haspopup="dialog" aria-label="Maxence, du Coup de main : découvrir l’app"><span class="v-face"><img src="personnages/maxence.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Maxence</span></button></div>
-        <h3>Le Coup de main</h3>
-        <div class="sub">Tout le monde sait qui fait quoi</div>
-        <p>Quand une affaire se règle à plusieurs (la toiture de maman, un déménagement, les papiers d’un parent), tout est dans un seul dossier : en l’ouvrant, chacun voit la prochaine action, qui s’en occupe et pour quand.</p>
-        <ul><li>Les soumissions comparées par Maxence</li><li>Les tâches acceptées par texto, sans compte</li><li>Les décisions et les questions au même endroit</li></ul>
-        <a class="go" href="https://lecoupdemain.ai/" target="_blank" rel="noopener">Découvrir Le Coup de main ↗</a>
-      </article>
-      <article class="mini" style="--etau:#5A4632">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/remise.svg" alt="" width="18" height="18">Nouveau</span><button type="button" class="visage" data-fiche="emma-remise" aria-haspopup="dialog" aria-label="Jean-Charles, de La Remise : découvrir l’app"><span class="v-face"><img src="personnages/jean-charles.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Jean-Charles</span></button></div>
-        <h3>La Remise</h3>
-        <div class="sub">Ce qu’on a, on se le prête</div>
-        <p>Une perceuse, un escabeau, une remorque pour samedi : demande-le à ton cercle en une phrase. Quelqu’un répond « Je peux te le prêter », et l’app suit le prêt jusqu’au retour.</p>
-        <ul><li>La demande envoyée à ton cercle</li><li>Les dates du prêt, entendues ensemble</li><li>Le rappel de retour, sans malaise</li></ul>
-        <a class="go" href="https://laremise.ai/" target="_blank" rel="noopener">Découvrir La Remise ↗</a>
-      </article>
-      <article class="mini">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Bientôt</span><button type="button" class="visage" data-fiche="martin-accord" aria-haspopup="dialog" aria-label="Martin, de L’Accord : découvrir l’app"><span class="v-face"><img src="personnages/martin.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Martin</span></button></div>
-        <h3>L’Accord</h3>
-        <div class="sub">Signé, approuvé, sans chicane</div>
-        <p>Un contrat à faire signer, un extra à faire approuver avec la photo et le prix : la personne répond depuis son téléphone, sans créer de compte, et chacun garde sa copie.</p>
-        <ul><li>La signature d’un PDF, avec le journal de signature</li><li>« Accepter l’extra de 185 $ » en un geste</li><li>Une copie pour chacun, sur la bonne version</li></ul>
-        <span class="go bientot">Arrive bientôt</span>
-      </article>
-      <article class="mini" style="--etau:#5B3A7A">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Bientôt</span><button type="button" class="visage" data-fiche="edouard-album" aria-haspopup="dialog" aria-label="Édouard, de L’album : découvrir l’app"><span class="v-face"><img src="personnages/edouard.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">Édouard</span></button></div>
-        <h3>L’album</h3>
-        <div class="sub">Tes photos, enfin retrouvées</div>
-        <p>On prend des milliers de photos, mais on ne retrouve jamais la bonne. L’album les classe tout seul, par moment et par lieu, et met de côté les doublons et les captures d’écran.</p>
-        <ul><li>Les photos rangées en moments, sans rien faire</li><li>La recherche en mots : « la fête de Léa »</li><li>Les doublons et les captures mis de côté</li></ul>
-        <span class="go bientot">Arrive bientôt</span>
-      </article>
-      <article class="mini" style="--etau:#6B5310">
-        <div class="tete"><span class="pill"><span class="etabli"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg></span>Bientôt</span><button type="button" class="visage" data-fiche="andre-chef" aria-haspopup="dialog" aria-label="André, du Chef : découvrir l’app"><span class="v-face"><img src="personnages/andre.webp" alt="" width="320" height="320" loading="lazy"></span><span class="v-nom">André</span></button></div>
-        <h3>Le Chef</h3>
-        <div class="sub">Les soupers de la semaine, décidés</div>
-        <p>Dites ce que vous avez au frigo et combien vous êtes : Le Chef propose les soupers de la semaine, et la liste d’épicerie part au Commis. Au comptoir, André vous guide une étape à la fois.</p>
-        <ul><li>Les soupers proposés avec ce qui reste au frigo</li><li>La liste d’épicerie envoyée au Commis</li><li>La recette pas à pas, au comptoir</li></ul>
-        <span class="go bientot">Arrive bientôt</span>
-      </article>
-      <article class="mini" style="--etau:#1D5C63">
-        <div class="tete"><span class="pill"><img class="app-ico" src="icones/reception-ia.svg" alt="" width="18" height="18">Bientôt</span></div>
-        <h3>Réception IA</h3>
-        <div class="sub">La réception des PME de services, 24 h sur 24</div>
-        <p>Un assistant de clavardage pour le site d’un salon d’esthétique, d’une entreprise d’entretien de piscines ou d’un studio de danse : il répond aux questions, propose les heures libres et transmet les demandes de rendez-vous. Le propriétaire confirme quand il a une minute.</p>
-        <ul><li>Se présente toujours comme une IA</li><li>Les rendez-vous restent des demandes</li><li>Gratuit pour qui travaille seule ou seul</li></ul>
-        <span class="go bientot">Arrive bientôt</span>
       </article>
     </div>
   </section>
@@ -618,12 +530,12 @@ header .mark svg{width:46px;height:46px}
 
   <div class="pied">
     <div>
-      <a class="mark" href="#top" aria-label="L’Établi, haut de page"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#D9662F)"/></svg><span>L’Établi</span></a>
-      <p class="devise">On y fabrique de bons outils pour vous.</p>
+      <a class="mark" href="#top" aria-label="L’Établi, haut de page"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="13" width="42" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="20" width="5" height="21" fill="currentColor"/><rect x="35" y="20" width="5" height="21" fill="currentColor"/><rect x="13" y="31" width="22" height="3" fill="currentColor"/><rect x="38" y="8" width="7" height="5" rx="1" fill="var(--etau,#E05A47)"/></svg><span>L’Établi</span></a>
+      <p class="devise">+ simple, + de temps.</p>
     </div>
     <div>
-      <p>L’Établi, une marque de Les Stratégies Vortex Inc. · bonjour@letabli.ai</p>
-      <p style="margin-top:12px"><a href="https://lefanion.ai/" target="_blank" rel="noopener">lefanion.ai</a> · <a href="https://lecommis.ai/" target="_blank" rel="noopener">lecommis.ai</a> · <a href="https://leplumeau.ai/" target="_blank" rel="noopener">leplumeau.ai</a> · <a href="https://letiroir.ai/" target="_blank" rel="noopener">letiroir.ai</a> · <a href="https://legousset.ai/" target="_blank" rel="noopener">legousset.ai</a> · <a href="https://leseuil.ai/" target="_blank" rel="noopener">leseuil.ai</a> · <a href="https://lavoute.ai/" target="_blank" rel="noopener">lavoute.ai</a> · <a href="https://lepourquoi.ai/" target="_blank" rel="noopener">lepourquoi.ai</a> · <a href="https://lanostalgie.ai/" target="_blank" rel="noopener">lanostalgie.ai</a> · <a href="https://levestibule.ai/" target="_blank" rel="noopener">levestibule.ai</a> · <a href="https://ladonne.ai/" target="_blank" rel="noopener">ladonne.ai</a> · <a href="https://app.lechange.ai/" target="_blank" rel="noopener">L’Échange</a> · <a href="https://lescale.ai/" target="_blank" rel="noopener">lescale.ai</a> · <a href="https://ledebours.ai/" target="_blank" rel="noopener">ledebours.ai</a></p>
+      <p>L’Établi fait partie de Mosaika<!-- À FAIRE : lien vers le site Mosaika dès que son adresse est choisie --> · une marque de Les Stratégies Vortex Inc. · bonjour@letabli.ai</p>
+      <p style="margin-top:12px"><a href="https://ledebours.ai/" target="_blank" rel="noopener">ledebours.ai</a> · <a href="https://lecommis.ai/" target="_blank" rel="noopener">lecommis.ai</a> · <a href="https://lefanion.ai/" target="_blank" rel="noopener">lefanion.ai</a> · <a href="https://ladonne.ai/" target="_blank" rel="noopener">ladonne.ai</a> · <a href="https://leplumeau.ai/" target="_blank" rel="noopener">leplumeau.ai</a> · <a href="https://lavoute.ai/" target="_blank" rel="noopener">lavoute.ai</a></p>
     </div>
   </div>
   <footer>
