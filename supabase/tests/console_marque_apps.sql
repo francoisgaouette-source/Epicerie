@@ -10,12 +10,12 @@ begin
   insert into public.console_admins (user_id, role) values (l, 'lecture');
   insert into public.console_espaces (id, nom) values ('essai-marque', 'Marque d’essai'), ('essai-autre', 'Autre marque d’essai');
   insert into public.console_espace_acces (espace_id, user_id) values ('essai-marque', pr), ('essai-marque', l), ('essai-autre', pr); -- tout compte de la console a aussi L’Établi (déclencheur acces_etabli)
-  insert into public.console_marque_apps (id, espace_id, nom, statut, ordre) values ('essai-b', 'essai-marque', 'App B', 'pas_en_ligne', 2), ('essai-a', 'essai-marque', 'App A', 'beta', 1);
+  insert into public.console_marque_apps (id, espace_id, nom, statut, ordre, pont) values ('essai-b', 'essai-marque', 'App B', 'pas_en_ligne', 2, null), ('essai-a', 'essai-marque', 'App A', 'beta', 1, 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/console-pont');
 
   -- 1. Le proprio lit les apps de l’espace, dans l’ordre
   perform set_config('request.jwt.claims', json_build_object('sub', pr, 'role', 'authenticated')::text, true);
   r := public.console_marque_apps('essai-marque');
-  res := res || (case when jsonb_array_length(r) = 2 and r -> 0 ->> 'id' = 'essai-a' and r -> 0 ->> 'statut' = 'beta' then 'ok 1 apps de la marque, dans l’ordre' else 'ÉCHEC 1 ' || r::text end);
+  res := res || (case when jsonb_array_length(r) = 2 and r -> 0 ->> 'id' = 'essai-a' and r -> 0 ->> 'statut' = 'beta' and r -> 0 ->> 'pont' like 'https://abcd%' then 'ok 1 apps de la marque, dans l’ordre, avec leur lien' else 'ÉCHEC 1 ' || r::text end);
 
   -- 2. Un compte « lecture » qui a l’espace lit aussi; un espace sans apps donne une liste vide
   perform set_config('request.jwt.claims', json_build_object('sub', l, 'role', 'authenticated')::text, true);
@@ -36,6 +36,9 @@ begin
   exception when check_violation then res := res || 'ok 4b adresse non https refusée'::text; end;
   begin insert into public.console_marque_apps (id, espace_id, nom) values ('Essai E', 'essai-marque', 'App E'); res := res || 'ÉCHEC 4c'::text;
   exception when check_violation then res := res || 'ok 4c identifiant invalide refusé'::text; end;
+
+  begin insert into public.console_marque_apps (id, espace_id, nom, pont) values ('essai-f', 'essai-marque', 'App F', 'https://exemple.test/vol'); res := res || 'ÉCHEC 4d'::text;
+  exception when check_violation then res := res || 'ok 4d lien hors Supabase refusé'::text; end;
 
   -- 5. Aucun accès direct à la table, et anon ne peut pas appeler la fonction
   res := res || (case when not has_table_privilege('authenticated', 'public.console_marque_apps', 'select') and not has_table_privilege('anon', 'public.console_marque_apps', 'select')
