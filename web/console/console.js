@@ -2111,8 +2111,11 @@
   // Le catalogue du Fanion (les terrains) reste sa propre page, avec les mêmes pastilles en haut.
   // 16 décembre 2026 (Francois) : « Envois » et « Problèmes » séparés, « Idées » ajoutées; le catalogue porte le nom de son contenu
   // (Le Fanion : Terrains et Jeux; La Donne : Jeux; les autres : Catalogue)
-  const OPS_COMMUNES = [["envois", "Envois"], ["problemes", "Problèmes"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["animations", "Animations"], ["sources", "Sources"]];
-  const opsDe = (k) => [...(k === "fanion" ? [["catalogue", "Terrains"], ["jeux", "Jeux"]] : k === "donne" ? [["catalogue", "Jeux"]] : [["catalogue", "Catalogue"]]), ...OPS_COMMUNES];
+  // Opérations (Francois, 16 décembre 2026) : Trouvailles fusionnées dans Idées, Textes ajoutés; Production regroupe le catalogue (Terrains, Jeux…) et les Sources
+  const OPS_COMMUNES = [["envois", "Envois"], ["problemes", "Problèmes"], ["idees", "Idées"], ["textes", "Textes"], ["animations", "Animations"], ["production", "Production"]];
+  const opsDe = () => OPS_COMMUNES;
+  const prodDe = (k) => [...(k === "fanion" ? [["catalogue", "Terrains"], ["jeux", "Jeux"]] : k === "donne" ? [["catalogue", "Jeux"]] : [["catalogue", "Catalogue"]]), ["sources", "Sources"]];
+  const ANCIENS_OPS = { trouvailles: ["idees"], catalogue: ["production", "catalogue"], jeux: ["production", "jeux"], sources: ["production", "sources"] };
   const OUVERTS = ["recue", "etudiee", "prevue"];
   const A_TRAITER = ["recu", "banque", "creation", "produit"];
   function donneesOps(k) {
@@ -2130,25 +2133,34 @@
     const qs = ids.filter((x) => x.type === "question"), idees = ids.filter((x) => x.type !== "question" && x.source !== "beta");
     const env = etat.crm ? envoisCrm().filter((e) => cleApp(e.app) === k && Date.now() - t(e.cree) < 30 * JOUR) : null;
     const jeux = k === "fanion" ? (((d.fanion || {}).demandes) || []) : [];
+    const textes = (etat.trouv || []).filter((x) => x.destination === "texte" && x.app === k && ["recu", "banque", "creation", "produit"].includes(etapeTexte(x)));
     const nb = { catalogue: cat, jeux: jeux.length, envois: env ? env.length : null, problemes: pbs ? pbs.length + qs.filter((x) => x.statut === "recue").length : null,
-      idees: idees.filter((x) => x.statut === "recue").length, trouvailles: etat.trouv === undefined ? null : trouv.length,
+      idees: idees.filter((x) => x.statut === "recue").length + trouv.length, trouvailles: etat.trouv === undefined ? null : trouv.length, textes: etat.trouv === undefined ? null : textes.length,
       animations: an.filter((x) => !["publiee", "ecartee"].includes(ongletAnim(x.etape))).length, sources: k === "fanion" ? (SRC.liste ? SRC.liste.length : null) : 0 };
+    nb.production = cat == null ? null : cat + nb.jeux; // les Sources sont une liste de réglages : hors du compte
     return { trouv, an, nb, qs, idees, jeux };
   }
   function choixOps(k, nb) {
     const deja = (etat.ops || {})[k];
+    if (deja && ANCIENS_OPS[deja]) { const [o, sous] = ANCIENS_OPS[deja]; etat.ops[k] = o; if (sous) (etat.opsProd = etat.opsProd || {})[k] = sous; return o; }
     if (deja) return deja;
-    // La première pastille qui a quelque chose à faire (pas Sources, qui est une liste de réglages)
-    const p = opsDe(k).find(([x]) => !["sources", "envois"].includes(x) && !(k === "fanion" && x === "catalogue") && nb[x] > 0);
-    return p ? p[0] : k === "fanion" ? "envois" : "catalogue";
+    // La première pastille qui a quelque chose à faire
+    const p = opsDe(k).find(([x]) => x !== "envois" && nb[x] > 0);
+    return p ? p[0] : "envois";
   }
   const pillsOps = (k, o, nb) => `<div class="filtres" role="group" aria-label="Opérations de ${esc(nomApp[k] || k)}">${opsDe(k).map(([x, m]) => {
     const n = nb && nb[x] != null ? ` (${nb[x]})` : "";
+    return `<button class="filtre" type="button" data-ops="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
+  // Les sous-pastilles de Production; Terrains du Fanion ouvre la page des terrains, comme avant
+  const pillsProd = (k, o, nb) => `<div class="filtres" role="group" aria-label="Production de ${esc(nomApp[k] || k)}">${prodDe(k).map(([x, m]) => {
+    const n = nb && nb[x] != null && !(k !== "fanion" && x === "sources") ? ` (${nb[x]})` : "";
     return k === "fanion" && x === "catalogue"
       ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}${n}</button>`
-      : `<button class="filtre" type="button" data-ops="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
+      : `<button class="filtre" type="button" data-ops-prod="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
   function sectionOperations(k) {
     const { trouv, an, nb, qs, idees, jeux } = donneesOps(k), o0 = choixOps(k, nb), o = opsDe(k).some(([x]) => x === o0) ? o0 : "envois";
+    const sousProd = () => { const v = (etat.opsProd || {})[k]; if (prodDe(k).some(([x]) => x === v) && !(k === "fanion" && v === "catalogue")) return v;
+      return k === "fanion" ? (nb.jeux > 0 ? "jeux" : "sources") : "catalogue"; };
     const d0 = etat.d || {};
     const corps = {
       catalogue: () => CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k])
@@ -2158,9 +2170,11 @@
       problemes: () => section("Problèmes", "Ce que les personnes signalent avec « ? Questions et problèmes » dans l’app, à régler. Toute la liste : Messages › Problèmes.",
         liste(qs.map(ficheIdee), "Aucune question ni aucun problème ouvert pour cette app.")) + sectionEnvoisEchec(k),
       idees: () => section("Idées", "Les idées envoyées avec l’ampoule « Une idée? » dans l’app, pas encore faites ni refusées. Toute la liste : Messages › Idées.",
-        liste(idees.map(ficheIdee), "Aucune idée ouverte pour cette app.")),
-      trouvailles: () => section("Trouvailles", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).",
+        liste(idees.map(ficheIdee), "Aucune idée ouverte pour cette app.")) +
+        section("Trouvailles", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).",
         etat.trouv === undefined ? `<p class="charge">Lecture…</p>` : liste(trouv.map((x) => ficheTrouvaille(x)), "Aucune trouvaille à traiter pour cette app.")),
+      textes: () => { const avant = etat.app; etat.app = k; try { return vueTextes(); } finally { etat.app = avant; } },
+      production: () => { const sp = sousProd(); return pillsProd(k, sp, nb) + corps[sp](); },
       animations: () => { const avant = etat.app; etat.app = k; try { return vueContenu(d0); } finally { etat.app = avant; } },
       sources: () => k === "fanion" ? sectionSources()
         : section("Sources", "Les sites que Samuel consulte en premier pour cette app.", `<p class="vide">Aucune source : Samuel ne fait pas de recherche pour cette app.</p>`),
@@ -4345,7 +4359,7 @@
     const titre = `<div class="titre-ligne"><h2 class="detail-titre">Textes</h2>${ecrire && !TX.ajout ? `<button class="btn" type="button" data-tx-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
     if (etat.trouv === undefined) { chargerTrouvailles(); return titre + `<p class="charge">Lecture des textes…</p>`; }
     if (etat.trouvErreur) return titre + `<div class="bandeau">Les textes n’ont pas pu être lus : ${esc(etat.trouvErreur)}.</div>`;
-    const tous = etat.trouv.filter((x) => x.destination === "texte"), de = (k) => tous.filter((x) => etapeTexte(x) === k);
+    const tous = etat.trouv.filter((x) => x.destination === "texte" && (!etat.app || x.app === etat.app)), de = (k) => tous.filter((x) => etapeTexte(x) === k); // dans une app : ses textes seulement (16 décembre 2026)
     if (!ONGLETS_TEXTE.some(([k]) => k === TX.etape)) TX.etape = "";
     if (!TX.etape) TX.etape = ["recu", "banque"].find((k) => de(k).length) || "recu";
     const items = de(TX.etape), x = TX.id && tous.find((y) => y.id === TX.id); TX.file = items.map((y) => y.id);
@@ -5475,7 +5489,7 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-ops]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-ops-prod],[data-ops]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
@@ -5486,6 +5500,7 @@
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
     // Depuis la page Terrains (une page à part), il faut revenir à l’onglet Opérations du Fanion : avant, la pastille ne faisait rien (Francois, 12 décembre 2026)
+    if (b.dataset.opsProd) { (etat.opsProd = etat.opsProd || {})[b.dataset.app] = b.dataset.opsProd; rendre(); return; }
     if (b.dataset.ops) { const k = b.dataset.app; (etat.ops = etat.ops || {})[k] = b.dataset.ops; if (etat.vue !== k || etat.appOnglet !== "brief" || etat.briefOnglet !== "operations") return aller(`${k}/operations`); rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
