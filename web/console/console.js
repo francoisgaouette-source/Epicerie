@@ -3970,7 +3970,11 @@
     const vus = o.items.filter((x) => (!o.filtres || !S.filtre || o.valeur(x) === S.filtre) && (!S.cherche || sansAccent(`${x.titre} ${x.description || ""}`).includes(sansAccent(S.cherche))));
     const montres = S.tout ? vus : vus.slice(0, 40), lot = ecrire && o.lot && vus.length > 0, coches = lot ? vus.filter((x) => S.coches.has(x.id)) : [];
     const valeurs = o.filtres ? o.filtres[1] : [];
-    return `<div class="filtres terr-outils">${valeurs.length ? `<select data-ee-filtre="${o.cle}" aria-label="${esc(o.filtres[0])}"><option value="">${esc(o.filtres[0])}</option>${valeurs.map(([k, m]) => `<option value="${esc(k)}" ${S.filtre === k ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>` : ""}
+    // Des pastilles au lieu du menu déroulant (« Toutes », puis une par valeur, avec leur nombre) (Francois, 16 décembre 2026)
+    const deBase = o.items.filter((x) => !S.cherche || sansAccent(`${x.titre} ${x.description || ""}`).includes(sansAccent(S.cherche)));
+    const pastilles = valeurs.length ? `<div class="filtres" role="group" aria-label="${esc(o.filtres[0])}">${[["", "Toutes", deBase.length], ...valeurs.map(([k, m]) => [k, m, deBase.filter((x) => o.valeur(x) === k).length])]
+      .map(([k, m, n]) => `<button class="filtre" type="button" data-ee-pastille="${o.cle}" data-k="${esc(k)}" aria-pressed="${(S.filtre || "") === k}">${esc(m)} (${n})</button>`).join("")}</div>` : "";
+    return `${pastilles}<div class="filtres terr-outils">
       <input type="search" id="ee-cherche-${o.cle}" data-ee-cherche="${o.cle}" placeholder="Chercher un titre" value="${esc(S.cherche)}" aria-label="Chercher un titre"></div>
       ${lot ? `<p><button class="lien" type="button" data-ee="${o.cle}" data-geste="tout" data-ids="${esc(vus.map((x) => x.id).join(","))}">Cocher ${vus.length > 1 ? `les ${vus.length}` : "cette ligne"}</button></p>` : ""}
       <div class="tu-liste${lot ? " tt-lot" : ""}">${montres.map((x) => { const [titre, detail, milieu] = o.ligne(x);
@@ -4226,6 +4230,7 @@
     dlg.showModal();
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-an-apercu]"); if (b) ouvrirApercuAnim(b.dataset.anApercu);
+    const f = e.target.closest("[data-ee-pastille]"); if (f) { const S = ECRANS[f.dataset.eePastille]; S.filtre = f.dataset.k; S.coches.clear(); rendre(); }
     const p = e.target.closest("[data-biblio-app]"); if (p) { etat.biblioApp = p.dataset.biblioApp; rendre(); } });
   // Les animations vivent dans l’app : Opérations › Animations (Francois, 16 décembre 2026). Le Fanion › Opérations › Animations est retiré du menu.
   const surAnimations = () => etat.vue === "contenu" || (pageApp(etat.vue) && etat.appOnglet === "brief" && etat.briefOnglet === "operations" && (etat.ops || {})[etat.vue] === "animations");
