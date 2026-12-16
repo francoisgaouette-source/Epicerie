@@ -1730,11 +1730,11 @@
   // Page « Engins » (sous Outils, propriétaire seulement) : les engins réutilisables entre les apps, document interne d’equipe-produit
   function vueEngins() {
     const x = BRIEFS.engins; if (!x) setTimeout(() => chargerBrief("engins"), 0);
-    const maj = ""; // le bouton « Mettre à jour les briefs » est dans La Vigie (Francois, 14 décembre 2026)
+    const maj = ""; // le bouton « Mettre à jour » est dans La Vigie (Francois, 14 décembre 2026)
     if (!x || x.en) return `<p class="charge">Lecture…</p>`;
     if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
     const f = (x.fiche || {}).brief;
-    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour » dans En cours (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
     return maj + pageEngins(sansEntete(f), f.modifie);
   }
   // Engins en statuts, comme le tableau blanc : partagé, copié (à extraire), à bâtir; copies qui divergent; prochains
@@ -2105,7 +2105,7 @@
     // « Télécharger en Word » au bout de la rangée d’onglets : brief, fonctionnalités et feuille de route dans un seul document (Francois, 12 décembre 2026)
     // Brief, Fonctionnalités et Feuille de route regroupés sous « Product management », en pastilles (Francois, 12 décembre 2026)
     const D = docsApp(), pm = D.some(([x]) => x === choisi);
-    // « Mettre à jour les briefs » quitte cet onglet pour Outils › Engins (Francois, 13 décembre 2026); « Télécharger en Word » devient « Word »
+    // « Mettre à jour » quitte cet onglet pour Outils › Engins (Francois, 13 décembre 2026); « Télécharger en Word » devient « Word »
     // « Word » descend sur la rangée des pastilles, à droite (Francois, 14 décembre 2026)
     const pastilles = pm ? `<div class="ligne-pastilles-pm"><div class="filtres pastilles-pm" role="group" aria-label="Product management">${D.map(([x, m]) => `<button class="filtre" type="button" data-aller="${k}/${x}" aria-pressed="${choisi === x}">${m}</button>`).join("")}</div>${word}</div>` : "";
     return `<div class="onglets-ligne"><div class="onglets-app" role="tablist" aria-label="Rubriques de ${esc(nomApp[k] || k)}">${b(`data-aller="${k}"`, "Aperçu", "apercu")}${b(`data-aller="${k}/${D[0][0]}"`, "Product management", pm ? choisi : "pm")}${b(`data-aller="${k}/programme-beta"`, "Bêta", "programme-beta")}${b(`data-aller="${k}/operations"`, "Opérations", "operations")}</div></div>${pastilles}`;
@@ -2127,10 +2127,10 @@
     const nomA = esc(nomApp[k] || k);
     if (o === "feuille") return onglets + note + (f.feuille
       ? ((r) => pageFx(k, "Feuille de route", `${nomA} : ce qui s’en vient, étape par étape. Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.feuille, true), true))
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
     return onglets + note + (f.brief
       ? ((r) => pageFx(k, "Brief", `${nomA} : l’idée, pour qui, et comment on la bâtit. Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.brief), false))
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour les briefs » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
   }
   // Brief, Feuille de route et Idées : même habit que Fonctionnalités (Francois, 14 décembre 2026) : bandeau à la couleur de l’app,
   // une tuile par partie, liens vers les parties, puis les parties en cartes. Le texte des documents ne change pas.
@@ -2199,7 +2199,7 @@
     }
     return { parApp, inconnus: [...inconnus] };
   }
-  // Un seul « Mettre à jour les briefs », dans La Vigie (Francois, 14 décembre 2026). Le navigateur garde l’accès au dossier
+  // Un seul « Mettre à jour », dans La Vigie (Francois, 14 décembre 2026). Le navigateur garde l’accès au dossier
   // equipe-produit choisi (Chrome : « Autoriser à chaque visite »); la console compare alors les dates des fichiers au dernier envoi
   // et met une ligne dans « À faire » quand un brief a changé. Rien du dossier ne part sans le clic sur le bouton.
   // Seulement les briefs qui ont changé (Francois, 14 décembre 2026) : la console retient, dans ce navigateur, la date de chaque fichier
@@ -3301,7 +3301,7 @@
     ["holdingai", "letabli.ai", "compte.letabli.ai", "Worker holdingai-compte (compte); site dans le dépôt Epicerie", "L’Établi – Compte", "corrige", "Bouton « Console » retiré du site le 29 nov."],
   ];
   // À faire › Infra (14 décembre 2026) : lu dans infra-a-faire.md (equipe-produit, tenu par la session My Prompt), comme la plateforme.
-  // Plus de liste écrite dans le code : la console suit le fichier envoyé par « Mettre à jour les briefs ». « Fait » retire la ligne.
+  // Plus de liste écrite dans le code : la console suit le fichier envoyé par « Mettre à jour ». « Fait » retire la ligne.
   // « En cours » (Francois, 15 décembre 2026) : seulement les tâches d’infra à très court terme, marquées [urgent] dans le fichier,
   // juste sous Plateforme. Sans marque, rien ne paraît ici; toute la liste reste dans « Travail à faire » avec son estimation.
   function sectionInfraAFaire() {
@@ -3510,7 +3510,7 @@
     if (vigieDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "La Vigie n’a pas pu être lue", detail: vigieDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (gtmDe(d).erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Le GTM n’a pas pu être lu", detail: gtmDe(d).erreur, geste: "Réessayer", vue: "actualiser" });
     if (!appSeule) { verifierBriefs();
-      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour les briefs")}</button>` });
+      if (briefsEtat === "change") r.push({ app: "holdingai", sorte: "Briefs", raison: `Les briefs ont changé : ${nomsApps(briefsApps)}`, detail: `${pl(briefsApps.length, "app à mettre à jour", "apps à mettre à jour")} depuis le dossier equipe-produit.`, gestes: `<button class="btn" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Mettre à jour")}</button>` });
       if (briefsEtat === "autoriser") r.push({ app: "holdingai", sorte: "Briefs", raison: "Vérifier si les briefs ont changé", detail: "Le navigateur demande de redonner l’accès au dossier equipe-produit. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le faire.", gestes: `<button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Vérifier et mettre à jour")}</button>` }); }
       // « Briefs des apps » n’est plus dans La Vigie (Francois, 15 décembre 2026) : si ce navigateur n’a jamais reçu le dossier, la ligne le demande ici
       if (briefsEtat === "aucun") r.push({ app: "holdingai", sorte: "Briefs", raison: "Choisir le dossier equipe-produit", detail: "Une seule fois par navigateur : ensuite la console voit d’elle-même quand un brief, une feuille de route ou une liste de tâches change.", gestes: `<button class="btn pale" type="button" data-brief="choisir" ${briefEnvoi ? "disabled" : ""}>${esc(briefEnvoi || "Choisir le dossier")}</button>` });
@@ -3566,7 +3566,7 @@
   // ---------- « Travail à faire » (Francois, 14 décembre 2026) : tout le travail qui reste, avec une estimation de temps.
   // Aucune date, aucun calendrier : seulement ce qui reste et combien de temps ça prendrait. Une tâche faite disparaît.
   // Sources, sans double saisie : les idées « Retenue » de la section « Fonctions à développer » de chaque feuille de route (colonne Effort)
-  // et plateforme-a-faire.md (étiquettes [petit] … [gros], [session]). Les deux arrivent par « Mettre à jour les briefs ».
+  // et plateforme-a-faire.md (étiquettes [petit] … [gros], [session]). Les deux arrivent par « Mettre à jour ».
   // Grille : un jour = 6 h de travail. Les totaux additionnent les heures ci-dessous; une idée retenue qui attend une condition n’y entre pas.
   const TAILLES = [["petit à moyen", "Petit à moyen", "2 à 4 h", 3], ["moyen à gros", "Moyen à gros", "environ 2 jours", 12],
     ["petit", "Petit", "moins d’une heure", 1], ["moyen", "Moyen", "une demi-journée à une journée", 6], ["gros", "Gros", "plusieurs jours", 18]];
@@ -3616,7 +3616,7 @@
       <p class="sous">Tout le travail qui reste, avec le temps qu’il prendrait. Aucune date ni calendrier : une tâche faite disparaît. Grille : petit, moins d’une heure (1 h); petit à moyen, 2 à 4 h (3 h); moyen, une demi-journée à une journée (6 h); gros, plusieurs jours (3 jours). Un jour = 6 h.</p>
       <div class="filtres" role="group" aria-label="Filtrer par statut d’app">${F.map(([k, m]) => `<button class="filtre" type="button" data-filtre-travail="${k}" aria-pressed="${filtre === k}">${m}</button>`).join("")}</div></section>` +
       (erreurs.length ? `<div class="bandeau">Feuilles de route illisibles : ${esc(erreurs.map((k) => nomApp[k] || k).join(", "))}. Rechargez la page pour réessayer.</div>` : "") +
-      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour les briefs » (En cours).</p>`));
+      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour » (En cours).</p>`));
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-afaire], [data-filtre-travail]"); if (!b) return;
     if (b.dataset.afaire) etat.afaire = b.dataset.afaire; else etat.filtreTravail = b.dataset.filtreTravail; rendre(); });
