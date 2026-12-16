@@ -2645,7 +2645,8 @@
   function lienParrain() {
     const q = [];
     if (parrain && parrain.code) q.push("ref=" + parrain.code);
-    if (offrirSpec && offrirSpec.length) q.push("sp=" + b64url(offrirSpec.slice(0, 6).map((x) => ({ i: x.item, m: x.magasin, p: num(x.prix), r: num(x.prix_reg), f: x.fin || null }))));
+    // Plus de « sp » dans le lien (Francois, 16 décembre 2026 : « Ça fait peur ») : les spéciaux sont déjà dans le message
+    if (false && offrirSpec && offrirSpec.length) q.push("sp=" + b64url(offrirSpec.slice(0, 6).map((x) => ({ i: x.item, m: x.magasin, p: num(x.prix), r: num(x.prix_reg), f: x.fin || null }))));
     return q.length ? `${SITE_URL}?${q.join("&")}` : SITE_URL;
   }
   const ligneSpec = (x) => {
@@ -2671,7 +2672,7 @@
     $("#offrir-texto").href = `sms:?&body=${e}`;
     $("#offrir-wa").href = `https://wa.me/?text=${e}`;
     $("#offrir-mail").href = `mailto:?subject=${encodeURIComponent(OFFRIR_60_JOURS ? "Un cadeau pour ton épicerie : 60 jours de Le Commis" : "Le Commis, pour ton épicerie")}&body=${e}`;
-    $("#offrir-lien").innerHTML = parrain && parrain.code ? `Votre lien : <b>${esc(lienParrain())}</b> · code ${esc(parrain.code)}` : "";
+    $("#offrir-lien").innerHTML = ""; // plus de « Votre lien : … » à l'écran : les boutons suffisent
   }
   function renderOffrir() {
     const sc = $("#offrir-score");
@@ -2731,7 +2732,7 @@
       return;
     }
     if (canal === "copie") {
-      try { await navigator.clipboard.writeText(texte); status("Message et lien copiés. Collez-les où vous voulez : texto, Messenger, courriel…"); notePartage("copie"); }
+      try { await navigator.clipboard.writeText(lienParrain()); status("Lien copié."); notePartage("copie"); }
       catch (err) { status("Copie impossible ici : sélectionnez le message à la main."); }
       return;
     }
