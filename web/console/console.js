@@ -2928,7 +2928,7 @@
     const PF = etat.crmProfil = etat.crmProfil || {}, champ = (p, k) => (p.contact && p.contact[k]) || "";
     const valsPf = (k) => [...new Set(gens.map((p) => champ(p, k)).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")).map((v) => [v, v]);
     const selPf = (k, tous, l) => l.length ? `<select data-crm-pf="${k}" aria-label="${esc(tous)}"><option value="">${esc(tous)}</option>${l.map(([v, m]) => `<option value="${esc(v)}"${PF[k] === v ? " selected" : ""}>${esc(m)}</option>`).join("")}</select>` : "";
-    const filtresPf = selPf("profil", "Tous les profils de testeur", PROFILS_BETA) + selPf("aisance", "Toutes les aisances", AISANCE_BETA) + selPf("cohorte", "Toutes les cohortes", valsPf("cohorte")) + selPf("campagne", "Toutes les campagnes", valsPf("campagne"));
+    const filtresPf = selPf("cohorte", "Toutes les cohortes", valsPf("cohorte")) + selPf("campagne", "Toutes les campagnes", valsPf("campagne"));
     const pfActif = CHAMPS_PROFIL.some((k) => PF[k]);
     const vus = gens.filter((p) => (f === "tous" ? !horsCompte(p) || pfActif : f === "autres" ? ["partenaire", "media", "autre"].includes(p.statut) : f === "testeurs" ? estTesteur(p) : f === "relancer" ? p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()
         : f === "equipe" ? horsCompte(p) : f === "inscrit" ? p.statut === "inscrit" || p.statut === "client" : p.statut === f)
