@@ -128,11 +128,11 @@
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, err ? 6000 : 2600);
   }
   // autre : un deuxième choix facultatif (ex. « Envoyer à démêler »), qui rend { autre: true }
-  function confirmer({ titre, texte, bouton, raison, autre }) {
+  function confirmer({ titre, texte, bouton, raison, autre, non }) {
     return new Promise((res) => {
       const dlg = $("#dlg");
       $("#dlg-titre").textContent = titre; $("#dlg-texte").textContent = texte; $("#dlg-ok").textContent = bouton;
-      $("#dlg-autre").hidden = !autre; $("#dlg-autre").textContent = autre || "";
+      $("#dlg-autre").hidden = !autre; $("#dlg-autre").textContent = autre || ""; $("#dlg-non").textContent = non || "Annuler";
       $("#dlg-raison-l").hidden = !raison; $("#dlg-raison").value = "";
       dlg.onclose = () => res(dlg.returnValue === "ok" ? { raison: $("#dlg-raison").value.trim() } : dlg.returnValue === "autre" ? { autre: true } : null);
       dlg.returnValue = ""; dlg.showModal();
@@ -3975,7 +3975,7 @@
       ${lot ? `<p><button class="lien" type="button" data-ee="${o.cle}" data-geste="tout" data-ids="${esc(vus.map((x) => x.id).join(","))}">Cocher ${vus.length > 1 ? `les ${vus.length}` : "cette ligne"}</button></p>` : ""}
       <div class="tu-liste${lot ? " tt-lot" : ""}">${montres.map((x) => { const [titre, detail, milieu] = o.ligne(x);
         return `<div class="tu-ligne tt-ligne">${lot ? `<input type="checkbox" data-ee-coche="${o.cle}" data-id="${esc(x.id)}" ${S.coches.has(x.id) ? "checked" : ""} aria-label="Cocher ${esc(x.titre)}">` : ""}
-        <span><b>${esc(titre)}</b><small>${esc(detail)}</small></span><span>${milieu}</span><span class="gestes">${ecrire && o.gestes ? o.gestes(x) : ""}<button class="lien" type="button" data-ee="${o.cle}" data-geste="ouvrir" data-id="${esc(x.id)}">Voir la fiche</button></span></div>`; }).join("") || /* plus de « Déplacer vers… » (Francois, 12 décembre 2026) */
+        <span><b>${esc(titre)}</b><small>${esc(detail)}</small></span><span>${milieu}</span><span class="gestes">${ecrire && o.gestes ? o.gestes(x) : ""}${o.sansFiche ? "" : `<button class="lien" type="button" data-ee="${o.cle}" data-geste="ouvrir" data-id="${esc(x.id)}">Voir la fiche</button>`}</span></div>`; }).join("") || /* plus de « Déplacer vers… » (Francois, 12 décembre 2026) */
         `<p class="vide">${(o.filtres && S.filtre) || S.cherche ? "Rien ici avec ces filtres." : esc(o.vide)}</p>`}</div>
       ${vus.length > 40 ? `<p><button class="btn pale" type="button" data-ee="${o.cle}" data-geste="plus">${S.tout ? "Voir moins" : `Voir les ${vus.length - 40} autres`}</button></p>` : ""}
       ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, o.mots[0], o.mots[1])}</span>${o.suite ? `<button class="btn" type="button" data-ee="${o.cle}" data-geste="lot" data-k="${o.suite[0]}">${o.suite[1]}</button>` : ""}${(() => { const e = (o.lot || []).find(([k]) => /^ecart/.test(k)); return e ? `<button class="btn pale" type="button" data-ee="${o.cle}" data-geste="lot" data-k="${e[0]}">Écarter</button>` : ""; })()}<button class="lien" type="button" data-ee="${o.cle}" data-geste="decocher">Décocher</button></div>` : ""}`;
@@ -4050,7 +4050,7 @@
     if (!un && xs.some((x) => x.etape === "publiee")) { toast("Retirez les animations publiées une à la fois.", true); return false; }
     if (etape === "publiee" && !(un && await confirmer({ titre: `Publier « ${un.titre} » ?`, texte: "Les membres de l’app la verront au prochain chargement.", bouton: "Publier" }))) return false;
     if (un && un.etape === "publiee" && !(await confirmer(etape === "ecartee" ? { titre: `Écarter « ${un.titre} » ?`, texte: "Elle sort de l’app : les membres ne la verront plus. Vous pourrez la reprendre depuis « Écartées ».", bouton: "Écarter" }
-      : etape === "idee" ? { titre: `Renvoyer « ${un.titre} » à la banque ?`, texte: `Elle sort de l’app : les membres ne la verront plus. Elle retourne dans la Banque ${String(nomApp[un.app] || un.app).replace(/^Le /, "du ").replace(/^(?!du )/, "de ")}, pour être retravaillée.`, bouton: "Renvoyer à la banque" }
+      : etape === "idee" ? { titre: `Annuler la publication de « ${un.titre} » ?`, texte: `Elle disparaît de l’app pour les joueurs et retourne dans la Banque ${String(nomApp[un.app] || un.app).replace(/^Le /, "du ").replace(/^(?!du )/, "de ")}.`, bouton: "Oui, l’annuler", non: "Garder publiée" }
       : { titre: `Retirer « ${un.titre} » de l’app ?`, texte: "Les membres ne la verront plus. Vous pourrez la publier de nouveau.", bouton: "Retirer" }))) return false;
     if (etape === "a_produire" && un && un.etape === "creation" && !(await avantProduire(un))) return false;
     const aEcrire = etape === "creation" ? xs.filter((x) => !x.scenario) : [];
@@ -4213,6 +4213,19 @@
     finally { DEM.agit = false; if (surAnimations()) rendre(); }
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-dem]"); if (b) gesteDemeler(b); });
+  // Fenêtre « Aperçu » d’une animation publiée (Francois, 16 décembre 2026) : le texte, puis l’animation. Le bêta du Fanion exige une connexion
+  // de testeur dans un cadre (voir APERCU_INTEGRE) : l’animation s’ouvre donc dans un onglet, par « Jouer l’animation ».
+  function ouvrirApercuAnim(id) {
+    const x = (((etat.d || {}).compte || {}).idees_animation || []).find((y) => y.id === id); if (!x) return;
+    const an = animDe(x), dlg = $("#dlg-apercu");
+    $("#dlg-apercu-titre").textContent = x.titre || "Animation";
+    $("#dlg-apercu-corps").innerHTML = `<p class="note">${esc([nomApp[x.app] || x.app, x.section, x.etape_le ? `publiée le ${jour(x.etape_le)}` : ""].filter(Boolean).join(" · "))}</p>` +
+      (x.scenario ? paras(x.scenario) : x.description ? paras(x.description) : `<p class="vide">Aucun texte écrit pour cette animation.</p>`) +
+      (an && an.apercu_url ? "" : `<p class="note">Aucune animation à jouer.</p>`);
+    const jouer = $("#dlg-apercu-jouer"); jouer.hidden = !(an && an.apercu_url); if (an && an.apercu_url) jouer.href = urlApercu(an.apercu_url);
+    dlg.showModal();
+  }
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-an-apercu]"); if (b) ouvrirApercuAnim(b.dataset.anApercu); });
   // Les animations vivent dans l’app : Opérations › Animations (Francois, 16 décembre 2026). Le Fanion › Opérations › Animations est retiré du menu.
   const surAnimations = () => etat.vue === "contenu" || (pageApp(etat.vue) && etat.appOnglet === "brief" && etat.briefOnglet === "operations" && (etat.ops || {})[etat.vue] === "animations");
   function vueContenu(d) {
@@ -4220,7 +4233,7 @@
     // Le bouton d’ajout en haut, à droite du titre; le formulaire s’ouvre seulement sur demande (Francois, 12 décembre 2026)
     // Contenu › Animations : les animations publiées de toutes les apps, sans étapes; le travail se fait dans chaque app, Opérations › Animations (Francois, 16 décembre 2026)
     const biblio = etat.vue === "contenu";
-    const titre = biblio ? `<div class="titre-ligne"><h2 class="detail-titre">Animations publiées</h2></div><p class="sous">Les animations publiées de toutes les apps. Pour en préparer une, allez dans l’app, Opérations › Animations.</p>`
+    const titre = biblio ? `<div class="titre-ligne"><h2 class="detail-titre">Animations publiées</h2></div>`
       : `<div class="titre-ligne"><h2 class="detail-titre">Animations</h2>${ecrire && !AN.ajout ? `<button class="btn" type="button" data-an-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
     const aDem = (!etat.app || etat.app === "fanion") && DEM.charge ? animsADemeler() : new Set();
@@ -4261,6 +4274,8 @@
       if (x.etape === "idee") return btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
       if (x.etape === "creation") return ecrit ? "" : x.scenario ? btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true) : `<button class="btn" data-ia-texte="${esc(x.id)}">Écrire le texte</button>` + btnIa(x, "idee", "Remettre dans la banque", true);
       if (x.etape === "produite" || x.etape === "en_attente") return an && an.apercu_url ? btnApercu(an) + btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true) : btnIa(x, "ecartee", "Écarter", true);
+      // Page des publiées : « Aperçu » ouvre une fenêtre (texte + animation) et remplace « Voir la fiche »; « Annuler » la renvoie à la banque (Francois, 16 décembre 2026)
+      if (x.etape === "publiee" && biblio) return `<button class="btn pale" type="button" data-an-apercu="${esc(x.id)}">Aperçu</button>` + (nonRetirable(x) ? "" : btnIa(x, "idee", "Annuler", true));
       if (x.etape === "publiee") return btnApercu(an) + (nonRetirable(x) ? "" : btnIa(x, "idee", "Renvoyer à la banque", true)); // au lieu d’« Écarter » (Francois, 16 décembre 2026)
       if (x.etape === "ecartee") return btnIa(x, "idee", "Remettre dans la banque", true);
       return ""; };
@@ -4268,7 +4283,7 @@
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
     return titre + (biblio ? "" : ongletsEtapes("anim", AN, ETAPES, nb)) + `<section class="section">${biblio ? "" : ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
-      listeEtapes({ cle: "anim", items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
+      listeEtapes({ cle: "anim", sansFiche: biblio, items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
   }

@@ -982,3 +982,7 @@ th .tri-col:hover { text-decoration: underline; }
 /* Fiche CRM : profil du testeur bêta (16 décembre 2026) */
 .crm-form .crm-testeur { grid-column: 1 / -1; border: 1px solid var(--ligne); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; }
 .crm-testeur legend { font-size: 14px; font-weight: 600; padding: 0 4px; }
+/* Fenêtre « Aperçu » d’une animation publiée (16 décembre 2026) */
+dialog.dlg-apercu { width: min(720px, calc(100vw - 32px)); }
+.dlg-apercu form { padding: 24px; display: grid; gap: 12px; }
+.dlg-apercu-corps { max-height: 60vh; overflow-y: auto; }
