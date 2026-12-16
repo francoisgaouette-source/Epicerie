@@ -4588,6 +4588,18 @@
     try { BETA[app] = { d: await pontApp("compte", { action: "beta_programme", app }) }; } catch (e) { BETA[app] = { erreur: e.message }; }
     if (pageApp(etat.vue) && etat.briefOnglet === "programme-beta") rendre();
   }
+  // Commentaires du bêta d’une app : de vive voix et par l’ampoule, dans une seule liste (Francois, 16 décembre 2026)
+  function commentairesApp(d, k) {
+    const voix = ((d.compte || {}).avis_testeurs || []).filter((a) => lieuTesteur(a) === k);
+    const plat = ((d.retour || {}).idees || []).filter((x) => x.source === "beta" && (x.type !== "question" || x.origine === "compte") && lieuIdee(x) === k);
+    const quand = (x) => t(x.cree_le || x.cree || x.created_at || 0);
+    const tous = [...voix.map((a) => ({ x: a, neuf: a.statut === "nouveau", f: ficheAvisTesteur })), ...plat.map((i) => ({ x: i, neuf: i.statut === "recue", f: ficheIdee }))]
+      .sort((a, b) => quand(b.x) - quand(a.x));
+    const neufs = tous.filter((c) => c.neuf), vus = tous.filter((c) => !c.neuf);
+    return section(`Commentaires${tous.length ? ` (${neufs.length} à traiter)` : ""}`, "Ce que les testeurs disent de cette app, de vive voix ou par l’ampoule.",
+      liste(neufs.map((c) => c.f(c.x)), "Aucun commentaire à traiter pour cette app.") +
+      (vus.length ? `<details class="plus"><summary>Commentaire traité (${vus.length})</summary>${liste(vus.map((c) => c.f(c.x)), "")}</details>` : ""));
+  }
   function vueProgrammeBeta(d, k) {
     const ficheApp = (((d.compte || {}).apps) || []).find((a) => cleApp(a.slug) === k);
     if (!ficheApp) return section("Bêta", "", `<p class="vide">Cette app n’est pas encore dans le compte commun : pas de programme bêta.</p>`);
@@ -4600,7 +4612,8 @@
     // Profil, aisance, cohorte et campagne : lus sur la fiche CRM de chaque testeur (Francois, 16 décembre 2026)
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; }), 0); }
     const gens = gensCrm(), TS = x.d.testeurs.map((tt) => ({ ...tt, ...profilDuCode(tt.code, tt, gens) }));
-    const D = x.d, F = etat.betaFiltres || {}, vals = (k) => [...new Set(TS.map((t) => t[k]).filter(Boolean))].sort();
+    etat.betaFiltres = {}; // filtres retirés de l’onglet Bêta (Francois, 16 décembre 2026)
+    const D = x.d, F = etat.betaFiltres, vals = (k) => [...new Set(TS.map((t) => t[k]).filter(Boolean))].sort();
     const sel = (k, mot, l) => `<label>${mot}<select data-beta-choix="${k}"><option value="">Tous</option>${l.map(([v, m]) => `<option value="${esc(v)}"${F[k] === v ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
     const nomProfil = (v) => (PROFILS_BETA.find(([k]) => k === v) || [v, v || "–"])[1], nomAisance = (v) => (AISANCE_BETA.find(([k]) => k === v) || [v, v || "–"])[1];
     const filtres = `<div class="filtres-beta">${choixApp}${sel("campagne", "Campagne", vals("campagne").map((v) => [v, v]))}${sel("cohorte", "Cohorte", vals("cohorte").map((v) => [v, v]))}` +
@@ -4649,13 +4662,13 @@
       if (der && ["app_error", "help_requested"].includes(der.nom)) return "Bloqué ?";
       return der && Date.now() - t(der.le) > JOUR ? "Interrompu" : "En cours"; };
     const regler = etat.betaRegler && TS.find((tt) => tt.code === etat.betaRegler);
-    return filtres +
-      `<p class="note">Lu ${esc(moment(D.lu_le))}. Profil, aisance, cohorte et campagne viennent de la fiche CRM de chaque testeur${etat.crm ? "" : " (lecture du CRM…)"}. ${pl(T.length, "testeur retenu", "testeurs retenus")}${internes ? `, ${pl(internes, "compte interne écarté", "comptes internes écartés")}` : ""}. Les événements du mode pratique sont comptés à part. <button class="lien" type="button" data-beta-geste="relire">Relire</button></p>` +
+    return /* filtres et note « Lu… » retirés (Francois, 16 décembre 2026) */ (false ? filtres +
+      `<p class="note">Lu ${esc(moment(D.lu_le))}. Profil, aisance, cohorte et campagne viennent de la fiche CRM de chaque testeur${etat.crm ? "" : " (lecture du CRM…)"}. ${pl(T.length, "testeur retenu", "testeurs retenus")}${internes ? `, ${pl(internes, "compte interne écarté", "comptes internes écartés")}` : ""}. Les événements du mode pratique sont comptés à part. <button class="lien" type="button" data-beta-geste="relire">Relire</button></p>` : "") +
       section("Vue d’ensemble", "Toujours en nombre sur total. « Non mesurable » quand personne n’est encore concerné.",
         chiffres([[nSur(entres.length, T.length), "sont entrés (code utilisé)"], [nSur(seuls24, admissibles), "premier succès seuls en 24 h"],
           [temps.length ? `${dureeBeta(quantile(temps, 0.5))} · ${dureeBeta(quantile(temps, 0.9))}` : "–", "médiane · 90e percentile jusqu’au premier succès"],
           [nSur(erreurs, entres.length), "ont eu une erreur de l’app"]]) +
-        `<p class="note">Vidéo : ${nSur(vid("video_completed"), vid("video_started"))} terminées, ${vid("video_skipped")} passées, ${vid("video_error")} en erreur. Visite (facultative) : ${nSur(tour("tour_completed"), tour("tour_started"))} terminées. Le temps est le temps écoulé, pas encore le temps actif.</p>`) +
+        "") + commentairesApp(d, k) + // ligne « Vidéo… » retirée; Commentaires de l’app ici, voix et plateforme ensemble (Francois, 16 décembre 2026)
       (cfg ? section("Mission de l’organisateur", `Parcours ${esc(cfg.version)}. Une réussite après un indice ou l’aide de l’animateur compte comme « avec aide ».`,
           table([{ t: "Mission" }, { t: "Commencée" }, { t: "Réussie en tout" }, { t: "Réussie seule" }, { t: "Réussie avec aide" }, { t: "Indice demandé" }, { t: "Remise à plus tard" }, { t: "Proposée, jamais commencée", n: 1 }], lignesMission("organisateur"), "")) +
         section("Mission du participant", "Les participants sans invitation ne comptent pas tant qu’ils ne peuvent pas agir.",
