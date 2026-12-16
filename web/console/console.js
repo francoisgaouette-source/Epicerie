@@ -236,7 +236,7 @@
     etat.trouvEnCours = false;
     if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles"].includes(etat.vue) || pageApp(etat.vue)) rendre();
   }
-  // « Déplacer » une trouvaille : Contenu › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
+  // « Déplacer » une trouvaille : Le Fanion › Opérations › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
   const DEST_TROUV = [["", "Une trouvaille"], ["animation", "Une animation"], ["texte", "Un texte"]];
   function trouvaillesVers(dest, vide) {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
@@ -290,7 +290,7 @@
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
         (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="nouvelle">← Retour aux trouvailles à traiter</button></p>`
           : traitees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Voir les trouvailles traitées (${traitees.length})</button></p>` : "") +
-        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Contenu › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "") +
+        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Le Fanion › Opérations › Animations ou Contenu › Textes) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "") +
         (versApps ? `<p class="note">${pl(versApps, "idée déplacée", "idées déplacées")} de Contenu › Apps vers une app : ${versApps > 1 ? "elles sont" : "elle est"} sur la page de l’app, onglet Opérations.</p>` : "")) + sectionPartage();
   }
   // ---------- Bouton de partage « L’Établi » (raccourci Apple, menu Partager de l’iPhone et de l’iPad) : la clé du compte, montrée une seule fois
@@ -348,10 +348,10 @@
     if (b.dataset.filtreTrouv) { etat.filtreTrouv = b.dataset.filtreTrouv; return rendre(); }
     if (b.dataset.statutTrouv) { etat.trouvTraitees = b.dataset.statutTrouv === "traitees"; return rendre(); }
     const id = b.dataset.trouv, statut = b.dataset.statut, x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
-    // Vers la banque d’idées (Contenu › Animations, « 2. Banque d’idées ») : l’idée garde le titre et le lien, la trouvaille quitte la liste
+    // Vers la banque d’idées (Le Fanion › Opérations › Animations, « 2. Banque d’idées ») : l’idée garde le titre et le lien, la trouvaille quitte la liste
     if (statut === "banque") {
       const app = APPS_TROUV.includes(x.app) && x.app !== "holdingai" ? x.app : "fanion";
-      if (!(await confirmer({ titre: "Déplacer vers la banque d’idées?", texte: `« ${x.titre || "Trouvaille"} » devient une idée de ${nomApp[app] || app} dans Contenu › Animations › Banque d’idées, avec son lien. La trouvaille quitte la liste (ses images ne suivent pas).`, bouton: "Déplacer" }))) return;
+      if (!(await confirmer({ titre: "Déplacer vers la banque d’idées?", texte: `« ${x.titre || "Trouvaille"} » devient une idée de ${nomApp[app] || app} dans Le Fanion › Opérations › Animations › Banque d’idées, avec son lien. La trouvaille quitte la liste (ses images ne suivent pas).`, bouton: "Déplacer" }))) return;
       b.disabled = true;
       const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
       try {
@@ -379,7 +379,7 @@
     const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return; // (ancien choix « En faire », gardé pour les fiches qui l’affichent encore)
     const x = (etat.trouv || []).find((y) => y.id === dep.dataset.trouvDeplacer); if (!x) return;
     const avant = x.destination || "", vers = dep.value; dep.disabled = true;
-    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Rangée dans ${{ animation: "Contenu › Animations", texte: "Contenu › Textes" }[vers] || "La Vigie › Trouvailles"}.`); }
+    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Rangée dans ${{ animation: "Le Fanion › Opérations › Animations", texte: "Contenu › Textes" }[vers] || "La Vigie › Trouvailles"}.`); }
     catch (err) { dep.value = avant; dep.disabled = false; toast(err.message, true); }
   });
   // « Vers Textes » et « Vers Apps » : la trouvaille va dans Contenu › Textes (Reçus) ou Contenu › Apps (Reçu)
@@ -1490,12 +1490,12 @@
     for (const a of liste) {
       const k = cleAvisTesteur(a);
       if (etat.avisEnCours[k] || (!forcer && (etat.avisIdees || {})[k])) continue;
-      etat.avisEnCours[k] = true; if (["beta", "applications", "contenu"].includes(etat.vue)) rendre();
+      etat.avisEnCours[k] = true; if (["beta", "applications"].includes(etat.vue) || surAnimations()) rendre();
       try {
         const r = await appelAvis({ action: "testeur", rafraichir: !!forcer, avis: { id: a.id, app: a.app, mode: a.mode, texte: a.texte, page: a.page, appareil: a.appareil } });
         etat.avisIdees = { ...(etat.avisIdees || {}), [k]: { ...r.avis, cree: r.cree } };
       } catch (e) { toast(e.message, true); etat.avisTesteurEchec = true; }
-      delete etat.avisEnCours[k]; if (["beta", "applications", "contenu"].includes(etat.vue)) rendre();
+      delete etat.avisEnCours[k]; if (["beta", "applications"].includes(etat.vue) || surAnimations()) rendre();
       if (etat.avisTesteurEchec) break;
     }
   }
@@ -2131,11 +2131,7 @@
         liste(idees.map(ficheIdee), "Aucune idée ouverte pour cette app.")),
       trouvailles: () => section("Trouvailles", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).",
         etat.trouv === undefined ? `<p class="charge">Lecture…</p>` : liste(trouv.map((x) => ficheTrouvaille(x)), "Aucune trouvaille à traiter pour cette app.")),
-      animations: () => {
-        const parEtape = ONGLETS_ANIM.map(([e, m]) => [m.replace(/^\d\. /, ""), an.filter((x) => ongletAnim(x.etape) === e).length]).filter(([, n]) => n);
-        return section("Animations", parEtape.length ? parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + "." : "",
-          (an.length ? "" : `<p class="vide">Aucune animation pour cette app.</p>`) + `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`);
-      },
+      animations: () => { const avant = etat.app; etat.app = k; try { return vueContenu(d0); } finally { etat.app = avant; } },
       sources: () => k === "fanion" ? sectionSources()
         : section("Sources", "Les sites que Samuel consulte en premier pour cette app.", `<p class="vide">Aucune source : Samuel ne fait pas de recherche pour cette app.</p>`),
     };
@@ -3477,7 +3473,7 @@
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
     // Infra repliable comme Contenu : une page par bloc (Francois, 12 décembre 2026; « Outils » reste un simple titre)
     infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
-    contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
+    contenu: [["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["agents", "Agents"], ["viralite", "Viralité"]], // Agents (Francois, 15 décembre 2026); Bêta en direct est sur Applications
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
@@ -3873,7 +3869,7 @@
     if (ANIM.en) return; ANIM.en = true;
     try { const d = await appelAvis({ action: "animateur_lire" }); Object.assign(ANIM, { standards: d.standards || [], reactions: d.reactions || [], erreur: d.erreur || "" }); }
     catch (e) { ANIM.erreur = e.message; }
-    ANIM.en = false; ANIM.charge = true; if (["contenu", "standards"].includes(etat.vue)) rendre();
+    ANIM.en = false; ANIM.charge = true; if (surAnimations() || etat.vue === "standards") rendre();
   }
   function sectionAnimateur() {
     if (!ANIM.charge && !ANIM.en) setTimeout(chargerAnimateur, 0);
@@ -3994,7 +3990,7 @@
     ECRANS[cle].cherche = e.target.value; ECRANS[cle].coches.clear(); const pos = e.target.selectionStart; rendre();
     const f = document.getElementById(`ee-cherche-${cle}`); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
   });
-  // ---------- Contenu › Animations
+  // ---------- Le Fanion › Opérations › Animations
   // Francois, 12 décembre 2026 : « 1. Reçu » revient en tête (les idées qui arrivent : La Vigie, trouvailles, idées des membres), puis la Banque;
   // « À produire » n’est plus un onglet : ces animations (à fabriquer) s’affichent dans « Création », sans changer leur étape dans la base.
   const ONGLETS_ANIM = [["recue", "1. Reçu"], ["idee", "2. Banque"], ["creation", "3. Création"], ["produite", "4. Produites"], ["publiee", "5. Publiées"], ["ecartee", "Écartées"]];
@@ -4045,20 +4041,20 @@
     if (DEM.en) return; DEM.en = true;
     try { poserDem(await appelAvis({ action: "demeler_lire" })); if (DEM.enCours) suivreDemeler().catch(() => {}); setTimeout(verifierRecus, 0); }
     catch (e) { DEM.erreur = e.message; DEM.charge = true; }
-    DEM.en = false; if (etat.vue === "contenu" && (AN.etape === "demeler" || (DEM.groupes.length && !AN.id))) rendre();
+    DEM.en = false; if (surAnimations() && (AN.etape === "demeler" || (DEM.groupes.length && !AN.id))) rendre();
   }
   let suiviDem = null;
   const suivreDemeler = () => suiviDem || (suiviDem = (async () => {
     try {
       for (let i = 0; i < 75 && DEM.enCours; i++) { await new Promise((r) => setTimeout(r, 5000)); try { poserDem(await appelAvis({ action: "demeler_lire" })); } catch { /* on réessaie */ } }
       if (DEM.enCours) { DEM.enCours = false; DEM.erreur = "L’analyse est plus longue que prévu. Réessayez dans un moment."; }
-    } finally { suiviDem = null; if (etat.vue === "contenu" && AN.etape === "demeler") rendre(); }
+    } finally { suiviDem = null; if (surAnimations() && AN.etape === "demeler") rendre(); }
   })());
   async function demeler(cible, cibles) {
     if (suiviDem) await suiviDem;
     const r = await appelAvis({ action: "demeler", cible, cibles, sujets: animsFanion().map((x) => ({ id: x.id, titre: x.titre, section: x.section, etape: x.etape, description: x.description, scenario: x.scenario })) });
     poserDem(r); if (r.inchange) return r;
-    if (DEM.enCours) { if (etat.vue === "contenu" && AN.etape === "demeler") rendre(); await suivreDemeler(); }
+    if (DEM.enCours) { if (surAnimations() && AN.etape === "demeler") rendre(); await suivreDemeler(); }
     if (DEM.erreur) throw new Error(DEM.erreur);
     return r;
   }
@@ -4074,7 +4070,7 @@
   // animations, sans qu’on le demande (Francois, 14 décembre 2026). Déjà comparée et inchangée : le serveur répond sans rappeler l’IA.
   async function verifierRecus() {
     if (DEM.verifEn || !etat.d || etat.role === "lecture") return; DEM.verifEn = true;
-    const montrer = () => { if (etat.vue === "contenu" && AN.etape === "recue") rendre(); };
+    const montrer = () => { if (surAnimations() && AN.etape === "recue") rendre(); };
     try {
       // Une idée à la fois (avec « cible ») : sans cible, plus de 25 changements font relire les 135 animations d’un coup et la réponse
       // de Samuel est coupée (essai du 14 décembre 2026). Une idée déjà comparée et inchangée ne rappelle pas l’IA.
@@ -4149,7 +4145,7 @@
         const ids = animsFanion().map((y) => y.id), lots = []; for (let i = 0; i < ids.length; i += 15) lots.push(ids.slice(i, i + 15));
         let neuf = 0;
         for (let i = 0; i < lots.length; i++) {
-          DEM.lot = `${i + 1} sur ${lots.length}`; if (etat.vue === "contenu" && AN.etape === "demeler") rendre();
+          DEM.lot = `${i + 1} sur ${lots.length}`; if (surAnimations() && AN.etape === "demeler") rendre();
           try { const r = await demeler(undefined, lots[i]); if (!r.inchange) neuf++; }
           catch (e) { DEM.lot = ""; toast(`Samuel s’est arrêté au lot ${i + 1} sur ${lots.length} : ${e.message} Relancez : les lots déjà faits ne coûtent plus rien.`, true); return; }
         }
@@ -4175,9 +4171,11 @@
         toast({ serie: "Gardées comme une série.", different: g.type === "contredisent" ? "Retenu : pas de contradiction." : "Retenu : Samuel ne les proposera plus ensemble.", regle: "Réglé.", rouvrir: "Remis à démêler." }[geste]);
       }
     } catch (err) { toast(err.message, true); }
-    finally { DEM.agit = false; if (etat.vue === "contenu") rendre(); }
+    finally { DEM.agit = false; if (surAnimations()) rendre(); }
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-dem]"); if (b) gesteDemeler(b); });
+  // Les animations vivent dans l’app : Opérations › Animations (Francois, 16 décembre 2026). Le Fanion › Opérations › Animations est retiré du menu.
+  const surAnimations = () => etat.vue === "contenu" || (pageApp(etat.vue) && etat.appOnglet === "brief" && etat.briefOnglet === "operations" && (etat.ops || {})[etat.vue] === "animations");
   function vueContenu(d) {
     const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture";
     // Le bouton d’ajout en haut, à droite du titre; le formulaire s’ouvre seulement sur demande (Francois, 12 décembre 2026)
@@ -4331,7 +4329,7 @@
       return `<div class="preuve vg-suite">
         <label class="choix-app">Déplacer vers <select data-nouv-app="${esc(x.id)}"><option value="">Choisir</option>${appsTriees().map(([a, m]) => `<option value="${a}" ${a === app ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
         <div class="gestes">${btn(x, "envoyer", "Déplacer", "btn", ` data-sorte="idee" ${app ? "" : "disabled"}`)}${app ? `<span class="note">ou en faire</span>` + btn(x, "envoyer", "Un texte", "btn pale", ` data-sorte="texte"`) + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? btn(x, "envoyer", "Une animation", "btn pale", ` data-sorte="animation"`) : "") : ""}${btn(x, "fermer", "Fermer", "lien")}</div></div>`; };
-    const partie = (x) => { const v = envoiNouv(x), y = copieNouv(x), lieu = { idee: "La Vigie › Trouvailles", texte: "Contenu › Textes", animation: "Contenu › Animations" }[v.sorte];
+    const partie = (x) => { const v = envoiNouv(x), y = copieNouv(x), lieu = { idee: "La Vigie › Trouvailles", texte: "Contenu › Textes", animation: "Le Fanion › Opérations › Animations" }[v.sorte];
       return `<article class="fiche"><div class="tete"><span class="tampon neutre">Déplacée vers ${esc(versApp(v.app))}</span><span>${esc(moment(x.cree))}</span></div><h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}
         <p class="note">${y ? `Dans ${lieu}.` : `Elle n’est plus dans ${lieu}.`}</p><div class="gestes">${y ? btn(x, "voir", "Voir", "btn") : ""}${ecrire ? btn(x, "annuler", "Annuler le déplacement", "lien") : ""}</div></article>`; };
     const recus = [...((d.retour || {}).idees || []).filter((i) => lieuIdee(i) === "nouvelle").map(ficheIdee), ...((d.compte || {}).avis_testeurs || []).filter((a) => lieuTesteur(a) === "nouvelle").map(ficheAvisTesteur)];
@@ -4793,8 +4791,8 @@
   function suiteDecouverte(d, x) {
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return { boutons: `<p class="note">Lecture…</p>`, envoye: "", archiver: "" }; }
     const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
-    const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Contenu › Animations" : "La Vigie › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "La Vigie › Trouvailles"],
-      animation: (y) => ["Une animation", `Contenu › Animations, ${nomOnglet(ONGLETS_ANIM, ongletAnim(y.etape))}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Apps, ${ongletNouv(y)[1]}`],
+    const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Textes" : y.destination === "animation" ? "Le Fanion › Opérations › Animations" : "La Vigie › Trouvailles"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Textes, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "La Vigie › Trouvailles"],
+      animation: (y) => ["Une animation", `Le Fanion › Opérations › Animations, ${nomOnglet(ONGLETS_ANIM, ongletAnim(y.etape))}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Contenu › Apps, ${ongletNouv(y)[1]}`],
       app: (y) => ["Une idée d’app", `Contenu › Apps, ${ongletNouv(y)[1]}`] };
     // « Une animation » : une par app (n’importe quelle app depuis le 12 décembre 2026, Francois); toutes celles déjà faites sont listées
     const anims = ((d.compte || {}).idees_animation || []).filter((y) => y.source_detail === refVigie(x));
@@ -4845,7 +4843,7 @@
         etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];
       }
       if (x.statut === "a_examiner") x.statut = "pertinent";
-      toast({ app: "Ajoutée dans Contenu › Apps.", idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Apps.", animation: "Ajoutée dans Contenu › Animations, « Banque »." }[sorte]);
+      toast({ app: "Ajoutée dans Contenu › Apps.", idee: "Ajoutée dans La Vigie › Trouvailles.", texte: "Ajoutée dans Contenu › Textes, « Reçus ».", nouvelle: "Ajoutée dans Contenu › Apps.", animation: "Ajoutée dans Le Fanion › Opérations › Animations, « Banque »." }[sorte]);
     } catch (err) { toast(err.message, true); }
     VG.enCours.delete(x.id); rendre();
   }
@@ -5104,6 +5102,7 @@
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
     const sections = etat.role === "proprio" ? [["mosaika", "Mosaika"], ...SECTIONS] : SECTIONS.filter(([k]) => k !== "travail"); // vue des trois marques, en tête (Francois, 15 décembre 2026)
     const feuilles = [...sections, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
+    if (etat.vue === "contenu") { (etat.ops = etat.ops || {}).fanion = "animations"; etat.vue = "fanion"; etat.appOnglet = "brief"; etat.briefOnglet = "operations"; }
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
     const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
     const actif = estApp ? "applications" : PARENT[v] || v;
@@ -5346,6 +5345,7 @@
     if (vue === "actualiser") return $("#actualiser").click();
     if (vue === "testeurs") vue = "crm/testeurs";
     if (vue === "crm/suivis") vue = "aujourdhui";
+    if (vue === "contenu") { (etat.ops = etat.ops || {}).fanion = "animations"; vue = "fanion/operations"; } // les animations sont dans l’app (16 décembre 2026)
     if (vue === "crm/ventes") vue = "crm/organisations";
     if (vue === "crm/testeurs") { vue = "crm/utilisateurs"; etat.crmFiltreVoulu = "testeurs"; }
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
@@ -5538,7 +5538,7 @@
       try { const r = await pontApp("compte", { action: "idee_animation_ecrire", app: lieuIdee(i) === "nouvelle" ? cleApp(i.app || "fanion") : lieuIdee(i), titre: titre || "Idée d’un membre", section: "", description: texte.slice(0, 4000),
           source: "membre", source_detail: `${i.prenom || "Un membre"} · ${nomApp[i.app] || i.app || ""}`.slice(0, 300), etape: "recue" });
         if (etat.d.compte) etat.d.compte.idees_animation = [r.idee, ...(etat.d.compte.idees_animation || [])];
-        b.textContent = "Dans les animations"; toast(`Ajoutée à « Reçu » de Contenu › Animations.`); }
+        b.textContent = "Dans les animations"; toast(`Ajoutée à « Reçu » des animations (Le Fanion › Opérations).`); }
       catch (err) { b.disabled = false; toast(err.message, true); }
       return;
     }
