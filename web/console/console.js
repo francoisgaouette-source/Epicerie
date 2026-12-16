@@ -1734,7 +1734,7 @@
     if (!x || x.en) return `<p class="charge">Lecture…</p>`;
     if (x.erreur) return `<p class="vide alerte">Le document n’a pas pu être lu : ${esc(x.erreur)} Rechargez la page pour réessayer.</p>`;
     const f = (x.fiche || {}).brief;
-    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour » dans En cours (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
+    if (!f) return maj + `<p class="vide">Le tableau des engins n’est pas encore dans la console. Cliquez « Mettre à jour » dans À décider (la ligne paraît quand un fichier a changé) : il part avec les briefs, dans le stockage privé.</p>`;
     return maj + pageEngins(sansEntete(f), f.modifie);
   }
   // Engins en statuts, comme le tableau blanc : partagé, copié (à extraire), à bâtir; copies qui divergent; prochains
@@ -2151,10 +2151,10 @@
     const nomA = esc(nomApp[k] || k);
     if (o === "feuille") return onglets + note + (f.feuille
       ? ((r) => pageFx(k, "Feuille de route", `${nomA} : ce qui s’en vient, étape par étape. Dernière mise à jour : ${esc(jour(f.feuille.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.feuille, true), true))
-      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
+      : section("Feuille de route", "", `<p class="vide">La feuille de route de cette app n’est pas encore dans la console. Elle arrive quand vous cliquez « Mettre à jour » dans À décider (la ligne paraît quand un fichier a changé).</p>`));
     return onglets + note + (f.brief
       ? ((r) => pageFx(k, "Brief", `${nomA} : l’idée, pour qui, et comment on la bâtit. Dernière mise à jour : ${esc(jour(f.brief.modifie))}.`, r.blocs, r.avant))(blocsDocument(sansEntete(f.brief), false))
-      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour » dans En cours (la ligne paraît quand un fichier a changé).</p>`));
+      : section("Brief", "", `<p class="vide">Le brief de cette app n’est pas encore dans la console. Il arrive quand vous cliquez « Mettre à jour » dans À décider (la ligne paraît quand un fichier a changé).</p>`));
   }
   // Brief, Feuille de route et Idées : même habit que Fonctionnalités (Francois, 14 décembre 2026) : bandeau à la couleur de l’app,
   // une tuile par partie, liens vers les parties, puis les parties en cartes. Le texte des documents ne change pas.
@@ -3404,11 +3404,13 @@
   // chaque écran a ses propres filtres. Un écran à sous-onglets a une clé par sous-onglet (ex. « couts » dans Finance).
   // Arborescence de Francois (document « Arborescence », 8 décembre 2026) : Messages juste sous Aujourd’hui; CRM et Finance au menu principal;
   // Outils = Automatisations, Infra, Journal, Accès
-  const SECTIONS = [["aujourdhui", "En cours"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
+  // « À décider » et « En cours » dans le menu (Francois, 16 décembre 2026) : En cours = le travail à faire, propriétaire seulement
+  const SECTIONS = [["aujourdhui", "À décider"], ["travail", "En cours"], ["soutien", "Messages"], ["applications", "Applications"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
   const OUTILS = [["automatisations", "Automatisations"], ["infra", "Infra"], ["journal", "Journal"]]; // + Engins et Accès pour le propriétaire
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
     mosaika: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>',
+    travail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
     aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     applications: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
     contenu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
@@ -3445,6 +3447,7 @@
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord"] /* Réception IA retirée : elle ne fait pas partie de L’Établi (Francois, 12 décembre 2026) */.map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     standards: "", // phrase retirée (Francois, 12 décembre 2026)
+    travail: "Tout le travail qui reste, app par app, avec une estimation de temps.",
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
@@ -3573,14 +3576,7 @@
   }
   // « À faire » (ancien « Aujourd’hui », renommé par Francois le 12 décembre 2026) : 1. Décisions à prendre; 2. Suivis du CRM
   // (à faire aujourd’hui, à venir, à planifier; chaque suivi reste aussi sur sa fiche); 3. Essais à documenter. Les chiffres sont dans Applications et Finance.
-  function vueAujourdhui(d) {
-    // Deux onglets (Francois, 14 décembre 2026) : « À décider » (ce qui suit) et « Travail à faire » (le propriétaire seulement : il lit les feuilles de route)
-    const onglet = etat.role === "proprio" && etat.afaire === "travail" ? "travail" : "decider";
-    const onglets = etat.role !== "proprio" ? "" : `<div class="filtres onglets-encours" role="group" aria-label="Partie de « En cours »">${[["decider", "À décider"], ["travail", "Travail à faire"]]
-      .map(([k, m]) => `<button class="filtre" type="button" data-afaire="${k}" aria-pressed="${onglet === k}">${m}</button>`).join("")}</div>`;
-    if (onglet === "travail") return onglets + vueTravail(d);
-    return onglets + vueDecider(d);
-  }
+  function vueAujourdhui(d) { return vueDecider(d); }
   function vueDecider(d) {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; rendre(); }), 0); }
     const suivis = etat.crm ? vueCrmSuivis(personnesCrm(d)) : section("Suivis", "", `<p class="charge">Lecture du CRM…</p>`);
@@ -3640,7 +3636,7 @@
       <p class="sous">Tout le travail qui reste, avec le temps qu’il prendrait. Aucune date ni calendrier : une tâche faite disparaît. Grille : petit, moins d’une heure (1 h); petit à moyen, 2 à 4 h (3 h); moyen, une demi-journée à une journée (6 h); gros, plusieurs jours (3 jours). Un jour = 6 h.</p>
       <div class="filtres" role="group" aria-label="Filtrer par statut d’app">${F.map(([k, m]) => `<button class="filtre" type="button" data-filtre-travail="${k}" aria-pressed="${filtre === k}">${m}</button>`).join("")}</div></section>` +
       (erreurs.length ? `<div class="bandeau">Feuilles de route illisibles : ${esc(erreurs.map((k) => nomApp[k] || k).join(", "))}. Rechargez la page pour réessayer.</div>` : "") +
-      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour » (En cours).</p>`));
+      (groupes.length ? groupes.map(bloc).join("") : section("Travail à faire", "", `<p class="vide">Rien à faire${filtre === "tous" ? "" : " pour ce statut"}. Les tâches arrivent avec « Mettre à jour » (À décider).</p>`));
   }
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-afaire], [data-filtre-travail]"); if (!b) return;
     if (b.dataset.afaire) etat.afaire = b.dataset.afaire; else etat.filtreTravail = b.dataset.filtreTravail; rendre(); });
@@ -5046,7 +5042,7 @@
     // Engins juste au-dessus de Journal (Francois, 14 décembre 2026)
     const outils = etat.role === "proprio" ? [...OUTILS.slice(0, -1), ["engins", "Engins"], OUTILS[OUTILS.length - 1], ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
-    const sections = etat.role === "proprio" ? [["mosaika", "Mosaika"], ...SECTIONS] : SECTIONS; // vue des trois marques, en tête (Francois, 15 décembre 2026)
+    const sections = etat.role === "proprio" ? [["mosaika", "Mosaika"], ...SECTIONS] : SECTIONS.filter(([k]) => k !== "travail"); // vue des trois marques, en tête (Francois, 15 décembre 2026)
     const feuilles = [...sections, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
     const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
@@ -5065,7 +5061,7 @@
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
-    $("#barre-bas").innerHTML = [["aujourdhui", "En cours"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
+    $("#barre-bas").innerHTML = [["aujourdhui", "À décider"], ["soutien", "Messages"], ["applications", "Apps"], ["crm", "CRM"]].map(([k, mot]) =>
       `<button type="button" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${actif === k ? 'aria-current="page"' : ""}>${ICONES[k]}<span>${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}</button>`).join("") +
       `<button type="button" data-menu aria-controls="cote">${ICONES.menu}<span>Menu</span></button>`;
     // Titre, sous-onglets et filtres propres à l’écran
@@ -5080,7 +5076,7 @@
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(autreMarque && v === "applications" ? "" : DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
+    const vues = { aujourdhui: vueAujourdhui, travail: (x) => vueTravail(x), applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       mosaika: vueMosaika, crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
