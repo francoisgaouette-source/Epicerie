@@ -506,11 +506,11 @@
     }
     if (sorte === "a") {
       const a = (((etat.d || {}).compte || {}).avis_testeurs || []).find((y) => cleAvisTesteur(y) === cle); if (!a) return null;
-      return { titre: court(a.texte), lieu: lieuTesteur(a), mettre: (app) => classer(cle, cleApp(a.app), app), voir: () => aller(lieuTesteur(a) === "nouvelle" ? "nouvelles" : "beta") };
+      return { titre: court(a.texte), lieu: lieuTesteur(a), mettre: (app) => classer(cle, cleApp(a.app), app), voir: () => { etat.commVia = "voix"; aller(lieuTesteur(a) === "nouvelle" ? "nouvelles" : "beta"); } };
     }
     const i = (((etat.d || {}).retour || {}).idees || []).find((y) => cleAvis(y) === cle); if (!i) return null;
     return { titre: court(i.texte), lieu: lieuIdee(i), mettre: (app) => classer(cle, i.app || "commis", app),
-      voir: () => { if (lieuIdee(i) === "nouvelle") return aller("nouvelles"); etat.appIdee = lieuIdee(i); if (i.type === "question") { etat.filtreProbleme = i.statut; return aller("problemes"); } if (i.source === "beta") { etat.filtreBeta = i.statut; return aller("beta"); } etat.filtreIdee = i.statut; aller("idees"); } };
+      voir: () => { if (lieuIdee(i) === "nouvelle") return aller("nouvelles"); etat.appIdee = lieuIdee(i); if (i.type === "question") { etat.filtreProbleme = i.statut; return aller("problemes"); } if (i.source === "beta") { etat.filtreBeta = i.statut; etat.commVia = "plateforme"; return aller("beta"); } etat.filtreIdee = i.statut; aller("idees"); } };
   }
   const btnDep = (k) => etat.role === "lecture" || DEP.ouvert === k || (k[0] !== "t" && classeErreur) ? "" : `<button class="btn pale" type="button" data-dep="ouvrir" data-k="${esc(k)}">Déplacer</button>`;
   function panDep(k) {
@@ -1549,10 +1549,15 @@
         ${btnDep("a:" + k)}${p.cellulaire ? `<a class="lien" href="sms:${esc(p.cellulaire)}">Écrire à ${esc(p.nom || "la personne")}</a>` : ""}
       </div>${panDep("a:" + k)}</article>`;
   }
-  function sectionAvisTesteurs(c) {
+  // « Commentaires » : deux pastilles, « Via la voix » (menu de Philippe) et « Via la plateforme » (l’ampoule du bêta) (Francois, 16 décembre 2026)
+  function sectionAvisTesteurs(c, plateforme) {
+    const via = etat.commVia === "plateforme" ? "plateforme" : "voix";
+    const pastilles = (nVoix) => `<div class="filtres" role="group" aria-label="Commentaires">${[["voix", "Via la voix", nVoix], ["plateforme", "Via la plateforme", plateforme.n]]
+      .map(([k, m, n]) => `<button class="filtre" type="button" data-comm-via="${k}" aria-pressed="${via === k}">${m}${n != null ? ` (${n})` : ""}</button>`).join("")}</div>`;
+    const corpsPlateforme = () => `<p class="sous">${plateforme.sous}</p>` + plateforme.html;
     const sous = "Ce que les testeurs disent de vive voix, depuis le menu de Philippe dans chaque app (ils relisent et corrigent avant d'envoyer). Claude résume chaque nouveau commentaire et recommande une action."; // « Commentaires » au lieu d’« Avis » (Francois, 16 décembre 2026)
     const av = c.avis_testeurs;
-    if (!av) return section("Commentaires", sous, `<div class="bandeau">Les commentaires n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`);
+    if (!av) return section("Commentaires", "", pastilles(null) + (via === "plateforme" ? corpsPlateforme() : `<p class="sous">${sous}</p><div class="bandeau">Les commentaires n'ont pas pu être lus${c.avis_testeurs_erreur ? ` : ${esc(c.avis_testeurs_erreur)}` : ""}.</div>`));
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     else if (!etat.avisTesteurEchec) {
       const aLire = av.filter((a) => a.statut === "nouveau" && !etat.avisIdees[cleAvisTesteur(a)] && !(etat.avisEnCours || {})[cleAvisTesteur(a)]);
@@ -1563,9 +1568,9 @@
     nouveaux.sort((a, b) => rang(a) - rang(b) || t(b.cree_le) - t(a.cree_le));
     // Les chiffres au-dessus du titre « Avis » (Francois, 16 décembre 2026)
     return `<section class="section">${chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]])}</section>` +
-      section("Commentaires", sous,
+      section("Commentaires", "", pastilles(nouveaux.length) + (via === "plateforme" ? corpsPlateforme() : `<p class="sous">${sous}</p>` +
       liste(nouveaux.map(ficheAvisTesteur), "Aucun commentaire à traiter. Les commentaires de vive voix des testeurs arriveront ici.") +
-      (traites.length ? `<details class="plus"><summary>Commentaire traité (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
+      (traites.length ? `<details class="plus"><summary>Commentaire traité (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : "")));
   }
   // Testeurs bêta (L’Établi – Compte, table testeurs) : un code par personne, entré une fois dans une app,
   // puis un « Mode bêta » choisi par app (gratuit, payant, organisateur ou pro) pour tester l'app comme chaque type de client
@@ -4739,10 +4744,9 @@
     const f = F.some(([k]) => k === etat.filtreBeta) ? etat.filtreBeta : "recue", vis = ids.filter((i) => f === "tous" || i.statut === f);
     // Titres « Avis » et « Reçus », explications sur toute la largeur (Francois, 15 décembre 2026)
     return `<div class="pleine-largeur">` + ( // trois chiffres du haut retirés (Francois, 12 décembre 2026)
-      sectionAvisTesteurs(d.compte || {}) +
-      section("Reçu", "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…).",
-        `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
-        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.")) +
+      sectionAvisTesteurs(d.compte || {}, { n: ids.filter((i) => i.statut === "recue").length, sous: "Ce que les testeurs envoient avec l’ampoule « Une idée? » depuis une version bêta (beta.lefanion.ai…).",
+        html: `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-beta="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${ids.filter((i) => i.statut === k).length})` : ""}</button>`).join("")}</div>` +
+        liste(vis.map(ficheIdee), f === "recue" ? "Rien de nouveau à lire." : "Aucun commentaire dans cette liste.") }) +
       // Les codes testeur reviennent ici (13 décembre 2026) : ils n’étaient plus visibles depuis le retrait de la pastille Testeurs du CRM
       sectionTesteurs(d.compte || {}, personnesCrm(d))) + `</div>`;
   }
@@ -5492,11 +5496,12 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-ops-prod],[data-ops]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-comm-via],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-ops-prod],[data-ops]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.crmOrg) { etat.crmRecherche = b.dataset.crmOrg; etat.crmOnglet = "utilisateurs"; etat.ajouterHistorique = true; rendre(); return; }
+    if (b.dataset.commVia) { etat.commVia = b.dataset.commVia; rendre(); return; }
     if (b.dataset.filtreBeta) { etat.filtreBeta = b.dataset.filtreBeta; rendre(); return; }
     if (b.dataset.ideesSource) { etat.ideesSource = b.dataset.ideesSource; rendre(); return; }
     if (b.dataset.filtreAiguillage) { etat.filtreAiguillage = b.dataset.filtreAiguillage; rendre(); }
