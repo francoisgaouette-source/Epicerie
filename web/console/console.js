@@ -422,6 +422,32 @@
       ${q.texte ? `<blockquote>${esc(q.texte)}</blockquote>` : ""}
       <div class="gestes"><button class="btn pale" data-demande="${esc(q.id)}">Marquer comme traitée</button></div>
     </article>`;
+  // « Demandes » d’une app (Francois, 16 décembre 2026) : une seule section, avec le type de demande propre à l’app.
+  // Le Fanion : des jeux (Banque de jeux) et des terrains (demandes des organisateurs). Une autre app ajoute ses types ici.
+  const TYPES_DEMANDES = { fanion: [["jeux", "Jeux", "demande de jeu", "demandes de jeux"], ["terrains", "Terrains", "demande de terrain", "demandes de terrains"]] };
+  function sectionDemandes(k, parType) {
+    const types = (TYPES_DEMANDES[k] || []).filter(([x]) => parType[x] !== undefined);
+    const choisi = types.some(([x]) => x === etat.demandesType) ? etat.demandesType : "";
+    const nb = (x) => (parType[x] || []).length, total = types.reduce((s, [x]) => s + nb(x), 0);
+    const pastilles = `<div class="filtres">${[["", "Toutes", total], ...types.map(([x, m]) => [x, m, nb(x)])].map(([x, m, n]) => `<button class="filtre" data-demandes-type="${x}" aria-pressed="${choisi === x}">${m} (${n})</button>`).join("")}</div>`;
+    const vus = types.filter(([x]) => !choisi || x === choisi);
+    const enLecture = vus.filter(([x]) => parType[x] === null).map(([, , un]) => un.replace(/^demande de /, ""));
+    const l = vus.flatMap(([x, m]) => (parType[x] || []).map((d) => ({ ...d, type: m }))).sort((a, b) => t(b.cree) - t(a.cree));
+    const vide = choisi ? `Aucune ${types.find(([x]) => x === choisi)[2]} en attente.` : "Aucune demande en attente.";
+    return section("Demandes", "Ce que les gens demandent dans l’app, selon le type de demande.", pastilles +
+      (enLecture.length ? `<p class="note">Lecture des demandes (${esc(enLecture.join(", "))})…</p>` : "") +
+      liste(l.map((d) => d.html.replace('<article class="fiche">', `<article class="fiche"><span class="tampon neutre">${esc(d.type)}</span>`)), vide));
+  }
+  const ficheDemandeTerrain = (p) => `<article class="fiche">
+      <div class="tete">${puce("fanion")}<b>${esc((p.course || {}).name || "Terrain")}</b><span>${esc(p.proposePar || "un joueur")}${p.groupeNom ? `, ${esc(p.groupeNom)}` : ""}</span><span>${esc(ilYA(p.cree))}</span></div>
+      <p>${p.type === "maj" ? "Mise à jour d’un terrain de la banque." : "Nouveau terrain à ajouter à la banque."}</p>
+      <div class="gestes"><button class="btn pale" type="button" data-demande-terrain="${esc(p.id)}">Ouvrir dans Terrains</button></div>
+    </article>`;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-demandes-type],[data-demande-terrain]"); if (!b) return;
+    if (b.hasAttribute("data-demandes-type")) { etat.demandesType = b.dataset.demandesType; return rendre(); }
+    TT.etape = "recu"; TT.id = null; aller("terrains"); window.scrollTo({ top: 0 });
+  });
   const ficheQuestion = (q) => `<article class="fiche">
       <div class="tete"><b>${esc(moment(q.cree))}</b>${q.foyer ? `<span>foyer ${esc(q.foyer)}</span>` : ""}${q.contexte ? `<span>écran ${esc(q.contexte)}</span>` : ""}</div>
       <blockquote>${esc(q.question)}</blockquote>
@@ -647,7 +673,8 @@
             `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, `${g.joueurs ?? "?"} / ${e.max}`, g.parties ?? (f.pret ? 0 : "?"), g.derniere_partie ? esc(ilYA(g.derniere_partie)) : f.pret ? "aucune" : "?",
             f.pret ? `<div class="gestes"><button class="lien" data-groupe="${esc(g.id)}" data-geste="activer">${e.cle === "paye" ? "Ajouter 12 mois" : "Activer le forfait Groupe"}</button>${g.plan === "groupe" ? `<button class="lien" data-groupe="${esc(g.id)}" data-geste="retirer">Retirer le forfait</button>` : ""}</div>` : ""]),
           "Aucun groupe inscrit pour l'instant.")) +
-      (f.pret ? section("Demandes de jeux", "", liste(f.demandes.map(ficheDemande), "Aucune demande de jeu en attente.")) : "") +
+      sectionDemandes("fanion", { jeux: f.pret ? f.demandes.map((q) => ({ cree: q.cree, html: ficheDemande(q) })) : null,
+        terrains: TERR.charge ? TERR.demandes.map((p) => ({ cree: p.cree, html: ficheDemandeTerrain(p) })) : null }) +
       section("Questions posées au Caddie", "Ce que les joueurs demandent à l'assistant dans l'app.",
         liste(q.map(ficheQuestion), "Aucune question notée pour l'instant. Elles s'inscrivent ici à mesure que les joueurs en posent.")));
   }
