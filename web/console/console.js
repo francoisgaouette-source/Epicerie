@@ -4800,7 +4800,7 @@
     if (!etat.avisIdees) setTimeout(chargerAvisIdees, 0);
     const nRegles = tousQs.filter((x) => x.statut === "faite").length; // trois chiffres en haut, comme dans Idées (Francois, 12 décembre 2026)
     return `<section class="section">${chiffres([[tousQs.filter((x) => x.statut === "recue").length, "à traiter"], [tousQs.length, tousQs.length > 1 ? "questions et problèmes" : "question ou problème"], [nRegles, nRegles > 1 ? "réglés" : "réglé"]])}</section>` +
-      section("Question ou problème", "Ce que les personnes signalent avec « ? Question ou problème » dans les apps. Répondez par courriel; l’état sert à suivre le problème jusqu’à ce qu’il soit réglé.",
+      section("Question ou problème", "", // phrase d’explication effacée (Francois, 16 décembre 2026)
         (apps.length > 1 ? `<div class="filtres">${[["tous", "Tout"], ...apps.map((k) => [k, nomApp[k] || k])].map(([k, m]) => `<button class="filtre" data-appidee="${k}" aria-pressed="${appF === k}">${k === "tous" ? "" : mini(k)}${esc(m)}</button>`).join("")}</div>` : "") +
         `<div class="filtres">${F.map(([k, m]) => `<button class="filtre" data-filtre-probleme="${k}" aria-pressed="${f === k}">${m}${k !== "tous" ? ` (${qs.filter((x) => x.statut === k).length})` : ""}</button>`).join("")}</div>` +
         liste(vus.map(ficheIdee), f === "recue" ? "Aucun problème à traiter." : "Aucun problème dans cette liste.")) +
