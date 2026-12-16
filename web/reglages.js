@@ -140,7 +140,7 @@
         </div>
         <div data-rg-zone="quitter"></div>
         ${typeof o.effacer === "function"
-          ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="effacer">Effacer mes données ${esc(m.de)}</button></div><div data-rg-zone="effacer"></div>`
+          ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="effacer">Tout effacer</button></div><div data-rg-zone="effacer"></div>`
           : `<p class="rg-doux" style="margin-top:10px">Pour effacer ${m.tes} données ${esc(m.de)}, ${m.tu ? "écris" : "écrivez"} à
           <a class="rg-lien" href="mailto:${COURRIEL}?subject=${encodeURIComponent("Effacer mes données " + m.de)}">${COURRIEL}</a>. Ce n’est pas encore possible en ligne.</p>`}
         <p class="rg-avis" role="status" data-rg-avis="donnees"></p>
@@ -173,7 +173,7 @@
         "Continuer", () => { location.href = lienCompte; });
       if (a === "effacer") return confirmer($('[data-rg-zone="effacer"]'),
         `Tout ce que ${esc(o.nom)} garde à ${m.ton} nom disparaît, sans retour possible. ${maj(m.ton)} compte reste, pour ${m.tes} autres apps.`,
-        "Effacer mes données", async () => { try { await o.effacer(); } catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); } });
+        "Tout effacer", async () => { try { await o.effacer(); } catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); } });
       if (a === "annuler") return confirmer($('[data-rg-zone="annuler"]'), b.dataset.rgTexte, "Continuer vers Stripe", () => ouvrirPortail(b));
       if (a === "deconnexion") {
         try { HoldingAI.deconnexion(); } catch (err) { /* rien */ }

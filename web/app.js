@@ -225,7 +225,7 @@
     const autres = ici.filter((p) => !p.surveiller);
     return `<div class="sp-choix">
       <div class="sp-choisis">${choisis.length ? choisis.map((p) => `<button class="fchip on" type="button" data-sp-retirer="${p.id}" aria-label="Ne plus surveiller ${esc(p.nom)}">★ ${esc(p.nom)} <span aria-hidden="true">✕</span></button>`).join("") : '<span class="hint">Aucun article choisi pour l\'instant.</span>'}</div>
-      <details class="sp-choisir" id="sp-choisir" ${spChoixOuvert ? "open" : ""}><summary>＋ Choisir des articles</summary>
+      <details class="sp-choisir" id="sp-choisir" ${spChoixOuvert ? "open" : ""}><summary>＋ Choisir un article</summary>
         ${autres.length ? `<input type="search" id="in-sp-filtre" class="field" placeholder="Filtrer vos articles" aria-label="Filtrer vos articles" autocomplete="off">
         <div class="sp-cands">${autres.map((p) => `<button class="fchip" type="button" data-sp-choisir="${p.id}" data-nom="${esc(norm(p.nom))}">☆ ${esc(p.nom)}</button>`).join("")}</div>`
           : '<p class="hint">Tous vos articles de ce lieu sont déjà surveillés. Ajoutez-en un nouveau plus haut.</p>'}
@@ -583,7 +583,7 @@
       ${(s.manque || []).length ? `<p class="so-m"><b>À acheter :</b> ${s.manque.map(esc).join(", ")}</p>
         <button class="btn ghost so-manque" type="button" data-souper-manque="${i}"${s.ajoute ? " disabled" : ""}>${s.ajoute ? "✓ Ajouté à « " + esc(nomL) + " »" : "＋ Ajouter ce qui manque à « " + esc(nomL) + " »"}</button>`
         : `<p class="so-m">✓ Rien à acheter.</p>`}
-      <details class="so-etapes"><summary>Les étapes</summary><ol>${(s.etapes || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>
+      <details class="so-etapes"><summary>Préparation</summary><ol>${(s.etapes || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>
       <div class="so-actions">
         <button class="link" type="button" data-souper-mode="remplacer" data-i="${i}" aria-expanded="${ouvert === "remplacer"}">🔁 Remplacer un ingrédient</button>
         <button class="link" type="button" data-souper-mode="cuisine" data-i="${i}" aria-expanded="${ouvert === "cuisine"}"${s.cuisine ? " disabled" : ""}>${s.cuisine ? "✓ Cuisiné" : "🍳 On l'a cuisiné"}</button>
@@ -837,7 +837,7 @@
   }
   const offreConnue = (o) => state.prod.some((p) => dansLieu(p) && memeProduit(p.nom, o.produit));
   // Le spécial du siècle : au moins 30 % sous le prix régulier, avec une date de fin, dans une épicerie du lieu. On choisit parmi les
-  // spéciaux des produits ★ (table speciaux) et les rabais des autres produits (produits.prix). Même règle pour l'Accueil et l'onglet Spéciaux.
+  // spéciaux des produits ★ (table speciaux) et les rabais des autres produits (produits.prix). Même règle pour l'Accueil et l'onglet Spécial.
   // Jamais de faux rabais : il faut que le prix courant et le spécial visent le même article. C'est sûr quand l'agent l'a confirmé
   // (prix[magasin].offre, au même prix que le spécial) ou quand le produit a un format; un nom vague (« Salade ») ne suffit pas.
   function candidatsSiecle() {
@@ -980,7 +980,7 @@
       <p class="acc-siecle-gros">${esc(ds.nom)} à ${money(ds.prix)} chez ${esc(ds.magasin)}</p>
       <p class="acc-siecle-detail">${ds.offre ? `${ds.offre.exemple ? "[Exemple] " : ""}${ds.raison} ` : ""}${ds.detail ? esc(ds.detail.replace(/\.\s*$/, "")) + ". " : ""}Au lieu de ${money(ds.reg)} : −${Math.round((1 - ds.prix / ds.reg) * 100)} %.${meilleurPrixVu(ds) ? " Le meilleur prix que j'ai vu pour ce produit." : ""}${ds.fin ? " Jusqu'au " + new Date(ds.fin + "T12:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" }) + "." : ""}</p>
       <div class="acc-siecle-actions">${dansListe(ds.nom, lid) ? '<span class="acc-siecle-ok">✓ Dans la liste</span>' : `<button class="btn" type="button" data-siecle-ajout="${esc(ds.id)}">Ajouter à la liste</button>`}
-        <button class="btn ghost" type="button" data-acc-vue="speciaux">Voir les spéciaux</button>
+        <button class="btn ghost" type="button" data-acc-vue="speciaux">Ouvrir Spécial</button>
         <button class="btn ghost" type="button" data-spshare="${esc(ds.id)}">↗ Partager</button>
         <button class="acc-siecle-x" type="button" data-siecle-fermer="${esc(ds.id)}" aria-label="Cacher ce spécial">✕</button></div></section>` : rienSiecle;
     // 2. Catherine prévoit pour vous
@@ -999,7 +999,7 @@
     const t2 = tuile("🏠", "À la maison", exp.length ? esc(exp[0].nom) : sansInventaire ? "Rien de noté" : "Tout est frais",
       (exp.length ? `À manger en premier : ${quand(exp[0])}.${exp.length > 1 ? ` Et ${exp.length - 1} autre${exp.length > 2 ? "s" : ""}.` : ""}` : sansInventaire ? "Et c'est correct : tout le reste marche sans ça." : "Rien ne sera périmé d'ici 3 jours.") + (epuises ? ` ${epuises} ${pluriel(epuises, "produit épuisé", "produits épuisés")}.` : ""),
       sansInventaire ? "Ouvrir l'inventaire" : "Voir ce qu'on a", 'data-acc-vue="maison"');
-    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui sera bientôt périmé (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver mon souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Voir les recettes</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
+    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui sera bientôt périmé (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver mon souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Ouvrir Recette</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
     // 4. Les trois petites cartes
     const mois = today().slice(0, 7), ecoMois = state.eco.filter((e) => String(e.date_achat || "").startsWith(mois)).reduce((t, e) => t + (num(e.montant) || 0), 0);
     const mini = (ic, gros, txt, attr, ton) => `<button class="acc-mini ${ton}" type="button" ${attr}><span class="acc-mini-ic" aria-hidden="true">${ic}</span><span class="acc-mini-gros">${gros}</span><span class="acc-mini-txt">${txt}</span></button>`;
@@ -1021,10 +1021,10 @@
     const ls = lieuxTries();
     const rang = (l) => state.espaces.filter((x) => x.lieu_id === l.id).sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((x) => x.nom);
     return [
-      { k: "lieux", done: lsGet(prepCle("lieux")) === "1", t: "Vos lieux",
+      { k: "lieux", done: lsGet(prepCle("lieux")) === "1", t: "Lieu",
         d: `Chaque endroit où vous gardez de la nourriture : la maison, le chalet, un condo… Vous avez : <b>${ls.map((l) => esc(l.nom)).join(", ") || "aucun lieu"}</b>.`,
         boutons: `<button class="btn ghost" type="button" data-prep-ajout="lieu">＋ Ajouter un lieu</button><button class="btn" type="button" data-prep-ok="lieux">C'est complet</button>` },
-      { k: "rangements", done: lsGet(prepCle("rangements")) === "1", t: "Les rangements de chaque lieu",
+      { k: "rangements", done: lsGet(prepCle("rangements")) === "1", t: "Le rangement de chaque lieu",
         d: `Frigo, garde-manger, congélateur, armoire… pour savoir où chaque produit est rangé.<ul class="prep-rang">${ls.map((l) => `<li><b>${esc(l.nom)}</b> : ${rang(l).map(esc).join(", ") || "aucun rangement"}</li>`).join("")}</ul>`,
         boutons: `<button class="btn ghost" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button><button class="btn" type="button" data-prep-ok="rangements">C'est complet</button>` },
       { k: "rappel", done: rappelActif || lsGet(prepCle("rappel")) === "non", t: "Le rappel du soir",
@@ -1142,7 +1142,7 @@
     const lidsLieu = new Set(listesTriees().map((l) => l.id));
     $("#c-liste").textContent = state.liste.filter((i) => !i.fait && lidsLieu.has(i.liste_id)).length;
     if (!liste.length) {
-      $("#list-liste").innerHTML = emptyBox(`« ${esc(nomListe(lid))} » est vide`, "On remplit la liste depuis Produits : touchez 🛒 à côté d'un produit. Les autres membres du foyer la voient aussitôt.") + '<button class="btn liste-vers-produits" type="button" data-acc-vue="produits">Aller aux Produits</button>';
+      $("#list-liste").innerHTML = emptyBox(`« ${esc(nomListe(lid))} » est vide`, "On remplit la liste depuis Produits : touchez 🛒 à côté d'un produit. Les autres membres du foyer la voient aussitôt.") + '<button class="btn liste-vers-produits" type="button" data-acc-vue="produits">Aller à Produit</button>';
       $("#liste-actions").hidden = true;
     } else {
       const saleNames = new Set(state.spec.filter((s) => !s.ignore).map((s) => norm(s.item)));
@@ -1191,15 +1191,15 @@
     $("#agent-info").innerHTML = `
       <div class="surv-titre">Ce que Catherine surveille <span class="meta">${surv.length} produit${surv.length > 1 ? "s" : ""} ★</span></div>
       ${surv.length ? `<div class="surv-puces">${surv.map((p) => `<button class="fchip" type="button" data-survopen="${p.id}">★ ${esc(p.nom)}${p.prix_cible != null ? ` <span class="meta">sous ${money(num(p.prix_cible))}</span>` : ""}</button>`).join("")}</div>`
-        : `<p class="hint">Rien pour l'instant. Dans l'onglet Produits, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
-      <button class="link" type="button" data-survajout>${surv.length ? "Changer ce que je surveille" : "Choisir des produits à surveiller"}</button>
+        : `<p class="hint">Rien pour l'instant. Dans l'onglet Produit, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
+      <button class="link" type="button" data-survajout>${surv.length ? "Changer ce que je surveille" : "Choisir un produit à surveiller"}</button>
       <ol class="surv-etapes">
         <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (choisissez-les dans Réglage)"}.</li>
         <li><b>Je mets à jour vos prix :</b> jusqu'à 30 produits par semaine. Vos produits ★ d'abord, puis ceux de la liste, puis ceux dont le prix est le plus ancien.</li>
         <li><b>Je vous montre ici</b> une seule liste : vos produits ★ sous leur prix cible, vos autres produits ★ en spécial et vos achats habituels en rabais, chacun avec sa raison.</li>
       </ol>
       <p class="surv-etat">${c && c.derniere_verif ? `Dernière vérification : <b>${fmtDate(c.derniere_verif)}</b>${c.semaine ? ` (circulaires ${esc(c.semaine)})` : ""}.${c.resume ? ` ${esc(c.resume.split(".")[0])}.` : ""}` : "Première vérification à venir."} Prochaine : <b>jeudi ${fmtDate(jeudi)}</b>, en matinée.</p>
-      <p class="hint">Vos prix changent aussi quand vous approuvez une facture (onglet Produits) ou quand vous les tapez dans la fiche d'un produit.</p>`;
+      <p class="hint">Vos prix changent aussi quand vous approuvez une facture (onglet Produit) ou quand vous les tapez dans la fiche d'un produit.</p>`;
     // Une seule liste (maquettes de déc. 2026) : chaque spécial dit pourquoi il est là (★ sous votre prix cible, ★ vous le surveillez,
     // vous l'achetez souvent), le spécial du siècle en tête avec 🔥, et « ↗ Partager » sur chaque carte (60 jours gratuits avec le lien).
     const prodDe = (s) => pmSp.get(norm(s.item));
@@ -1247,11 +1247,11 @@
     };
     $("#c-speciaux").textContent = cartes.length;
     $("#c-speciaux").classList.toggle("hot", cartes.length > 0);
-    $("#list-spec").innerHTML = `<div class="sp-entete"><h2 class="sp-titre">Spéciaux de la semaine</h2><p class="hint">Ce que Catherine a trouvé dans les circulaires du jeudi pour vos produits.</p></div>`
+    $("#list-spec").innerHTML = `<div class="sp-entete"><h2 class="sp-titre">Spécial de la semaine</h2><p class="hint">Ce que Catherine a trouvé dans les circulaires du jeudi pour vos produits.</p></div>`
       + (cartes.length ? `<div class="deals">${cartes.map(carte).join("")}</div>` : `<p class="sp-vide">Rien pour vous cette semaine. Catherine regarde de nouveau jeudi prochain.</p>`)
       + sectionOffres(siecle)
-      + (spec.length > 1 ? `<div class="sp-tous"><button class="btn ghost" type="button" data-spshare="tous">↗ Partager les ${spec.length} spéciaux de la semaine</button><span class="hint">${OFFRIR_60_JOURS ? "Avec votre lien, vos proches essaient Le Commis 60 jours gratuitement." : "Avec votre lien, vos proches découvrent Le Commis."}</span></div>` : "")
-      + `<p class="sp-rappel">Pour surveiller un autre produit : touchez ☆ dans <button class="link" type="button" data-acc-vue="produits">Produits</button>.</p>`;
+      + (spec.length > 1 ? `<div class="sp-tous"><button class="btn ghost" type="button" data-spshare="tous">↗ Tout partager</button><span class="hint">${OFFRIR_60_JOURS ? "Avec votre lien, vos proches essaient Le Commis 60 jours gratuitement." : "Avec votre lien, vos proches découvrent Le Commis."}</span></div>` : "")
+      + `<p class="sp-rappel">Pour surveiller un autre produit : touchez ☆ dans <button class="link" type="button" data-acc-vue="produits">Produit</button>.</p>`;
 
     renderLieuGlobal();
     renderEco();
@@ -1275,7 +1275,7 @@
     });
     const priced = rows.filter((r) => r.found > 0);
     if (!priced.length) {
-      box.innerHTML = `<div class="compare"><h2>Où acheter cette semaine</h2><p class="hint">Aucun prix connu pour les articles de la liste. L'agent ajoute les prix chaque jeudi; vous pouvez aussi les inscrire dans l'onglet Produits.</p></div>`;
+      box.innerHTML = `<div class="compare"><h2>Où acheter cette semaine</h2><p class="hint">Aucun prix connu pour les articles de la liste. L'agent ajoute les prix chaque jeudi; vous pouvez aussi les inscrire dans l'onglet Produit.</p></div>`;
       return;
     }
     // Panier (bêta, 13 décembre 2026) : seule une épicerie qui a le prix de tous les articles peut être « la moins chère ».
@@ -1298,7 +1298,7 @@
       ${Object.keys(perStore).length > 1 ? `<div class="mix">En achetant chaque article là où il est le moins cher : <b class="mono">${money(mix)}</b> (${Object.entries(perStore).map(([s, n]) => `${n} chez ${esc(s)}`).join(", ")})${mixMiss ? `, ${mixMiss} sans prix` : ""}.</div>` : ""}
       ${(() => {
         const hausses = restants.map((i) => { const p = pm.get(norm(i.nom)); if (!p) return null; const m = stores().find((x) => hausse(p, x)); return m ? { i, m, h: hausse(p, m) } : null; }).filter(Boolean);
-        return hausses.length ? `<div class="hausses"><h3>Prix qui ont monté</h3><ul>${hausses.map((x) => `<li><span>${esc(x.i.nom)} <span class="meta">chez ${esc(x.m)}</span></span><span class="mono">${money(x.h.avant)} → <b>${money(x.h.apres)}</b> (+${money(x.h.apres - x.h.avant)})</span></li>`).join("")}</ul><p class="hint">Hausse du prix régulier dans les 60 derniers jours. Regardez si une autre épicerie l'a moins cher.</p></div>` : "";
+        return hausses.length ? `<div class="hausses"><h3>Hausse de prix</h3><ul>${hausses.map((x) => `<li><span>${esc(x.i.nom)} <span class="meta">chez ${esc(x.m)}</span></span><span class="mono">${money(x.h.avant)} → <b>${money(x.h.apres)}</b> (+${money(x.h.apres - x.h.avant)})</span></li>`).join("")}</ul><p class="hint">Hausse du prix régulier dans les 60 derniers jours. Regardez si une autre épicerie l'a moins cher.</p></div>` : "";
       })()}
       <p class="hint">Totaux estimés avec les prix connus (spécial en cours, sinon prix régulier) et la quantité inscrite.</p>
     </div>`;
@@ -1399,7 +1399,7 @@
     if (!ls.length) { box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
     box.innerHTML = `<span class="lg-titre" aria-hidden="true">📍</span>${ls.map((l) => `<button class="fchip" type="button" data-lieu="${l.id}" aria-pressed="${ls.length > 1 && l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip lg-ajout" type="button" data-lieu-new aria-label="Ajouter un lieu" aria-pressed="${lieuEnEdition}">＋ Lieu</button>`;
-    const t = $("#stores-titre"); if (t) t.textContent = state.lieux.length > 1 ? `Mes épiceries · ${nomLieu()}` : "Mes épiceries";
+    const t = $("#stores-titre"); if (t) t.textContent = state.lieux.length > 1 ? `Épicerie · ${nomLieu()}` : "Épicerie";
     const lc = lieuCourant(), cpBox = $("#stores-cp");
     if (cpBox) { cpBox.hidden = !lc; $("#stores-cp-val").textContent = (lc && lc.code_postal) || "à donner"; }
     renderLieuTitre();
@@ -1463,7 +1463,7 @@
   function ouvrirEpiceries(id, changer) {
     const l = state.lieux.find((x) => x.id === id); if (!l) return;
     epLieu = l.id; epChoisis = Array.isArray(l.magasins) ? [...l.magasins] : []; epProposees = proposeesCache.get(l.code_postal) || [];
-    $("#ep-titre").textContent = state.lieux.length > 1 ? `Les épiceries de « ${l.nom} »` : "Vos épiceries";
+    $("#ep-titre").textContent = state.lieux.length > 1 ? `Épicerie de « ${l.nom} »` : "Épicerie";
     $("#in-ep-cp").value = l.code_postal || ""; $("#ep-etat").textContent = "";
     renderEpChoix();
     const d = $("#ep-lieu"); $("#ep-plus-tard").textContent = changer ? "Annuler" : "Plus tard";
@@ -1542,7 +1542,7 @@
         <button class="icon" type="button" data-lieumove="-1" data-id="${l.id}" aria-label="Monter" ${i === 0 ? "disabled" : ""}>↑</button>
         <button class="icon" type="button" data-lieumove="1" data-id="${l.id}" aria-label="Descendre" ${i === ls.length - 1 ? "disabled" : ""}>↓</button>
         ${ls.length > 1 ? `<button class="icon" type="button" data-lieudel="${l.id}" aria-label="Supprimer ${esc(l.nom)}">✕</button>` : ""}
-        ${lieuASupprimer === l.id ? `<div class="move-row del-row"><span class="hint">Supprimer « ${esc(l.nom)} », ses rangements et ses réserves ? Les produits restent dans l'onglet Produits.</span>
+        ${lieuASupprimer === l.id ? `<div class="move-row del-row"><span class="hint">Supprimer « ${esc(l.nom)} », ses rangements et ses réserves ? Les produits restent dans l'onglet Produit.</span>
           <div class="move-choices"><button class="chip-btn danger" type="button" data-lieudel-ok="${l.id}">Supprimer</button><button class="chip-btn muted" type="button" data-lieudel-annuler>Annuler</button></div></div>` : ""}
       </li>`).join("");
   }
@@ -1634,13 +1634,13 @@
     if (!state.eco.length) { box.innerHTML = ""; return; }
     const recentes = [...state.eco].sort((a, b) => String(b.date_achat).localeCompare(String(a.date_achat)) || String(b.cree || "").localeCompare(String(a.cree || ""))).slice(0, 5);
     box.innerHTML = `<div class="eco">
-      <div class="eco-titre">Économies réalisées</div>
+      <div class="eco-titre">Économisé</div>
       <div class="eco-chiffres">
         <div><span class="eco-val">${money(somme(ceMois))}</span><span class="eco-lbl">ce mois-ci</span></div>
         <div><span class="eco-val">${money(somme(annee))}</span><span class="eco-lbl">en ${an}</span></div>
         <div><span class="eco-val">${annee.length}</span><span class="eco-lbl">article${annee.length > 1 ? "s" : ""} sous le prix</span></div>
       </div>
-      <details><summary>Derniers achats</summary><ul class="eco-liste">${recentes.map((e) => `<li>
+      <details><summary>Achat récent</summary><ul class="eco-liste">${recentes.map((e) => `<li>
         <span>${esc(e.nom)}${e.magasin ? ` <span class="meta">· ${esc(e.magasin)}</span>` : ""}<br><span class="meta">${e.source === "special" ? "en spécial" : "sous le prix habituel"} · payé ${money(num(e.prix_paye))} au lieu de ${money(num(e.prix_ref))}${num(e.quantite) > 1 ? ` × ${fmtQ(e.quantite)}` : ""}</span></span>
         <span class="eco-plus">−${money(num(e.montant))}</span></li>`).join("")}</ul>
         <p class="hint">Calcul : prix régulier du spécial, ou prix habituel connu dans ce magasin, moins le prix payé sur la facture.</p></details>
@@ -1957,7 +1957,7 @@
     // Une unité tapée dans le champ (« 30 % », « 300 g ») choisit l'unité
     if (/%/.test(brut)) unite = "pct"; else if (/(kg|mg|g|lb|oz|ml|cl|l)\s*$/i.test(brut)) unite = "poids";
     const v = saisieEnUnites(p, brut, unite);
-    if (v == null) { status(unite === "poids" && !tailleFormat(p.format) ? `Ajoutez le format de « ${p.nom} » (ex. 500 g) dans l'onglet Produits pour noter en poids.` : "Inscrivez un nombre, par exemple 1, 30 % ou 300 g."); return; }
+    if (v == null) { status(unite === "poids" && !tailleFormat(p.format) ? `Ajoutez le format de « ${p.nom} » (ex. 500 g) dans l'onglet Produit pour noter en poids.` : "Inscrivez un nombre, par exemple 1, 30 % ou 300 g."); return; }
     consoUnite[p.id] = unite;
     if (brut) consoSaisie[p.id] = brut.replace(/\s*(%|kg|mg|g|lbs?|oz|ml|cl|l)\s*$/i, ""); else delete consoSaisie[p.id];
     const stock = Number(p.stock || 0);
@@ -2085,7 +2085,7 @@
                 <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer complètement</button>
                 <button class="chip-btn muted" type="button" data-effacer-annuler>Annuler</button>
               </div>
-              <span class="hint">« Il n'y en a plus » le retire du lieu mais le garde dans l'onglet Produits (prix, photo, rangement habituel). « Supprimer complètement » l'efface de l'onglet Produits aussi.</span></div>` : ""}</li>`).join("")}</ul>`
+              <span class="hint">« Il n'y en a plus » le retire du lieu mais le garde dans l'onglet Produit (prix, photo, rangement habituel). « Supprimer complètement » l'efface de l'onglet Produit aussi.</span></div>` : ""}</li>`).join("")}</ul>`
           : `<p class="hint espace-vide">Rien en réserve ici pour l'instant.</p>`}
         </div>`;
       }).join("") || emptyBox("Aucun produit trouvé", `Rien ne correspond à « ${esc($("#in-msearch").value)} ».`);
@@ -2147,7 +2147,7 @@
         <label class="mf">Minimum à garder <input id="e-min-${pid}" inputmode="decimal" placeholder="Aucun" value="${p.minimum != null ? esc(fmtQ(p.minimum)) : ""}" data-nfield="minimum" data-id="${pid}"></label>
       </div>
       ${state.lieux.length > 1 ? `<fieldset class="lieux-prod"><legend>Ce produit est à</legend>${lieuxTries().map((l) => `<label><input type="checkbox" data-plieu="${l.id}" data-id="${pid}" ${dansLieu(p, l.id) ? "checked" : ""}> ${esc(l.nom)}</label>`).join("")}</fieldset>` : ""}
-      <p class="hint prix-expl">${p.surveiller ? "★ Surveillé : Catherine vérifie ses prix chaque jeudi et vous montre ses rabais dans Spéciaux." : "Prix réguliers par épicerie. Catherine les met à jour le jeudi (les produits ★ en premier), et vos factures aussi. Vous pouvez les taper vous-même."}</p>
+      <p class="hint prix-expl">${p.surveiller ? "★ Surveillé : Catherine vérifie ses prix chaque jeudi et vous montre ses rabais dans Spécial." : "Prix réguliers par épicerie. Catherine les met à jour le jeudi (les produits ★ en premier), et vos factures aussi. Vous pouvez les taper vous-même."}</p>
       <div class="price-grid">${stores().map((s, ix) => {
         const e = (p.prix && p.prix[s]) || {}; const pr = priceAt(p, s);
         return `<div class="pcell${b && b.store === s ? " best" : ""}"><label for="pr-${pid}-${ix}">${esc(s)}</label>
@@ -2160,7 +2160,7 @@
         <button class="link" type="button" data-tolist="${pid}">Ajouter à la liste</button>
         <button class="link" type="button" data-survtoggle="${pid}">${p.surveiller ? "★ Ne plus surveiller" : "☆ Surveiller les spéciaux"}</button>
         ${state.lieux.length > 1 && dansLieu(p) && Array.isArray(p.lieux) && p.lieux.length > 1 ? `<button class="link muted" type="button" data-retirerlieu="${pid}">Retirer de « ${esc(nomLieu())} »</button>` : ""}
-        <button class="link muted" type="button" data-del="produits" data-id="${pid}">Supprimer ${state.lieux.length > 1 ? "partout" : "des produits"}</button>
+        <button class="link muted" type="button" data-del="produits" data-id="${pid}">Supprimer ${state.lieux.length > 1 ? "partout" : "le produit"}</button>
       </div>
     </div>`;
   }
@@ -2451,10 +2451,10 @@
       <h1 id="bv-title">Bienvenue${nom ? ", " + esc(nom) : ""}.</h1>
       <p class="bv-lead">${parQui ? esc(parQui) + " vous a invité" + " à partager l'épicerie de la maison." : "Vous partagez maintenant l'épicerie de la maison."} Tout ce que vous ajoutez apparaît aussitôt chez les autres.</p>
       <ol class="bv-tabs">
-        <li><b>Produits</b><span>Tous vos produits. Photographiez-en un pour l'ajouter. L'étoile ★ surveille ses spéciaux.</span></li>
+        <li><b>Produit</b><span>Tous vos produits. Photographiez-en un pour l'ajouter. L'étoile ★ surveille ses spéciaux.</span></li>
         <li><b>Inventaire</b><span>Ce que vous avez, classé par rangement, avec les dates de péremption.</span></li>
         <li><b>Liste épicerie</b><span>Ce qu'il faut acheter. Cochez en magasin.</span></li>
-        <li><b>Spéciaux</b><span>Chaque jeudi, les rabais sur vos produits ★.</span></li>
+        <li><b>Spécial</b><span>Chaque jeudi, les rabais sur vos produits ★.</span></li>
       </ol>
       <p class="bv-commis"><span class="commis-av" aria-hidden="true">C</span> Une question ? Touchez le visage de Catherine, en bas à droite : elle vous répond.</p>
       <button class="btn bv-go" type="button" id="bv-go">Commencer</button>
@@ -2543,9 +2543,9 @@
       { k: "ecran", done: installee() || lsGet("demarrer.ecran") === "1", t: "Mettez l'app sur votre écran d'accueil", d: "Elle s'ouvre comme une vraie app, et le rappel du soir peut vous joindre.", b: "Installer", act: montrerEcran },
       { k: "rappel", done: rappelActif, t: "Activez le rappel de 21 h", d: "Chaque soir, l'app vous demande ce qui a été consommé.", b: "Activer", act: () => activerRappel() },
       { k: "produits", done: nProd >= 5, t: "Ajoutez vos produits habituels", d: nProd ? `${nProd} produit${nProd > 1 ? "s" : ""} dans vos produits. Visez-en au moins 5. Le plus rapide : la photo.` : "Le plus rapide : touchez l'appareil photo et photographiez un produit.", b: "Photographier", act: () => { showView("produits"); $("#in-pphoto").click(); } },
-      { k: "maison", done: nMaison >= 1, t: "Rangez ce que vous avez à la maison", d: "Dans l'onglet Produits, touchez un produit : choisissez son rangement et mettez sa réserve avec +. Ou lisez votre dernière facture.", b: "Lieu", act: () => showView("maison") },
+      { k: "maison", done: nMaison >= 1, t: "Rangez ce que vous avez à la maison", d: "Dans l'onglet Produit, touchez un produit : choisissez son rangement et mettez sa réserve avec +. Ou lisez votre dernière facture.", b: "Lieu", act: () => showView("maison") },
       { k: "liste", done: nListe >= 1, t: "Commencez la liste d'épicerie", d: "Ajoutez ce qui manque. Les autres le voient aussitôt.", b: "Liste", act: () => { showView("liste"); setTimeout(() => $("#in-liste").focus(), 50); } },
-      { k: "surv", done: nSurv >= 1, t: "Surveillez un spécial", d: "Dans l'onglet Produits, touchez l'étoile ☆ d'un produit que vous achetez souvent.", b: "Produits", act: () => { showView("produits"); filtre = "tous"; renderProducts(); } },
+      { k: "surv", done: nSurv >= 1, t: "Surveillez un spécial", d: "Dans l'onglet Produit, touchez l'étoile ☆ d'un produit que vous achetez souvent.", b: "Produit", act: () => { showView("produits"); filtre = "tous"; renderProducts(); } },
     ];
   }
   function renderDemarrer() {
@@ -2631,12 +2631,12 @@
   const SITE_URL = "https://lecommis.ai/";
   let parrain = null, offrirMoment = "", offrirIdee = "";
   const IDEES = [
-    ["parents", "Vos parents", "Ça t'aiderait à savoir ce qu'il reste à la maison et à profiter des spéciaux."],
+    ["parents", "Un parent", "Ça t'aiderait à savoir ce qu'il reste à la maison et à profiter des spéciaux."],
     ["fratrie", "Votre sœur ou votre frère", "Je pense que ça vous simplifierait l'épicerie, à vous aussi."],
     ["famille", "Une famille occupée", "Avec les enfants, ça évite les doublons et les oublis à l'épicerie."],
-    ["amis", "Des amis", "On ne se demande plus qui achète quoi : tout le monde voit la même liste."],
-    ["voisins", "Vos voisins", "Ça montre les spéciaux de la semaine sur ce qu'on achète vraiment."],
-    ["colocs", "Des colocs", "Parfait en coloc : une liste commune, et on voit ce qui est déjà au frigo."],
+    ["amis", "Un ami", "On ne se demande plus qui achète quoi : tout le monde voit la même liste."],
+    ["voisins", "Un voisin", "Ça montre les spéciaux de la semaine sur ce qu'on achète vraiment."],
+    ["colocs", "Un coloc", "Parfait en coloc : une liste commune, et on voit ce qui est déjà au frigo."],
     ["chalet", "Votre chalet ou votre camp", "Ça garde aussi ce qu'on a au chalet, séparément de la maison."],
   ];
   let offrirBilan = null; // bilan du mois à partager (mode « bilan »)
@@ -2694,7 +2694,7 @@
   let codeHai = "";
   async function ouvrirOffrir(moment, specs) {
     offrirMoment = moment || ""; offrirSpec = specs || null; if (moment !== "bilan") offrirBilan = null;
-    $("#offrir-title").textContent = moment === "bilan" ? "Partager mon bilan" : specs ? (specs.length > 1 ? "Partager les spéciaux" : "Partager ce spécial") : OFFRIR_60_JOURS ? "Offrez 60 jours gratuits à un proche" : "Faire connaître Le Commis";
+    $("#offrir-title").textContent = moment === "bilan" ? "Partager mon bilan" : specs ? (specs.length > 1 ? "Partager la sélection" : "Partager ce spécial") : OFFRIR_60_JOURS ? "Offrez 60 jours gratuits à un proche" : "Faire connaître Le Commis";
     $("#offrir-intro").innerHTML = !OFFRIR_60_JOURS ? (specs ? "Vos proches voient le rabais, et découvrent Le Commis avec votre lien." : "Vos proches découvrent Le Commis avec votre lien.") : specs ? "Vos proches voient le rabais, et peuvent essayer Le Commis <b>60 jours gratuits</b> avec votre lien." : "Vos proches reçoivent <b>60 jours gratuits</b> pour essayer Le Commis avec votre lien.";
     fermerPanneaux("#offrir"); $("#offrir").hidden = false; renderOffrir();
     $("#offrir").scrollIntoView({ block: "start", behavior: "smooth" });
@@ -2816,7 +2816,7 @@
   }
   function renderMiennes() {
     const l = retour.idees;
-    $("#idee-miennes").innerHTML = l.length ? `<h3 class="offrir-h">Vos envois</h3><ul class="idee-liste">${l.map((i) => {
+    $("#idee-miennes").innerHTML = l.length ? `<h3 class="offrir-h">Envoi</h3><ul class="idee-liste">${l.map((i) => {
       const [mot, cls] = STATUT_IDEE[i.statut] || STATUT_IDEE.recue;
       return `<li><div class="idee-tete"><span>${TYPE_IDEE[i.type] || "💬"} ${esc(new Date(i.cree).toLocaleDateString("fr-CA", { day: "numeric", month: "short" }))}</span><span class="idee-statut ${cls}">${esc(mot)}</span></div>
         <p>${esc(i.texte)}</p>${i.reponse ? `<p class="idee-rep"><b>Réponse de l'équipe :</b> ${esc(i.reponse)}</p>` : ""}</li>`;
@@ -2883,7 +2883,7 @@
       box.innerHTML = `<section class="retour-carte"><b>${i.statut === "faite" ? "🎉 Votre idée est en ligne!" : "💬 L'équipe vous a répondu"}</b>
         <p class="hint">Vous avez écrit : « ${esc(i.texte.length > 140 ? i.texte.slice(0, 140) + "…" : i.texte)} » · <b>${esc(mot)}</b></p>
         ${i.reponse ? `<p>${esc(i.reponse)}</p>` : ""}
-        <div class="row-actions"><button class="btn" type="button" data-retour="vu-idee" data-id="${i.id}">Merci!</button><button class="link" type="button" data-retour="idee">Voir mes envois</button></div></section>`;
+        <div class="row-actions"><button class="btn" type="button" data-retour="vu-idee" data-id="${i.id}">Merci!</button><button class="link" type="button" data-retour="idee">Voir l'historique</button></div></section>`;
     } else if (c.k === "nouveaute") {
       const n = c.n;
       box.innerHTML = `<section class="retour-carte"><b>✨ Nouveau : ${esc(n.titre)}</b>${n.texte ? `<p>${esc(n.texte)}</p>` : ""}
@@ -2925,6 +2925,7 @@
   });
 
   // ---------- le Commis : l'agent qui répond aux questions
+  const ECRANS_BOUTON = { produits: "Produit", speciaux: "Spécial", recettes: "Recette", membres: "Membre" }; // libellés affichés au singulier (U13); ECRANS reste la valeur notée
   const ECRANS = { accueil: "Accueil", produits: "Produits", maison: "Inventaire", liste: "Liste", speciaux: "Spéciaux", recettes: "Recettes", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
   const commis = { msgs: [], busy: false };
   function allerA(k) {
@@ -2942,7 +2943,7 @@
     let t = String(m.content || ""), go = null;
     t = t.replace(/\[\[ecran:([a-z]+)\]\]/g, (x, k) => { if (ECRANS[k]) go = k; return ""; }).trim();
     const html = esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
-    return `<div class="cad-msg ${m.role === "assistant" ? "bot" : "me"}">${html}${go && m.role === "assistant" ? `<button class="btn small cad-go" type="button" data-cadgo="${go}">Aller à : ${ECRANS[go]}</button>` : ""}</div>`;
+    return `<div class="cad-msg ${m.role === "assistant" ? "bot" : "me"}">${html}${go && m.role === "assistant" ? `<button class="btn small cad-go" type="button" data-cadgo="${go}">Aller à : ${ECRANS_BOUTON[go] || ECRANS[go]}</button>` : ""}</div>`;
   }
   function renderCommis() {
     const av = $("#commis-av"); if (av && window.CommisGuide && !av.dataset.ok) { av.innerHTML = CommisGuide.avatar(); av.dataset.ok = "1"; }
@@ -3346,7 +3347,7 @@
       if (await run(sb.from("epicerie").insert({ nom: p.nom, liste_id: l, ...(p.photo ? { photo: p.photo } : {}) }), `🛒 « ${p.nom} » remis dans « ${nomListe(l)} ».`)) scheduleReload("epicerie");
       return;
     }
-    if (e.target.closest("[data-remettre-non]")) { remettreId = null; render(); status("D'accord. Il reste dans l'onglet Produits."); return; }
+    if (e.target.closest("[data-remettre-non]")) { remettreId = null; render(); status("D'accord. Il reste dans l'onglet Produit."); return; }
     const eo = e.target.closest("[data-effacer-ok]");
     if (eo) {
       const p = state.prod.find((x) => x.id === eo.dataset.effacerOk); delOpen = null; if (!p) return;
@@ -3414,7 +3415,7 @@
     if (a) { const s = state.spec.find((x) => x.id === a.dataset.addfrom); if (s) { const p = state.prod.find((x) => norm(x.nom) === norm(s.item)); const l = listeDe(p); if (await run(sb.from("epicerie").insert({ nom: s.item, liste_id: l }), `« ${s.item} » ajouté à « ${nomListe(l)} ».`)) scheduleReload("epicerie"); } return; }
     const ig = e.target.closest("[data-ignore]");
     if (ig) { local("speciaux", () => (state.spec = state.spec.filter((x) => x.id !== ig.dataset.ignore))); await run(sb.from("speciaux").update({ ignore: true }).eq("id", ig.dataset.ignore)); return; }
-    // Spéciaux : « ✓ Dans la liste » retire l'article, comme le bouton ✓ de l'onglet Produits
+    // Spéciaux : « ✓ Dans la liste » retire l'article, comme le bouton ✓ de l'onglet Produit
     const hl = e.target.closest("[data-horsliste]");
     if (hl) {
       const art = state.liste.find((i) => String(i.id) === hl.dataset.horsliste); if (!art) return;
@@ -3915,7 +3916,7 @@
     if (error) { b.checked = !b.checked; status("Le choix n'a pas pu être enregistré. Réessayez."); }
   });
   $("#close-compte").addEventListener("click", () => { $("#compte").hidden = true; });
-  // Réglages ouvert : la page en dessous est cachée et le menu montre « Réglages »
+  // Réglages ouvert : la page en dessous est cachée et le menu montre « Réglage »
   new MutationObserver(() => {
     const ici = !$("#compte").hidden;
     document.body.classList.toggle("en-reglages", ici);
@@ -3933,8 +3934,8 @@
     const aAcheter = state.liste.filter((i) => !i.fait).length, panier = state.panier.length;
     let texte, bouton = null, action = null;
     if (panier) { texte = `${panier} article${panier > 1 ? "s" : ""} de votre facture attend${panier > 1 ? "ent" : ""} d'être approuvé${panier > 1 ? "s" : ""}.`; bouton = "Voir le panier"; action = () => showView("produits"); }
-    else if (exp) { texte = `${exp} produit${exp > 1 ? "s" : ""} ${exp > 1 ? "seront périmés" : "sera périmé"} d'ici 3 jours. On les mange en premier?`; bouton = "Voir lesquels"; action = () => showView("maison"); }
-    else if (spec) { texte = `${spec} spécia${spec > 1 ? "ux" : "l"} sur vos produits cette semaine.`; bouton = "Voir les spéciaux"; action = () => showView("speciaux"); }
+    else if (exp) { texte = `${exp} produit${exp > 1 ? "s" : ""} ${exp > 1 ? "seront périmés" : "sera périmé"} d'ici 3 jours. On les mange en premier?`; bouton = "Voir l'inventaire"; action = () => showView("maison"); }
+    else if (spec) { texte = `${spec} spécia${spec > 1 ? "ux" : "l"} sur vos produits cette semaine.`; bouton = "Ouvrir Spécial"; action = () => showView("speciaux"); }
     else if (aAcheter) { texte = `${aAcheter} article${aAcheter > 1 ? "s" : ""} sur la liste d'épicerie.`; bouton = "Voir la liste"; action = () => showView("liste"); }
     else texte = "Tout est en ordre. Touchez mon visage si vous avez une question.";
     return { titre: `${salut}${nom ? ", " + nom : ""}!`, texte, bouton, action, duree: 9000 };
@@ -3977,7 +3978,7 @@
       $("#login").hidden = false; $("#app").hidden = true; loginView("#f-foyer");
       if (!$("#in-foyer-prenom").value && session.user.nom) $("#in-foyer-prenom").value = session.user.nom;
       if (refGet()) { $("#in-code-cadeau").value = refGet(); $("#code-cadeau").open = true; }
-      $("#foyer-intro").textContent = Tour.lire().garder ? "Votre liste vous attend : il reste à nommer votre foyer. Si quelqu'un vous a déjà invité, demandez-lui plutôt de vérifier le cellulaire inscrit dans « Membres »." : `${state.userPhone ? "Le " + fmtTel(state.userPhone) : "L'adresse " + state.userEmail} n'appartient à aucun foyer. Créez le vôtre : c'est gratuit pour l'instant. Si quelqu'un vous a invité, demandez-lui de vérifier le cellulaire inscrit dans « Membres ».`;
+      $("#foyer-intro").textContent = Tour.lire().garder ? "Votre liste vous attend : il reste à nommer votre foyer. Si quelqu'un vous a déjà invité, demandez-lui plutôt de vérifier le cellulaire inscrit dans « Membre »." : `${state.userPhone ? "Le " + fmtTel(state.userPhone) : "L'adresse " + state.userEmail} n'appartient à aucun foyer. Créez le vôtre : c'est gratuit pour l'instant. Si quelqu'un vous a invité, demandez-lui de vérifier le cellulaire inscrit dans « Membre ».`;
       return;
     }
     const { data: foyer } = await sb.from("foyers").select("*").maybeSingle();

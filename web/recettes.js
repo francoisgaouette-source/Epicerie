@@ -6,7 +6,7 @@
   let ctx = null, base = [], perso = [], catalogue = null, chargement = null, favoris = new Set(), favorisCharges = false, journal = [];
   // Où on est dans la bibliothèque
   const S = { ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null, retrait: null, brouillon: null, lecture: "", erreur: "", retour: "biblio", vues: [] };
-  const COLL = { "30min": ["⏱", "En 30 minutes"], "garde-manger": ["🥫", "Garde-manger"], restants: ["♻️", "Restants"], speciaux: ["🏷", "Autour des spéciaux"], vege: ["🥦", "Végétarien"] };
+  const COLL = { "30min": ["⏱", "En 30 minutes"], "garde-manger": ["🥫", "Garde-manger"], restants: ["♻️", "Reste"], speciaux: ["🏷", "Autour du spécial"], vege: ["🥦", "Végétarien"] };
   const BASE = ["sel", "poivre", "eau"]; // jamais « à acheter »
   // Mots qui précisent un ingrédient sans changer ce qu'on cherche à la maison
   const PRECISIONS = new Set(["de", "du", "des", "en", "ou", "avec", "a", "au", "aux", "le", "la", "les", "poitrines", "poitrine", "filets", "filet", "hauts", "cuisse",
@@ -163,20 +163,20 @@
         && (!S.f30 || (r.temps.total && r.temps.total <= 30)) && (!S.fveg || r.etiquettes.includes("vegetarien")) && (!S.fai || !a.manque.length) && (!S.coll || r.collection === S.coll)
           && (!S.fne || !historique(r.id).n) && (!S.fpref || prefere(r.id)))
       .sort((x, y) => y.a.score - x.a.score);
-    return `<div class="rc-tete"><h2>Recettes</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter une recette</button></div>
-      <div><button class="link" type="button" data-rc-mes>★ Mes recettes (${mesRecettes().length})</button></div>
+    return `<div class="rc-tete"><h2>Recette</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter une recette</button></div>
+      <div><button class="link" type="button" data-rc-mes>★ Mon carnet (${mesRecettes().length})</button></div>
       ${q || S.f30 || S.fveg || S.fai || S.fne || S.fpref || S.coll ? "" : vueCeSoir(maison)}
       <label class="hint" for="rc-q">Chercher un plat ou un ingrédient</label>
       <input id="rc-q" class="rc-rech" type="search" placeholder="ex. brocoli, pâtes, tacos" value="${esc(S.q)}" autocomplete="off">
-      <div class="rc-puces" role="group" aria-label="Filtres">
+      <div class="rc-puces" role="group" aria-label="Filtre">
         <button class="rc-puce" type="button" data-rc-f="f30" aria-pressed="${S.f30}">30 min ou moins</button>
         <button class="rc-puce" type="button" data-rc-f="fveg" aria-pressed="${S.fveg}">Végétarien</button>
         <button class="rc-puce" type="button" data-rc-f="fai" aria-pressed="${S.fai}">Avec ce que j'ai</button>
-        <button class="rc-puce" type="button" data-rc-f="fpref" aria-pressed="${S.fpref}">Vos préférées</button>
+        <button class="rc-puce" type="button" data-rc-f="fpref" aria-pressed="${S.fpref}">Préférée</button>
         <button class="rc-puce" type="button" data-rc-f="fne" aria-pressed="${S.fne}">À essayer</button></div>
-      <div class="rc-puces" role="group" aria-label="Collections">${Object.entries(COLL).map(([c, [ico, t]]) => `<button class="rc-puce" type="button" data-rc-coll="${c}" aria-pressed="${S.coll === c}"><span aria-hidden="true">${ico}</span> ${t}</button>`).join("")}</div>
+      <div class="rc-puces" role="group" aria-label="Collection">${Object.entries(COLL).map(([c, [ico, t]]) => `<button class="rc-puce" type="button" data-rc-coll="${c}" aria-pressed="${S.coll === c}"><span aria-hidden="true">${ico}</span> ${t}</button>`).join("")}</div>
       ${res.length ? `<p class="hint rc-nb">${res.length} recette${res.length > 1 ? "s" : ""}, les plus faciles ce soir en premier</p><ul class="rc-res">${res.map(({ r, a }) => carte(r, a)).join("")}</ul>`
-        : `<div class="rc-vide"><p>Aucune recette avec ces choix.</p><button class="btn ghost" type="button" data-rc-vider>Retirer les filtres</button><p class="hint">Ou essayez un autre ingrédient.</p></div>`}`;
+        : `<div class="rc-vide"><p>Aucune recette avec ces choix.</p><button class="btn ghost" type="button" data-rc-vider>Tout effacer</button><p class="hint">Ou essayez un autre ingrédient.</p></div>`}`;
   }
 
   // ---------- « Ce soir, Catherine a trouvé » : un souper proposé d'après la réserve, avec le classement de la bibliothèque (aucune IA)
@@ -240,7 +240,7 @@
   const mesRecettes = () => catalogue.filter((r) => r.perso || favoris.has(r.id));
   function vueMes(maison) {
     const fs = mesRecettes();
-    return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recettes</button><button class="btn" type="button" data-rc-ajout>＋ Ajouter une recette</button></div><h2>Mes recettes</h2>
+    return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recette</button><button class="btn" type="button" data-rc-ajout>＋ Ajouter une recette</button></div><h2>Mon carnet</h2>
       <p class="hint">Vos recettes et vos favoris : tout le foyer les voit.</p>
       ${fs.length ? `<ul class="rc-res">${fs.map((r) => carte(r, analyse(r, maison))).join("")}</ul>` : `<div class="rc-vide"><p>Touchez ☆ sur une recette pour la garder ici, ou ajoutez la vôtre.</p></div>`}`;
   }
@@ -254,8 +254,8 @@
       <div class="rc-ajout">
         <section><h3>Depuis le web</h3><p class="hint">Collez l'adresse de la page où se trouve la recette.</p>
           <div class="rc-lien"><input id="rc-url" type="url" inputmode="url" placeholder="https://…" aria-label="Adresse de la recette" autocomplete="off" value="${ctx.esc(S.url || "")}"><button class="btn" type="button" data-rc-lire-web>Lire la recette</button></div></section>
-        <section><h3>Depuis des photos</h3><p class="hint">Un livre, une fiche de grand-maman, une capture d'écran : jusqu'à 4 photos.</p>
-          <button class="btn" type="button" data-rc-photos>Choisir des photos</button><input id="rc-fichiers" type="file" accept="image/*" multiple hidden></section>
+        <section><h3>Depuis une photo</h3><p class="hint">Un livre, une fiche de grand-maman, une capture d'écran : jusqu'à 4 photos.</p>
+          <button class="btn" type="button" data-rc-photos>Choisir une photo</button><input id="rc-fichiers" type="file" accept="image/*" multiple hidden></section>
         <section><h3>À la main</h3><p class="hint">Écrivez vous-même les ingrédients et les étapes.</p>
           <button class="btn ghost" type="button" data-rc-ecrire>Écrire la recette</button></section>
       </div>`}`;
@@ -283,10 +283,10 @@
           <label><span>Préparation (min)</span><input data-ed="preparation" inputmode="numeric" value="${val(b.temps.preparation || "")}"></label>
           <label><span>Cuisson (min)</span><input data-ed="cuisson" inputmode="numeric" value="${val(b.temps.cuisson || "")}"></label></div>
         <label class="rc-ed-vege"><input type="checkbox" data-ed="vegetarien" ${b.vegetarien ? "checked" : ""}><span>Végétarienne</span></label>
-        <div><h3>Ingrédients</h3><span class="rc-et">Quantité, unité, ingrédient</span>
+        <div><h3>Ingrédient</h3><span class="rc-et">Quantité, unité, ingrédient</span>
           ${b.ingredients.map((i, k) => `<div class="rc-ed-ing"><input data-ed-i="${k}" data-c="quantite" inputmode="decimal" aria-label="Quantité" value="${val(i.quantite)}"><input data-ed-i="${k}" data-c="unite" maxlength="30" aria-label="Unité" value="${esc(i.unite || "")}"><input data-ed-i="${k}" data-c="libelle" maxlength="200" aria-label="Ingrédient" value="${esc(i.libelle + (i.preparation ? ", " + i.preparation : ""))}"><button class="rc-x" type="button" data-rc-ing-x="${k}" aria-label="Retirer cet ingrédient">✕</button></div>`).join("")}
           <button class="link" type="button" data-rc-ing-plus>＋ Un ingrédient</button></div>
-        <label><h3>Étapes</h3><span>Une étape par ligne</span><textarea data-ed="etapes" rows="${Math.min(16, Math.max(5, b.etapes.length * 2 + 1))}">${esc(b.etapes.join("\n"))}</textarea></label>
+        <label><h3>Étape</h3><span>Une étape par ligne</span><textarea data-ed="etapes" rows="${Math.min(16, Math.max(5, b.etapes.length * 2 + 1))}">${esc(b.etapes.join("\n"))}</textarea></label>
         ${S.erreur ? `<p class="rc-erreur" role="alert">${esc(S.erreur)}</p>` : ""}
         <div class="row-actions"><button class="btn" type="button" data-rc-garder>Garder la recette</button><button class="link" type="button" data-rc-annuler>Annuler</button></div>
       </div>`;
@@ -301,7 +301,7 @@
     const { data, error } = await q.select("id, fiche, source, cree").single();
     if (error || !data) { S.erreur = "La recette n'a pas été gardée. Réessayez."; return afficher(); }
     const r = versFiche(data); perso = [r].concat(perso.filter((x) => x.id !== r.id)); assembler();
-    S.brouillon = null; S.erreur = ""; ouvrirFiche(r.id); ctx.status("Gardée dans Mes recettes, pour tout le foyer.");
+    S.brouillon = null; S.erreur = ""; ouvrirFiche(r.id); ctx.status("Gardée dans Mon carnet, pour tout le foyer.");
   }
   async function supprimer(r) {
     if (!confirm(`Supprimer « ${r.titre} » pour tout le foyer? On ne pourra pas la reprendre.`)) return;
@@ -324,19 +324,19 @@
         ${note || i.deja_cuit ? `<small>${esc(note)}${i.deja_cuit ? (note ? " · " : "") + "restant déjà cuit" : ""}</small>` : ""}${boutons ? `<span class="rc-subs">${boutons}</span>` : ""}</span></li>`;
     }).join("");
     const nb = a.manque.length;
-    return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recettes</button></div>
+    return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recette</button></div>
       <h2 class="rc-titre">${esc(r.titre)}</h2>
       <p class="hint">${[r.temps.total ? `${r.temps.total} min (préparation ${r.temps.preparation}, cuisson ${r.temps.cuisson})` : "", r.etiquettes.includes("vegetarien") ? "végétarien" : ""].filter(Boolean).join(" · ")}</p>
       <div>${a.raisons.map(([c, t]) => `<span class="rc-chip ${c}">${esc(t)}</span>`).join("")}</div>
       <div class="rc-actions">
-        <div class="rc-port" role="group" aria-label="Portions"><button type="button" data-rc-port="${r.perso ? -1 : -2}" aria-label="Moins de portions">−</button><b>${S.portions} portion${S.portions > 1 ? "s" : ""}</b><button type="button" data-rc-port="${r.perso ? 1 : 2}" aria-label="Plus de portions">+</button></div>
-        <button class="rc-fav" type="button" data-rc-fav aria-pressed="${fav}">${fav ? "★ Favori" : "☆ Ajouter aux favoris"}</button></div>
+        <div class="rc-port" role="group" aria-label="Portions"><button type="button" data-rc-port="${r.perso ? -1 : -2}" aria-label="Une portion de moins">−</button><b>${S.portions} portion${S.portions > 1 ? "s" : ""}</b><button type="button" data-rc-port="${r.perso ? 1 : 2}" aria-label="Une portion de plus">+</button></div>
+        <button class="rc-fav" type="button" data-rc-fav aria-pressed="${fav}">${fav ? "★ Favori" : "☆ Favori"}</button></div>
       ${S.portions > 2 && r.pour_doubler ? `<p class="mix rc-doubler">💡 ${esc(r.pour_doubler)}</p>` : ""}
-      <h3>Ingrédients</h3><ul class="list rc-ings">${ing}</ul>
+      <h3>Ingrédient</h3><ul class="list rc-ings">${ing}</ul>
       <div class="row-actions"><button class="btn" type="button" data-rc-manque ${nb ? "" : "disabled"}>${nb ? `🛒 Ajouter ce qui manque à la liste (${nb})` : a.verif.length ? "Vérifiez ce que vous avez" : "Rien à acheter"}</button>
         <button class="btn ghost" type="button" data-rc-cuisine>🍳 On l'a cuisiné</button></div>
       ${vueCuisine(r)}
-      <h3>Étapes</h3><ol class="rc-etapes">${r.etapes.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      <h3>Étape</h3><ol class="rc-etapes">${r.etapes.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       ${r.perso ? `${/^https?:\/\//i.test(r.provenance.source) ? `<p class="hint rc-source">Tirée de <a href="${esc(r.provenance.source)}" target="_blank" rel="noopener noreferrer">${esc(r.provenance.source.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0])}</a></p>` : ""}
         <div class="row-actions"><button class="btn ghost" type="button" data-rc-modifier>✎ Modifier</button><button class="link danger-txt" type="button" data-rc-supprimer>Supprimer</button></div>` : `<p class="hint">${esc(r.provenance.source)}.</p>`}`;
   }
@@ -447,7 +447,7 @@
       : ctx.sb.from("recettes_favoris").upsert({ recette_id: id }, { onConflict: "foyer_id,recette_id", ignoreDuplicates: true });
     const { error } = await req;
     if (error) { if (avait) favoris.add(id); else favoris.delete(id); afficher(); ctx.status("Le favori n'a pas été enregistré. Réessayez."); }
-    else ctx.status(avait ? "Retirée de Mes recettes." : "Ajoutée à Mes recettes, pour tout le foyer.");
+    else ctx.status(avait ? "Retirée de Mon carnet." : "Ajoutée à Mon carnet, pour tout le foyer.");
   }
 
   function brancher() {
