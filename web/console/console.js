@@ -2053,36 +2053,61 @@
     try { const d = await C.pont({ action: "ajouter", nom, site }); S.items.push(d.jeu); S.ajout = false; S.etape = "banque"; toast(`« ${nom} » est dans la banque.`); rendre(); }
     catch (er) { toast(er.message, true); }
   });
-  // Opérations : ce qui fait tourner l’app au quotidien, seulement ce qui existe vraiment pour elle
-  function sectionOperations(k) {
-    const d = etat.d || {};
-    if (k === "fanion") {
-      const o = OPS_FANION.some(([x]) => x === etat.fanionOps) && etat.fanionOps !== "terrains" ? etat.fanionOps : "envois";
-      return pillsOpsFanion(o) + (o === "sources" ? sectionSources() : opsEnvoisFanion());
-    }
-    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (pageApp(etat.vue)) rendre(); }), 0); }
+  // Opérations : la même structure pour toutes les apps (Francois, 16 décembre 2026) : cinq pastilles, toujours dans cet ordre.
+  // Une pastille vide reste visible et dit pourquoi; l’app ouvre sur la première qui a quelque chose à faire.
+  // Le catalogue du Fanion (les terrains) reste sa propre page, avec les mêmes pastilles en haut.
+  const OPS = [["catalogue", "Catalogue"], ["envois", "Envois et problèmes"], ["trouvailles", "Trouvailles"], ["animations", "Animations"], ["sources", "Sources"]];
+  const A_TRAITER = ["recu", "banque", "creation", "produit"];
+  function donneesOps(k) {
+    const d = etat.d || {}, C = CIRCUITS[k];
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (pageApp(etat.vue) || etat.vue === "terrains") rendre(); }), 0); }
     if (etat.trouv === undefined) setTimeout(chargerTrouvailles, 0);
-    const env = envoisCrm().filter((e) => cleApp(e.app) === k), pbs = problemesCrm().filter((p) => cleApp(p.app) === k && p.statut === "ouvert");
+    if (C && !circ(k).charge && !circ(k).en) setTimeout(() => chargerCircuit(k, C), 0);
+    if (k === "fanion" && SRC.liste === null) setTimeout(chargerSources, 0);
     const trouv = (etat.trouv || []).filter((x) => x.app === k && !x.destination && x.statut === "nouvelle");
     const an = (((d.compte || {}).idees_animation) || []).filter((x) => x.app === k);
-    const parEtape = ONGLETS_ANIM.map(([e, m]) => [m.replace(/^\d\. /, ""), an.filter((x) => ongletAnim(x.etape) === e).length]).filter(([, n]) => n);
-    const parts = [
-      CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k]) : "", // La Donne : le circuit des jeux (engin commun, 14 décembre 2026)
-      env.length || pbs.length ? section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur.",
-        (pbs.length ? `<p class="note alerte">${pl(pbs.length, "envoi en échec à régler", "envois en échec à régler")} : voir En cours.</p>` : "") + tableEnvois(env, "Aucun envoi noté.")) : "",
-      trouv.length ? section("Trouvailles à traiter", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).", liste(trouv.map((x) => ficheTrouvaille(x)), "")) : "",
-      an.length ? section("Animations", parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + ".", `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`) : "",
-    ].filter(Boolean);
-    return parts.length ? parts.join("") : section("Opérations", "", `<p class="vide">Rien à faire tourner pour l’instant : ni envois, ni trouvailles, ni animations pour cette app.${etat.crm && etat.trouv !== undefined ? "" : " Lecture…"}</p>`);
+    const pbs = etat.crm ? problemesCrm().filter((p) => cleApp(p.app) === k && p.statut === "ouvert") : null;
+    const cat = C ? (circ(k).charge ? circ(k).items.filter((x) => A_TRAITER.includes(x.etape)).length : null)
+      : k === "fanion" ? (REP.charge && TERR.charge ? REP.clubs.filter((c) => A_TRAITER.includes(etapeTerr(c))).length + TERR.demandes.length : null) : 0;
+    const nb = { catalogue: cat, envois: pbs ? pbs.length : null, trouvailles: etat.trouv === undefined ? null : trouv.length,
+      animations: an.filter((x) => !["publiee", "ecartee"].includes(ongletAnim(x.etape))).length, sources: k === "fanion" ? (SRC.liste ? SRC.liste.length : null) : 0 };
+    return { trouv, an, nb };
   }
-  const pillsOpsFanion = (o) => `<div class="filtres" role="group" aria-label="Opérations du Fanion">${OPS_FANION.map(([x, m]) => x === "terrains"
-    ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}</button>`
-    : `<button class="filtre" type="button" data-fanion-ops="${x}" aria-pressed="${o === x}">${m}</button>`).join("")}</div>`;
-  function opsEnvoisFanion() {
-    const env = etat.crm ? envoisCrm().filter((e) => e.app === "fanion") : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
-    return section("Invitations envoyées", "Les textos d’invitation du Fanion, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
-      !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
-        tableEnvois(env, "Aucun envoi noté pour l’instant. Les prochaines invitations du Fanion paraîtront ici.")) + sectionEnvoisEchec();
+  function choixOps(k, nb) {
+    const deja = (etat.ops || {})[k];
+    if (deja) return deja;
+    // La première pastille qui a quelque chose à faire (pas Sources, qui est une liste de réglages)
+    const p = OPS.find(([x]) => x !== "sources" && !(k === "fanion" && x === "catalogue") && nb[x] > 0);
+    return p ? p[0] : k === "fanion" ? "envois" : "catalogue";
+  }
+  const pillsOps = (k, o, nb) => `<div class="filtres" role="group" aria-label="Opérations de ${esc(nomApp[k] || k)}">${OPS.map(([x, m]) => {
+    const n = nb && nb[x] != null ? ` (${nb[x]})` : "";
+    return k === "fanion" && x === "catalogue"
+      ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}${n}</button>`
+      : `<button class="filtre" type="button" data-ops="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
+  function sectionOperations(k) {
+    const { trouv, an, nb } = donneesOps(k), o = choixOps(k, nb);
+    const corps = {
+      catalogue: () => CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k])
+        : section("Catalogue", "Le contenu que l’équipe ajoute dans l’app : Reçus, Banque, Création, Produits, Publiés, Écartés.", `<p class="vide">Aucun catalogue géré par la console pour cette app : son contenu ne passe pas encore par ce circuit.</p>`),
+      envois: () => opsEnvois(k),
+      trouvailles: () => section("Trouvailles", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).",
+        etat.trouv === undefined ? `<p class="charge">Lecture…</p>` : liste(trouv.map((x) => ficheTrouvaille(x)), "Aucune trouvaille à traiter pour cette app.")),
+      animations: () => {
+        const parEtape = ONGLETS_ANIM.map(([e, m]) => [m.replace(/^\d\. /, ""), an.filter((x) => ongletAnim(x.etape) === e).length]).filter(([, n]) => n);
+        return section("Animations", parEtape.length ? parEtape.map(([m, n]) => `${m} : ${n}`).join(" · ") + "." : "",
+          (an.length ? "" : `<p class="vide">Aucune animation pour cette app.</p>`) + `<p><button class="lien" type="button" data-vue="contenu">Ouvrir Contenu › Animations</button></p>`);
+      },
+      sources: () => k === "fanion" ? sectionSources()
+        : section("Sources", "Les sites que Samuel consulte en premier pour cette app.", `<p class="vide">Aucune source : Samuel ne fait pas de recherche pour cette app.</p>`),
+    };
+    return pillsOps(k, o, nb) + corps[o]();
+  }
+  function opsEnvois(k) {
+    const env = etat.crm ? envoisCrm().filter((e) => cleApp(e.app) === k) : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
+    return section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
+      !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "envois en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
+        tableEnvois(env, "Aucun envoi noté pour cette app.")) + sectionEnvoisEchec(k);
   }
   // En haut de l’Aperçu : le statut de l’app et ce qui vous attend pour elle (tiré de À faire)
   function enBrefApp(d, k) {
@@ -2097,7 +2122,6 @@
   // Plus de bouton « Brief » en haut (Francois, 12 décembre 2026) : une seule rangée d’onglets sur chaque page d’app,
   // la page de l’app d’abord (Aperçu; Le Fanion : Résumé, Envois et problèmes, Sources de Samuel), puis ses documents.
   // Standard de Francois (12 décembre 2026) : Aperçu · Brief · Fonctionnalités · Feuille de route · Opérations, pour chaque app (Le Fanion compris)
-  const OPS_FANION = [["envois", "Envois et problèmes"], ["terrains", "Terrains"], ["sources", "Sources de Samuel"]]; // Sources après Terrains (Francois, 12 décembre 2026)
   const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalités"], ["feuille", "Feuille de route"], ["docs", "Idées et documents reçus"]] : [["fonctions", "Fonctionnalités"]];
   function ongletsApp(k, choisi) {
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
@@ -4624,9 +4648,9 @@
       ""; // Avis des testeurs : Messages › Bêta; « Envois en échec » : dans Outils › Infra depuis le 12 décembre 2026
   }
   // Envois en échec : un problème s'ouvre tout seul quand un texto n'arrive pas; il se règle seul si un renvoi réussit
-  function sectionEnvoisEchec() {
+  function sectionEnvoisEchec(k) {
     if (!etat.crm) return section("Envois en échec", "", `<p class="charge">Lecture…</p>`);
-    const ps = problemesCrm(), ouverts = ps.filter((p) => p.statut === "ouvert"), regles = ps.filter((p) => p.statut === "regle");
+    const ps = problemesCrm().filter((p) => !k || cleApp(p.app) === k), ouverts = ps.filter((p) => p.statut === "ouvert"), regles = ps.filter((p) => p.statut === "regle");
     const env = new Map(envoisCrm().map((e) => [e.id, e]));
     const orgDe = (e) => e && e.groupe && orgsCrm().find((o) => o.groupe === e.groupe);
     const ligne = (p) => { const e = env.get(p.envoi), o = orgDe(e);
@@ -5065,7 +5089,7 @@
     const contenu = autreMarque && v === "applications" ? vueMarqueApps(d, nomMarque)
       : autreMarque && (estApp || !COMMUNES.includes(v)) // page d’une autre marque : vide, sans lire les données de L’Établi
       ? section(nomMarque, "", `<p class="vide">« ${esc(nomMarque)} » : rien n’est encore branché dans la console. Cette page se remplira quand ses apps le seront.</p><p class="note">Finance, Infra, Engins, Journal et Accès sont communs à toutes les marques.</p>`)
-      : terrains ? ongletsApp("fanion", "operations") + pillsOpsFanion("terrains") + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
+      : terrains ? ongletsApp("fanion", "operations") + pillsOps("fanion", "catalogue", donneesOps("fanion").nb) + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + bandeauDep() + contenu;
     // Les boutons marqués « data-monter » vont en haut à droite, à côté du titre de la page (CRM, Francois, 12 décembre 2026)
@@ -5317,7 +5341,7 @@
   // Filtres propres aux écrans : application (La Vigie, GTM), sous-onglets (Soutien, Finance, GTM, CRM)
   $("#page").addEventListener("change", (e) => { if (e.target.matches("[data-filtre-app]")) { etat.app = e.target.value; etat.brouillonOuvert = null; rendre(); const s = $("#page [data-filtre-app]"); if (s) s.focus(); } });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-fanion-ops]"); if (!b) return;
+    const b = e.target.closest("[data-vue],[data-crm-onglet],[data-crm-app],[data-crm-org],[data-idees-source],[data-filtre-beta],[data-filtre-probleme],[data-filtre-aiguillage],[data-filtre-apps],[data-ops]"); if (!b) return;
     if (b.dataset.vue) return aller(b.dataset.vue);
     if (b.dataset.crmOnglet) { etat.crmOnglet = b.dataset.crmOnglet; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); return; }
     if (b.hasAttribute("data-crm-app")) { etat.crmApp = b.dataset.crmApp || ""; etat.crmOnglet = "utilisateurs"; etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.vue = "crm"; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
@@ -5328,7 +5352,7 @@
     if (b.dataset.filtreProbleme) { etat.filtreProbleme = b.dataset.filtreProbleme; rendre(); }
     if (b.dataset.filtreApps) { etat.filtreApps = b.dataset.filtreApps; rendre(); }
     // Depuis la page Terrains (une page à part), il faut revenir à l’onglet Opérations du Fanion : avant, la pastille ne faisait rien (Francois, 12 décembre 2026)
-    if (b.dataset.fanionOps) { etat.fanionOps = b.dataset.fanionOps; if (etat.vue !== "fanion" || etat.appOnglet !== "brief" || etat.briefOnglet !== "operations") return aller("fanion/operations"); rendre(); }
+    if (b.dataset.ops) { const k = b.dataset.app; (etat.ops = etat.ops || {})[k] = b.dataset.ops; if (etat.vue !== k || etat.appOnglet !== "brief" || etat.briefOnglet !== "operations") return aller(`${k}/operations`); rendre(); }
   });  // Banque de terrains du Fanion
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-terr]"); if (b) { e.preventDefault(); gesteTerrain(b); } });
   $("#page").addEventListener("submit", (e) => { if (e.target.id === "f-terrain") { e.preventDefault(); enregistrerTerrain(); } });
