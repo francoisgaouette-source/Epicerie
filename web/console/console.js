@@ -5297,6 +5297,9 @@
       d.fanion = fa.status === "fulfilled" ? fa.value : { pret: false, erreur: fa.reason.message, groupes: [], avis: [], demandes: [] };
       d.seuilvoute = se.status === "fulfilled" ? se.value : { seuil: [], voute: [], erreur: se.reason.message };
       d.compte = co.status === "fulfilled" ? co.value : { comptes: [], apps: [], erreur: co.reason.message };
+      // Les animations des jeux et des tournois (jeu-*, comp-*) sont dans le code du Fanion, sans adresse d’aperçu :
+      // le bêta les montre quand même avec ?apercu=<clé> (Francois, 16 décembre 2026 : « pourquoi aperçu n’a pas d’animation »)
+      for (const a of d.compte.animations || []) if (!a.apercu_url && /^(jeu|comp)-/.test(a.cle || "")) a.apercu_url = `https://beta.lefanion.ai/?apercu=${encodeURIComponent(a.cle)}`;
       d.retour.idees = [...(d.retour.idees || []), ...ideesDuCompte(d.compte.idees)].sort((a, b) => t(b.cree) - t(a.cree));
       d.tiroir = ti.status === "fulfilled" ? ti.value : { foyers: [], paiements: [], erreur: ti.reason.message };
       d.gousset = go.status === "fulfilled" ? go.value : { comptes: [], demandes: [], erreur: go.reason.message };
