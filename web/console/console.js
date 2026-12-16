@@ -3781,11 +3781,13 @@
     const toutes = APPS.map(([k]) => [k, chiffresApp(d, k)]);
     const F = [["toutes", "Toutes", () => true], ["inscrits", "Avec inscriptions", ([, x]) => x.inscrits > 0], ["dev", "Dev", ([k]) => statut[k] === "dev"], ["beta", "Bêta", ([k]) => statut[k] === "beta"], ["enligne", "En ligne", ([k]) => statut[k] === "enligne"], ["veille", "En veille", ([k]) => statut[k] === "veille"], ["sans", "Sans statut", ([k]) => statut[k] === "sans"]].filter(([k], n) => n < 2 || APPS.some(([a]) => statut[a] === k));
     const f = F.find(([k]) => k === etat.filtreApps) || F[0];
+    // « Chercher une app » (Francois, 16 décembre 2026) : filtre les cartes sans redessiner la page
+    const trouveApp = (k) => !etat.chercheApps || sansAccent(nomApp[k] || k).includes(sansAccent(etat.chercheApps));
     const carte = ([k, x]) => {
       const fa = k === "fanion" ? activationFanion() : null;
       const vals = x.horsConsole || x.erreur ? `<p class="gris">${esc(x.horsConsole || `Données illisibles : ${x.erreur}`)}</p>`
         : `<div class="vals"><div><b>${x.inscrits}</b><span>${esc(x.mot)}</span></div><div><b>${x.nouveaux}</b><span>en 30 jours</span></div></div>`;
-      return `<article class="app-carte">
+      return `<article class="app-carte" data-nom-app="${esc(sansAccent(nomApp[k] || k))}"${trouveApp(k) ? "" : " hidden"}>
         <button class="haut" data-aller="${k}">${symboleApp(k)}<b>${esc(nomApp[k] || k)}</b>${tamponStatut(statut[k])}</button>
         ${vals}
         <div class="bas">${fa ? `Activation : ${fa.cellule}` : "Activation : événement utile à définir"}</div>
@@ -3795,8 +3797,9 @@
     const vus = toutes.filter(f[2]);
     return `<section class="section">${tuiles(d)}</section>` +
       (d.betasErreur ? `<p class="vide alerte">Les adresses bêta n’ont pas pu être vérifiées. Rechargez la page pour réessayer.</p>` : "") +
-      section("Liste", "Chaque app, ses inscriptions et son activation. Un clic sur le nom ouvre sa fiche.",
+      section("Liste", "", // phrase d’explication retirée (Francois, 16 décembre 2026)
         `<div class="filtres" role="group" aria-label="Filtrer les applications">${F.map(([k, m, g]) => `<button class="filtre" data-filtre-apps="${k}" aria-pressed="${f[0] === k}">${m} <span class="n">${toutes.filter(g).length}</span></button>`).join("")}</div>` +
+        `<div class="filtres terr-outils"><input type="search" id="cherche-apps" data-cherche-apps placeholder="Chercher une app" value="${esc(etat.chercheApps || "")}" aria-label="Chercher une app"></div>` +
         (vus.length ? `<div class="grille-apps">${vus.map(carte).join("")}</div>` : `<p class="vide">Aucune app dans ce filtre.</p>`)) +
       (etat.role === "proprio" ? vueBetaDirect(d) : "") + // Bêta en direct déplacé sous la liste des apps (Francois, 15 décembre 2026) // « En préparation » et « Clubs pilotes » retirés (Francois, 12 décembre 2026)
       bandeauErreur(c, "Compte L’Établi"); // « Comptes L’Établi » retiré; « Statut des apps » : sur l’Aperçu de chaque app (Francois, 12 décembre 2026)
@@ -4031,6 +4034,8 @@
     } finally { if (x.isConnected) { x.disabled = false; x.value = ""; } }
   });
   $("#page").addEventListener("input", (e) => {
+    if (e.target.dataset && "chercheApps" in e.target.dataset) { etat.chercheApps = e.target.value.trim(); const q = sansAccent(etat.chercheApps);
+      document.querySelectorAll(".grille-apps .app-carte").forEach((c) => { c.hidden = !!q && !c.dataset.nomApp.includes(q); }); return; }
     const cle = e.target.dataset && e.target.dataset.eeCherche; if (!cle) return;
     ECRANS[cle].cherche = e.target.value; ECRANS[cle].coches.clear(); const pos = e.target.selectionStart; rendre();
     const f = document.getElementById(`ee-cherche-${cle}`); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
