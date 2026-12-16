@@ -626,7 +626,6 @@
       section("Paiements reçus", "", table([{ t: "Client" }, { t: "Foyer" }, { t: "Reçu" }, { t: "Montant", n: 1 }, { t: "État" }],
         c.paiements.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(p.foyer || "Non relié"), esc(moment(p.cree)), esc(argent(p.montant, p.devise)), p.active ? `<span class="tampon">Activé</span>` : `<span class="tampon attente">À relier</span>`]),
         "Aucun paiement pour l'instant. Les paiements Stripe du Commis s'inscriront ici dès l'ouverture des ventes.")) +
-      section("Avis", "", liste(c.avis.map((a) => ficheAvis(a, "commis")), "Aucun avis reçu pour l'instant.")) +
       section("Questions posées au Commis", "Ce que les membres demandent à l'assistant dans l'app. Une question qui revient souvent montre un endroit où l'app accroche.",
         liste(q.map(ficheQuestion), "Aucune question notée pour l'instant. Elles s'inscrivent ici à mesure que les membres en posent."));
   }
@@ -639,8 +638,8 @@
     if (!TERR.charge && !TERR.en) setTimeout(chargerTerrains, 0);
     // Depuis le 9 décembre 2026 : un seul onglet « Terrains » (banque et répertoire réunis)
     if (etat.appOnglet === "brief") return sectionBrief("fanion"); // Brief, Fonctionnalités, Feuille de route, Opérations
-    const onglets = ongletsApp("fanion", "apercu") + enBrefApp(d, "fanion");
-    return onglets + relier +
+    const onglets = ongletsApp("fanion", "apercu");
+    return onglets + relier + apresTuiles(enBrefApp(d, "fanion"),
       `<section class="section">${chiffres([[gr.length, gr.length > 1 ? "groupes inscrits" : "groupe inscrit"], [gr.filter((x) => x.e.cle === "paye").length, "au forfait Groupe"], [gr.reduce((s, x) => s + (Number(x.g.joueurs) || 0), 0), "joueurs"], [gr.filter((x) => Date.now() - t(x.g.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
       section("Groupes et forfaits", "Après un paiement Stripe, le courriel de Stripe donne le nom du groupe : activez-le ici pour lui ouvrir 32 joueurs pendant 12 mois.",
         table([{ t: "Groupe" }, { t: "Inscrit" }, { t: "Forfait" }, { t: "Joueurs", n: 1 }, { t: "Parties", n: 1 }, { t: "Dernière partie" }, { t: "Gestes" }],
@@ -648,10 +647,19 @@
             `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, `${g.joueurs ?? "?"} / ${e.max}`, g.parties ?? (f.pret ? 0 : "?"), g.derniere_partie ? esc(ilYA(g.derniere_partie)) : f.pret ? "aucune" : "?",
             f.pret ? `<div class="gestes"><button class="lien" data-groupe="${esc(g.id)}" data-geste="activer">${e.cle === "paye" ? "Ajouter 12 mois" : "Activer le forfait Groupe"}</button>${g.plan === "groupe" ? `<button class="lien" data-groupe="${esc(g.id)}" data-geste="retirer">Retirer le forfait</button>` : ""}</div>` : ""]),
           "Aucun groupe inscrit pour l'instant.")) +
-      section("Avis", "", liste(f.avis.map((a) => ficheAvis(a, "fanion")), "Aucun avis reçu pour l'instant.")) +
       (f.pret ? section("Demandes de jeux", "", liste(f.demandes.map(ficheDemande), "Aucune demande de jeu en attente.")) : "") +
       section("Questions posées au Caddie", "Ce que les joueurs demandent à l'assistant dans l'app.",
-        liste(q.map(ficheQuestion), "Aucune question notée pour l'instant. Elles s'inscrivent ici à mesure que les joueurs en posent."));
+        liste(q.map(ficheQuestion), "Aucune question notée pour l'instant. Elles s'inscrivent ici à mesure que les joueurs en posent.")));
+  }
+  // Aperçu d’une app (Francois, 16 décembre 2026) : « Ce qui vous attend » sous les tuiles de chiffres, plus au-dessus
+  function apresTuiles(bref, html) {
+    const debut = '<section class="section">', i = html.indexOf("</section>");
+    return html.startsWith(debut) && i >= 0 ? html.slice(0, i + 10) + bref + html.slice(i + 10) : bref + html;
+  }
+  // Les avis des membres sont dans l’onglet Bêta de l’app, plus dans l’Aperçu (Francois, 16 décembre 2026)
+  function avisApp(d, k) {
+    const src = k === "fanion" ? (d.fanion || {}).avis : k === "commis" ? (d.commis || {}).avis : null;
+    return src ? section("Avis", "", liste(src.map((a) => ficheAvis(a, k)), "Aucun avis reçu pour l'instant.")) : "";
   }
   // ---------- Le Fanion : banque de terrains (sortie de l'app le 6 décembre 2026, demande de Francois) ----------
   // Tables terrains, terrains_proposes et cartes_terrains du projet « Le Fanion », lues et changées par son console-pont.
@@ -2152,7 +2160,7 @@
   function sectionBrief(k) {
     if (etat.briefOnglet === "operations") return ongletsApp(k, "operations") + sectionOperations(k);
     // Programme bêta : entre Product management et Opérations, filtré sur l’app de la page (Francois, 13 décembre 2026)
-    if (etat.briefOnglet === "programme-beta") return ongletsApp(k, "programme-beta") + vueProgrammeBeta(etat.d || {}, k);
+    if (etat.briefOnglet === "programme-beta") return ongletsApp(k, "programme-beta") + vueProgrammeBeta(etat.d || {}, k) + avisApp(etat.d || {}, k);
     const O = docsApp();
     const o = O.some(([x]) => x === etat.briefOnglet) ? etat.briefOnglet : O[0][0];
     const onglets = ongletsApp(k, o);
@@ -5124,7 +5132,7 @@
     const contenu = autreMarque && v === "applications" ? vueMarqueApps(d, nomMarque)
       : autreMarque && (estApp || !COMMUNES.includes(v)) // page d’une autre marque : vide, sans lire les données de L’Établi
       ? section(nomMarque, "", `<p class="vide">« ${esc(nomMarque)} » : rien n’est encore branché dans la console. Cette page se remplira quand ses apps le seront.</p><p class="note">Finance, Infra, Engins, Journal et Accès sont communs à toutes les marques.</p>`)
-      : terrains ? ongletsApp("fanion", "operations") + pillsOps("fanion", "catalogue", donneesOps("fanion").nb) + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
+      : terrains ? ongletsApp("fanion", "operations") + pillsOps("fanion", "catalogue", donneesOps("fanion").nb) + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + apresTuiles(enBrefApp(d, v), vues[v] ? vues[v](d) : vueAppCompte(d, v)))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
     $("#page").innerHTML = tete + bandeauDep() + contenu;
     // Les boutons marqués « data-monter » vont en haut à droite, à côté du titre de la page (CRM, Francois, 12 décembre 2026)
