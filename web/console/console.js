@@ -3964,8 +3964,8 @@
   const membresDem = (g) => g.ids.map((id) => animsFanion().find((x) => x.id === id)).filter(Boolean);
   const groupesOuverts = () => { const rang = Object.keys(TYPES_DEM);
     return DEM.groupes.filter((g) => !g.decision && membresDem(g).length >= (g.type === "contredisent" ? Math.min(g.ids.length, 2) : 2)).sort((a, b) => rang.indexOf(a.type) - rang.indexOf(b.type)); };
-  // Les animations qui attendent une décision dans « À démêler » (Francois, 15 décembre 2026) : elles sortent du compte de
-  // « Création » et « À démêler » les compte une à une; dès qu’un groupe est tranché, elles reviennent dans « Création ».
+  // Les animations qui attendent une décision dans « À démêler » (Francois, 15 décembre 2026) : celles de Création sortent de son compte
+  // et « À démêler » compte celles-là seulement; dès qu’un groupe est tranché, elles reviennent dans « Création ».
   const animsADemeler = () => new Set(groupesOuverts().flatMap((g) => membresDem(g).map((x) => x.id)));
   async function chargerDemeler() {
     if (DEM.en) return; DEM.en = true;
@@ -4111,6 +4111,8 @@
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
     const aDem = (!etat.app || etat.app === "fanion") && DEM.charge ? animsADemeler() : new Set();
     const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => ongletAnim(x.etape) === k && !(k === "creation" && aDem.has(x.id))); // « En attente » retirée le 10 décembre 2026
+    // Le chiffre « À démêler » : seulement les animations sorties de Création, pour que les deux chiffres bougent ensemble (Francois, 15 décembre 2026)
+    const nbDem = siennes.filter((x) => ongletAnim(x.etape) === "creation" && aDem.has(x.id)).length;
     const liees = new Set(ia.map((i) => i.animation_id).filter(Boolean)), horsParcours = (s) => (c.animations || []).filter((a) => a.statut === s && !liees.has(a.id) && (!etat.app || cleApp(a.app) === etat.app));
     // Les animations ajoutées cachées dans l’app sans passer par les étapes vivent dans les étapes elles-mêmes (Francois, 12 décembre 2026) :
     // à approuver = 5. Produites; approuvées = 6. Publiées; refusées = Écartées (avec « Remettre à approuver »). Rien ne change dans l’app.
@@ -4119,7 +4121,7 @@
     // « À démêler » : une puce de plus dans la rangée des étapes (animations semblables ou contradictoires, Le Fanion)
     // « À démêler » ne paraît que s’il y a quelque chose à démêler (Francois, 12 décembre 2026)
     const avecDemeler = (!etat.app || etat.app === "fanion") && (groupesOuverts().length > 0 || AN.etape === "demeler"), ETAPES_BASE = ONGLETS_ANIM, ETAPES = avecDemeler ? [...ETAPES_BASE, ["demeler", "À démêler"]] : ETAPES_BASE;
-    if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? aDem.size : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
+    if (AN.etape === "demeler") return titre + ongletsEtapes("anim", AN, ETAPES, (k) => k === "demeler" ? nbDem : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0)) + sectionDemeler();
     if (!DEM.charge && !DEM.en) setTimeout(chargerDemeler, 0);
     else if (DEM.charge && !DEM.verifEn) setTimeout(verifierRecus, 0); // nouvelles arrivées pendant que la console est ouverte
     if (AN.etape === "a_produire") AN.etape = "creation";
@@ -4129,7 +4131,7 @@
     AN.file = items.map((x) => x.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, "") /* plus de « Déplacer vers… » : seulement les gestes de l’étape (Francois, 12 décembre 2026) */}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
-    const nb = (k) => k === "demeler" ? aDem.size : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
+    const nb = (k) => k === "demeler" ? nbDem : de(k).length + (HORS[k] ? horsParcours(HORS[k]).length : 0);
     const ajout = AN.ajout && ecrire ? `<form class="invite idanim" id="f-idanim" data-app="${esc(etat.app || "fanion")}"><label>Idée<input id="in-ia-titre" required maxlength="200" placeholder="ex. Le coup d’approche roulé"></label>
       <label>App<select id="in-ia-app"><option value="">Philippe choisit</option>${APPS_TROUV.filter((k) => k !== "holdingai").map((k) => `<option value="${k}">${esc(nomApp[k] || k)}</option>`).join("")}</select></label>
       <label>Section<select id="in-ia-section"><option value="">À choisir</option>${SECTIONS_ANIM.map((x) => `<option>${x}</option>`).join("")}</select></label>
