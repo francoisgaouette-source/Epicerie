@@ -979,3 +979,6 @@ th .tri-col:hover { text-decoration: underline; }
 .objectif-reel { font-size: 18px; font-weight: 600; color: var(--encre); }
 .objectif .note { margin: 8px 0 0; }
 .marque-carte h3 { margin: 0; font: 800 20px/1.2 var(--titre); }
+/* Fiche CRM : profil du testeur bêta (16 décembre 2026) */
+.crm-form .crm-testeur { grid-column: 1 / -1; border: 1px solid var(--ligne); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; }
+.crm-testeur legend { font-size: 14px; font-weight: 600; padding: 0 4px; }

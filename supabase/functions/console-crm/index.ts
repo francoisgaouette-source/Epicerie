@@ -2,7 +2,8 @@
 // Réservé aux comptes de console_admins. « lecture » consulte; « gestion » et « proprio » modifient.
 // Les courriels partent par le Worker Cloudflare (console.letabli.ai/api/envoyer), avec le secret COURRIEL_SECRET.
 //   { action: "tout" }                                         → contacts, notes, tâches
-//   { action: "contact.enregistrer", contact }                 → crée (sans id) ou modifie (avec id); invite_par, invite_app, invite_le : invitation à la bêta
+//   { action: "contact.enregistrer", contact }                 → crée (sans id) ou modifie (avec id); invite_par, invite_app, invite_le : invitation à la bêta;
+//                                                                code_testeur, profil, aisance, cohorte, campagne : profil du testeur bêta
 //   { action: "contact.supprimer", id }
 //   { action: "note.ajouter", contact_id, texte } · { action: "note.supprimer", id }
 //   { action: "tache.ajouter", contact_id, titre, echeance? } · { action: "tache.faite", id, faite } · { action: "tache.supprimer", id }
@@ -30,6 +31,8 @@ const EXPEDITEURS: Record<string, { app: string; nom: string }> = {
   "bonjour@lecommis.ai": { app: "commis", nom: "Le Commis" },
   "bonjour@fanion.ai": { app: "fanion", nom: "Le Fanion" },
 };
+const PROFILS = ["organisateur-gang", "joueur-invite", "joueur-ligue", "pro-club"];
+const AISANCES = ["a-l-aise", "moyenne", "peu-a-l-aise"];
 class Refus extends Error { constructor(m: string, public code = 400) { super(m); } }
 
 const texte = (v: unknown, max: number) => { const s = String(v ?? "").replace(/\s+/g, " ").trim(); return s ? s.slice(0, max) : null; };
@@ -73,6 +76,12 @@ export function propre(c: Record<string, unknown>, partiel = false) {
   if (a("invite_par")) { const v = c.invite_par ? String(c.invite_par) : null; if (v && !UUID.test(v)) throw new Refus("Invité par : fiche invalide."); p.invite_par = v; }
   if (a("invite_app")) { const v = c.invite_app ? String(c.invite_app).toLowerCase() : null; if (v && !APPS.includes(v)) throw new Refus(`App inconnue : ${v}`); p.invite_app = v; }
   if (a("invite_le")) { const v = c.invite_le ? String(c.invite_le).slice(0, 10) : null; if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Refus("Date d'invitation invalide."); p.invite_le = v; }
+  // Profil du testeur bêta (déplacé de l'onglet Bêta au CRM, Francois, 16 décembre 2026) : code testeur de la personne, qui elle est
+  if (a("code_testeur")) { const v = texte(c.code_testeur, 40)?.toUpperCase() ?? null; if (v && !/^[A-Z0-9-]{3,40}$/.test(v)) throw new Refus(`Code testeur invalide : ${v}`); p.code_testeur = v; }
+  if (a("profil")) { const v = c.profil ? String(c.profil) : null; if (v && !PROFILS.includes(v)) throw new Refus(`Profil inconnu : ${v}`); p.profil = v; }
+  if (a("aisance")) { const v = c.aisance ? String(c.aisance) : null; if (v && !AISANCES.includes(v)) throw new Refus(`Aisance inconnue : ${v}`); p.aisance = v; }
+  if (a("cohorte")) p.cohorte = texte(c.cohorte, 40);
+  if (a("campagne")) { const v = texte(c.campagne, 40)?.toLowerCase() ?? null; if (v && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v)) throw new Refus("Campagne : lettres, chiffres et tirets seulement (ex. pilote-19-dec)."); p.campagne = v; }
   return p;
 }
 // Fiche d'organisation (club de golf, partenaire…)
@@ -120,7 +129,7 @@ Deno.serve(async (req: Request) => {
     return data;
   };
   const doublon = (e: { code?: string; message?: string } | null) => {
-    if (e?.code === "23505") throw new Refus(/cellulaire/.test(e.message || "") ? "Un autre contact a déjà ce cellulaire." : /holdingai/.test(e.message || "") ? "Ce compte L’Établi a déjà sa fiche." : "Un autre contact a déjà ce courriel.");
+    if (e?.code === "23505") throw new Refus(/code_testeur/.test(e.message || "") ? "Une autre fiche a déjà ce code testeur." : /cellulaire/.test(e.message || "") ? "Un autre contact a déjà ce cellulaire." : /holdingai/.test(e.message || "") ? "Ce compte L’Établi a déjà sa fiche." : "Un autre contact a déjà ce courriel.");
     if (e?.code === "23503") throw new Refus("Organisation introuvable.");
     if (e) throw new Refus(e.message || "Erreur", 500);
   };

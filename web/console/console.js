@@ -1534,12 +1534,27 @@
   // Un testeur et une personne du CRM : reliés seulement par le même cellulaire ou le même courriel, jamais par le nom.
   const memePersonne = (x, p) => { const q = x.personne || {}, cell = cellCrm(q.cellulaire), mail = mailCrm(q.courriel);
     return !!((cell && cell === p.cellulaire) || (mail && mail === p.courriel)); };
-  const codesTesteur = (d, p) => ((d.compte || {}).testeurs || []).filter((x) => memePersonne(x, p));
+  const memeCode = (a, b) => !!a && !!b && String(a).toUpperCase() === String(b).toUpperCase();
+  const codesTesteur = (d, p) => ((d.compte || {}).testeurs || []).filter((x) => memePersonne(x, p) || (p.contact && memeCode(p.contact.code_testeur, x.code)));
+  // Profil du testeur bêta : il vit sur sa fiche CRM (Francois, 16 décembre 2026 : « selon moi il faut déplacer ça dans le CRM »).
+  // La fiche est trouvée par son « Code testeur », sinon par le même cellulaire ou le même courriel que la personne qui a utilisé le code.
+  // Les anciennes valeurs gardées avec le code (table testeurs du compte commun) ne servent plus que de repli.
+  const CHAMPS_PROFIL = ["profil", "aisance", "cohorte", "campagne"];
+  let gensCache = null;
+  const gensCrm = () => { if (!etat.d) return []; if (!gensCache || gensCache.d !== etat.d || gensCache.crm !== etat.crm) gensCache = { d: etat.d, crm: etat.crm, gens: personnesCrm(etat.d) }; return gensCache.gens; };
+  function ficheDuCode(code, gens = gensCrm()) {
+    const parCode = gens.find((g) => g.contact && memeCode(g.contact.code_testeur, code)); if (parCode) return parCode;
+    const x = (((etat.d || {}).compte || {}).testeurs || []).find((t) => memeCode(t.code, code));
+    const l = x && x.personne ? gens.filter((g) => memePersonne(x, g)) : [];
+    return l.find((g) => g.contact) || l[0] || null;
+  }
+  const profilDuCode = (code, ancien = {}, gens) => { const c = ((ficheDuCode(code, gens) || {}).contact) || {};
+    return Object.fromEntries(CHAMPS_PROFIL.map((k) => [k, c[k] || ancien[k] || null])); };
   // « Inviter » (Francois, 13 décembre 2026) : le texto et le courriel partent de VOTRE téléphone ou de votre courriel, déjà écrits.
   // Le lien personnel porte le code (?ami=CODE, lu par l’enveloppe bêta des apps), et le rôle quand le code a un profil. Rien n’est gardé.
   const ROLE_PROFIL = { "organisateur-gang": "organisateur", "pro-club": "organisateur", "joueur-invite": "participant", "joueur-ligue": "participant" };
   const lienInvitation = (x) => { const k = cleApp(x.app || ""), b = k && BETAS[k]; if (!b) return "";
-    const u = new URL(b); u.searchParams.set("ami", x.code); if (ROLE_PROFIL[x.profil]) u.searchParams.set("role", ROLE_PROFIL[x.profil]); return u.toString(); };
+    const u = new URL(b); u.searchParams.set("ami", x.code); const pr = profilDuCode(x.code, x).profil; if (ROLE_PROFIL[pr]) u.searchParams.set("role", ROLE_PROFIL[pr]); return u.toString(); };
   const btnInviter = (x) => etat.role === "lecture" || !x.actif && x.actif !== undefined || !lienInvitation(x) ? "" : ` <button class="lien" type="button" data-inviter="${esc(x.code)}" data-app="${esc(x.app)}" data-profil="${esc(x.profil || "")}">Inviter</button>`;
   function ouvrirInvitation(x) {
     const k = cleApp(x.app), nom = nomApp[k] || k, lien = lienInvitation(x);
@@ -2816,7 +2831,7 @@
   function vueCrm(d) {
     if (!etat.crm) { crmCharger(); return `<p class="charge">Lecture du CRM…</p>`; }
     if (etat.crmImport) return vueCrmImport();
-    if (etat.crmFiche === "nouveau") return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` + section("Nouveau contact", "", formContact(null));
+    if (etat.crmFiche === "nouveau") return `<p><button class="lien" data-crm="liste">Retour à la liste</button></p>` + section("Nouveau contact", "", formContact(etat.crmNouveauCode ? { type: "testeur", code_testeur: etat.crmNouveauCode } : null));
     const gens = personnesCrm(d);
     const onglet = etat.crmOnglet || "utilisateurs";
     if (etat.crmFiltreVoulu) { etat.crmFiltre = etat.crmFiltreVoulu; etat.crmFiltreVoulu = ""; }
@@ -2880,13 +2895,20 @@
       <label>Source<input name="source" maxlength="120" value="${v("source")}" placeholder="ex. salon, recommandation, site"></label>
       <label>Étiquettes<input name="etiquettes" value="${esc(((c && c.etiquettes) || []).join(", "))}" placeholder="séparées par des virgules"></label>
       <fieldset class="crm-apps"><legend>Apps qui l'intéressent</legend>${APPS_CRM.map((a) => `<label class="case"><input type="checkbox" name="apps" value="${a}" ${((c && c.apps) || []).includes(a) ? "checked" : ""}> ${esc(nomApp[a])}</label>`).join("")}</fieldset>
+      <fieldset class="crm-testeur"><legend>Testeur bêta</legend>
+        <label>Code testeur<input name="code_testeur" maxlength="40" value="${v("code_testeur")}" placeholder="ex. BETA-7K2P" autocomplete="off"></label>
+        <label>Profil<select name="profil"><option value="">–</option>${PROFILS_BETA.map(([k, m]) => `<option value="${k}"${c && c.profil === k ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+        <label>Aisance avec le numérique<select name="aisance"><option value="">–</option>${AISANCE_BETA.map(([k, m]) => `<option value="${k}"${c && c.aisance === k ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+        <label>Cohorte<input name="cohorte" maxlength="40" value="${v("cohorte")}" placeholder="ex. famille, amis"></label>
+        <label>Campagne<input name="campagne" maxlength="40" value="${v("campagne")}" placeholder="ex. pilote-19-dec" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+      </fieldset>
       <div class="dlg-actions"><button class="btn" type="submit">${c && c.id ? "Enregistrer" : "Ajouter le contact"}</button><button class="btn pale" type="button" data-crm="annuler">Annuler</button></div>
     </form>`;
   }
 
   function vueCrmFiche(d, p, volet = false) {
     const retour = `<p><button class="lien" data-crm="liste">${volet ? "Fermer la fiche" : "Retour à la liste"}</button></p>`;
-    if (etat.crmEdition) return retour + section(p.contact ? `Modifier ${esc(p.nom)}` : "Nouveau contact", "", formContact(p.contact || { nom: p.nom, courriel: p.courriel, cellulaire: p.cellulaire, type: p.type, apps: [...p.apps] }));
+    if (etat.crmEdition) return retour + section(p.contact ? `Modifier ${esc(p.nom)}` : "Nouveau contact", "", formContact(p.contact || { nom: p.nom, courriel: p.courriel, cellulaire: p.cellulaire, type: etat.crmNouveauCode ? "testeur" : p.type, apps: [...p.apps], code_testeur: etat.crmNouveauCode || "" }));
     const ouvertes = p.taches.filter((k) => !k.faite), faites = p.taches.filter((k) => k.faite);
     const activite = [
       ...p.notes.map((n) => ({ t: t(n.cree), html: `<article class="fiche"><div class="tete"><b>Note</b><span>${esc(moment(n.cree))}</span>${n.auteur ? `<span>${esc(n.auteur)}</span>` : ""}<button class="lien" data-crm-note-suppr="${esc(n.id)}" data-crm-ecrit>Supprimer</button></div><p class="reponse">${esc(n.texte)}</p></article>` })),
@@ -2896,7 +2918,7 @@
     ].sort((a, b) => b.t - a.t);
     return retour +
       `<section class="section crm-entete"><div><h2>${esc(p.nom)}</h2><p class="sous">${esc([p.organisation, p.courriel, tel(p.cellulaire)].filter(Boolean).join(" · ") || "Aucune coordonnée")}</p></div>
-        <div class="crm-statut">${tamponCrm(p)}${codesTesteur(d, p).map((x) => `<button class="lien" type="button" data-vue="crm/testeurs">Testeur bêta : ${esc(x.code)}${x.actif ? "" : " (retiré)"}</button>`).join("")}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
+        <div class="crm-statut">${tamponCrm(p)}${codesTesteur(d, p).map((x) => `<button class="lien" type="button" data-vue="crm/testeurs">Testeur bêta : ${esc(x.code)}${x.actif ? "" : " (retiré)"}</button>`).join("")}${p.contact && p.contact.code_testeur && !codesTesteur(d, p).length ? `<span class="etiquette">Code testeur : ${esc(p.contact.code_testeur)}</span>` : ""}${p.contact ? [[PROFILS_BETA, p.contact.profil], [AISANCE_BETA, p.contact.aisance]].filter(([, v]) => v).map(([l, v]) => `<span class="etiquette">${esc((l.find(([k]) => k === v) || [v, v])[1])}</span>`).join("") + [["Cohorte", p.contact.cohorte], ["Campagne", p.contact.campagne]].filter(([, v]) => v).map(([m, v]) => `<span class="etiquette">${m} : ${esc(v)}</span>`).join("") : ""}${p.etiquettes.map((e) => `<span class="etiquette">${esc(e)}</span>`).join("")}</div></section>` +
       (p.type === "prospect" || p.etape ? `<section class="section" data-crm-ecrit><div class="crm-etapes" role="group" aria-label="Étape">${ETAPES_CRM.map(([k, m]) => `<button class="filtre" data-crm-etape-fiche="${k}" aria-pressed="${p.etape === k}">${m}</button>`).join("")}</div></section>` : "") +
       `<div class="crm-colonnes"><div>` +
       section("Tâches", "", (ouvertes.length ? `<div class="liste">${ouvertes.map((k) => `<div class="fiche tache"><label class="case"><input type="checkbox" data-crm-tache="${esc(k.id)}" data-crm-ecrit> ${esc(k.titre)}</label><small class="${k.echeance && k.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(k))}</small></div>`).join("")}</div>` : `<p class="vide">Aucune tâche ouverte.</p>`) +
@@ -2980,10 +3002,10 @@
     if (b.dataset.problemeRegler) { await gesteCrm({ action: "probleme.regler", id: b.dataset.problemeRegler, regle: b.dataset.regle !== "non" }, b.dataset.regle === "non" ? "Problème rouvert." : "Problème marqué réglé."); return true; }
     if (b.dataset.crmNoteSuppr) { if (await confirmer({ titre: "Supprimer cette note ?", texte: "Elle sera effacée pour de bon.", bouton: "Supprimer la note" })) gesteCrm({ action: "note.supprimer", id: b.dataset.crmNoteSuppr }, "Note supprimée."); return true; }
     if (!g) return false;
-    if (g === "liste") { etat.crmFiche = null; etat.crmEdition = false; etat.crmImport = null; rendre(); return true; }
+    if (g === "liste") { etat.crmFiche = null; etat.crmEdition = false; etat.crmImport = null; etat.crmNouveauCode = null; rendre(); return true; }
     if (g === "nouveau") { etat.crmFiche = "nouveau"; etat.crmEdition = true; rendre(); return true; }
     if (g === "modifier") { etat.crmEdition = true; rendre(); return true; }
-    if (g === "annuler") { etat.crmEdition = false; if (etat.crmFiche === "nouveau") etat.crmFiche = null; rendre(); return true; }
+    if (g === "annuler") { etat.crmEdition = false; etat.crmNouveauCode = null; if (etat.crmFiche === "nouveau") etat.crmFiche = null; rendre(); return true; }
     if (g === "supprimer") { const p = ficheCourante(); if (!p || !p.contact) return true;
       if (await confirmer({ titre: `Supprimer la fiche de ${p.nom} ?`, texte: "Ses notes et ses tâches seront effacées pour de bon. Son compte dans les apps n'est pas touché.", bouton: "Supprimer la fiche" })) {
         if (await gesteCrm({ action: "contact.supprimer", id: p.contact.id }, "Fiche supprimée.")) { etat.crmFiche = null; rendre(); } }
@@ -3015,10 +3037,11 @@
     if (form.id === "f-crm-contact") {
       const org = orgsCrm().find((o) => o.id === v("organisation_id"));
       const contact = { nom: v("nom"), organisation_id: org ? org.id : null, organisation: v("organisation") || (org ? org.nom : ""), courriel: v("courriel"), cellulaire: v("cellulaire"), type: v("type"), etape: v("etape") || (v("type") === "prospect" && !form.dataset.id ? "a_contacter" : null), source: v("source"),
-        etiquettes: v("etiquettes").split(",").map((x) => x.trim()).filter(Boolean), apps: fd.getAll("apps") };
+        etiquettes: v("etiquettes").split(",").map((x) => x.trim()).filter(Boolean), apps: fd.getAll("apps"),
+        code_testeur: v("code_testeur").toUpperCase(), profil: v("profil"), aisance: v("aisance"), cohorte: v("cohorte"), campagne: v("campagne").toLowerCase() };
       const p = ficheCourante();
       if (form.dataset.id) contact.id = form.dataset.id; else if (p && p.uid) contact.holdingai_uid = p.uid;
-      try { const r = await crm({ action: "contact.enregistrer", contact }); toast(contact.id ? "Fiche enregistrée." : "Contact ajouté."); etat.crmFiche = "c:" + r.contact.id; etat.crmEdition = false; await crmCharger(); }
+      try { const r = await crm({ action: "contact.enregistrer", contact }); toast(contact.id ? "Fiche enregistrée." : "Contact ajouté."); etat.crmFiche = "c:" + r.contact.id; etat.crmEdition = false; etat.crmNouveauCode = null; await crmCharger(); }
       catch (e) { toast(e.message, true); }
       return;
     }
@@ -4447,18 +4470,21 @@
     const choixApp = "";
     if (!x || x.en) return `<div class="filtres-beta">${choixApp}</div><p class="charge">Lecture du programme…</p>`;
     if (x.erreur) return `<div class="filtres-beta">${choixApp}</div><p class="vide alerte">Données indisponibles : ${esc(x.erreur)}</p>`;
-    const D = x.d, F = etat.betaFiltres || {}, vals = (k) => [...new Set(D.testeurs.map((t) => t[k]).filter(Boolean))].sort();
+    // Profil, aisance, cohorte et campagne : lus sur la fiche CRM de chaque testeur (Francois, 16 décembre 2026)
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; }), 0); }
+    const gens = gensCrm(), TS = x.d.testeurs.map((tt) => ({ ...tt, ...profilDuCode(tt.code, tt, gens) }));
+    const D = x.d, F = etat.betaFiltres || {}, vals = (k) => [...new Set(TS.map((t) => t[k]).filter(Boolean))].sort();
     const sel = (k, mot, l) => `<label>${mot}<select data-beta-choix="${k}"><option value="">Tous</option>${l.map(([v, m]) => `<option value="${esc(v)}"${F[k] === v ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`;
     const nomProfil = (v) => (PROFILS_BETA.find(([k]) => k === v) || [v, v || "–"])[1], nomAisance = (v) => (AISANCE_BETA.find(([k]) => k === v) || [v, v || "–"])[1];
     const filtres = `<div class="filtres-beta">${choixApp}${sel("campagne", "Campagne", vals("campagne").map((v) => [v, v]))}${sel("cohorte", "Cohorte", vals("cohorte").map((v) => [v, v]))}` +
       `${sel("profil", "Profil", PROFILS_BETA)}${sel("aisance", "Aisance", AISANCE_BETA)}${sel("role", "Rôle", [["organisateur", "Organisateur"], ["participant", "Participant"]])}</div>`;
     // Les testeurs retenus : ni internes, ni hors des filtres. Les événements du mode pratique restent à part.
-    const internes = D.testeurs.filter((t) => t.interne).length;
+    const internes = TS.filter((t) => t.interne).length;
     const parCode = new Map(), evs = D.evenements.filter((e) => e.mode !== "pratique");
     for (const e of evs) { if (!parCode.has(e.code)) parCode.set(e.code, []); parCode.get(e.code).push(e); }
-    const roleDe = (c) => { const l = parCode.get(c) || []; const r = [...l].reverse().find((e) => e.role); return r ? r.role : (D.testeurs.find((t) => t.code === c) || {}).profil === "joueur-invite" ? "participant" : "organisateur"; };
+    const roleDe = (c) => { const l = parCode.get(c) || []; const r = [...l].reverse().find((e) => e.role); return r ? r.role : (TS.find((t) => t.code === c) || {}).profil === "joueur-invite" ? "participant" : "organisateur"; };
     if (!cfg && !D.testeurs.some((tt) => tt.app === app) && !D.evenements.length) return section("Bêta", "", `<p class="vide">Pas de programme bêta pour ${esc(nomApp[k] || k)} pour l’instant. Il paraîtra ici quand l’app aura des missions et des codes testeur à son nom.</p>`);
-    const T = D.testeurs.filter((t) => !t.interne && ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || t[k] === F[k]) && (!F.role || roleDe(t.code) === F.role));
+    const T = TS.filter((t) => !t.interne && ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || t[k] === F[k]) && (!F.role || roleDe(t.code) === F.role));
     const codes = new Set(T.map((t) => t.code)), a = (nom, c) => (parCode.get(c) || []).filter((e) => e.nom === nom);
     const entres = T.filter((t) => t.utilise_le || a("first_login", t.code).length);
     const avec = (nom, m) => [...codes].filter((c) => (parCode.get(c) || []).some((e) => e.nom === nom && (!m || e.mission === m)));
@@ -4495,9 +4521,9 @@
       if (l.some((e) => e.nom === "mission_succeeded" && succesM.includes(e.mission))) return "Premier succès";
       if (der && ["app_error", "help_requested"].includes(der.nom)) return "Bloqué ?";
       return der && Date.now() - t(der.le) > JOUR ? "Interrompu" : "En cours"; };
-    const regler = etat.betaRegler && D.testeurs.find((tt) => tt.code === etat.betaRegler);
+    const regler = etat.betaRegler && TS.find((tt) => tt.code === etat.betaRegler);
     return filtres +
-      `<p class="note">Lu ${esc(moment(D.lu_le))}. ${pl(T.length, "testeur retenu", "testeurs retenus")}${internes ? `, ${pl(internes, "compte interne écarté", "comptes internes écartés")}` : ""}. Les événements du mode pratique sont comptés à part. <button class="lien" type="button" data-beta-geste="relire">Relire</button></p>` +
+      `<p class="note">Lu ${esc(moment(D.lu_le))}. Profil, aisance, cohorte et campagne viennent de la fiche CRM de chaque testeur${etat.crm ? "" : " (lecture du CRM…)"}. ${pl(T.length, "testeur retenu", "testeurs retenus")}${internes ? `, ${pl(internes, "compte interne écarté", "comptes internes écartés")}` : ""}. Les événements du mode pratique sont comptés à part. <button class="lien" type="button" data-beta-geste="relire">Relire</button></p>` +
       section("Vue d’ensemble", "Toujours en nombre sur total. « Non mesurable » quand personne n’est encore concerné.",
         chiffres([[nSur(entres.length, T.length), "sont entrés (code utilisé)"], [nSur(seuls24, admissibles), "premier succès seuls en 24 h"],
           [temps.length ? `${dureeBeta(quantile(temps, 0.5))} · ${dureeBeta(quantile(temps, 0.9))}` : "–", "médiane · 90e percentile jusqu’au premier succès"],
@@ -4511,17 +4537,14 @@
       section("Questions de sortie", moyenne ? `Facilité : ${moyenne} sur 5 (${pl(notes.length, "note", "notes")}).` : "Aucune note de facilité pour l’instant.",
         QUESTIONS_BETA.map(([q, mot]) => { const l = rep.filter((r) => r.question === q && r.texte);
           return `<h3>${esc(mot)} <small>${pl(l.length, "réponse", "réponses")}</small></h3>${l.length ? `<ul class="beta-reponses">${l.map((r) => `<li>${esc(r.texte)} <small>${esc(r.code)} · ${esc(jour(r.maj))}</small></li>`).join("")}</ul>` : `<p class="vide">Aucune réponse.</p>`}`; }).join("")) +
-      section("Testeurs", "Le code sert de pseudonyme. Cliquez un code pour voir sa chronologie; « Régler » pour son profil, sa cohorte et sa campagne.",
+      section("Testeurs", "Le code sert de pseudonyme. Cliquez un code pour voir sa chronologie; « Fiche CRM » pour son profil, son aisance, sa cohorte et sa campagne; « Régler » pour l’écarter des chiffres (compte interne).",
         (regler ? `<form id="f-beta-regler" class="crm-form" data-code="${esc(regler.code)}"><b>Régler ${esc(regler.code)}</b>
-          <label>Profil<select name="profil"><option value="">–</option>${PROFILS_BETA.map(([v, m]) => `<option value="${v}"${regler.profil === v ? " selected" : ""}>${m}</option>`).join("")}</select></label>
-          <label>Aisance<select name="aisance"><option value="">–</option>${AISANCE_BETA.map(([v, m]) => `<option value="${v}"${regler.aisance === v ? " selected" : ""}>${m}</option>`).join("")}</select></label>
-          <label>Cohorte<input name="cohorte" maxlength="40" value="${esc(regler.cohorte || "")}" placeholder="ex. accueil, acces-direct"></label>
-          <label>Campagne<input name="campagne" maxlength="40" value="${esc(regler.campagne || "")}" placeholder="ex. pilote-19-dec" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <p class="note">Le profil, l’aisance, la cohorte et la campagne se règlent sur la fiche CRM de la personne. <button class="lien" type="button" data-beta-crm="${esc(regler.code)}">Ouvrir la fiche CRM</button></p>
           <label><input type="checkbox" name="interne"${regler.interne ? " checked" : ""}> Compte interne (écarté des chiffres)</label>
           <div class="dlg-actions"><button class="btn" type="submit">Enregistrer</button><button class="lien" type="button" data-beta-geste="fermer">Annuler</button></div></form>` : "") +
         (() => { // Trier (clic sur une colonne) et filtrer la liste, comme les codes de Messages › Bêta (Francois, 14 décembre 2026)
           const BF = etat.bTstF = etat.bTstF || {}, BT = etat.bTstTri = etat.bTstTri || { col: "", sens: 1 };
-          const tous = D.testeurs.filter((tt) => ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || tt[k] === F[k]));
+          const tous = TS.filter((tt) => ["campagne", "cohorte", "profil", "aisance"].every((k) => !F[k] || tt[k] === F[k]));
           const cherche = String(BF.cherche || "").toLowerCase().trim();
           const vus = tous.filter((tt) => (!BF.etat || etatTesteur(tt) === BF.etat) && (!BF.interne || (BF.interne === "oui") === !!tt.interne)
             && (!cherche || [tt.code, tt.cohorte, tt.campagne, nomProfil(tt.profil)].filter(Boolean).join(" ").toLowerCase().includes(cherche)));
@@ -4540,7 +4563,8 @@
             return [`<button class="lien" type="button" data-beta-fiche="${esc(tt.code)}">${esc(tt.code)}</button>${tt.interne ? ` <span class="tampon neutre">Interne</span>` : ""}`,
               esc(nomProfil(tt.profil)), esc(nomAisance(tt.aisance)), esc(tt.cohorte || "–"), esc(tt.campagne || "–"), esc(etatTesteur(tt)),
               der ? `${esc(EVENEMENTS_BETA[der.nom] || der.nom)} <small>${esc(moment(der.le))}</small>` : "–",
-              etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>${btnInviter({ ...tt, app: tt.app || app })}` : ""]; }),
+              (ficheDuCode(tt.code, gens) ? `<button class="lien" type="button" data-beta-crm="${esc(tt.code)}">Fiche CRM</button> ` : etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-crm="${esc(tt.code)}">Créer sa fiche CRM</button> ` : "") +
+              (etat.role !== "lecture" ? `<button class="lien" type="button" data-beta-regler="${esc(tt.code)}">Régler</button>${btnInviter({ ...tt, app: tt.app || app })}` : "")]; }),
           tous.length ? "Aucun testeur ne correspond aux filtres." : "Aucun code testeur pour cette app. Créez-en dans Messages › Bêta."); })()) +
       (fiche ? section(`Chronologie de ${esc(fiche)}`, "Heure de Montréal. Les gestes du mode pratique sont marqués.",
           `<ol class="beta-chrono">${D.evenements.filter((e) => e.code === fiche).map((e) => `<li><small>${esc(moment(e.le))}</small> ${esc(EVENEMENTS_BETA[e.nom] || e.nom)}${e.mission ? ` · ${esc(e.mission)}` : ""}${e.mode === "pratique" ? " · pratique" : ""}${e.source === "console" ? " · noté dans la console" : ""}${e.erreur ? ` · ${esc(e.erreur)}` : ""}</li>`).join("") || "<li>Aucun événement.</li>"}</ol>
@@ -4561,7 +4585,12 @@
     rendre();
   });
   $("#page").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-beta-geste],[data-beta-fiche],[data-beta-regler]"); if (!b) return;
+    const b = e.target.closest("[data-beta-geste],[data-beta-fiche],[data-beta-regler],[data-beta-crm]"); if (!b) return;
+    if (b.dataset.betaCrm) { // la fiche CRM du testeur; sans fiche, un nouveau contact avec le code déjà inscrit
+      const code = b.dataset.betaCrm, p = ficheDuCode(code);
+      etat.vue = "crm"; etat.crmOnglet = "utilisateurs"; etat.crmOrgFiche = null; etat.crmOrgEdition = false; etat.crmImport = null; etat.betaRegler = null;
+      etat.crmFiche = p ? p.cle : "nouveau"; etat.crmEdition = !(p && p.contact); etat.crmNouveauCode = p && p.contact ? null : code;
+      etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.betaFiche) { etat.betaFiche = etat.betaFiche === b.dataset.betaFiche ? null : b.dataset.betaFiche; return rendre(); }
     if (b.dataset.betaRegler) { etat.betaRegler = b.dataset.betaRegler; return rendre(); }
     if (b.dataset.betaGeste === "fermer") { etat.betaRegler = null; return rendre(); }
@@ -4572,7 +4601,7 @@
     e.preventDefault(); const v = (n) => (f.elements[n] || {}).value || "", app = etat.betaApp, bouton = f.querySelector("button[type=submit]"); bouton.disabled = true;
     try {
       if (f.id === "f-beta-regler") {
-        const r = await pontApp("compte", { action: "testeur_regler", code: f.dataset.code, profil: v("profil"), aisance: v("aisance"), cohorte: v("cohorte"), campagne: v("campagne"), interne: f.elements.interne.checked });
+        const r = await pontApp("compte", { action: "testeur_regler", code: f.dataset.code, ...(() => { const a = ((BETA[app] || {}).d || { testeurs: [] }).testeurs.find((tt) => tt.code === f.dataset.code) || {}; return { profil: a.profil || "", aisance: a.aisance || "", cohorte: a.cohorte || "", campagne: a.campagne || "" }; })(), interne: f.elements.interne.checked });
         if (etat.d && etat.d.compte) etat.d.compte.testeurs = r.testeurs; etat.betaRegler = null; delete BETA[app]; toast("Réglages enregistrés.");
       } else {
         const [mission, role] = v("mission").split("|");
