@@ -48,7 +48,7 @@
       {"nom": "Souper relié", "quoi": "Un premier choix et deux options avec ce qu’on a à la maison (ou rien), en 20 minutes s’il le faut : ce qu’on a, ce qu’il faut vérifier, ce qui manque. On remplace un ingrédient (poulet → pois chiches); « On l’a cuisiné » met la maison à jour et note les restes.", "etat": "beta"},
       {"nom": "Filmer mon garde-manger", "quoi": "Quelques secondes de vidéo (ou 1 à 5 photos) du frigo, du garde-manger ou d’un tiroir : Catherine dit ce qu’elle reconnaît, on confirme ou corrige, et tout s’ajoute à ce qu’on a. La vidéo reste sur le téléphone. Facultatif.", "etat": "beta"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Invité au chalet", "quoi": "Un lien de 48 heures pour ajouter à la liste, sans compte de plus.", "etat": "idee"},
       {"nom": "Trois soupers planifiés", "quoi": "Un petit plan de la semaine qui réutilise les ingrédients.", "etat": "idee"},
       {"nom": "Préférences du foyer", "quoi": "Aliments à éviter, portions et équipement.", "etat": "idee"},

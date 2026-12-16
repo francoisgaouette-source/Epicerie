@@ -90,7 +90,7 @@ li { margin: 4px 0; }
 ${corps}
 </main>
 <footer class="pied"><div class="wrap">
-<div class="liens"><a href="${a.accueil || './'}">${a.nom}</a><a href="confidentialite.html">Confidentialité</a><a href="conditions.html">Conditions</a><a href="mailto:${a.courriel}">Nous écrire</a><a href="https://letabli.ai/#apps">Les autres apps de L’Établi</a></div>
+<div class="liens"><a href="${a.accueil || './'}">${a.nom}</a><a href="confidentialite.html">Confidentialité</a><a href="conditions.html">Conditions</a><a href="mailto:${a.courriel}">Nous écrire</a><a href="https://letabli.ai/#apps">Aussi chez L’Établi</a></div>
 © 2026 ${ENTREPRISE.marque} (${ENTREPRISE.nom}). Fait au Québec.
 </div></footer>
 </body>

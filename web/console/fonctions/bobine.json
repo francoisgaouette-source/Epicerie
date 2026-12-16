@@ -33,7 +33,7 @@
       {"nom": "Où le regarder", "quoi": "Les services qui l’offrent au Canada, si l’information est fiable.", "etat": "prevu"},
       {"nom": "Si t’as aimé…", "quoi": "Trois titres semblables sur ses services, ceux des amis d’abord.", "etat": "prevu"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Carte de merci", "quoi": "Une image en forme de billet de cinéma pour remercier l’ami qui a bien conseillé.", "etat": "idee"},
       {"nom": "Glisse-moi une reco", "quoi": "Un lien personnel où un ami suggère un titre, sans compte.", "etat": "idee"},
       {"nom": "On regarde quoi ce soir?", "quoi": "Quelques questions rapides pour choisir dans sa liste.", "etat": "idee"}

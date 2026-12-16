@@ -35,7 +35,7 @@
       {"nom": "Dossiers qui reviennent", "quoi": "Les dépenses récurrentes.", "etat": "prevu"},
       {"nom": "Notifications", "quoi": "Dans l’app.", "etat": "prevu"}
     ] },
-    { "titre": "Idées à décider", "fonctions": [
+    { "titre": "Idée à décider", "fonctions": [
       {"nom": "Code QR au restaurant", "quoi": "Chacun coche ses plats à la table.", "etat": "idee"},
       {"nom": "Exclusions rapides", "quoi": "« Sans alcool », « absent le vendredi ».", "etat": "idee"},
       {"nom": "Virement reconnu", "quoi": "L’avis de dépôt Interac ferme la dette, après vérification.", "etat": "idee"},

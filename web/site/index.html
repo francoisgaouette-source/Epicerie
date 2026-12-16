@@ -440,11 +440,11 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
 <header class="top">
   <div class="wrap">
     <a class="mark" href="#" aria-label="Le Commis, fait à L'Établi"><b><span class="symb"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 26 28 10M44 26 36 10" stroke="#575E21" stroke-width="4.5" stroke-linecap="round"/><rect x="6" y="25" width="52" height="7" rx="3.5" fill="#575E21"/><path d="M10 32h44l-4 22a3 3 0 0 1-3 2.5H17a3 3 0 0 1-3-2.5z" fill="#575E21"/><path d="M20 37v14M26.5 37v14M33 37v14M39.5 37v14M46 37v14M14 44h37" stroke="#FAF3E6" stroke-width="2.6"/><circle cx="20" cy="27.5" r="2.6" fill="#D9662F"/><circle cx="44" cy="27.5" r="2.6" fill="#D9662F"/></svg></span>Le Commis</b><i>Fait à L’Établi</i></a>
-    <nav class="nav" aria-label="Sections">
+    <nav class="nav" aria-label="Section">
       <a class="n-plus" href="#comment">Comment ça marche</a>
       <a href="#personnage">Catherine</a>
       <a href="#prix">Prix</a>
-      <a href="#questions">Questions</a>
+      <a href="#questions">FAQ</a>
       <a class="login" href="https://app.lecommis.ai/?connexion=1">Se connecter</a>
       <a class="try app-link essai" href="https://app.lecommis.ai/?essai">Essai gratuit</a>
     </nav>
@@ -460,7 +460,7 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
       <p class="lead">Le Commis tient la liste de toute la maison, sait ce qu'il reste dans le garde-manger et trouve les spéciaux de la semaine. Fini le « on a-tu encore du lait? » texté de l'allée 4.</p>
       <div class="ctas">
         <a class="btn main app-link essai" href="https://app.lecommis.ai/?essai">Essai gratuit</a>
-        <a class="btn ghost" href="#prix">Voir les prix</a>
+        <a class="btn ghost" href="#prix">Voir le prix</a>
       </div>
       <p class="installer-site"><a id="lien-installer" href="https://app.lecommis.ai/?installer">📲 Mettre Le Commis sur mon écran d'accueil</a> <span>· sur téléphone, il s'ouvre depuis son icône</span></p>
       <div class="ctas visite-zone"><button type="button" class="visite" id="visite"><span class="visite-av" id="visite-av"></span>Visite guidée avec Catherine · 1 min</button>
@@ -515,8 +515,8 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
     <div class="phone full" role="img" aria-label="L'onglet Lieu du Commis : le bilan du soir en haut, puis les produits du frigo avec leur date de péremption.">
       <div class="ecran" aria-hidden="true">
         <div class="e-titre"><img src="img/marque.svg" alt="">Le Commis<span class="cloche">Rappel activé</span></div>
-        <p class="e-qui">Marie-Eve · Membres · Aide</p>
-        <div class="e-tabs"><span class="on">Lieu</span><span>Produits</span><span>Liste épicerie</span><span>Spéciaux</span></div>
+        <p class="e-qui">Marie-Eve · Membre · Aide</p>
+        <div class="e-tabs"><span class="on">Lieu</span><span>Produit</span><span>Liste épicerie</span><span>Spécial</span></div>
         <div class="e-puces"><span class="on">Maison</span><span>Chalet</span></div>
         <div class="e-bilan"><b>Bilan du soir</b><div class="e-meta">Qu'avez-vous utilisé aujourd'hui?</div>
           <div style="margin-top:6px"><span class="e-nom">Lait 2 %</span><div class="e-ctl"><span>−1</span><span>−25 %</span><span class="on">−50 %</span><span>Tout</span></div></div>
@@ -549,19 +549,19 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
 <div class="strip">
   <div class="wrap"><p class="strip-title">De la circulaire au garde-manger, en 8 rayons</p></div>
   <div class="wrap" role="tablist" aria-label="Les 8 étapes">
-    <button type="button" data-step="0" aria-expanded="false"><b>1</b>Produits</button><button type="button" data-step="1" aria-expanded="false"><b>2</b>Surveiller</button><button type="button" data-step="2" aria-expanded="false"><b>3</b>Spéciaux</button><button type="button" data-step="3" aria-expanded="false"><b>4</b>Liste</button><button type="button" data-step="4" aria-expanded="false"><b>5</b>À l'épicerie</button><button type="button" data-step="5" aria-expanded="false"><b>6</b>Facture</button><button type="button" data-step="6" aria-expanded="false"><b>7</b>Rangé</button><button type="button" data-step="7" aria-expanded="false"><b>8</b>Bilan du soir</button>
+    <button type="button" data-step="0" aria-expanded="false"><b>1</b>Produit</button><button type="button" data-step="1" aria-expanded="false"><b>2</b>Surveiller</button><button type="button" data-step="2" aria-expanded="false"><b>3</b>Spécial</button><button type="button" data-step="3" aria-expanded="false"><b>4</b>Liste</button><button type="button" data-step="4" aria-expanded="false"><b>5</b>À l'épicerie</button><button type="button" data-step="5" aria-expanded="false"><b>6</b>Facture</button><button type="button" data-step="6" aria-expanded="false"><b>7</b>Rangé</button><button type="button" data-step="7" aria-expanded="false"><b>8</b>Bilan du soir</button>
   </div>
 </div>
 <div class="step-panels"><div class="wrap">
   <p class="step-hint" id="stepHint">Touchez un rayon pour voir comment ça marche.</p>
 
-  <div class="step-panel" id="step0" hidden><div><h3><span>1</span>Les produits</h3><p>Tous vos produits, au même endroit. L'onglet Produits, c'est la liste de tout ce que vous achetez d'habitude : chaque produit a sa fiche, avec sa photo, sa marque, son format et son prix dans chaque épicerie.</p><ol class="sp-how"><li>Touchez l'appareil photo et photographiez le produit : le Commis reconnaît la marque, le format et la catégorie.</li><li>Ou tapez simplement son nom.</li><li>Touchez un produit pour ouvrir sa fiche : son rangement, sa liste habituelle, le minimum à garder et le prix cible.</li></ol><p class="sp-bon"><b>Bon à savoir.</b> Commencez par 5 produits que vous achetez souvent. Les prix se remplissent au fil de vos factures et des circulaires.</p></div>
+  <div class="step-panel" id="step0" hidden><div><h3><span>1</span>Le produit</h3><p>Tous vos produits, au même endroit. L'onglet Produit, c'est la liste de tout ce que vous achetez d'habitude : chaque produit a sa fiche, avec sa photo, sa marque, son format et son prix dans chaque épicerie.</p><ol class="sp-how"><li>Touchez l'appareil photo et photographiez le produit : le Commis reconnaît la marque, le format et la catégorie.</li><li>Ou tapez simplement son nom.</li><li>Touchez un produit pour ouvrir sa fiche : son rangement, sa liste habituelle, le minimum à garder et le prix cible.</li></ol><p class="sp-bon"><b>Bon à savoir.</b> Commencez par 5 produits que vous achetez souvent. Les prix se remplissent au fil de vos factures et des circulaires.</p></div>
     <div class="sp-vis" aria-hidden="true"><div class="e-liste"><div><div><div class="e-nom">Café moulu Maxwell House</div><div class="e-meta">925 g · Épicerie sèche</div></div><span class="e-qte">★</span></div><div><div><div class="e-nom">Beurre salé Lactantia</div><div class="e-meta">454 g · Produits laitiers</div></div><span class="e-qte">☆</span></div></div></div></div>
 
-  <div class="step-panel" id="step1" hidden><div><h3><span>2</span>Surveiller</h3><p>Vous ne voulez pas lire toutes les circulaires, seulement voir les rabais sur ce que vous achetez vraiment. C'est le rôle de l'étoile.</p><ol class="sp-how"><li>Dans l'onglet Produits, touchez l'étoile ☆ d'un produit : elle devient ★ et le Commis guette ses spéciaux.</li><li>Pour être plus exigeant, ouvrez la fiche et entrez un prix cible : vous n'êtes averti que sous ce prix.</li><li>Laissez le prix cible vide pour voir tous les rabais sur ce produit.</li></ol><p class="sp-bon"><b>Bon à savoir.</b> Surveillez d'abord les produits chers que vous achetez souvent : c'est là qu'un rabais compte le plus.</p></div>
+  <div class="step-panel" id="step1" hidden><div><h3><span>2</span>Surveiller</h3><p>Vous ne voulez pas lire toutes les circulaires, seulement voir les rabais sur ce que vous achetez vraiment. C'est le rôle de l'étoile.</p><ol class="sp-how"><li>Dans l'onglet Produit, touchez l'étoile ☆ d'un produit : elle devient ★ et le Commis guette ses spéciaux.</li><li>Pour être plus exigeant, ouvrez la fiche et entrez un prix cible : vous n'êtes averti que sous ce prix.</li><li>Laissez le prix cible vide pour voir tous les rabais sur ce produit.</li></ol><p class="sp-bon"><b>Bon à savoir.</b> Surveillez d'abord les produits chers que vous achetez souvent : c'est là qu'un rabais compte le plus.</p></div>
     <div class="sp-vis" aria-hidden="true"><div class="e-section">Prix cible</div><div class="e-liste"><div><div><div class="e-nom">Café moulu</div><div class="e-meta">M'avertir sous</div></div><span class="e-qte">10,00 $</span></div></div></div></div>
 
-  <div class="step-panel" id="step2" hidden><div><h3><span>3</span>Les spéciaux</h3><p>Chaque jeudi matin, le Commis parcourt les circulaires de la semaine d'IGA, Metro, Maxi, Super C et Provigo, et les compare à vos produits surveillés.</p><ol class="sp-how"><li>Ouvrez l'onglet Spéciaux : seuls vos produits surveillés en rabais y apparaissent.</li><li>Chaque spécial montre le magasin, le prix, le prix régulier et la date de fin.</li><li>Touchez-le pour l'ajouter à la liste d'épicerie.</li></ol><p class="sp-bon"><b>Bon à savoir.</b> Vous choisissez les épiceries à vérifier. Le Commis compare, il ne vend rien et n'est payé par aucune chaîne.</p></div>
+  <div class="step-panel" id="step2" hidden><div><h3><span>3</span>Le spécial</h3><p>Chaque jeudi matin, le Commis parcourt les circulaires de la semaine d'IGA, Metro, Maxi, Super C et Provigo, et les compare à vos produits surveillés.</p><ol class="sp-how"><li>Ouvrez l'onglet Spécial : seuls vos produits surveillés en rabais y apparaissent.</li><li>Chaque spécial montre le magasin, le prix, le prix régulier et la date de fin.</li><li>Touchez-le pour l'ajouter à la liste d'épicerie.</li></ol><p class="sp-bon"><b>Bon à savoir.</b> Vous choisissez les épiceries à vérifier. Le Commis compare, il ne vend rien et n'est payé par aucune chaîne.</p></div>
     <div class="sp-vis" aria-hidden="true"><div class="etiq"><span class="mot">Spécial · IGA</span><span class="prix">8,99 $</span><span class="reg">13,49 $ · jusqu'au 19 nov.</span></div></div></div>
 
   <div class="step-panel" id="step3" hidden><div><h3><span>4</span>La liste</h3><p>Une liste commune pour toute la maison, à jour en direct sur chaque téléphone. Ce que l'un ajoute apparaît aussitôt chez l'autre.</p><ol class="sp-how"><li>Tapez ce qui manque, ou touchez « Ajouter à la liste » dans la fiche d'un produit.</li><li>Créez d'autres listes au besoin : Costco, Pharmacie, Party du 24 juin. Chaque produit peut avoir sa liste habituelle.</li><li>Donnez un minimum à garder : quand la réserve descend sous ce minimum, le produit s'ajoute tout seul à sa liste.</li></ol><p class="sp-bon"><b>Bon à savoir.</b> Chaque article montre qui l'a ajouté, et une étiquette Spécial s'il est en rabais cette semaine.</p></div>
@@ -588,9 +588,9 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
     <p class="intro">Quatre onglets, dans l'ordre où on fait l'épicerie. Rien à configurer pour commencer : le Commis vous accueille et vous guide une étape à la fois.</p>
     <div class="onglets">
       <div class="onglet"><span class="num">Onglet 1</span><h3>Lieu</h3><p>Ce que vous avez, classé par rangement, avec les quantités, les minimums et les dates de péremption.</p></div>
-      <div class="onglet"><span class="num">Onglet 2</span><h3>Produits</h3><p>Vos produits, leurs photos et leurs prix dans chaque épicerie. L'étoile pour surveiller les spéciaux.</p></div>
+      <div class="onglet"><span class="num">Onglet 2</span><h3>Produit</h3><p>Vos produits, leurs photos et leurs prix dans chaque épicerie. L'étoile pour surveiller les spéciaux.</p></div>
       <div class="onglet"><span class="num">Onglet 3</span><h3>Liste épicerie</h3><p>La liste commune, en direct. Plusieurs listes au besoin, et le coût estimé chez chaque épicier.</p></div>
-      <div class="onglet"><span class="num">Onglet 4</span><h3>Spéciaux</h3><p>Les rabais de la semaine sur vos produits surveillés, à ajouter à la liste d'un toucher.</p></div>
+      <div class="onglet"><span class="num">Onglet 4</span><h3>Spécial</h3><p>Les rabais de la semaine sur vos produits surveillés, à ajouter à la liste d'un toucher.</p></div>
     </div>
     <div class="lieux">
       <div><b>Plusieurs lieux</b>La Maison, le Chalet, l'appartement de l'étudiant : chaque lieu a ses rangements, ses réserves, ses produits, ses listes et ses épiceries. Un même produit peut être dans plusieurs lieux.</div>
@@ -604,10 +604,10 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
     <p class="intro">Les petites choses qu'un commis fait sans qu'on lui demande.</p>
     <div class="extra-grid">
       <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><h3>Ajout par photo</h3><p>Photographiez un produit : le Commis reconnaît la marque, le format et la catégorie. La photo suit l'article dans la liste.</p></div>
-      <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h3>Lecture des factures</h3><p>Un reçu en photo devient un panier à approuver, article par article. Inventaire et prix à jour en deux minutes.</p></div>
+      <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h3>Lecture de facture</h3><p>Un reçu en photo devient un panier à approuver, article par article. Inventaire et prix à jour en deux minutes.</p></div>
       <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><h3>Bilan du soir</h3><p>À 21 h, une notification pour noter ce qui a été mangé. L'inventaire reste juste, sans effort.</p></div>
       <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h3>Jusqu'à 4 personnes</h3><p>Invitez votre conjoint, les ados ou le coloc. Chacun a son compte, lié à son cellulaire.</p></div>
-      <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><h3>Minimums</h3><p>Indiquez combien garder de chaque produit. Sous le minimum, il s'ajoute tout seul à la liste.</p></div>
+      <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><h3>Minimum</h3><p>Indiquez combien garder de chaque produit. Sous le minimum, il s'ajoute tout seul à la liste.</p></div>
       <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h3>Sur votre écran d'accueil</h3><p>Sur téléphone, Le Commis s'ouvre depuis son icône sur l'écran d'accueil, sur iPhone comme sur Android. Sur ordinateur, dans le navigateur. Rien à télécharger dans un magasin d'apps.</p></div>
     </div>
   </div>
@@ -623,7 +623,7 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
       <div class="b-carte"><span class="b-etat bientot-etat">Bientôt</span><h3>Un remplacement en cours de route</h3><p>Il manque un ingrédient? Le Commis propose un remplacement que vous avez et ajuste la recette. Si rien ne convient, il suggère un autre souper.</p></div>
       <div class="b-carte"><span class="b-etat bientot-etat">Bientôt</span><h3>La cuisine à la voix</h3><p>Une étape à la fois, les mains libres. Dites « répète », « passe à la suite » ou « minuterie de huit minutes ».</p></div>
       <div class="b-carte"><span class="b-etat bientot-etat">Bientôt</span><h3>L'inventaire après le repas</h3><p>Après « On l'a cuisiné », le Commis propose les quantités utilisées. Vous confirmez ou corrigez ce qu'il reste.</p></div>
-      <div class="b-carte"><span class="b-etat bientot-etat">Bientôt</span><h3>Les restes prévus</h3><p>Un peu plus de poulet ce soir pour les wraps de demain. Les restes que vous confirmez comptent dans les prochaines suggestions.</p></div>
+      <div class="b-carte"><span class="b-etat bientot-etat">Bientôt</span><h3>Le reste prévu</h3><p>Un peu plus de poulet ce soir pour les wraps de demain. Les restes que vous confirmez comptent dans les prochaines suggestions.</p></div>
     </div>
     <div class="b-demo"><b>Bientôt : un souper du début à la fin</b><p>« On est deux, on a 20 minutes et il faut passer la courgette. » Le Commis propose trois soupers. Vous choisissez les pâtes au poulet, puis vous voyez qu'il n'y a plus de poulet. Il propose les pois chiches que vous avez, adapte la recette et vous guide à la voix. Après le souper, il vous demande s'il reste une portion pour demain.</p></div>
     <p class="note">Les trois soupers et la liste de ce qui manque sont déjà dans l'app. Les fonctions marquées « Bientôt » arriveront une à la fois.</p>
@@ -634,7 +634,7 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
 <section id="speciaux" class="spec">
   <div class="wrap">
     <div>
-      <h2>Les circulaires, lues pour vous</h2>
+      <h2>La circulaire, lue pour vous</h2>
       <p class="intro" style="margin-bottom:24px">Chaque jeudi matin, le Commis parcourt les circulaires de la semaine. Il ne vous montre que les rabais sur les produits que vous surveillez, sous votre prix cible.</p>
       <ul class="magasins" aria-label="Épiceries vérifiées">
         <li>IGA</li><li>Metro</li><li>Maxi</li><li>Super C</li><li>Provigo</li>
@@ -657,7 +657,7 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
     <div class="pour-grid">
       <div class="cas"><span class="qui">La famille</span><h3>Une grosse épicerie par semaine, quatre bouches à nourrir</h3><p>Tout le monde ajoute à la même liste, même les ados. Le parent qui fait l'épicerie sait quoi prendre, photo à l'appui.</p><ul><li>Les minimums remettent le lait et les céréales sur la liste tout seuls.</li><li>Les spéciaux sur les produits chers, comme la viande et le café, sont repérés le jeudi.</li></ul></div>
       <div class="cas"><span class="qui">Le couple avec un chalet</span><h3>Deux garde-mangers, une seule tête pour s'en souvenir</h3><p>Chaque lieu a ses rangements et ses réserves. Avant de monter au chalet, on voit ce qui y manque déjà.</p><ul><li>Une liste « Chalet » à part, qu'on remplit pendant la semaine.</li><li>Les produits et les prix restent communs aux deux lieux.</li></ul></div>
-      <div class="cas"><span class="qui">Les colocs</span><h3>Fini le « c'est qui qui a fini le beurre? »</h3><p>Chacun voit qui a ajouté quoi. Ce qui est acheté est coché en direct, pour ne pas acheter deux fois.</p><ul><li>Jusqu'à 4 personnes, chacune avec son compte.</li><li>Un seul paiement pour tout l'appartement.</li></ul></div>
+      <div class="cas"><span class="qui">En colocation</span><h3>Fini le « c'est qui qui a fini le beurre? »</h3><p>Chacun voit qui a ajouté quoi. Ce qui est acheté est coché en direct, pour ne pas acheter deux fois.</p><ul><li>Jusqu'à 4 personnes, chacune avec son compte.</li><li>Un seul paiement pour tout l'appartement.</li></ul></div>
       <div class="cas"><span class="qui">Ceux qui détestent jeter</span><h3>Manger le yogourt avant qu'il soit périmé</h3><p>La facture en photo note les dates de péremption. Ce qui expire bientôt monte en haut, en rouge.</p><ul><li>Le bilan du soir garde l'inventaire juste en 30 secondes.</li><li>On achète ce qui manque vraiment, pas un troisième pot de moutarde.</li></ul></div>
     </div>
     <p class="note">Ces situations sont des exemples d'utilisation, pas des témoignages de clients.</p>
@@ -722,7 +722,7 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
       <ol class="calcul">
         <li><h3>Le bon prix, à la bonne épicerie</h3><span class="m">≈ 310 $</span><p>Sur 26 semaines en 2025, le même panier de 30 produits coûtait 16 % moins cher chez Maxi que chez Metro. On suppose prudemment que le Commis vous en fait récupérer moins du cinquième, soit 3 % de votre épicerie, en choisissant le bon magasin et en achetant les spéciaux.</p></li>
         <li><h3>Moins de nourriture jetée</h3><span class="m">≈ 200 $</span><p>Un foyer canadien jette en moyenne plus de 1 300 $ de nourriture par année, dont 63 % aurait pu être mangée. On suppose que l'inventaire et les dates de péremption vous en font éviter le quart.</p></li>
-        <li><h3>Les achats en double</h3><span class="m">non compté</span><p>Le troisième pot de moutarde, le lait acheté deux fois. On ne l'ajoute pas au calcul, mais c'est un bonus.</p></li>
+        <li><h3>L'achat en double</h3><span class="m">non compté</span><p>Le troisième pot de moutarde, le lait acheté deux fois. On ne l'ajoute pas au calcul, mais c'est un bonus.</p></li>
       </ol>
       <p class="sources">Sources : écart de prix entre épiceries, compilation des Coops de l'information parue dans Le Soleil, relevés d'avril à octobre 2025 à Québec et Gatineau, résumée par <a href="https://milesopedia.com/guides/strategies/epicerie-coute-vraiment-moins-cher/" target="_blank" rel="noopener">Milesopedia</a>. Gaspillage alimentaire des foyers : <a href="https://lovefoodhatewaste.ca/about/food-waste/" target="_blank" rel="noopener">Love Food Hate Waste Canada</a>. Les hypothèses (3 % sur le prix, le quart du gaspillage) sont les nôtres et volontairement prudentes.</p>
     </div>
@@ -778,7 +778,7 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
 
 <section id="questions" class="faq">
   <div class="wrap">
-    <h2>Questions</h2>
+    <h2>FAQ</h2>
     <div class="list">
       <details><summary>Je suis déjà client : où est l'app?</summary><p>Touchez « Se connecter » en haut de cette page, ou ouvrez <a class="app-link" href="https://app.lecommis.ai/">app.lecommis.ai</a>. Entrez votre cellulaire et votre mot de passe. Ajoutez-la ensuite à votre écran d'accueil pour la retrouver en un geste.</p></details>
       <details><summary>Faut-il télécharger une app?</summary><p>Non. Ouvrez le lien sur votre téléphone, puis ajoutez le Commis à votre écran d'accueil. Sur iPhone : dans Safari, bouton Partager, puis « Sur l'écran d'accueil ». Sur Android : dans Chrome, menu ⋮, puis « Installer l'application ». Il s'ouvre ensuite comme une app.</p></details>
@@ -813,7 +813,7 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
       <a href="confidentialite.html">Confidentialité</a>
       <a href="conditions.html">Conditions</a>
       <a class="mail-link" href="mailto:bonjour@lecommis.ai">Nous écrire</a>
-      <a href="https://letabli.ai/#apps">Les autres apps de L'Établi</a>
+      <a href="https://letabli.ai/#apps">Aussi chez L'Établi</a>
     </div>
     <div class="copy">© 2026 L'Établi (Les Stratégies Vortex Inc.). Fait au Québec.</div>
   </div>
@@ -843,9 +843,9 @@ details p { margin: 0 0 20px; color: var(--muted); max-width: 40em; }
   }
   var DEMO = [
     ["Comment j'ajoute le chalet?", "En haut de l'app, touchez « ＋ Lieu » et nommez-le Chalet. Il aura ses propres rangements et ses réserves. Vos produits restent communs aux deux lieux.", "Aller à Lieu"],
-    ["Comment inviter quelqu'un?", "Touchez « Membres » en haut, puis entrez son prénom et son cellulaire. L'app prépare un message à lui envoyer; la personne créera son compte avec un code reçu par texto.", "Ouvrir Membres"],
-    ["Comment lire ma facture?", "Dans l'onglet Produits, touchez « Lire une facture » et photographiez le reçu. Vérifiez chaque article, sa place et sa date de péremption, puis touchez « Approuver ».", "Lire une facture"],
-    ["Où sont mes économies?", "Dans l'onglet Spéciaux, la carte « Économies réalisées » montre ce que vous avez économisé ce mois-ci et cette année, d'après vos factures.", "Aller à Spéciaux"]
+    ["Comment inviter quelqu'un?", "Touchez « Membre » en haut, puis entrez son prénom et son cellulaire. L'app prépare un message à lui envoyer; la personne créera son compte avec un code reçu par texto.", "Ouvrir Membres"],
+    ["Comment lire ma facture?", "Dans l'onglet Produit, touchez « Lire une facture » et photographiez le reçu. Vérifiez chaque article, sa place et sa date de péremption, puis touchez « Approuver ».", "Lire une facture"],
+    ["Où sont mes économies?", "Dans l'onglet Spécial, la carte « Économies réalisées » montre ce que vous avez économisé ce mois-ci et cette année, d'après vos factures.", "Aller à Spéciaux"]
   ];
   var chat = document.getElementById('demo-chat');
   function montrerDemo(i) {
