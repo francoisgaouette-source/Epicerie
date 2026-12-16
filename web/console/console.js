@@ -2079,7 +2079,11 @@
   // Opérations : la même structure pour toutes les apps (Francois, 16 décembre 2026) : cinq pastilles, toujours dans cet ordre.
   // Une pastille vide reste visible et dit pourquoi; l’app ouvre sur la première qui a quelque chose à faire.
   // Le catalogue du Fanion (les terrains) reste sa propre page, avec les mêmes pastilles en haut.
-  const OPS = [["catalogue", "Catalogue"], ["envois", "Envois et problèmes"], ["trouvailles", "Trouvailles"], ["animations", "Animations"], ["sources", "Sources"]];
+  // 16 décembre 2026 (Francois) : « Envois » et « Problèmes » séparés, « Idées » ajoutées; le catalogue porte le nom de son contenu
+  // (Le Fanion : Terrains et Jeux; La Donne : Jeux; les autres : Catalogue)
+  const OPS_COMMUNES = [["envois", "Envois"], ["problemes", "Problèmes"], ["idees", "Idées"], ["trouvailles", "Trouvailles"], ["animations", "Animations"], ["sources", "Sources"]];
+  const opsDe = (k) => [...(k === "fanion" ? [["catalogue", "Terrains"], ["jeux", "Jeux"]] : k === "donne" ? [["catalogue", "Jeux"]] : [["catalogue", "Catalogue"]]), ...OPS_COMMUNES];
+  const OUVERTS = ["recue", "etudiee", "prevue"];
   const A_TRAITER = ["recu", "banque", "creation", "produit"];
   function donneesOps(k) {
     const d = etat.d || {}, C = CIRCUITS[k];
@@ -2092,28 +2096,39 @@
     const pbs = etat.crm ? problemesCrm().filter((p) => cleApp(p.app) === k && p.statut === "ouvert") : null;
     const cat = C ? (circ(k).charge ? circ(k).items.filter((x) => A_TRAITER.includes(x.etape)).length : null)
       : k === "fanion" ? (REP.charge && TERR.charge ? REP.clubs.filter((c) => A_TRAITER.includes(etapeTerr(c))).length + TERR.demandes.length : null) : 0;
-    const nb = { catalogue: cat, envois: pbs ? pbs.length : null, trouvailles: etat.trouv === undefined ? null : trouv.length,
+    const ids = ((d.retour || {}).idees || []).filter((x) => lieuIdee(x) === k && OUVERTS.includes(x.statut));
+    const qs = ids.filter((x) => x.type === "question"), idees = ids.filter((x) => x.type !== "question" && x.source !== "beta");
+    const env = etat.crm ? envoisCrm().filter((e) => cleApp(e.app) === k && Date.now() - t(e.cree) < 30 * JOUR) : null;
+    const jeux = k === "fanion" ? (((d.fanion || {}).demandes) || []) : [];
+    const nb = { catalogue: cat, jeux: jeux.length, envois: env ? env.length : null, problemes: pbs ? pbs.length + qs.filter((x) => x.statut === "recue").length : null,
+      idees: idees.filter((x) => x.statut === "recue").length, trouvailles: etat.trouv === undefined ? null : trouv.length,
       animations: an.filter((x) => !["publiee", "ecartee"].includes(ongletAnim(x.etape))).length, sources: k === "fanion" ? (SRC.liste ? SRC.liste.length : null) : 0 };
-    return { trouv, an, nb };
+    return { trouv, an, nb, qs, idees, jeux };
   }
   function choixOps(k, nb) {
     const deja = (etat.ops || {})[k];
     if (deja) return deja;
     // La première pastille qui a quelque chose à faire (pas Sources, qui est une liste de réglages)
-    const p = OPS.find(([x]) => x !== "sources" && !(k === "fanion" && x === "catalogue") && nb[x] > 0);
+    const p = opsDe(k).find(([x]) => !["sources", "envois"].includes(x) && !(k === "fanion" && x === "catalogue") && nb[x] > 0);
     return p ? p[0] : k === "fanion" ? "envois" : "catalogue";
   }
-  const pillsOps = (k, o, nb) => `<div class="filtres" role="group" aria-label="Opérations de ${esc(nomApp[k] || k)}">${OPS.map(([x, m]) => {
+  const pillsOps = (k, o, nb) => `<div class="filtres" role="group" aria-label="Opérations de ${esc(nomApp[k] || k)}">${opsDe(k).map(([x, m]) => {
     const n = nb && nb[x] != null ? ` (${nb[x]})` : "";
     return k === "fanion" && x === "catalogue"
       ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}${n}</button>`
       : `<button class="filtre" type="button" data-ops="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
   function sectionOperations(k) {
-    const { trouv, an, nb } = donneesOps(k), o = choixOps(k, nb);
+    const { trouv, an, nb, qs, idees, jeux } = donneesOps(k), o0 = choixOps(k, nb), o = opsDe(k).some(([x]) => x === o0) ? o0 : "envois";
+    const d0 = etat.d || {};
     const corps = {
       catalogue: () => CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k])
         : section("Catalogue", "Le contenu que l’équipe ajoute dans l’app : Reçus, Banque, Création, Produits, Publiés, Écartés.", `<p class="vide">Aucun catalogue géré par la console pour cette app : son contenu ne passe pas encore par ce circuit.</p>`),
+      jeux: () => section("Jeux", "Les jeux que les organisateurs demandent dans l’app.", (d0.fanion || {}).pret === false ? `<p class="vide alerte">Les demandes de jeux n’ont pas pu être lues.</p>` : liste(jeux.map(ficheDemande), "Aucune demande de jeu en attente.")),
       envois: () => opsEnvois(k),
+      problemes: () => section("Problèmes", "Ce que les personnes signalent avec « ? Questions et problèmes » dans l’app, à régler. Toute la liste : Messages › Problèmes.",
+        liste(qs.map(ficheIdee), "Aucune question ni aucun problème ouvert pour cette app.")) + sectionEnvoisEchec(k),
+      idees: () => section("Idées", "Les idées envoyées avec l’ampoule « Une idée? » dans l’app, pas encore faites ni refusées. Toute la liste : Messages › Idées.",
+        liste(idees.map(ficheIdee), "Aucune idée ouverte pour cette app.")),
       trouvailles: () => section("Trouvailles", "Ce que vous avez repéré pour cette app (La Vigie › Trouvailles).",
         etat.trouv === undefined ? `<p class="charge">Lecture…</p>` : liste(trouv.map((x) => ficheTrouvaille(x)), "Aucune trouvaille à traiter pour cette app.")),
       animations: () => {
@@ -2130,7 +2145,7 @@
     const env = etat.crm ? envoisCrm().filter((e) => cleApp(e.app) === k) : [], b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
     return section("Envois", "Les textos et courriels envoyés par l’app, avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés.",
       !etat.crm ? `<p class="charge">Lecture du journal…</p>` : chiffres([[b.total, "envois en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route"], [b.echoues, "en échec"]]) +
-        tableEnvois(env, "Aucun envoi noté pour cette app.")) + sectionEnvoisEchec(k);
+        tableEnvois(env, "Aucun envoi noté pour cette app."));
   }
   // En haut de l’Aperçu : le statut de l’app et ce qui vous attend pour elle (tiré de À faire)
   function enBrefApp(d, k) {
