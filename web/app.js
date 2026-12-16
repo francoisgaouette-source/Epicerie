@@ -2645,6 +2645,7 @@
   function lienParrain() {
     const q = [];
     if (parrain && parrain.code) q.push("ref=" + parrain.code);
+    if (codeHai) q.push("hai=" + encodeURIComponent(codeHai));
     // Plus de « sp » dans le lien (Francois, 16 décembre 2026 : « Ça fait peur ») : les spéciaux sont déjà dans le message
     if (false && offrirSpec && offrirSpec.length) q.push("sp=" + b64url(offrirSpec.slice(0, 6).map((x) => ({ i: x.item, m: x.magasin, p: num(x.prix), r: num(x.prix_reg), f: x.fin || null }))));
     return q.length ? `${SITE_URL}?${q.join("&")}` : SITE_URL;
@@ -2687,7 +2688,10 @@
   }
   async function chargerParrain() {
     try { const { data, error } = await sb.rpc("mon_parrainage"); if (!error && data) parrain = data; } catch (e) {}
+    // Le code commun d'invitation (porte.js, engin 5) : « &hai=CODE » fait compter l'ouverture par le compte commun, ?ref reste intact
+    try { if (!codeHai && window.HoldingAIPorte && HoldingAIPorte.codeInvitation) codeHai = (await HoldingAIPorte.codeInvitation()) || ""; } catch (e) {}
   }
+  let codeHai = "";
   async function ouvrirOffrir(moment, specs) {
     offrirMoment = moment || ""; offrirSpec = specs || null; if (moment !== "bilan") offrirBilan = null;
     $("#offrir-title").textContent = moment === "bilan" ? "Partager mon bilan" : specs ? (specs.length > 1 ? "Partager les spéciaux" : "Partager ce spécial") : OFFRIR_60_JOURS ? "Offrez 60 jours gratuits à un proche" : "Faire connaître Le Commis";
