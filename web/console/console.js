@@ -4932,6 +4932,20 @@
     return quoi === "taches" ? planifiees() : services();
   }
 
+  // Applications d’une autre marque : une carte par app, avec son état et son adresse; les chiffres viendront d’un lien en lecture avec chaque app
+  const ETATS_MARQUE = { beta: ["Bêta", "attente"], en_ligne: ["En ligne", "ok"], pas_en_ligne: ["Pas en ligne", "neutre"], veille: ["En veille", "neutre"] };
+  function vueMarqueApps(d, nom) {
+    const l = d.marqueApps;
+    if (!l) return `<p class="charge">Lecture…</p>`;
+    if (l.erreur) return `<p class="vide alerte">Les apps de ${esc(nom)} n’ont pas pu être lues : ${esc(l.erreur)}</p>`;
+    if (!l.length) return section("Liste", "", `<p class="vide">« ${esc(nom)} » : aucune app inscrite pour l’instant.</p>`);
+    const carte = (a) => { const [mot, ton] = ETATS_MARQUE[a.statut] || [a.statut, "neutre"];
+      return `<article class="app-carte marque-app"><div class="marque-app-tete"><h3>${esc(a.nom)}</h3><span class="tampon ${ton}">${esc(mot)}</span></div>
+        ${a.description ? `<p class="marque-app-desc">${esc(a.description)}</p>` : ""}
+        <p class="marque-app-lien">${a.adresse ? `<a href="${esc(a.adresse)}" target="_blank" rel="noopener">Ouvrir l’app ↗</a>` : `<span class="gris">Pas encore d’adresse</span>`}</p>
+        <p class="note">Chiffres (comptes, activité) : à brancher.</p></article>`; };
+    return section("Liste", `Les apps de ${esc(nom)}. Leurs chiffres viendront quand chacune sera reliée à la console.`, `<div class="grille-apps">${l.map(carte).join("")}</div>`);
+  }
   function rendre() {
     const d = etat.d; if (!d) return;
     // Marques (Mosaika – Console, 15 décembre 2026) : L’Établi garde toutes ses pages; une autre marque n’a que des pages vides
@@ -4972,7 +4986,7 @@
     const coin = ""; // Engins : le tableau blanc est maintenant une tuile, comme sur Applications (Francois, 15 décembre 2026)
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
-    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
+    const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(autreMarque && v === "applications" ? "" : DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
@@ -4981,7 +4995,8 @@
     if (!estApp) etat.appOnglet = "";
     const COMMUNES = ["finance", "revenus", "couts", "engins", "infra", "infra-envois", "infra-courriels", "infra-ou", "journal", "acces"];
     const nomMarque = ((d.espaces || []).find((x) => x.id === etat.espace) || {}).nom || "cette marque";
-    const contenu = autreMarque && (estApp || !COMMUNES.includes(v)) // page d’une autre marque : vide, sans lire les données de L’Établi
+    const contenu = autreMarque && v === "applications" ? vueMarqueApps(d, nomMarque)
+      : autreMarque && (estApp || !COMMUNES.includes(v)) // page d’une autre marque : vide, sans lire les données de L’Établi
       ? section(nomMarque, "", `<p class="vide">« ${esc(nomMarque)} » : rien n’est encore branché dans la console. Cette page se remplira quand ses apps le seront.</p><p class="note">Finance, Infra, Engins, Journal et Accès sont communs à toutes les marques.</p>`)
       : terrains ? ongletsApp("fanion", "operations") + pillsOpsFanion("terrains") + vueTerrains() : estApp && v !== "fanion" ? (etat.appOnglet === "brief" ? sectionBrief(v) : ongletsApp(v, "apercu") + enBrefApp(d, v) + (vues[v] ? vues[v](d) : vueAppCompte(d, v)))
       : vues[v] ? vues[v](d) : vueAppCompte(d, v);
@@ -5058,6 +5073,8 @@
     if (!d.espaces.some((x) => x.id === etat.espace)) etat.espace = (d.espaces[0] || {}).id || "";
     if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; return; }
     const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
+    // Apps d’une autre marque (console_marque_apps) : nom, état et adresse, lus de la base (Mosaika – Console, 15 décembre 2026)
+    if (etat.espace !== "etabli") { try { d.marqueApps = await rpc("console_marque_apps", { p_espace: etat.espace }); } catch (e) { d.marqueApps = { erreur: e.message }; } }
     d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
     d.gtm = gt.status === "fulfilled" ? gt.value : { produits: [], brouillons: [], erreur: gt.reason.message };
     // Activation réelle (GTM lot 1, 14 décembre 2026) : les événements du Fanion sont relus, puis comptés par la base (sans les comptes test)

@@ -955,3 +955,14 @@ th .tri-col:hover { text-decoration: underline; }
 .espace:hover { color: var(--nuit); }
 .espace[aria-pressed="true"] { background: #fff; color: var(--nuit); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 @media (prefers-color-scheme: dark) { .espace[aria-pressed="true"] { background: var(--papier); color: var(--encre); } }
+
+/* Apps d’une autre marque (Mosaika – Console, 15 décembre 2026) */
+.marque-app-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.marque-app-tete h3 { margin: 0; font: 800 19px/1.2 var(--titre); }
+.marque-app-desc { margin: 8px 0 0; color: var(--gris); font-size: 14.5px; }
+.marque-app-lien { margin: 10px 0 0; }
+/* « Console » sous « Mosaika » (Francois, 15 décembre 2026) */
+.marque-mosaika { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 9px; row-gap: 0; align-items: center; justify-content: start; }
+.marque-mosaika svg { grid-row: 1 / 3; width: 34px; height: 34px; }
+.marque-mosaika b { line-height: 1; align-self: end; }
+.marque-mosaika span { padding-left: 0; border-left: 0; font-size: 13px; line-height: 1.2; align-self: start; letter-spacing: .02em; }
