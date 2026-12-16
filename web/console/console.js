@@ -1561,8 +1561,9 @@
     const nouveaux = av.filter((a) => a.statut === "nouveau"), traites = av.filter((a) => a.statut !== "nouveau");
     const rang = (a) => { const x = (etat.avisIdees || {})[cleAvisTesteur(a)]; return x ? { haute: 0, moyenne: 1, basse: 2 }[x.urgence] ?? 1 : -1; };
     nouveaux.sort((a, b) => rang(a) - rang(b) || t(b.cree_le) - t(a.cree_le));
-    return section("Avis", sous,
-      chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]]) +
+    // Les chiffres au-dessus du titre « Avis » (Francois, 16 décembre 2026)
+    return `<section class="section">${chiffres([[nouveaux.length, nouveaux.length > 1 ? "à traiter" : "à traiter"], [nouveaux.filter((a) => ((etat.avisIdees || {})[cleAvisTesteur(a)] || {}).urgence === "haute").length, "urgents"], [traites.length, traites.length > 1 ? "traités" : "traité"]])}</section>` +
+      section("Avis", sous,
       liste(nouveaux.map(ficheAvisTesteur), "Aucun avis à traiter. Les avis de vive voix des testeurs arriveront ici.") +
       (traites.length ? `<details class="plus"><summary>Avis traité (${traites.length})</summary>${liste(traites.map(ficheAvisTesteur), "")}</details>` : ""));
   }
