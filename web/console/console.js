@@ -4225,7 +4225,8 @@
     const jouer = $("#dlg-apercu-jouer"); jouer.hidden = !(an && an.apercu_url); if (an && an.apercu_url) jouer.href = urlApercu(an.apercu_url);
     dlg.showModal();
   }
-  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-an-apercu]"); if (b) ouvrirApercuAnim(b.dataset.anApercu); });
+  $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-an-apercu]"); if (b) ouvrirApercuAnim(b.dataset.anApercu);
+    const p = e.target.closest("[data-biblio-app]"); if (p) { etat.biblioApp = p.dataset.biblioApp; rendre(); } });
   // Les animations vivent dans l’app : Opérations › Animations (Francois, 16 décembre 2026). Le Fanion › Opérations › Animations est retiré du menu.
   const surAnimations = () => etat.vue === "contenu" || (pageApp(etat.vue) && etat.appOnglet === "brief" && etat.briefOnglet === "operations" && (etat.ops || {})[etat.vue] === "animations");
   function vueContenu(d) {
@@ -4254,7 +4255,12 @@
     if (AN.etape === "a_produire") AN.etape = "creation";
     if (!AN.etape) AN.etape = ["recue", "produite", "creation", "idee"].find((k) => de(k).length) || "idee";
     // Classées par app, l’app sous chaque titre (Francois, 12 décembre 2026)
-    const items = de(AN.etape).slice().sort((a, b) => (nomApp[a.app] || a.app || "").localeCompare(nomApp[b.app] || b.app || "", "fr")), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
+    // Page des publiées : des pastilles d’app (Toutes, puis chaque app qui a une animation publiée) au lieu du menu des sections (Francois, 16 décembre 2026)
+    const toutesPub = biblio ? de("publiee") : [], appsPub = [...new Set(toutesPub.map((x) => x.app).filter(Boolean))].sort((a, b) => (nomApp[a] || a).localeCompare(nomApp[b] || b, "fr"));
+    const appPub = appsPub.includes(etat.biblioApp) ? etat.biblioApp : "";
+    const pastillesPub = biblio ? `<div class="filtres" role="group" aria-label="Apps">${[["", "Toutes", toutesPub.length], ...appsPub.map((k) => [k, nomApp[k] || k, toutesPub.filter((x) => x.app === k).length])]
+      .map(([k, m, n]) => `<button class="filtre" type="button" data-biblio-app="${esc(k)}" aria-pressed="${appPub === k}">${k ? mini(k) : ""}${esc(m)} (${n})</button>`).join("")}</div>` : "";
+    const items = de(AN.etape).filter((x) => !biblio || !appPub || x.app === appPub).slice().sort((a, b) => (nomApp[a.app] || a.app || "").localeCompare(nomApp[b.app] || b.app || "", "fr")), ouverte = AN.id && siennes.find((x) => x.id === AN.id);
     AN.file = items.map((x) => x.id);
     if (ouverte) return titre + `<div class="ee-fiche">${teteFiche("anim", items, AN.id)}${ficheIdeeAnim(ouverte, c, "") /* plus de « Déplacer vers… » : seulement les gestes de l’étape (Francois, 12 décembre 2026) */}</div>`;
     const apps = [...new Set(siennes.map((x) => x.app))], plusieurs = apps.length > 1;
@@ -4282,8 +4288,8 @@
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
-    return titre + (biblio ? "" : ongletsEtapes("anim", AN, ETAPES, nb)) + `<section class="section">${biblio ? "" : ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
-      listeEtapes({ cle: "anim", sansFiche: biblio, items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
+    return titre + (biblio ? "" : ongletsEtapes("anim", AN, ETAPES, nb)) + `<section class="section">${biblio ? pastillesPub : ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
+      listeEtapes({ cle: "anim", sansFiche: biblio, items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.", ...(biblio ? { filtres: null } : {}),
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
   }
