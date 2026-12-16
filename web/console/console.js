@@ -2173,7 +2173,7 @@
         : section("Catalogue", "Le contenu que l’équipe ajoute dans l’app : Reçu, Banque, Création, Produit, Publié, Écarté.", `<p class="vide">Aucun catalogue géré par la console pour cette app : son contenu ne passe pas encore par ce circuit.</p>`),
       jeux: () => section("Jeu", "Les jeux que les organisateurs demandent dans l’app.", (d0.fanion || {}).pret === false ? `<p class="vide alerte">Les demandes de jeux n’ont pas pu être lues.</p>` : liste(jeux.map(ficheDemande), "Aucune demande de jeu en attente.")),
       envois: () => opsEnvois(k),
-      problemes: () => section("Problème", "Ce que les personnes signalent avec « ? Question ou problème » dans l’app, à régler. Toute la liste : Message › Problème.",
+      problemes: () => section("Problème", "Ce que les personnes signalent avec « ? Question ou problème ».", // fin de phrase retirée (Francois, 16 décembre 2026)
         liste(qs.map(ficheIdee), "Aucune question ni aucun problème ouvert pour cette app.")) + sectionEnvoisEchec(k),
       idees: () => section("Idée", "Les idées envoyées avec l’ampoule « Une idée? » dans l’app, pas encore faites ni refusées. Toute la liste : Message › Idée.",
         liste(idees.map(ficheIdee), "Aucune idée ouverte pour cette app.")) +
