@@ -3473,7 +3473,7 @@
     automatisations: [["automatisations", "Services"], ["taches", "Tâches"]],
     // Infra repliable comme Contenu : une page par bloc (Francois, 12 décembre 2026; « Outils » reste un simple titre)
     infra: [["infra", "État des apps"], ["infra-envois", "Envois"], ["infra-courriels", "Courriels reçus"], ["infra-ou", "Où vit chaque app"]],
-    contenu: [["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
+    contenu: [["contenu", "Animations"], ["textes", "Textes"], ["nouvelles", "Apps"], ["standards", "Standards"]],
     gtm: [["gtm", "Campagnes"], ["agents", "Agents"], ["viralite", "Viralité"]], // Agents (Francois, 15 décembre 2026); Bêta en direct est sur Applications
     soutien: [["courriels", "Courriels"], ["idees", "Idées"], ["problemes", "Problèmes"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
@@ -3826,7 +3826,7 @@
       if (ouverte) champ = `<p class="note"><b>Nouvelle version en préparation.</b> <button class="lien" type="button" data-ee="anim" data-geste="ouvrir" data-id="${esc(ouverte.id)}">Voir la demande</button></p>`;
       else if (an && an.cle) ({ champ, gestes } = demandeIa(x, "data-ia-version", "Changement", ""));
       gestes = btnApercu(an) + gestes;
-      if (!nonRetirable(x)) gestes += btnIa(x, "ecartee", "Écarter", true); } // publiée : Aperçu, Changement, Écarter (Francois, 12 décembre 2026)
+      if (!nonRetirable(x)) gestes += btnIa(x, "idee", "Renvoyer à la banque", true); } // publiée : Aperçu, Changement, Écarter (Francois, 12 décembre 2026)
     else gestes = btnIa(x, "idee", "Remettre dans la banque", true);
     return `<article class="fiche" id="ia-${esc(x.id)}">
       <div class="tete"><span class="tampon neutre">${esc(SOURCES_ANIM[x.source] || SOURCES_ANIM.equipe)}</span>${x.section ? `<span class="tampon neutre">${esc(x.section)}</span>` : ""}<b>${esc(x.titre)}</b><span>${esc(ETAPES_ANIM[x.etape] || "")} ${esc(x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le))}</span></div>
@@ -4004,7 +4004,7 @@
   const animDe = (x) => ((etat.d.compte || {}).animations || []).find((a) => a.id === x.animation_id);
   // Où cette animation peut aller : « À produire » demande un texte, « Produites » une animation rattachée, « Publiées » un aperçu à regarder
   // Une animation publiée ne peut aller que vers « Produites » ou « Écartées » : la déplacer la retire de l’app (confirmation demandée)
-  const versAnim = (x) => nonRetirable(x) ? [] : ONGLETS_ANIM.filter(([k]) => x.etape !== "publiee" || ["produite", "ecartee"].includes(k)).filter(([k]) => k !== x.etape && (k !== "a_produire" || x.scenario || x.animation_id) && (k !== "produite" || x.animation_id) && (k !== "publiee" || (animDe(x) || {}).apercu_url));
+  const versAnim = (x) => nonRetirable(x) ? [] : ONGLETS_ANIM.filter(([k]) => x.etape !== "publiee" || ["idee", "produite", "ecartee"].includes(k)).filter(([k]) => k !== x.etape && (k !== "a_produire" || x.scenario || x.animation_id) && (k !== "produite" || x.animation_id) && (k !== "publiee" || (animDe(x) || {}).apercu_url));
   async function deplacerAnims(ids, etape, raison) {
     const tous = (etat.d.compte || {}).idees_animation || [], xs = ids.map((id) => tous.find((y) => y.id === id)).filter((x) => x && x.etape !== etape), un = xs.length === 1 ? xs[0] : null;
     if (!xs.length) return false;
@@ -4012,6 +4012,7 @@
     if (!un && xs.some((x) => x.etape === "publiee")) { toast("Retirez les animations publiées une à la fois.", true); return false; }
     if (etape === "publiee" && !(un && await confirmer({ titre: `Publier « ${un.titre} » ?`, texte: "Les membres de l’app la verront au prochain chargement.", bouton: "Publier" }))) return false;
     if (un && un.etape === "publiee" && !(await confirmer(etape === "ecartee" ? { titre: `Écarter « ${un.titre} » ?`, texte: "Elle sort de l’app : les membres ne la verront plus. Vous pourrez la reprendre depuis « Écartées ».", bouton: "Écarter" }
+      : etape === "idee" ? { titre: `Renvoyer « ${un.titre} » à la banque ?`, texte: `Elle sort de l’app : les membres ne la verront plus. Elle retourne dans la Banque ${String(nomApp[un.app] || un.app).replace(/^Le /, "du ").replace(/^(?!du )/, "de ")}, pour être retravaillée.`, bouton: "Renvoyer à la banque" }
       : { titre: `Retirer « ${un.titre} » de l’app ?`, texte: "Les membres ne la verront plus. Vous pourrez la publier de nouveau.", bouton: "Retirer" }))) return false;
     if (etape === "a_produire" && un && un.etape === "creation" && !(await avantProduire(un))) return false;
     const aEcrire = etape === "creation" ? xs.filter((x) => !x.scenario) : [];
@@ -4179,7 +4180,10 @@
   function vueContenu(d) {
     const c = d.compte || {}, ia = c.idees_animation, ecrire = etat.role !== "lecture";
     // Le bouton d’ajout en haut, à droite du titre; le formulaire s’ouvre seulement sur demande (Francois, 12 décembre 2026)
-    const titre = `<div class="titre-ligne"><h2 class="detail-titre">Animations</h2>${ecrire && !AN.ajout ? `<button class="btn" type="button" data-an-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
+    // Contenu › Animations : les animations publiées de toutes les apps, sans étapes; le travail se fait dans chaque app, Opérations › Animations (Francois, 16 décembre 2026)
+    const biblio = etat.vue === "contenu";
+    const titre = biblio ? `<div class="titre-ligne"><h2 class="detail-titre">Animations publiées</h2></div><p class="sous">Les animations publiées de toutes les apps. Pour en préparer une, allez dans l’app, Opérations › Animations.</p>`
+      : `<div class="titre-ligne"><h2 class="detail-titre">Animations</h2>${ecrire && !AN.ajout ? `<button class="btn" type="button" data-an-ajout="ouvrir">Ajouter</button>` : ""}</div>`;
     if (!ia) return titre + `<div class="bandeau">Les idées d’animation n’ont pas pu être lues${c.idees_animation_erreur ? ` : ${esc(c.idees_animation_erreur)}` : ""}.</div>`;
     const aDem = (!etat.app || etat.app === "fanion") && DEM.charge ? animsADemeler() : new Set();
     const siennes = ia.filter((x) => !etat.app || x.app === etat.app), de = (k) => siennes.filter((x) => ongletAnim(x.etape) === k && !(k === "creation" && aDem.has(x.id))); // « En attente » retirée le 10 décembre 2026
@@ -4219,13 +4223,13 @@
       if (x.etape === "idee") return btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
       if (x.etape === "creation") return ecrit ? "" : x.scenario ? btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true) : `<button class="btn" data-ia-texte="${esc(x.id)}">Écrire le texte</button>` + btnIa(x, "idee", "Remettre dans la banque", true);
       if (x.etape === "produite" || x.etape === "en_attente") return an && an.apercu_url ? btnApercu(an) + btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true) : btnIa(x, "ecartee", "Écarter", true);
-      if (x.etape === "publiee") return btnApercu(an) + (nonRetirable(x) ? "" : btnIa(x, "ecartee", "Écarter", true));
+      if (x.etape === "publiee") return btnApercu(an) + (nonRetirable(x) ? "" : btnIa(x, "idee", "Renvoyer à la banque", true)); // au lieu d’« Écarter » (Francois, 16 décembre 2026)
       if (x.etape === "ecartee") return btnIa(x, "idee", "Remettre dans la banque", true);
       return ""; };
     const filtres = plusieurs ? ["Toutes les apps", apps.map((a) => [a, nomApp[a] || a])] : ["Toutes les sections", SECTIONS_ANIM.map((x) => [x, x])];
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvailles déplacées ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
-    return titre + ongletsEtapes("anim", AN, ETAPES, nb) + `<section class="section">${ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
+    return titre + (biblio ? "" : ongletsEtapes("anim", AN, ETAPES, nb)) + `<section class="section">${biblio ? "" : ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
       listeEtapes({ cle: "anim", items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : x.section, vide: "Aucune animation ici.",
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
@@ -4813,10 +4817,10 @@
   function allerSuite(y, sorte) {
     if (sorte === "annonce") return ouvrirBrouillon(y.id);
     etat.app = "";
-    if (sorte === "animation") { AN.etape = y.etape === "en_attente" ? "produite" : y.etape; AN.id = y.id; return aller("contenu"); }
+    if (sorte === "animation") { AN.etape = y.etape === "en_attente" ? "produite" : y.etape; AN.id = y.id; if (y.etape === "publiee") return aller("contenu"); (etat.ops = etat.ops || {})[y.app || "fanion"] = "animations"; return aller(`${y.app || "fanion"}/operations`); }
     if (sorte === "nouvelle") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
     if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
-    if (y.destination === "animation") { AN.etape = "idee"; AN.id = null; return aller("contenu"); }
+    if (y.destination === "animation") { AN.etape = "idee"; AN.id = null; (etat.ops = etat.ops || {})[y.app || "fanion"] = "animations"; return aller(`${y.app || "fanion"}/operations`); }
     if (y.destination === "amelioration") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
     etat.trouvTraitees = y.statut !== "nouvelle"; aller("trouvailles");
   }
@@ -5102,7 +5106,6 @@
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
     const sections = etat.role === "proprio" ? [["mosaika", "Mosaika"], ...SECTIONS] : SECTIONS.filter(([k]) => k !== "travail"); // vue des trois marques, en tête (Francois, 15 décembre 2026)
     const feuilles = [...sections, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
-    if (etat.vue === "contenu") { (etat.ops = etat.ops || {}).fanion = "animations"; etat.vue = "fanion"; etat.appOnglet = "brief"; etat.briefOnglet = "operations"; }
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
     const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
     const actif = estApp ? "applications" : PARENT[v] || v;
@@ -5135,7 +5138,7 @@
     const filtres = v === "gtm" ? `<div class="barre-filtres">${filtreApp()}</div>` : "";
     // Page d’une app : les liens « Bêta » et « App » à droite du nom; le statut en pastilles sous le nom (Francois, 13 décembre 2026)
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(autreMarque && v === "applications" ? "" : DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
-    const vues = { aujourdhui: vueAujourdhui, travail: (x) => vueTravail(x), applications: vueActivation, contenu: vueContenu, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
+    const vues = { aujourdhui: vueAujourdhui, travail: (x) => vueTravail(x), applications: vueActivation, contenu: (x) => { const e = AN.etape; AN.etape = "publiee"; try { return vueContenu(x); } finally { AN.etape = e; } }, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Sources", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
       mosaika: vueMosaika, crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
@@ -5345,7 +5348,6 @@
     if (vue === "actualiser") return $("#actualiser").click();
     if (vue === "testeurs") vue = "crm/testeurs";
     if (vue === "crm/suivis") vue = "aujourdhui";
-    if (vue === "contenu") { (etat.ops = etat.ops || {}).fanion = "animations"; vue = "fanion/operations"; } // les animations sont dans l’app (16 décembre 2026)
     if (vue === "crm/ventes") vue = "crm/organisations";
     if (vue === "crm/testeurs") { vue = "crm/utilisateurs"; etat.crmFiltreVoulu = "testeurs"; }
     if (vue.startsWith("crm/")) { etat.crmOnglet = vue.slice(4); etat.crmFiche = null; etat.crmImport = null; etat.crmOrgFiche = null; etat.crmOrgEdition = false; vue = "crm"; }
