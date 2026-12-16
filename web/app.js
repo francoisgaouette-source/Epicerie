@@ -975,7 +975,7 @@
     // 1. Le spécial du siècle
     const tous = candidatsSiecle(), fermes = sieclesFermes(), ds = tous.find((c) => !fermes.includes(c.id)) || null;
     const aDesMagasins = stores().length > 0, litCirculaires = !state.foyer || state.foyer.circulaires !== false;
-    const rienSiecle = tous.length ? "" : `<section class="acc-siecle-vide"><span aria-hidden="true">🔥</span><p>${aDesMagasins ? `Pas de spécial du siècle cette semaine.${litCirculaires ? " Je relis les circulaires chaque jeudi." : ""}` : "Choisissez vos épiceries dans Réglages : je chercherai le spécial du siècle."}</p></section>`;
+    const rienSiecle = tous.length ? "" : `<section class="acc-siecle-vide"><span aria-hidden="true">🔥</span><p>${aDesMagasins ? `Pas de spécial du siècle cette semaine.${litCirculaires ? " Je relis les circulaires chaque jeudi." : ""}` : "Choisissez vos épiceries dans Réglage : je chercherai le spécial du siècle."}</p></section>`;
     const siecle = ds ? `<section class="acc-siecle"><div class="acc-siecle-tete">🔥 Le spécial du siècle</div>
       <p class="acc-siecle-gros">${esc(ds.nom)} à ${money(ds.prix)} chez ${esc(ds.magasin)}</p>
       <p class="acc-siecle-detail">${ds.offre ? `${ds.offre.exemple ? "[Exemple] " : ""}${ds.raison} ` : ""}${ds.detail ? esc(ds.detail.replace(/\.\s*$/, "")) + ". " : ""}Au lieu de ${money(ds.reg)} : −${Math.round((1 - ds.prix / ds.reg) * 100)} %.${meilleurPrixVu(ds) ? " Le meilleur prix que j'ai vu pour ce produit." : ""}${ds.fin ? " Jusqu'au " + new Date(ds.fin + "T12:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" }) + "." : ""}</p>
@@ -1194,7 +1194,7 @@
         : `<p class="hint">Rien pour l'instant. Dans l'onglet Produits, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
       <button class="link" type="button" data-survajout>${surv.length ? "Changer ce que je surveille" : "Choisir des produits à surveiller"}</button>
       <ol class="surv-etapes">
-        <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (choisissez-les dans Réglages)"}.</li>
+        <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (choisissez-les dans Réglage)"}.</li>
         <li><b>Je mets à jour vos prix :</b> jusqu'à 30 produits par semaine. Vos produits ★ d'abord, puis ceux de la liste, puis ceux dont le prix est le plus ancien.</li>
         <li><b>Je vous montre ici</b> une seule liste : vos produits ★ sous leur prix cible, vos autres produits ★ en spécial et vos achats habituels en rabais, chacun avec sa raison.</li>
       </ol>
@@ -4023,7 +4023,7 @@
     const erreur = dep.erreur ? (dep.erreur.message || "La connexion L’Établi n'a pas fonctionné.") : "";
     const session = await sessionHAI();
     window.HOLDINGAI_PORTE = { app: "le-commis", nomApp: "Le Commis", prenom: session ? session.user.nom : "",
-      liens: [{ texte: "Réglages", action: () => { const b = $("#open-compte"); if (b && $("#compte").hidden) b.click(); } }],
+      liens: [{ texte: "Réglage", action: () => { const b = $("#open-compte"); if (b && $("#compte").hidden) b.click(); } }],
       surDeconnexion: () => deconnecter() };
     // Première connexion HoldingAI : reprendre ce qui était lié à l'ancien compte du Commis (propriétaire, idées…)
     if (session) { try { await sb.rpc("reprendre_compte"); } catch (e) { /* rien */ } }
