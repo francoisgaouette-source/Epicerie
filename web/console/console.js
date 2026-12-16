@@ -127,12 +127,14 @@
     const el = $("#toast"); el.textContent = msg; el.className = "toast" + (err ? " err" : ""); el.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, err ? 6000 : 2600);
   }
-  function confirmer({ titre, texte, bouton, raison }) {
+  // autre : un deuxième choix facultatif (ex. « Envoyer à démêler »), qui rend { autre: true }
+  function confirmer({ titre, texte, bouton, raison, autre }) {
     return new Promise((res) => {
       const dlg = $("#dlg");
       $("#dlg-titre").textContent = titre; $("#dlg-texte").textContent = texte; $("#dlg-ok").textContent = bouton;
+      $("#dlg-autre").hidden = !autre; $("#dlg-autre").textContent = autre || "";
       $("#dlg-raison-l").hidden = !raison; $("#dlg-raison").value = "";
-      dlg.onclose = () => res(dlg.returnValue === "ok" ? { raison: $("#dlg-raison").value.trim() } : null);
+      dlg.onclose = () => res(dlg.returnValue === "ok" ? { raison: $("#dlg-raison").value.trim() } : dlg.returnValue === "autre" ? { autre: true } : null);
       dlg.returnValue = ""; dlg.showModal();
     });
   }
@@ -4022,8 +4024,11 @@
     catch (e) { return confirmer({ titre: "Samuel n’a pas pu vérifier", texte: `${e.message} Produire « ${x.titre} » quand même ?`, bouton: "Produire quand même" }); }
     const g = groupesOuverts().find((y) => y.ids.includes(x.id) && y.type !== "completent"); if (!g) return true;
     const autres = membresDem(g).filter((y) => y.id !== x.id).map((y) => `« ${y.titre} »`).join(", ");
-    if (await confirmer({ titre: `« ${x.titre} » est à démêler`, texte: `${TYPES_DEM[g.type][0]}${autres ? ` (avec ${autres})` : ""}. ${g.raison} Produire quand même ?`, bouton: "Produire quand même" })) return true;
-    AN.etape = "demeler"; AN.id = null; DEM.ouvert = g.cle; return false;
+    // Trois choix : produire quand même, envoyer à « À démêler » (Francois, 15 décembre 2026), ou annuler (rien ne bouge)
+    const choix = await confirmer({ titre: `« ${x.titre} » est à démêler`, texte: `${TYPES_DEM[g.type][0]}${autres ? ` (avec ${autres})` : ""}. ${g.raison} Produire quand même ?`, bouton: "Produire quand même", autre: "Envoyer à démêler" });
+    if (choix && !choix.autre) return true;
+    if (choix && choix.autre) { AN.etape = "demeler"; AN.id = null; DEM.ouvert = g.cle; toast(`« ${x.titre} » est dans « À démêler ».`); rendre(); }
+    return false;
   }
   function sectionDemeler() {
     const haut = `<p><button class="lien" type="button" data-ee="anim" data-geste="etape" data-k="idee">← Retour aux animations</button></p>`, ecrire = etat.role !== "lecture";
