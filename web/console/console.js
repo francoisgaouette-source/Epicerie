@@ -5059,7 +5059,9 @@
     // Sous-rubriques repliées : seule la rubrique ouverte montre les siennes; un clic sur une rubrique l’ouvre (Francois, 9 décembre 2026)
     const bouton = ([k, mot]) => `<button class="onglet${SOUS_MENU.includes(k) ? " parent" : ""}" data-vue="${SOUS[k] ? SOUS[k][0][0] : k}" ${SOUS_MENU.includes(k) ? `aria-expanded="${actif === k}"` : ""} ${actif === k ? (SOUS_MENU.includes(k) ? 'aria-current="true"' : 'aria-current="page"') : ""}>${ICONES[k] || ""}<span class="mot">${mot}</span>${k === "aujourdhui" && n ? `<span class="compte">${n}</span>` : ""}${SOUS_MENU.includes(k) ? `<span class="chevron" aria-hidden="true"></span>` : ""}</button>` + (SOUS_MENU.includes(k) && actif === k ? sousMenu(k, mot) : "");
     const espaces = (d.espaces || []).length > 1 ? `<div class="espaces" role="group" aria-label="Marque">${d.espaces.map((x) => `<button type="button" class="espace" data-espace="${esc(x.id)}" aria-pressed="${x.id === etat.espace}">${esc(x.nom)}</button>`).join("")}</div>` : "";
-    $("#onglets").innerHTML = espaces + `<div class="menu-groupe" role="group" aria-label="Menu principal">${sections.map(bouton).join("")}</div>` +
+    // « Mosaika » monte au-dessus du sélecteur de marque : elle couvre les trois marques (Francois, 16 décembre 2026)
+    const enTete = sections.filter(([k]) => k === "mosaika"), reste = sections.filter(([k]) => k !== "mosaika");
+    $("#onglets").innerHTML = (enTete.length ? `<div class="menu-groupe" role="group" aria-label="Toutes les marques">${enTete.map(bouton).join("")}</div>` : "") + espaces + `<div class="menu-groupe" role="group" aria-label="Menu principal">${reste.map(bouton).join("")}</div>` +
       `<p class="menu-titre" id="m-outils">Outils</p><div class="menu-groupe outils" role="group" aria-labelledby="m-outils">${outils.map(bouton).join("")}</div>`;
     $("#ouvrir-menu").setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-ouvert");
     // Téléphone : accès rapides en bas de l’écran (Aujourd’hui, Messages, Apps, CRM, Menu)
