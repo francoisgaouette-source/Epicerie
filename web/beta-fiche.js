@@ -54,7 +54,7 @@
           "Ce qui manque va sur la liste de toute la maison, rangée par rayon.",
           "Et je vois venir ce qui va manquer, avant que vous tombiez à court.",
         ],
-        invitation: "Essayez d’abord dans la maison fictive (rien ne part), ou allez droit à vos missions.",
+        invitation: "Essayez d’abord dans la maison fictive (rien ne part), ou allez droit à vos premiers pas.",
         apres: "À vous de jouer",
       },
       // L'animation d'accueil (au lieu d'une vidéo, Francois, 14 décembre 2026). Elle ne joue que si Francois l'approuve dans la console
