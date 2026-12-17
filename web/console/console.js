@@ -4619,7 +4619,7 @@
   function sectionEnvoisApps() {
     if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (etat.vue === "infra") rendre(); }), 0); }
     const env = envoisCrm(), b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
-    return section("Envoi des apps", "Les textos envoyés par les apps (Le Fanion d’abord : les invitations), avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés. Les courriels des apps s’ajouteront ici.",
+    return section("Apps", "Les textos envoyés par les apps (Le Fanion d’abord : les invitations), avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés. Les courriels des apps s’ajouteront ici.",
         (!etat.crm ? `<p class="charge">Lecture du journal…</p>` :
           chiffres([[b.total, "textos en 30 jours"], [b.livres, b.livres > 1 ? "livrés" : "livré"], [b.enRoute, "en route (sans confirmation)"], [b.echoues, b.echoues > 1 ? "en échec" : "en échec"]]) +
           (b.essais ? `<p class="note">Plus ${pl(b.essais, "envoi d’essai", "envois d’essai")} (rien n’est parti), marqué${b.essais > 1 ? "s" : ""} « Essai ».</p>` : "") +
@@ -4880,14 +4880,14 @@
   }
   // Envois en échec : un problème s'ouvre tout seul quand un texto n'arrive pas; il se règle seul si un renvoi réussit
   function sectionEnvoisEchec(k) {
-    if (!etat.crm) return section("Envoi en échec", "", `<p class="charge">Lecture…</p>`);
+    if (!etat.crm) return section("Échec", "", `<p class="charge">Lecture…</p>`);
     const ps = problemesCrm().filter((p) => !k || cleApp(p.app) === k), ouverts = ps.filter((p) => p.statut === "ouvert"), regles = ps.filter((p) => p.statut === "regle");
     const env = new Map(envoisCrm().map((e) => [e.id, e]));
     const orgDe = (e) => e && e.groupe && orgsCrm().find((o) => o.groupe === e.groupe);
     const ligne = (p) => { const e = env.get(p.envoi), o = orgDe(e);
       return `<div class="ligne-tache">${puce(cleApp(p.app))}<div class="ligne-raison"><b>${esc(p.titre)}${p.simule ? " (essai)" : ""}</b><small>${esc([p.detail, moment(p.cree)].filter(Boolean).join(" · "))}</small></div>
         <div class="ligne-gestes">${o ? `<button class="btn pale" data-crm-orgfiche="${esc(o.id)}">${esc(o.nom)}</button>` : ""}<button class="btn" data-probleme-regler="${esc(p.id)}" data-crm-ecrit>Marquer réglé</button></div></div>`; };
-    return section("Envoi en échec", "Une invitation qui n’arrive pas ouvre un problème ici, avec la raison. Prévenez l’organisateur (numéro à corriger, cellulaire éteint…). Si l’invitation est renvoyée avec succès, le problème se règle tout seul.",
+    return section("Échec", "Une invitation qui n’arrive pas ouvre un problème ici, avec la raison. Prévenez l’organisateur (numéro à corriger, cellulaire éteint…). Si l’invitation est renvoyée avec succès, le problème se règle tout seul.",
       (ouverts.length ? `<div class="taches">${ouverts.map(ligne).join("")}</div>` : `<p class="vide">Aucun envoi en échec. Tout est arrivé.</p>`) +
       (regles.length ? `<details class="plus"><summary>Réglé (${regles.length})</summary>` + table([{ t: "Problème" }, { t: "Réglé" }, { t: "" }],
         regles.slice(0, 100).map((p) => [`${esc(p.titre)}${essai(p)}<small>${esc(p.detail || "")}</small>`, `${esc(p.regle_le ? moment(p.regle_le) : "")}<small>${esc(p.regle_comment || (p.regle_par ? `par ${p.regle_par}` : ""))}</small>`,
