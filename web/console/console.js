@@ -259,6 +259,8 @@
   // Nouvelle › Analysée › Retenue › Réalisée (« utilisee » dans la base), Écartée à part (Francois, 17 décembre 2026)
   const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], analysee: ["Analysée", "attente"], retenue: ["Retenue", ""], utilisee: ["Réalisée", ""], ecartee: ["Écartée", "neutre"] };
   const ORDRE_TROUV = [["nouvelle", "Nouvelles"], ["analysee", "Analysées"], ["retenue", "Retenues"], ["utilisee", "Réalisées"]];
+  const SOUS_TROUV = { nouvelle: "Reçues, pas encore analysées. « Analyser » demande à Claude de les lire.", analysee: "Claude les a lues : résumé, concepts, idées pour nos apps. « Retenir » garde celles qui valent la peine.",
+    retenue: "Celles que vous gardez. « Produire » écrit le brief; « Réalisée » quand c’est fait.", utilisee: "Ce qui est fait. Le brief reste ici.", ecartee: "Les trouvailles écartées." };
   const trouvActive = (x) => ["nouvelle", "analysee", "retenue"].includes(x.statut);
   async function chargerTrouvailles() {
     if (etat.trouvEnCours) return;
@@ -278,7 +280,8 @@
   // L’analyse automatique : ce que Claude a tiré de l’aperçu public (jamais de la vidéo elle-même)
   function blocAnalyse(x) {
     const a = x.analyse_ia, relancer = etat.role === "lecture" ? "" : ` <button class="lien" type="button" data-trouv-analyser="${esc(x.id)}">Analyser</button>`;
-    if (!a) return x.statut === "nouvelle" && (x.liens || []).length ? `<p class="note">Analyse en cours…${relancer}</p>` : "";
+    // « Analyse en cours… » seulement juste après la réception; une trouvaille plus vieille n’a simplement pas été analysée
+    if (!a) return x.statut !== "nouvelle" ? "" : Date.now() - new Date(x.cree).getTime() < 120000 ? `<p class="note">Analyse en cours…</p>` : `<p class="note">Pas encore analysée.${relancer}</p>`;
     if (a.etat === "inaccessible") return `<div class="bandeau">Contenu inaccessible : ${esc(a.raison || "la page ne montre rien sans connexion.")}</div>`;
     if (a.etat !== "faite") return `<p class="note">Analyse non faite : ${esc(a.raison || "")}${relancer}</p>`;
     const puces = (t, l) => l && l.length ? `<p class="note"><b>${t}</b> ${l.map(esc).join(" · ")}</p>` : "";
@@ -346,7 +349,9 @@
     const vide = !tout.length ? "Aucune trouvaille pour l'instant. Partagez un lien avec le bouton « L’Établi » de l’iPhone, ou écrivez à trouvailles@in.letabli.ai : il arrivera ici." : `Aucune trouvaille ${{ nouvelle: "nouvelle", analysee: "analysée", retenue: "retenue", utilisee: "réalisée", ecartee: "écartée" }[choisi]}.`;
     return (etat.trouvErreur ? `<div class="bandeau">Les trouvailles n'ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>` : "") +
       section("Trouvaille", "Écrivez à trouvailles@in.letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
-        pastilles + (etat.trouvTraitees ? `<p class="sous">Les trouvailles écartées.</p>` : "") +
+        // Chaque pastille dit ce qu’elle montre et ce qu’on y fait (Francois, 17 décembre 2026 : « peu de choses changent »)
+        pastilles + `<p class="sous">${esc(SOUS_TROUV[choisi] || "")}</p>` +
+        (choisi === "nouvelle" && nb("nouvelle") && etat.role !== "lecture" ? `<p><button class="btn" type="button" data-trouv-tout-analyser>Analyser</button> <small class="gris">${nb("nouvelle") > 1 ? `les ${nb("nouvelle")} trouvailles` : "la trouvaille"}, ${nb("nouvelle") * 0.001 * TAUX < 0.01 ? "moins de 1 ¢" : `environ ${esc(cad(nb("nouvelle") * 0.001 * TAUX))}`}</small></p>` : "") +
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
         (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="${esc(etat.statutTrouv)}">← Retour</button></p>`
           : ecartees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Écartées (${ecartees.length})</button></p>` : "") +
@@ -434,6 +439,18 @@
     b.disabled = true;
     try { await appel({ action: "trouvaille.statut", id, statut }); x.statut = statut; rendre(); toast(`Trouvaille : ${STATUTS_TROUV[statut][0].toLowerCase()}.`); }
     catch (err) { b.disabled = false; toast(err.message, true); }
+  });
+  // « Analyser » toutes les nouvelles, une à la fois (le plafond de 1 $ par jour reste vérifié par le serveur)
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-trouv-tout-analyser]"); if (!b) return;
+    const lot = (etat.trouv || []).filter((x) => x.statut === "nouvelle" && !x.destination && x.app !== "nouvelle" && !x.origine);
+    b.disabled = true; let n = 0;
+    for (const x of lot) {
+      b.textContent = `Analyse ${++n} sur ${lot.length}…`;
+      try { const r = await appel({ action: "trouvaille.analyser", id: x.id }); x.analyse_ia = r.analyse_ia; if (r.statut) x.statut = r.statut; }
+      catch (err) { toast(err.message, true); break; }
+    }
+    rendre(); toast("Analyse terminée.");
   });
   // Analyser de nouveau, et le brief (produire, voir, copier) : Francois, 17 décembre 2026
   $("#page").addEventListener("click", async (e) => {
