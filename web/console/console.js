@@ -1055,7 +1055,7 @@
         ${f.descriptif ? `<p>${esc(f.descriptif)}</p>` : ""}
         <div class="tt-chiffres"><span><b>${n || "–"}</b>trous</span><span><b>${par || "–"}</b>normale</span><span><b>${tees.length || "–"}</b>${tees.length > 1 ? "tertres" : "tertre"}</span></div>
         <div class="tt-tees">${tees.map((t) => `<span>${esc(t.name)}${t.rating ? ` · ${esc(String(t.rating).replace(".", ","))}/${esc(t.slope || "")}` : ""}${verges(t)}</span>`).join("")}</div>
-        ${f.site ? `<span class="tt-site">Site du club</span>` : ""}</div>
+        ${f.site ? `<span class="tt-site">Visiter</span>` : ""}</div>
         <div class="tt-carte"><h4>Carte de pointage</h4>${carteTableau({ holes: p.holes, tees })}</div></div>`;
     };
     return `<p class="note">Ce que le joueur verra dans l’app${plusieurs ? ` : ce club donne ${f.parcours.length} terrains` : ""}.</p>${f.parcours.map(une).join("")}`;
@@ -4402,7 +4402,7 @@
     const departs = (c.tees || []).map((t) => [t.name || t.nom, t.yards ? `${(t.yards || []).reduce((s, v) => s + (Number(v) || 0), 0) || ""} verges` : ""].filter(Boolean).join(" · ")).filter(Boolean);
     $("#dlg-apercu-corps").innerHTML = `<p class="note">${esc(["Le Fanion", [c.city, c.region].filter(Boolean).join(", "), c.retire ? "retiré de l’app" : "publié"].filter(Boolean).join(" · "))}</p>` +
       `<p>${(c.holes || []).length} trous · normale ${parTerrain(c) || "–"}</p>` + (departs.length ? `<p>Départs : ${esc(departs.join(" ; "))}</p>` : "") +
-      (c.descriptif ? paras(c.descriptif) : `<p class="vide">Aucune description.</p>`) + (c.site ? `<p><a href="${esc(/^https?:/.test(c.site) ? c.site : "https://" + c.site)}" target="_blank" rel="noopener">Site du club</a></p>` : "");
+      (c.descriptif ? paras(c.descriptif) : `<p class="vide">Aucune description.</p>`) + (c.site ? `<p><a href="${esc(/^https?:/.test(c.site) ? c.site : "https://" + c.site)}" target="_blank" rel="noopener">Visiter</a></p>` : "");
     $("#dlg-apercu-jouer").hidden = true;
     $("#dlg-apercu").showModal();
   }
