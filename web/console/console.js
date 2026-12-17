@@ -110,7 +110,7 @@
       `<p class="plafond-chiffre"><b>${esc(usdFr(p.depense_usd))}</b> sur ${esc(usdFr(p.plafond_usd))} ce mois-ci · ${Math.round(pct)} %</p>
       <svg class="plafond-barre${alerte ? " alerte" : ""}" viewBox="0 0 100 4" preserveAspectRatio="none" role="img" aria-label="${Math.round(pct)} % du plafond"><rect class="fond" width="100" height="4" rx="2"/><rect class="plein" width="${pct.toFixed(1)}" height="4" rx="2"/><rect class="repere" x="${((p.seuil_alerte || 0.8) * 100 - 0.2).toFixed(1)}" width="0.4" height="4"/></svg>
       ${message ? `<p class="note alerte">${esc(message)}</p>` : ""}
-      <p class="note">Alerte à 80 % (${esc(usdFr(p.plafond_usd * (p.seuil_alerte || 0.8)))})${p.alerte_le ? `, envoyée ${esc(moment(p.alerte_le))}` : ""}. ${p.texto_alerte ? "Elle part aussi par texto." : "Elle paraît ici et dans le Sommaire; le texto n’est pas encore branché."} <button class="lien" data-plafond-ia>Relire</button></p>`);
+      <p class="note">Alerte à 80 % (${esc(usdFr(p.plafond_usd * (p.seuil_alerte || 0.8)))})${p.alerte_le ? `, envoyée ${esc(moment(p.alerte_le))}` : ""}. ${p.texto_alerte ? "Elle part aussi par texto à Francois. <button class=\"lien\" data-plafond-essai>Texto d’essai</button>" : "Elle paraît ici et dans le Sommaire; le texto n’est pas encore branché."} <button class="lien" data-plafond-ia>Relire</button></p>`);
   }
   const PROJETS = { commis: URL_SB, tiroir: "https://inhheqccvhwybmcdboip.supabase.co", gousset: "https://jdgflxesnaiumxodrkzd.supabase.co",
     seuil: "https://wuvpckyktoukttkbdzql.supabase.co", // Le Seuil et La Voûte (projet commun)
@@ -5671,6 +5671,16 @@
     const b = e.target.closest("button"); if (!b || b.disabled) return;
     if (b.hasAttribute("data-factures")) { etat.factures = null; rendre(); etat.plafondIA = null; factures(true); return; }
     if (b.hasAttribute("data-plafond-ia")) { etat.plafondIA = null; rendre(); return; }
+    if (b.hasAttribute("data-plafond-essai")) {
+      b.disabled = true;
+      try {
+        const { data: s } = await sb.auth.getSession();
+        const r = await fetch("https://lefanion.ai/api/ia/depense", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify({ essai: true }) });
+        const d = await r.json().catch(() => ({}));
+        toast(r.ok ? "Texto d’essai envoyé." : d.error || `Erreur ${r.status}`, !r.ok);
+      } catch (e) { toast(e.message, true); }
+      b.disabled = false; return;
+    }
     if (b.hasAttribute("data-vers-crm") || (b.dataset.fiche && etat.vue !== "crm")) { etat.vue = "crm"; etat.crmImport = null; etat.ajouterHistorique = true; }
     if (await clicCrm(b)) return;
     const d = etat.d;
