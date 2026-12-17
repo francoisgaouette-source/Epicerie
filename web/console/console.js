@@ -4000,7 +4000,7 @@
   // là où la connexion de testeur est gardée. Remettre à true quand le bêta acceptera ?apercu= sans connexion.
   const APERCU_INTEGRE = false;
   const urlApercu = (u) => String(u || "").replace(/^https:\/\/app\./, "https://beta.");
-  const btnApercu = (an) => an && an.apercu_url ? `<a class="btn pale" href="${esc(urlApercu(an.apercu_url))}" target="_blank" rel="noopener">Aperçu</a>` : "";
+  const btnApercu = (an) => an && an.apercu_url ? `<a class="btn pale" href="${esc(urlApercu(an.apercu_url))}" target="_blank" rel="noopener">Revoir</a>` : "";
   const noteIa = (x, etiquette, exemple) => `<label class="anim-note">${etiquette}<textarea id="ia-note-${esc(x.id)}" rows="2" maxlength="2000" placeholder="${esc(exemple)}"></textarea></label>`;
   // Nouvelle version d’une animation publiée (Francois, 11 décembre 2026) : l’idée publiée ne bouge pas; la demande est une autre idée, reconnue
   // par son « source_detail ». L’animation fabriquée porte la clé « <cle>-v2 » (ou v3…) et remplace l’ancienne une fois publiée.
@@ -4029,7 +4029,7 @@
     // Sans animation rattachée, rien à regarder : pas de « Publier » (demande de Francois, 9 décembre 2026 : on accepte après avoir vu l’animation)
     else if ((x.etape === "produite" || x.etape === "en_attente") && !(an && an.apercu_url)) { champ = `<p class="note">Aucune animation n’est rattachée à cette idée : il n’y a rien à regarder, donc rien à publier. Renvoyez-la à produire; une fois l’animation fabriquée, choisissez-la et « Marquer produite ».</p>`;
       gestes = btnIa(x, "a_produire", "Renvoyer à produire") + btnIa(x, "ecartee", "Écarter", true); }
-    else if (x.etape === "produite" || x.etape === "en_attente") ({ champ, gestes } = demandeIa(x, "data-ia-modifier", "Changement", btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true)));
+    else if (x.etape === "produite" || x.etape === "en_attente") ({ champ, gestes } = demandeIa(x, "data-ia-modifier", "Changement", btnIa(x, "publiee", "Publier") + btnIa(x, "creation", "Retourner", true) + btnIa(x, "ecartee", "Écarter", true)));
     // Animation produite : « Envoyer à Publié » et « Retour à la création » (Francois, 14 décembre 2026)
     // Fiche produite : Aperçu, Changement, Accepter, Écarter (Francois, 12 décembre 2026)
     if (x.etape === "produite" || x.etape === "en_attente") gestes = btnApercu(an) + gestes;
@@ -4471,9 +4471,9 @@
       if (x.etape === "recue") return btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Créer", true) + btnIa(x, "ecartee", "Écarter", true);
       if (x.etape === "idee") return btnIa(x, "creation", "Créer") + btnIa(x, "ecartee", "Écarter", true);
       if (x.etape === "creation") return ecrit ? "" : x.scenario ? btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true) : `<button class="btn" data-ia-texte="${esc(x.id)}">Écrire le texte</button>` + btnIa(x, "idee", "Remettre dans la banque", true);
-      if (x.etape === "produite" || x.etape === "en_attente") return an && an.apercu_url ? btnApercu(an) + btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true) : btnIa(x, "ecartee", "Écarter", true);
+      if (x.etape === "produite" || x.etape === "en_attente") return an && an.apercu_url ? btnApercu(an) + btnIa(x, "publiee", "Publier") + btnIa(x, "creation", "Retourner", true) + btnIa(x, "ecartee", "Écarter", true) : btnIa(x, "ecartee", "Écarter", true);
       // Page des publiées : « Aperçu » ouvre une fenêtre (texte + animation) et remplace « Voir la fiche »; « Annuler » la renvoie à la banque (Francois, 16 décembre 2026)
-      if (x.etape === "publiee" && biblio) return `<button class="btn pale" type="button" data-an-apercu="${esc(x.id)}">Aperçu</button>` + (nonRetirable(x) ? "" : btnIa(x, "idee", "Annuler", true));
+      if (x.etape === "publiee" && biblio) return `<button class="btn pale" type="button" data-an-apercu="${esc(x.id)}">Revoir</button>` + (nonRetirable(x) ? "" : btnIa(x, "idee", "Annuler", true));
       if (x.etape === "publiee") return btnApercu(an) + (nonRetirable(x) ? "" : btnIa(x, "idee", "Renvoyer à la banque", true)); // au lieu d’« Écarter » (Francois, 16 décembre 2026)
       if (x.etape === "ecartee") return btnIa(x, "idee", "Remettre dans la banque", true);
       return ""; };
