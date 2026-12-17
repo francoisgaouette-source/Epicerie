@@ -3728,18 +3728,20 @@
     const tampon = (x) => x.taille ? ((t) => `<span class="tampon neutre">${esc(t[1])}</span><small>${esc(t[2])}</small>`)(TAILLES.find(([k]) => k === x.taille)) : `<span class="tampon attente">À estimer</span>`;
     const rang = (x) => [`<span class="nom">${esc(x.quoi)}</span>${x.attente && x.cond ? `<small>Attend : ${esc(x.cond)}</small>` : x.ou ? `<small>Où : ${esc(x.ou)}</small>` : ""}`,
       esc(x.qui), tampon(x), x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
+    // Tâches numérotées 1, 2, 3… dans chaque section, dans l’ordre affiché (Francois, 17 décembre 2026)
+    const no = (i) => `<span class="no-tache">${i + 1}</span>`, COL_NO = { t: "N°", html: `<span class="no-tache-tete">N°</span>` };
     // « Attendent une condition » : une section à part, sous les autres; ces tâches quittent les blocs des apps (Francois, 16 décembre 2026)
     const nomGroupe = (k) => k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : nomApp[k] || k;
     const enAttente = groupes.flatMap(([k, l]) => l.filter((x) => x.attente).map((x) => [k, x]));
     const sectionAttente = enAttente.length ? `<div id="attente-condition">${section(`En attente d’une condition <small class="gris resume-bloc">${esc(pl(enAttente.length, "tâche", "tâches"))} · pas dans le total</small>`,
       "Des tâches retenues qui ne peuvent pas commencer avant qu’une condition soit remplie. Elles reviennent dans le bloc de leur app quand la feuille de route les dit prêtes.",
-      table([{ t: "App" }, { t: "Tâche" }, { t: "Condition" }, { t: "Estimation" }],
-        enAttente.map(([k, x]) => [`<span class="nom">${esc(nomGroupe(k))}</span>`, esc(x.quoi), esc(x.cond || "—"), tampon(x)]), ""))}</div>` : "";
+      table([COL_NO, { t: "App" }, { t: "Tâche" }, { t: "Condition" }, { t: "Estimation" }],
+        enAttente.map(([k, x], i) => [no(i), `<span class="nom">${esc(nomGroupe(k))}</span>`, esc(x.quoi), esc(x.cond || "—"), tampon(x)]), ""))}</div>` : "";
     const bloc = ([k, l]) => { const p = pretes(l), h = heures(l), sans = p.filter((x) => !x.taille).length;
       const resume = [pl(p.length, "tâche", "tâches"), h ? dureeTravail(h) : "", sans ? `${sans} à estimer` : ""].filter(Boolean).join(" · ");
       const titre = `${k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : esc(nomApp[k] || k)} <small class="gris resume-bloc">${esc(resume)}</small>${k === "plateforme" || k === "infra" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
-      return section(titre, "", table([{ t: "Tâche" }, { t: "Qui agit" }, { t: "Estimation" }, { t: "" }],
-        p.map(rang), "")); };
+      return section(titre, "", table([COL_NO, { t: "Tâche" }, { t: "Qui agit" }, { t: "Estimation" }, { t: "" }],
+        p.map((x, i) => [no(i), ...rang(x)]), "")); };
     const totalH = groupes.reduce((s, [, l]) => s + heures(l), 0);
     return `<section class="section">${tuilesListe([["Tâches prêtes", pretes(tout).length, "", ""], ["Travail estimé", totalH ? dureeTravail(totalH) : "—", "", ""],
         ["À estimer", aEstimer, "", ""], ["En attente d’une condition", enAttente.length, `pas dans le total${enAttente.length ? ` · <button class="lien" type="button" data-voir-attente="1">voir la section</button>` : ""}`, ""]])}

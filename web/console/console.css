@@ -986,3 +986,12 @@ th .tri-col:hover { text-decoration: underline; }
 dialog.dlg-apercu { width: min(720px, calc(100vw - 32px)); }
 .dlg-apercu form { padding: 24px; display: grid; gap: 12px; }
 .dlg-apercu-corps { max-height: 60vh; overflow-y: auto; }
+
+/* N° des tâches d’« En cours » (Francois, 17 décembre 2026) : colonne étroite, DM Mono; au téléphone, devant le titre */
+td:has(> .no-tache) { width: 1%; white-space: nowrap; padding-right: 4px; }
+.no-tache, .no-tache-tete { font-family: var(--mono); color: var(--gris); }
+@media (max-width: 720px) {
+  td:has(> .no-tache) { float: left; width: auto; padding: 0 10px 0 0; }
+  td:has(> .no-tache)::before, td:has(> .no-tache) + td::before { content: none; }
+  td:has(> .no-tache) + td { display: block; text-align: left; padding-bottom: 8px; }
+}
