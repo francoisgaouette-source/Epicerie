@@ -1143,7 +1143,7 @@
     const lidsLieu = new Set(listesTriees().map((l) => l.id));
     $("#c-liste").textContent = state.liste.filter((i) => !i.fait && lidsLieu.has(i.liste_id)).length;
     if (!liste.length) {
-      $("#list-liste").innerHTML = emptyBox(`« ${esc(nomListe(lid))} » est vide`, "On remplit la liste depuis Produits : touchez 🛒 à côté d'un produit. Les autres membres du foyer la voient aussitôt.") + '<button class="btn liste-vers-produits" type="button" data-acc-vue="produits">Ouvrir</button>';
+      $("#list-liste").innerHTML = emptyBox(`« ${esc(nomListe(lid))} » est vide`, "On remplit la liste depuis Achats : touchez 🛒 à côté d'un produit. Les autres membres du foyer la voient aussitôt.") + '<button class="btn liste-vers-produits" type="button" data-acc-vue="produits">Ouvrir</button>';
       $("#liste-actions").hidden = true;
     } else {
       const saleNames = new Set(state.spec.filter((s) => !s.ignore).map((s) => norm(s.item)));
@@ -1192,7 +1192,7 @@
     $("#agent-info").innerHTML = `
       <div class="surv-titre">Ce que Catherine surveille <span class="meta">${surv.length} produit${surv.length > 1 ? "s" : ""} ★</span></div>
       ${surv.length ? `<div class="surv-puces">${surv.map((p) => `<button class="fchip" type="button" data-survopen="${p.id}">★ ${esc(p.nom)}${p.prix_cible != null ? ` <span class="meta">sous ${money(num(p.prix_cible))}</span>` : ""}</button>`).join("")}</div>`
-        : `<p class="hint">Rien pour l'instant. Dans l'onglet Produit, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
+        : `<p class="hint">Rien pour l'instant. Dans l'onglet Achats, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
       <button class="link" type="button" data-survajout>${surv.length ? "Changer" : "Choisir"}</button>
       <ol class="surv-etapes">
         <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (choisissez-les dans Réglage)"}.</li>
@@ -1200,7 +1200,7 @@
         <li><b>Je vous montre ici</b> une seule liste : vos produits ★ sous leur prix cible, vos autres produits ★ en spécial et vos achats habituels en rabais, chacun avec sa raison.</li>
       </ol>
       <p class="surv-etat">${c && c.derniere_verif ? `Dernière vérification : <b>${fmtDate(c.derniere_verif)}</b>${c.semaine ? ` (circulaires ${esc(c.semaine)})` : ""}.${c.resume ? ` ${esc(c.resume.split(".")[0])}.` : ""}` : "Première vérification à venir."} Prochaine : <b>jeudi ${fmtDate(jeudi)}</b>, en matinée.</p>
-      <p class="hint">Vos prix changent aussi quand vous approuvez une facture (onglet Produit) ou quand vous les tapez dans la fiche d'un produit.</p>`;
+      <p class="hint">Vos prix changent aussi quand vous approuvez une facture (onglet Achats) ou quand vous les tapez dans la fiche d'un produit.</p>`;
     // Une seule liste (maquettes de déc. 2026) : chaque spécial dit pourquoi il est là (★ sous votre prix cible, ★ vous le surveillez,
     // vous l'achetez souvent), le spécial du siècle en tête avec 🔥, et « ↗ Partager » sur chaque carte (60 jours gratuits avec le lien).
     const prodDe = (s) => pmSp.get(norm(s.item));
@@ -1252,7 +1252,7 @@
       + (cartes.length ? `<div class="deals">${cartes.map(carte).join("")}</div>` : `<p class="sp-vide">Rien pour vous cette semaine. Catherine regarde de nouveau jeudi prochain.</p>`)
       + sectionOffres(siecle)
       + (spec.length > 1 ? `<div class="sp-tous"><button class="btn ghost" type="button" data-spshare="tous">↗ Partager</button><span class="hint">${OFFRIR_60_JOURS ? "Avec votre lien, vos proches essaient Le Commis 60 jours gratuitement." : "Avec votre lien, vos proches découvrent Le Commis."}</span></div>` : "")
-      + `<p class="sp-rappel">Pour surveiller un autre produit : touchez ☆ dans <button class="link" type="button" data-acc-vue="produits">Produit</button>.</p>`;
+      + `<p class="sp-rappel">Pour surveiller un autre produit : touchez ☆ dans <button class="link" type="button" data-acc-vue="produits">Achats</button>.</p>`;
 
     renderLieuGlobal();
     renderEco();
@@ -1276,7 +1276,7 @@
     });
     const priced = rows.filter((r) => r.found > 0);
     if (!priced.length) {
-      box.innerHTML = `<div class="compare"><h2>Où acheter cette semaine</h2><p class="hint">Aucun prix connu pour les articles de la liste. L'agent ajoute les prix chaque jeudi; vous pouvez aussi les inscrire dans l'onglet Produit.</p></div>`;
+      box.innerHTML = `<div class="compare"><h2>Où acheter cette semaine</h2><p class="hint">Aucun prix connu pour les articles de la liste. L'agent ajoute les prix chaque jeudi; vous pouvez aussi les inscrire dans l'onglet Achats.</p></div>`;
       return;
     }
     // Panier (bêta, 13 décembre 2026) : seule une épicerie qui a le prix de tous les articles peut être « la moins chère ».
@@ -1543,7 +1543,7 @@
         <button class="icon" type="button" data-lieumove="-1" data-id="${l.id}" aria-label="Monter" ${i === 0 ? "disabled" : ""}>↑</button>
         <button class="icon" type="button" data-lieumove="1" data-id="${l.id}" aria-label="Descendre" ${i === ls.length - 1 ? "disabled" : ""}>↓</button>
         ${ls.length > 1 ? `<button class="icon" type="button" data-lieudel="${l.id}" aria-label="Supprimer ${esc(l.nom)}">✕</button>` : ""}
-        ${lieuASupprimer === l.id ? `<div class="move-row del-row"><span class="hint">Supprimer « ${esc(l.nom)} », ses rangements et ses réserves ? Les produits restent dans l'onglet Produit.</span>
+        ${lieuASupprimer === l.id ? `<div class="move-row del-row"><span class="hint">Supprimer « ${esc(l.nom)} », ses rangements et ses réserves ? Les produits restent dans l'onglet Achats.</span>
           <div class="move-choices"><button class="chip-btn danger" type="button" data-lieudel-ok="${l.id}">Supprimer</button><button class="chip-btn muted" type="button" data-lieudel-annuler>Annuler</button></div></div>` : ""}
       </li>`).join("");
   }
@@ -1957,7 +1957,7 @@
     // Une unité tapée dans le champ (« 30 % », « 300 g ») choisit l'unité
     if (/%/.test(brut)) unite = "pct"; else if (/(kg|mg|g|lb|oz|ml|cl|l)\s*$/i.test(brut)) unite = "poids";
     const v = saisieEnUnites(p, brut, unite);
-    if (v == null) { status(unite === "poids" && !tailleFormat(p.format) ? `Ajoutez le format de « ${p.nom} » (ex. 500 g) dans l'onglet Produit pour noter en poids.` : "Inscrivez un nombre, par exemple 1, 30 % ou 300 g."); return; }
+    if (v == null) { status(unite === "poids" && !tailleFormat(p.format) ? `Ajoutez le format de « ${p.nom} » (ex. 500 g) dans l'onglet Achats pour noter en poids.` : "Inscrivez un nombre, par exemple 1, 30 % ou 300 g."); return; }
     consoUnite[p.id] = unite;
     if (brut) consoSaisie[p.id] = brut.replace(/\s*(%|kg|mg|g|lbs?|oz|ml|cl|l)\s*$/i, ""); else delete consoSaisie[p.id];
     const stock = Number(p.stock || 0);
@@ -2085,7 +2085,7 @@
                 <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer</button>
                 <button class="chip-btn muted" type="button" data-effacer-annuler>Annuler</button>
               </div>
-              <span class="hint">« Retirer » le retire du lieu mais le garde dans l'onglet Produit (prix, photo, rangement habituel). « Supprimer » l'efface de l'onglet Produit aussi.</span></div>` : ""}</li>`).join("")}</ul>`
+              <span class="hint">« Retirer » le retire du lieu mais le garde dans l'onglet Achats (prix, photo, rangement habituel). « Supprimer » l'efface de l'onglet Achats aussi.</span></div>` : ""}</li>`).join("")}</ul>`
           : `<p class="hint espace-vide">Rien en réserve ici pour l'instant.</p>`}
         </div>`;
       }).join("") || emptyBox("Aucun produit trouvé", `Rien ne correspond à « ${esc($("#in-msearch").value)} ».`);
@@ -2451,7 +2451,7 @@
       <h1 id="bv-title">Bienvenue${nom ? ", " + esc(nom) : ""}.</h1>
       <p class="bv-lead">${parQui ? esc(parQui) + " vous a invité" + " à partager l'épicerie de la maison." : "Vous partagez maintenant l'épicerie de la maison."} Tout ce que vous ajoutez apparaît aussitôt chez les autres.</p>
       <ol class="bv-tabs">
-        <li><b>Produit</b><span>Tous vos produits. Photographiez-en un pour l'ajouter. L'étoile ★ surveille ses spéciaux.</span></li>
+        <li><b>Achats</b><span>Tous vos produits. Photographiez-en un pour l'ajouter. L'étoile ★ surveille ses spéciaux.</span></li>
         <li><b>Inventaire</b><span>Ce que vous avez, classé par rangement, avec les dates de péremption.</span></li>
         <li><b>Liste épicerie</b><span>Ce qu'il faut acheter. Cochez en magasin.</span></li>
         <li><b>Spécial</b><span>Chaque jeudi, les rabais sur vos produits ★.</span></li>
@@ -2543,9 +2543,9 @@
       { k: "ecran", done: installee() || lsGet("demarrer.ecran") === "1", t: "Mettez l'app sur votre écran d'accueil", d: "Elle s'ouvre comme une vraie app, et le rappel du soir peut vous joindre.", b: "Installer", act: montrerEcran },
       { k: "rappel", done: rappelActif, t: "Activez le rappel de 21 h", d: "Chaque soir, l'app vous demande ce qui a été consommé.", b: "Activer", act: () => activerRappel() },
       { k: "produits", done: nProd >= 5, t: "Ajoutez vos produits habituels", d: nProd ? `${nProd} produit${nProd > 1 ? "s" : ""} dans vos produits. Visez-en au moins 5. Le plus rapide : la photo.` : "Le plus rapide : touchez l'appareil photo et photographiez un produit.", b: "Photographier", act: () => { showView("produits"); $("#in-pphoto").click(); } },
-      { k: "maison", done: nMaison >= 1, t: "Rangez ce que vous avez à la maison", d: "Dans l'onglet Produit, touchez un produit : choisissez son rangement et mettez sa réserve avec +. Ou lisez votre dernière facture.", b: "Lieu", act: () => showView("maison") },
+      { k: "maison", done: nMaison >= 1, t: "Rangez ce que vous avez à la maison", d: "Dans l'onglet Achats, touchez un produit : choisissez son rangement et mettez sa réserve avec +. Ou lisez votre dernière facture.", b: "Lieu", act: () => showView("maison") },
       { k: "liste", done: nListe >= 1, t: "Commencez la liste d'épicerie", d: "Ajoutez ce qui manque. Les autres le voient aussitôt.", b: "Liste", act: () => { showView("liste"); setTimeout(() => $("#in-liste").focus(), 50); } },
-      { k: "surv", done: nSurv >= 1, t: "Surveillez un spécial", d: "Dans l'onglet Produit, touchez l'étoile ☆ d'un produit que vous achetez souvent.", b: "Produit", act: () => { showView("produits"); filtre = "tous"; renderProducts(); } },
+      { k: "surv", done: nSurv >= 1, t: "Surveillez un spécial", d: "Dans l'onglet Achats, touchez l'étoile ☆ d'un produit que vous achetez souvent.", b: "Achats", act: () => { showView("produits"); filtre = "tous"; renderProducts(); } },
     ];
   }
   function renderDemarrer() {
@@ -2925,8 +2925,8 @@
   });
 
   // ---------- le Commis : l'agent qui répond aux questions
-  const ECRANS_BOUTON = { produits: "Produit", speciaux: "Spécial", recettes: "Recette", membres: "Membre" }; // libellés affichés au singulier (U13); ECRANS reste la valeur notée
-  const ECRANS = { accueil: "Accueil", produits: "Produits", maison: "Inventaire", liste: "Liste", speciaux: "Spéciaux", recettes: "Recettes", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
+  const ECRANS_BOUTON = { produits: "Achats", speciaux: "Spécial", recettes: "Recette", membres: "Membre" }; // libellés affichés au singulier (U13); ECRANS reste la valeur notée
+  const ECRANS = { accueil: "Accueil", produits: "Achats", maison: "Inventaire", liste: "Liste", speciaux: "Spéciaux", recettes: "Recettes", membres: "Membres", rappel: "Rappel du soir", bilan: "Bilan du soir", facture: "Lire une facture", ecran: "Écran d'accueil", guide: "Guide complet", idee: "Une idée?" };
   const commis = { msgs: [], busy: false };
   function allerA(k) {
     $("#commis").hidden = true;
@@ -3347,7 +3347,7 @@
       if (await run(sb.from("epicerie").insert({ nom: p.nom, liste_id: l, ...(p.photo ? { photo: p.photo } : {}) }), `🛒 « ${p.nom} » remis dans « ${nomListe(l)} ».`)) scheduleReload("epicerie");
       return;
     }
-    if (e.target.closest("[data-remettre-non]")) { remettreId = null; render(); status("D'accord. Il reste dans l'onglet Produit."); return; }
+    if (e.target.closest("[data-remettre-non]")) { remettreId = null; render(); status("D'accord. Il reste dans l'onglet Achats."); return; }
     const eo = e.target.closest("[data-effacer-ok]");
     if (eo) {
       const p = state.prod.find((x) => x.id === eo.dataset.effacerOk); delOpen = null; if (!p) return;
@@ -3415,7 +3415,7 @@
     if (a) { const s = state.spec.find((x) => x.id === a.dataset.addfrom); if (s) { const p = state.prod.find((x) => norm(x.nom) === norm(s.item)); const l = listeDe(p); if (await run(sb.from("epicerie").insert({ nom: s.item, liste_id: l }), `« ${s.item} » ajouté à « ${nomListe(l)} ».`)) scheduleReload("epicerie"); } return; }
     const ig = e.target.closest("[data-ignore]");
     if (ig) { local("speciaux", () => (state.spec = state.spec.filter((x) => x.id !== ig.dataset.ignore))); await run(sb.from("speciaux").update({ ignore: true }).eq("id", ig.dataset.ignore)); return; }
-    // Spéciaux : « ✓ Dans la liste » retire l'article, comme le bouton ✓ de l'onglet Produit
+    // Spéciaux : « ✓ Dans la liste » retire l'article, comme le bouton ✓ de l'onglet Achats
     const hl = e.target.closest("[data-horsliste]");
     if (hl) {
       const art = state.liste.find((i) => String(i.id) === hl.dataset.horsliste); if (!art) return;
