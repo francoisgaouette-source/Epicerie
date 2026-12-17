@@ -3007,13 +3007,14 @@
     if (onglet === "organisations") return erreur + vueCrmOrganisations(gens);
     // Filtre par app (depuis Applications : « Voir les utilisateurs »)
     if (etat.crmApp) { const k = etat.crmApp; for (let i = gens.length - 1; i >= 0; i--) if (!gens[i].apps.has(k)) gens.splice(i, 1); }
-    if (["testeurs", "equipe", "invitations"].includes(etat.crmFiltre)) etat.crmFiltre = "tous"; // puces retirées le 12 décembre 2026
+    if (["equipe", "invitations"].includes(etat.crmFiltre)) etat.crmFiltre = "tous"; // puces retirées le 12 décembre 2026
     const f = etat.crmFiltre || "tous", q = (etat.crmRecherche || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const actifs = gens.filter((p) => p.statut === "prospect" && ETAPES_OUVERTES.includes(p.etape));
     const vrais = gens.filter((p) => !horsCompte(p));
     const FILTRES = [["tous", `Tous (${vrais.length})`], ["inscrit", `Inscrits (${gens.filter((p) => p.statut === "inscrit" || p.statut === "client").length})`], ["payant", `Payants (${gens.filter((p) => p.statut === "payant").length})`], ["prospect", `Prospects (${gens.filter((p) => p.statut === "prospect").length})`],
       ["autres", `Partenaires et médias (${gens.filter((p) => ["partenaire", "media", "autre"].includes(p.statut)).length})`], ["relancer", `À relancer (${gens.filter((p) => p.prochaine && p.prochaine.echeance && p.prochaine.echeance <= aujourdHui()).length})`],
-    ]; // « Testeurs bêta », « Équipe et essais », « Invitations bêta » et le choix d’étape retirés (Francois, 12 décembre 2026)
+      ["testeurs", `Testeurs bêta (${gens.filter(estTesteur).length})`], // remise le 17 décembre 2026 (Francois)
+    ]; // « Équipe et essais », « Invitations bêta » et le choix d’étape retirés (Francois, 12 décembre 2026)
     etat.crmEtape = null;
     const etiquettes = [...new Set(gens.flatMap((p) => p.etiquettes))].sort();
     // Filtres du profil de testeur (Francois, 16 décembre 2026) : profil, aisance, cohorte et campagne de la fiche
@@ -3031,7 +3032,7 @@
       `<section class="section">${chiffres([[vrais.length, vrais.length > 1 ? "utilisateurs" : "utilisateur"], [vrais.filter((p) => p.statut === "payant").length, vrais.filter((p) => p.statut === "payant").length > 1 ? "payants" : "payant"], [tachesDues().length, "à relancer"]]).replace('class="chiffres"', 'class="chiffres trois"')}</section>` +
       `<section class="section"><div class="crm-barre">
         <input id="crm-q" type="search" placeholder="Chercher un nom, un courriel, une étiquette" value="${esc(etat.crmRecherche || "")}" aria-label="Chercher dans le CRM">
-        <div class="crm-boutons" data-crm-ecrit data-monter><button class="btn" data-crm="nouveau">Ajouter</button><button class="btn pale" data-crm="importer">Importer une liste</button></div>
+        <div class="crm-boutons" data-crm-ecrit data-monter><button class="btn" data-crm="nouveau">Ajouter</button><button class="btn pale" data-crm="importer">Importer</button></div>
       </div>
       <div class="crm-filtres" role="group" aria-label="Filtrer">${FILTRES.map(([k, mot]) => `<button class="filtre" data-crm-filtre="${k}" ${f === k ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${esc(mot)}</button>`).join("")}
         ${etiquettes.length ? `<select id="crm-etiquette" aria-label="Étiquette"><option value="">Toutes les étiquettes</option>${etiquettes.map((e) => `<option ${etat.crmEtiquette === e ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
@@ -3044,7 +3045,7 @@
           return volet ? [nom, st, appsCompact(p.apps, 1)] : [nom, st, appsCompact(p.apps, 2), esc(p.etiquettes.join(", ")),
           p.prochaine ? `${esc(p.prochaine.titre)}<small class="${p.prochaine.echeance && p.prochaine.echeance < aujourdHui() ? "retard" : ""}">${esc(echeanceTexte(p.prochaine))}</small>` : "",
           esc(p.derniere ? ilYA(p.derniere) : "")]; }),
-        gens.length ? "Personne ne correspond à cette recherche." : "Le CRM est vide. Ajoutez un contact ou importez une liste; les personnes inscrites dans vos apps s'ajoutent toutes seules.") + `</section>` + (f === "testeurs" && !volet ? sectionTesteurs(d.compte || {}, gens) : ""));
+        gens.length ? "Personne ne correspond à cette recherche." : "Le CRM est vide. Ajoutez un contact ou importez une liste; les personnes inscrites dans vos apps s'ajoutent toutes seules.") + `</section>` + "");
     return volet ? `<div class="crm-deux"><div class="crm-gauche">${listeHtml}</div><aside class="volet" aria-label="Fiche de ${esc(choisie.nom)}">${vueCrmFiche(d, choisie, true)}</aside></div>` : listeHtml;
   }
   const crmLarge = () => matchMedia("(min-width: 1100px)").matches;
