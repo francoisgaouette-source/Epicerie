@@ -2616,7 +2616,7 @@
     const erreurs = [["Anthropic", a], ["Twilio", tw], ["Stripe", st]].filter(([, x]) => x.erreur).map(([n, x]) => `<p class="note alerte">${esc(n)} : ${esc(x.erreur)}</p>`).join("");
     const clesSansApp = (a.cles || []).filter((c) => !c.app && c.usd > 0.001);
     return section("Coût variable par app, 30 derniers jours", `Lus directement dans les factures d'Anthropic (Claude), de Twilio (textos) et de Stripe (frais de paiement), en dollars canadiens au taux de ${TAUX.toFixed(2).replace(".", ",")}. ${f.lu ? `Lu ${esc(moment(f.lu))}.` : ""} <button class="lien" data-factures="1">Relire la facturation</button>`,
-      aide + erreurs + table([{ t: "App" }, { t: "Claude", n: 1 }, { t: "Textos", n: 1 }, { t: "Frais Stripe", n: 1 }, { t: "Total", n: 1 }, { t: "Ventes", n: 1 }], rangs, "") +
+      aide + erreurs + table([{ t: "App" }, { t: "Claude", n: 1 }, { t: "Twilio", n: 1 }, { t: "Frais Stripe", n: 1 }, { t: "Total", n: 1 }, { t: "Ventes", n: 1 }], rangs, "") +
       (clesSansApp.length ? `<p class="note">Clés Claude sans nom d'app : ${clesSansApp.map((c) => `${esc(c.nom)} (${esc(cad(c.usd * TAUX))})`).join(", ")}. Renommez-les dans la console Anthropic pour les classer.</p>` : ""));
   }
   function vueCouts(d) {
