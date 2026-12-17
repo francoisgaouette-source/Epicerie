@@ -3511,7 +3511,7 @@
   const sansTitre = (sous, corps) => `<section class="section">${sous ? `<p class="sous">${sous}</p>` : ""}${corps}</section>`;
   function sectionEtatApps() {
     if (!etat.sites && !etat.sitesEnCours) setTimeout(() => chargerSites(false), 0);
-    const bouton = `<button type="button" class="btn pale" data-infra-verifier ${etat.sitesEnCours ? "disabled" : ""}>${etat.sitesEnCours ? "Vérification…" : "Vérifier de nouveau"}</button>`;
+    const bouton = `<button type="button" class="btn pale" data-infra-verifier ${etat.sitesEnCours ? "disabled" : ""}>${etat.sitesEnCours ? "Vérification…" : "Vérifier"}</button>`; // « Vérifier », en haut à droite (Francois, 17 décembre 2026)
     const j = etat.sites;
     if (!j) return sansTitre("", `<p class="note">Vérification en cours…</p>`);
     if (j.erreur) return sansTitre("", `<p class="note">La vérification n'a pas pu se faire (${esc(j.erreur)}).</p>${bouton}`);
@@ -3526,9 +3526,9 @@
     const lignes = INFRA.filter(([k, site, app]) => site || app || BETAS[k]).map(([k, site, app]) => { const a = par[app];
       return [k === "holdingai" ? `<span class="app">${mini("holdingai")}L'Établi</span>` : puce(k), point(par[site], site), point(a, app), ouverte(a, app), beta(k), a && a.version ? `<small>${esc(a.version)}</small>` : `<span class="gris">—</span>`]; });
     const en = j.sites.filter((x) => !x.ok), quand = new Date(j.quand).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" });
-    return sansTitre(`Vérifié à ${quand}.`,
+    return sansTitre("", `<div class="titre-ligne"><p class="sous">Vérifié à ${quand}.</p>${bouton}</div>` +
       (en.length ? `<div class="bandeau"><b>En panne :</b> ${en.map((x) => esc(x.h)).join(", ")}</div>` : `<p class="note">Toutes les adresses répondent.</p>`) +
-      table([{ t: "App" }, { t: "Site" }, { t: "App" }, { t: "Ouverte?" }, { t: "Bêta" }, { t: "Version" }], lignes, "") + `<div class="gestes">${bouton}</div>`);
+      table([{ t: "App" }, { t: "Site" }, { t: "App" }, { t: "Ouverte?" }, { t: "Bêta" }, { t: "Version" }], lignes, ""));
   }
   // Infra en quatre blocs, du plus urgent au moins consulté (Francois, 12 décembre 2026) : État des apps, Envois, Courriels reçus,
   // Où vit chaque app. « Reste à faire » va dans À faire (gestes de Francois); « Bon à savoir » et la phrase d’introduction sont retirés.
