@@ -115,7 +115,10 @@ et rien ne touche aux vrais foyers. Les changements vont d'abord sur la branche 
 « publie » les fait passer sur `main` (app.lecommis.ai). Détails : CLAUDE.md, section « Le bêta ».
 
 - Serveur : Worker `commis-beta` (`wrangler.beta.jsonc`, `worker/beta.js`), mis en ligne avec `npx wrangler deploy -c wrangler.beta.jsonc`.
-- Porte des testeurs et pastille « BÊTA » : `web/beta.js` (ajouté à la page par le serveur du bêta seulement).
+- Porte des testeurs, pastille « BÊTA », accueil par Catherine, premiers pas, questions de sortie et filet (rien ne part) : l’**enveloppe bêta commune**
+  (enveloppe.letabli.ai, dépôt `letabli-enveloppe`), branchée le 17 décembre 2026. `worker/beta.js` importe `worker/enveloppe-serveur.js` (copie telle quelle de
+  son `serveur.js`), qui ajoute `web/beta-fiche.js` (tout ce qui est propre au Commis) puis l’enveloppe. `config.js` expose aussi `window.APP_CONFIG`; `app.js`
+  appelle `EnveloppeBeta.prise({ sb, vue, showView })` à l’ouverture. L’ancienne porte `web/beta.js` reste dans le dépôt, plus chargée (revenir en arrière : la réinjecter).
   Un testeur choisit « comme une nouvelle personne » (foyer vide) ou « une maison déjà remplie ».
 - Tour du garde-manger : `web/tour.js` (écran et essentiels) et `appliquerTour` dans `web/app.js` (enregistrement dans le foyer). Le tour et l'inventaire sont facultatifs partout : « Commencer sans faire le tour » (page d'essai), « Passer pour l'instant » (Liste), et un souper est proposé même sans inventaire.
 - Base d'essai : `supabase/beta/schema-beta.sql` (structure) et `supabase/beta/monde-essai.sql` (le foyer fictif de chaque testeur). La liste du samedi y est programmée par `supabase/beta/cron-beta.sql` (sans notifications).

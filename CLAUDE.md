@@ -16,7 +16,7 @@ Lis le README avant tout changement important.
 ## Le bêta (beta.lecommis.ai)
 
 - **beta.lecommis.ai** : le bêta, servi par le Worker `commis-beta` (`wrangler.beta.jsonc`, `worker/beta.js`) depuis la branche **`beta`**.
-  Réservé aux testeurs (code de testeur actif, créé dans la console de L'Établi, onglet Comptes) : `web/beta.js` montre la porte aux autres
+  Réservé aux testeurs (code de testeur actif, créé dans la console de L'Établi, onglet Comptes) : l'enveloppe bêta commune (enveloppe.letabli.ai, fiche `web/beta-fiche.js`, depuis le 17 décembre 2026) montre la porte aux autres
   et la pastille « BÊTA » aux testeurs (recommencer le foyer d'essai, donner son avis). Les idées 💡 envoyées du bêta sont notées « beta ».
 - **Tout changement demandé va d'abord sur `beta`**, jamais directement sur `main` : `git checkout beta && git pull`, faire le changement
   (mêmes règles : `CACHE` dans `web/sw.js`), envoyer sur `beta`, puis mettre en ligne : `npx wrangler deploy -c wrangler.beta.jsonc`.
@@ -24,7 +24,7 @@ Lis le README avant tout changement important.
 - **« publie »** : fusionner `beta` dans `main` (`git checkout main && git pull && git merge beta`), envoyer `main` (Workers Builds met app.lecommis.ai à jour).
   Le site (lecommis.ai) et la console (console.letabli.ai) ne passent pas par le bêta : leurs changements peuvent aller sur `main` directement, puis `git checkout beta && git merge main`.
 - **Urgence sur la vraie app** : corriger sur `main`, puis ramener la correction dans `beta` (`git checkout beta && git merge main`). Après chaque publication, `beta` et `main` doivent être pareils.
-- **Rien ne part pour vrai depuis le bêta** : partages, textos et courriels sont simulés (filet dans `web/beta.js`). Tout nouvel envoi doit faire de même sur le bêta.
+- **Rien ne part pour vrai depuis le bêta** : partages, textos et courriels sont simulés (filet de l'enveloppe commune, plus `envois` dans `web/beta-fiche.js`). Tout nouvel envoi doit faire de même sur le bêta.
 - **Base de données : le bêta a sa propre base d'essai** (décision de Francois, 9 décembre 2026, 10 $ par mois) : projet Supabase « Le Commis bêta »
   (`ziexohcbdaisjosfqxwi`), à côté de la vraie base (`gandliltstmtfsmsjaew`). `web/config.js` choisit selon l'adresse.
   Structure : `supabase/beta/schema-beta.sql` (les tables du Commis seulement, sans la console). Tout y est bidon : chaque testeur a son foyer d'essai
