@@ -2044,7 +2044,7 @@
       : x.etape === "produit" ? `<div class="bandeau ok">Rien ne manque. Relisez la fiche, puis publiez-la : elle paraîtra dans l’app.</div>` : "";
     const corr = x.correction ? `<p class="note"><b>Dernière demande :</b> ${esc(x.correction.note)}</p>` : "";
     const agent = p.note || (p.doutes || []).length || p.cout ? `<div class="carte"><h4>Ce que l’agent en dit</h4>${p.note ? `<p>${esc(p.note)}</p>` : ""}${(p.doutes || []).length ? `<p><b>Doutes :</b></p><ul>${p.doutes.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
-      ${p.cout ? `<p class="note">Coût de la dernière préparation : ${p.cout.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} $ US${p.cout_total > p.cout ? ` (total pour ce ${esc(C.mot.toLowerCase())} : ${p.cout_total.toLocaleString("fr-CA", { maximumFractionDigits: 3 })} $ US)` : ""}.</p>` : ""}</div>` : "";
+      ${p.cout ? `<p class="note">Coût de la dernière préparation : ${cad(p.cout * TAUX)}${p.cout_total > p.cout ? ` (total pour ce ${esc(C.mot.toLowerCase())} : ${cad(p.cout_total * TAUX)})` : ""}.</p>` : ""}</div>` : "";
     const corrForm = ecrire && !tr && ["creation", "produit"].includes(x.etape) && f ? `<label class="anim-note">Ce qu’il faut corriger<textarea id="circ-corr-${esc(x.id)}" rows="3" maxlength="2000" placeholder="ex. Le pointage du crib se compte aussi pendant le jeu; ajoute la règle du talon"></textarea></label>` : "";
     const gestes = ecrire ? `<div class="gestes">${C.gestes(x, tr, true).map(([g, mot, pale]) => `<button class="btn${pale ? " pale" : ""}" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("")}</div>` : "";
     return `<article class="fiche circ-fiche"><div class="tete"><b>${esc(x.nom)}</b><span>${ETAPES_CIRCUIT.find(([e]) => e === x.etape)[1].replace(/^\d\. /, "")}</span>${x.site ? `<a class="lien" href="${esc(x.site)}" target="_blank" rel="noopener">Site donné</a>` : ""}</div>
@@ -2557,7 +2557,7 @@
   // qui ne sont pas des apps de L’Établi : la facture est commune. 26 projets le 14 décembre 2026 (10 $ US par projet de plus).
   const PROJETS_SUPABASE = 26, PROJETS_COMPTES_LE = "14 déc. 2026";
   const FRAIS_FIXES = [
-    { poste: `Supabase Pro (${PROJETS_SUPABASE} projets)`, detail: `25 $ + ${PROJETS_SUPABASE} projets × 10 $ − 10 $ de crédit · toute l’organisation, compté le ${PROJETS_COMPTES_LE} : à tenir à jour`, usd: 25 + PROJETS_SUPABASE * 10 - 10 },
+    { poste: `Supabase Pro (${PROJETS_SUPABASE} projets)`, detail: `${cad(25 * TAUX)} + ${PROJETS_SUPABASE} projets × ${cad(10 * TAUX)} − ${cad(10 * TAUX)} de crédit · toute l’organisation, compté le ${PROJETS_COMPTES_LE} : à tenir à jour`, usd: 25 + PROJETS_SUPABASE * 10 - 10 },
     { poste: "Claude Pro", detail: "abonnement pour le développement", usd: 20 },
     // Domaines (liste de Francois, 15 décembre 2026) : 25 domaines actifs, sites au forfait gratuit. Les noms ne sont pas écrits ici (dépôt public).
     // Aucun prix inventé : usd null = « à lire dans Cloudflare », hors du total tant que le chiffre n’est pas connu.
@@ -2651,7 +2651,7 @@
       section("Claude par app, par mois", "Calculé sur les 30 derniers jours. Le Plumeau est gratuit : son coût se compare à zéro revenu.",
         table([{ t: "App" }, { t: "Appels", n: 1 }, { t: "Par mois", n: 1 }],
           parApp.map(({ a, l, n }) => [puce(a), l.length, esc(cadUsd(n))]), "Aucun appel noté pour l'instant.")) +
-      section("Claude par fonction, par mois", "Calculé sur les 30 derniers jours avec les tarifs publiés d'Anthropic. Une recherche web coûte 0,01 $ US (≈ 0,014 $ CA).",
+      section("Claude par fonction, par mois", "Calculé sur les 30 derniers jours avec les tarifs publiés d'Anthropic. Une recherche web coûte environ 0,014 $.",
         table([{ t: "Fonction" }, { t: "Modèle" }, { t: "Appels", n: 1 }, { t: "Jetons entrée", n: 1 }, { t: "Jetons sortie", n: 1 }, { t: "Recherches", n: 1 }, { t: "Par mois", n: 1 }, { t: "Par appel", n: 1 }],
           grouper(j30, "fonction").map(([f, l]) => ({ f, l, n: somme(l) })).sort((a, b) => b.n - a.n).map(({ f, l, n }) => [
             `<span class="nom">${esc(NOMS_FONCTIONS[f] || f)}</span>`, esc([...new Set(l.map((c) => c.modele.replace("claude-", "")))].join(", ")), l.length,
@@ -3545,7 +3545,7 @@
         <ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
         <li><b>Courriels</b> : depuis bonjour@letabli.ai, par Cloudflare Email Sending (activé le 1er décembre; DNS cf-bounce et DMARC ajoutés). Le Worker lecommis a la liaison EMAIL (console.letabli.ai/api/envoyer).</li>
         <li><b>Fonction « envoyer »</b> du projet L’Établi – Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent.</li>
-        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (5 $ US par mois).</li></ul></details></section>`;
+        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (${cad(5 * TAUX)} par mois).</li></ul></details></section>`;
   }
   // Un seul tableau : site, adresse de l’app, hébergement, projet Supabase, et comment rouvrir une app fermée.
   // Colonne « Tour du 28 nov. » : le verdict du tour des 15 sites (6e champ d’INFRA), remis le 13 décembre 2026 (Francois)
@@ -5208,7 +5208,7 @@
     if (!c) return `<p class="note">Lecture des chiffres…</p>`;
     if (c.erreur) return `<p class="note alerte">Chiffres non lus : ${esc(c.erreur)}</p>`;
     const k = (n, l) => `<div><dt>${esc(l)}</dt><dd>${esc(String(n ?? "—"))}</dd></div>`;
-    const usd = (x) => `${Number(x || 0).toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $ US`;
+    const usd = (x) => cad(Number(x || 0) * TAUX); // affiché en $ CA (Francois, 17 décembre 2026)
     return `<dl class="marque-chiffres">${k(c.comptes?.total, "Comptes")}${k(c.comptes?.nouveaux_7j, "Nouveaux (7 j)")}${k(c.comptes?.actifs_7j, "Actifs (7 j)")}
       ${k(c.recus?.lus, "Reçus lus")}${k(c.recus?.echecs, "Lectures ratées")}${k(c.depenses?.a_verifier, "Dépenses à vérifier")}${k(usd(c.cout_ia_usd?.derniers_30j), "Coût IA (30 j)")}</dl>`;
   }
