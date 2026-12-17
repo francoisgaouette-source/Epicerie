@@ -1107,7 +1107,7 @@
     const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
       : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
       : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
-      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-deposer", "Ajouter une carte de pointage") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
+      : encours ? "" : (complet ? g("tt-publier", "Publier", "btn") : "") + g("tu-corriger", "Compléter", complet ? "btn pale" : "btn") + g("rep-ecarter", "Écarter", "lien");   // trois gestes : Compléter, Publier, Écarter (Francois, 17 décembre 2026)
     const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
     return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
       <h3 tabindex="-1">${esc(c.nom)}</h3>
@@ -1117,10 +1117,10 @@
       ${c.correction ? `<p class="note"><b>Dernière demande :</b> ${esc(c.correction.note)}</p>${prepFinie(c) && c.prep.note ? `<p class="note"><b>Réponse de Samuel :</b> ${esc(c.prep.note)}</p>` : ""}` : ""}
       ${encours ? `<div class="bandeau">Samuel ${c.correction ? "fait vos corrections" : "prépare la fiche"}${REP.prep && REP.prep.pause ? " : il est en pause, lancez-le depuis la liste" : ". Quelques minutes suffisent d’habitude"}.</div>` : ""}
       ${!c.site && !encours ? `<div class="bandeau">Il manque le site web du club. Demandez à Samuel de le trouver (photo et descriptif) ou ajoutez-le à la main : son site, ou à défaut sa page Facebook ou Chronogolf.</div>` : ""}
-      ${!encours && c.prep && !complet ? `<div class="bandeau">Pas encore publiable : ${l.length ? "la carte est incomplète" : "aucune carte de pointage trouvée"}. Demandez des corrections à Samuel ou complétez-la à la main.</div>` : ""}
+      ${!encours && c.prep && !complet ? `<div class="bandeau">Pas encore publiable : ${l.length ? "la carte est incomplète" : "aucune carte de pointage trouvée"}. Touchez « Compléter » pour la finir.</div>` : ""}
       ${l.length ? ficheJoueur({ ...c, photo: c.photo && typeof c.photo === "object" ? c.photo.vue || c.photo.url || "" : "", parcours: l }) : ""}
       ${peutNote ? `<label class="anim-note">Corrections voulues<textarea id="tt-note" rows="3" maxlength="1500" placeholder="ex. Les handicaps manquent, regarde sur le site du club. Le slope des blancs devrait être 121.">${esc(TT.note)}</textarea></label>` : ""}
-      <div class="gestes">${peutNote ? g("tt-corriger", "Envoyer", "btn") + g("tt-note-fermer", "Annuler") : (peutDemander ? g("tt-note-ouvrir", "Demander une correction") : "") + gestes}</div></article>`;
+      <div class="gestes">${peutNote ? g("tt-corriger", "Envoyer", "btn") + g("tt-note-fermer", "Annuler") : gestes}</div></article>`;
   }
   function vueTerrains() {
     if (!REP.charge && !REP.en) setTimeout(chargerRepertoire, 0);
@@ -2227,8 +2227,8 @@
       gestes: (x, tr, fiche) => tr ? [] : ({
         recu: [["vers-banque", "Mettre dans la banque"], ["vers-ecarte", "Écarter", true]],
         banque: [["preparer", "Préparer la fiche"], ["vers-ecarte", "Écarter", true]],
-        creation: [["preparer", x.fiche ? "Relancer l’agent" : "Lancer l’agent"], ...(fiche && x.fiche ? [["corriger", "Demander une correction", true]] : []), ["vers-ecarte", "Écarter", true]],
-        produit: [["publier", "Publier dans l’app"], ...(fiche ? [["corriger", "Demander une correction", true]] : []), ["vers-ecarte", "Écarter", true]],
+        creation: [["preparer", x.fiche ? "Relancer l’agent" : "Lancer l’agent"], ["vers-ecarte", "Écarter", true]],
+        produit: [["publier", "Publier"], ["vers-ecarte", "Écarter", true]],
         publie: [...(fiche ? [] : [["apercu", "Aperçu"]]), ["annuler", "Annuler", true]],
         ecarte: [["vers-banque", "Remettre dans la banque"]],
       })[x.etape] || [],
