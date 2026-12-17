@@ -1033,7 +1033,7 @@
   const TT = { etape: "produit", id: null, note: "" };
   const ETAPES_TERR = [["recu", "1. Reçu"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produit"], ["publie", "5. Publié"], ["ecarte", "Écarté"]];
   const AIDE_TERR = { recu: "Les clubs trouvés par Samuel, les demandes des organisateurs et ceux ajoutés à la main. On les écarte ou on les met dans la banque.",
-    banque: "Les clubs qu’on veut dans l’app un jour. « Envoyer à la création » : Samuel prépare aussitôt la fiche.",
+    banque: "Les clubs qu’on veut dans l’app un jour. « Créer » : Samuel prépare aussitôt la fiche.",
     // Les demandes des organisateurs (« Demander un autre terrain ») arrivent directement en création (17 décembre 2026)
     creation: "Samuel prépare la carte, la photo et le descriptif (les demandes des organisateurs arrivent ici directement), ou il y manque encore quelque chose. Demandez-lui des corrections, ou complétez la carte à la main.",
     produit: "La fiche est complète. Regardez-la, puis publiez-la dans l’app ou demandez des corrections. Elle reste ici jusqu’à votre décision.",
@@ -1106,7 +1106,7 @@
     const peutNote = ecrire && !encours && TT.corriger === c.id, peutDemander = ecrire && !encours && ["creation", "produit"].includes(k); // champ replié jusqu’au clic (Francois, 12 décembre 2026)
     const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
       : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
-      : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
+      : k === "banque" ? vers("creation", "Créer", "btn") + g("rep-ecarter", "Écarter")
       : encours ? "" : (complet ? g("tt-publier", "Publier", "btn") : "") + g("tu-corriger", "Compléter", complet ? "btn pale" : "btn") + g("rep-ecarter", "Écarter", "lien");   // trois gestes : Compléter, Publier, Écarter (Francois, 17 décembre 2026)
     const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
     return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
@@ -1174,7 +1174,7 @@
     const pause = REP.prep && REP.prep.pause, attend = REP.clubs.filter((c) => etapeTerr(c) === "creation" && !prepFinie(c)).length;
     const samuel = TT.etape === "creation" && REP.prep && (attend || pause) ? `<div class="tu-samuel"><img src="https://app.lefanion.ai/samuel.webp" alt="" width="44" height="44"><div class="tu-prog"><b>${pause ? "Samuel est en pause." : `Samuel prépare ${pl(attend, "fiche", "fiches")}.`}</b></div>${ecrire ? `<button class="btn pale" type="button" data-terr="tu-pause">${pause ? "Lancer Samuel" : "Mettre en pause"}</button>` : ""}</div>` : "";
     const coches = lot ? [...TU.coches].filter((id) => REP.clubs.some((c) => c.id === id && etapeTerr(c) === TT.etape)) : [];
-    const suite = TT.etape === "recu" ? ["banque", "Mettre dans la banque"] : TT.etape === "banque" ? ["creation", "Envoyer à la création"] : null;
+    const suite = TT.etape === "recu" ? ["banque", "Mettre dans la banque"] : TT.etape === "banque" ? ["creation", "Créer"] : null;
     const versLot = [["recu", "Reçu"], ["banque", "Banque"], ["ecarte", "Écarté"]].filter(([k]) => k !== TT.etape);
     return titre + onglets + `<section class="section">${ajout}${samuel}${demandes}${filtres}
       ${lot && visibles.length ? `<p><button class="lien" type="button" data-terr="tt-tout">Cocher ${visibles.length > 1 ? `les ${visibles.length} clubs` : "ce club"}</button></p>` : ""}
@@ -4018,8 +4018,8 @@
     const version = cleNouvelleVersion(x), bonneCle = (a) => !version || (String(a.cle || "").startsWith(`${version}-v`) && /^\d+$/.test(a.cle.slice(version.length + 2)));
     const libres = ((c || {}).animations || []).filter((a) => a.app === x.app && bonneCle(a) && !((c || {}).idees_animation || []).some((i) => i.animation_id === a.id));
     let gestes = "", champ = "";
-    if (x.etape === "recue") gestes = btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
-    else if (x.etape === "idee") gestes = btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
+    if (x.etape === "recue") gestes = btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Créer") + btnIa(x, "ecartee", "Écarter", true);
+    else if (x.etape === "idee") gestes = btnIa(x, "creation", "Créer") + btnIa(x, "ecartee", "Écarter", true);
     else if (x.etape === "creation" && x.scenario && !ecrit) ({ champ, gestes } = demandeIa(x, "data-ia-changer", "Changement", btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true)));
     else if (x.etape === "creation") gestes = (x.scenario ? `<button class="btn pale" disabled>Écriture…</button>`
       : `<button class="btn" data-ia-texte="${esc(x.id)}" ${ecrit ? "disabled" : ""}>${ecrit ? "Écriture…" : "Écrire le texte"}</button>`) + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true); // Écarter aussi en création (Francois, 14 décembre 2026)
@@ -4214,7 +4214,7 @@
   const ONGLETS_ANIM = [["recue", "1. Reçu"], ["idee", "2. Banque"], ["creation", "3. Création"], ["produite", "4. Produite"], ["publiee", "5. Publiée"], ["ecartee", "Écartée"]];
   const ongletAnim = (e) => e === "en_attente" ? "produite" : e === "a_produire" ? "creation" : e;
   const AIDE_ANIM = { recue: "Les trouvailles, les idées des membres (Communication › Idée, « Vers les animations ») et celles ajoutées à la main. On les écarte ou on les met dans la banque.",
-    idee: "Les animations qu’on veut faire un jour. « Envoyer à la création » : l’IA écrit aussitôt le texte.",
+    idee: "Les animations qu’on veut faire un jour. « Créer » : l’IA écrit aussitôt le texte.",
     creation: "Le texte : ce qu’on veut dire et ce qu’on veut voir. Demandez des changements (l’IA réécrit) ou « Produire ».",
     a_produire: "En fabrication. Une fois l’animation ajoutée cachée dans l’app, choisissez-la dans la fiche et « Marquer produite ».",
     produite: "", // phrase retirée (Francois, 12 décembre 2026)
@@ -4468,8 +4468,8 @@
     const lot = AN.etape === "publiee" ? null : [["idee", "Banque"], ["creation", "Création"], ["ecartee", "Écartée"]].filter(([k]) => k !== AN.etape);
     // Les boutons de l’étape sur chaque ligne, comme dans Contenu › Apps (Francois, 13 décembre 2026); « Voir la fiche » reste pour lire et demander des changements
     const gestesLigne = (x) => { const an = animDe(x), ecrit = (etat.iaTexte || {})[x.id];
-      if (x.etape === "recue") return btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Envoyer à la création", true) + btnIa(x, "ecartee", "Écarter", true);
-      if (x.etape === "idee") return btnIa(x, "creation", "Envoyer à la création") + btnIa(x, "ecartee", "Écarter", true);
+      if (x.etape === "recue") return btnIa(x, "idee", "Mettre dans la banque") + btnIa(x, "creation", "Créer", true) + btnIa(x, "ecartee", "Écarter", true);
+      if (x.etape === "idee") return btnIa(x, "creation", "Créer") + btnIa(x, "ecartee", "Écarter", true);
       if (x.etape === "creation") return ecrit ? "" : x.scenario ? btnIa(x, "a_produire", "Produire") + btnIa(x, "idee", "Remettre dans la banque", true) + btnIa(x, "ecartee", "Écarter", true) : `<button class="btn" data-ia-texte="${esc(x.id)}">Écrire le texte</button>` + btnIa(x, "idee", "Remettre dans la banque", true);
       if (x.etape === "produite" || x.etape === "en_attente") return an && an.apercu_url ? btnApercu(an) + btnIa(x, "publiee", "Envoyer à Publié") + btnIa(x, "creation", "Retour à la création", true) + btnIa(x, "ecartee", "Écarter", true) : btnIa(x, "ecartee", "Écarter", true);
       // Page des publiées : « Aperçu » ouvre une fenêtre (texte + animation) et remplace « Voir la fiche »; « Annuler » la renvoie à la banque (Francois, 16 décembre 2026)
@@ -4481,7 +4481,7 @@
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
     const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some(trouvActive) ? " open" : ""}><summary>Trouvaille déplacée ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
     return titre + (biblio ? "" : ongletsEtapes("anim", AN, ETAPES, nb)) + `<section class="section">${biblio ? pastillesPub : ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
-      listeEtapes({ cle: "anim", sansFiche: biblio, items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : SECTIONS_ANIM.includes(x.section) ? x.section : "-", vide: "Aucune animation ici.", ...(biblio ? { filtres: null } : {}),
+      listeEtapes({ cle: "anim", sansFiche: biblio, items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Créer"] : null, filtres, valeur: (x) => plusieurs ? x.app : SECTIONS_ANIM.includes(x.section) ? x.section : "-", vide: "Aucune animation ici.", ...(biblio ? { filtres: null } : {}),
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
   }
