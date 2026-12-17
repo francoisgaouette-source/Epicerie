@@ -83,6 +83,35 @@
     etat.facturesEnCours = false;
     if (["couts", "finance", "revenus"].includes(etat.vue)) rendre();
   }
+  // Le Fanion : dépense d'IA du mois et son plafond de 25 $ US (lefanion.ai/api/ia/depense, Francois, 17 décembre 2026).
+  // Chargée avec les factures ; une alerte rouge paraît dès 80 % du plafond.
+  async function plafondIA() {
+    if (etat.plafondIAEnCours) return;
+    etat.plafondIAEnCours = true;
+    try {
+      const { data: s } = await sb.auth.getSession();
+      const r = await fetch("https://lefanion.ai/api/ia/depense", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` }, body: "{}" });
+      const d = await r.json().catch(() => ({}));
+      etat.plafondIA = r.ok ? d : { erreur: d.error || `Erreur ${r.status}` };
+    } catch (e) { etat.plafondIA = { erreur: e.message }; }
+    etat.plafondIAEnCours = false;
+    if (["couts", "finance", "revenus"].includes(etat.vue)) rendre();
+  }
+  const usdFr = (v) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "USD", currencyDisplay: "code" }).format(v).replace("USD", "$ US");
+  function sectionPlafondIA(seulementAlerte) {
+    const p = etat.plafondIA;
+    if (!p) { plafondIA(); return seulementAlerte ? "" : section("Le Fanion : plafond de l’IA", "", `<p class="charge">Lecture du compteur…</p>`); }
+    if (p.erreur) return seulementAlerte ? "" : section("Le Fanion : plafond de l’IA", "", `<p class="vide alerte">Le compteur n’a pas pu être lu : ${esc(p.erreur)}</p>`);
+    const pct = p.plafond_usd ? Math.min(100, (p.depense_usd / p.plafond_usd) * 100) : 0, alerte = pct >= (p.seuil_alerte || 0.8) * 100;
+    const message = p.en_pause ? `Plafond atteint : Samuel est en pause dans Le Fanion jusqu’au 1er du mois prochain.`
+      : alerte ? `Alerte : l’IA du Fanion a utilisé ${Math.round(pct)} % de son plafond du mois.` : "";
+    if (seulementAlerte) return message ? `<div class="bandeau"><b>${esc(message)}</b> Voir Finance › Coût.</div>` : "";
+    return section("Le Fanion : plafond de l’IA", `Tout ce que l’IA du Fanion a coûté depuis le 1er du mois (Samuel, les règles, l’élan, les terrains), compté par le serveur avec les prix d’Anthropic. Au plafond, Samuel se met en pause jusqu’au 1er du mois suivant.`,
+      `<p class="plafond-chiffre"><b>${esc(usdFr(p.depense_usd))}</b> sur ${esc(usdFr(p.plafond_usd))} ce mois-ci · ${Math.round(pct)} %</p>
+      <div class="plafond-barre${alerte ? " alerte" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${pct.toFixed(1)}%"></span><i style="left:${(p.seuil_alerte || 0.8) * 100}%" title="Alerte à 80 %"></i></div>
+      ${message ? `<p class="note alerte">${esc(message)}</p>` : ""}
+      <p class="note">Alerte à 80 % (${esc(usdFr(p.plafond_usd * (p.seuil_alerte || 0.8)))})${p.alerte_le ? `, envoyée ${esc(moment(p.alerte_le))}` : ""}. ${p.texto_alerte ? "Elle part aussi par texto." : "Elle paraît ici et dans le Sommaire; le texto n’est pas encore branché."} <button class="lien" data-plafond-ia>Relire</button></p>`);
+  }
   const PROJETS = { commis: URL_SB, tiroir: "https://inhheqccvhwybmcdboip.supabase.co", gousset: "https://jdgflxesnaiumxodrkzd.supabase.co",
     seuil: "https://wuvpckyktoukttkbdzql.supabase.co", // Le Seuil et La Voûte (projet commun)
     compte: "https://wwakxuzuhmdmweluafiz.supabase.co", // L’Établi – Compte
@@ -2643,6 +2672,7 @@
 
     const haut = sectionFrais(), fv = etat.fraisVariables; // les factures, quand elles sont lues, remplacent la mesure faite dans les apps
     return `<section class="section">${chiffres([[fv ? cad(fixes * TAUX + fv.total) : cadUsd(fixes + ia), "par mois, tout compris"], [cadUsd(fixes), "frais fixes par mois"], [fv ? cad(fv.total) : cadUsd(ia), fv ? "frais variables, 30 derniers jours" : "Claude à l'utilisation, par mois"]])}</section>` /* tuile « foyers pour que Le Commis couvre tout » retirée (Francois, 12 décembre 2026) */ + haut +
+      sectionPlafondIA() +
       section("Coût fixe mensuel", `Montants en dollars canadiens, au taux de ${TAUX.toFixed(2).replace(".", ",")} $ CA pour 1 $ US (frais de carte compris). Ils servent à toutes les apps.`,
         table([{ t: "Poste" }, { t: "Détail" }, { t: "Par mois", n: 1 }],
           [...FRAIS_FIXES.map((f) => [`<span class="nom">${esc(f.poste)}</span>`, esc(f.detail), f.usd == null ? `<span class="gris">à lire dans Cloudflare</span>` : esc(cadUsd(f.usd))]),
@@ -4929,6 +4959,7 @@
         ["Revenus", esc(cad(totRev || 0)), "30 derniers jours · ventes Stripe", st.pret ? "" : "Stripe n’est pas encore branché."],
         ["Coûts", esc(cad(totCout)), "30 derniers jours · factures et frais fixes d’un mois", ""],
         ["Résultat net", esc(cad((totRev || 0) - totCout)), "revenus moins coûts", st.pret ? "" : "Il manque les revenus (Stripe)."]])}</section>` +
+      sectionPlafondIA(true) +
       section("Par application", "En dollars canadiens, sur les 30 derniers jours. Un tiret veut dire une source pas encore branchée; 0,00 $ veut dire zéro. Les estimations de Claude mesurées dans les apps ne sont pas additionnées ici (voir Coûts).",
         table([{ t: "Application" }, { t: "Revenu", n: 1 }, { t: "Coût", n: 1 }, { t: "Résultat net", n: 1 }], rangs, "")) +
       sourcesFinance(f, a, tw, st);
@@ -5638,7 +5669,8 @@
   $("#sortir").addEventListener("click", async () => { await sb.auth.signOut(); etat.d = null; BRIEFS = {}; $("#page").innerHTML = ""; montrerPorte(""); });
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
-    if (b.hasAttribute("data-factures")) { etat.factures = null; rendre(); factures(true); return; }
+    if (b.hasAttribute("data-factures")) { etat.factures = null; rendre(); etat.plafondIA = null; factures(true); return; }
+    if (b.hasAttribute("data-plafond-ia")) { etat.plafondIA = null; rendre(); return; }
     if (b.hasAttribute("data-vers-crm") || (b.dataset.fiche && etat.vue !== "crm")) { etat.vue = "crm"; etat.crmImport = null; etat.ajouterHistorique = true; }
     if (await clicCrm(b)) return;
     const d = etat.d;
