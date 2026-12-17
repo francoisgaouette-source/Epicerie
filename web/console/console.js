@@ -516,8 +516,9 @@
   function panDep(k) {
     const o = DEP.ouvert === k && objetDep(k); if (!o) return "";
     const v = DEP.vers[k] || "", b = (g, mot, cls, off) => `<button class="${cls}" type="button" data-dep="${g}" data-k="${esc(k)}" ${off || DEP.enCours ? "disabled" : ""}>${mot}</button>`;
-    const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Communication › Idée › Nouvelle app"]]).concat(appsTriees().filter(([a]) => a !== o.lieu));
-    return `<div class="preuve vg-suite"><label class="choix-app">Déplacer vers <select data-dep-vers="${esc(k)}"><option value="">Choisir</option>${choix.map(([a, m]) => `<option value="${a}" ${v === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+    // L’app où l’élément est déjà rangé reste dans la liste, grisée « (déjà ici) », pour qu’aucune app ne semble manquer (Francois, 17 décembre 2026)
+    const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Communication › Idée › Nouvelle app"]]).concat(appsTriees());
+    return `<div class="preuve vg-suite"><label class="choix-app">Déplacer vers <select data-dep-vers="${esc(k)}"><option value="">Choisir</option>${choix.map(([a, m]) => a === o.lieu ? `<option value="" disabled>${esc(m)} (déjà ici)</option>` : `<option value="${a}" ${v === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
       <div class="gestes">${b("faire", "Déplacer", "btn", !v)}${b("fermer", "Fermer", "lien")}</div></div>`;
   }
   // En haut de l’écran où le geste s’est fait, jusqu’au prochain changement d’écran
