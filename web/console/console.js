@@ -108,7 +108,7 @@
     if (seulementAlerte) return message ? `<div class="bandeau"><b>${esc(message)}</b> Voir Finance › Coût.</div>` : "";
     return section("Le Fanion : plafond de l’IA", `Tout ce que l’IA du Fanion a coûté depuis le 1er du mois (Samuel, les règles, l’élan, les terrains), compté par le serveur avec les prix d’Anthropic. Au plafond, Samuel se met en pause jusqu’au 1er du mois suivant.`,
       `<p class="plafond-chiffre"><b>${esc(usdFr(p.depense_usd))}</b> sur ${esc(usdFr(p.plafond_usd))} ce mois-ci · ${Math.round(pct)} %</p>
-      <div class="plafond-barre${alerte ? " alerte" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${pct.toFixed(1)}%"></span><i style="left:${(p.seuil_alerte || 0.8) * 100}%" title="Alerte à 80 %"></i></div>
+      <svg class="plafond-barre${alerte ? " alerte" : ""}" viewBox="0 0 100 4" preserveAspectRatio="none" role="img" aria-label="${Math.round(pct)} % du plafond"><rect class="fond" width="100" height="4" rx="2"/><rect class="plein" width="${pct.toFixed(1)}" height="4" rx="2"/><rect class="repere" x="${((p.seuil_alerte || 0.8) * 100 - 0.2).toFixed(1)}" width="0.4" height="4"/></svg>
       ${message ? `<p class="note alerte">${esc(message)}</p>` : ""}
       <p class="note">Alerte à 80 % (${esc(usdFr(p.plafond_usd * (p.seuil_alerte || 0.8)))})${p.alerte_le ? `, envoyée ${esc(moment(p.alerte_le))}` : ""}. ${p.texto_alerte ? "Elle part aussi par texto." : "Elle paraît ici et dans le Sommaire; le texto n’est pas encore branché."} <button class="lien" data-plafond-ia>Relire</button></p>`);
   }

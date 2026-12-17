@@ -1008,7 +1008,8 @@ td:has(> .no-tache) { width: 1%; white-space: nowrap; padding-right: 4px; }
 .fx-no { display: inline-block; margin-right: 4px; padding: 0 7px; border-radius: 99px; background: var(--app, var(--marque)); color: #fff; font-size: .82em; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
 /* Le Fanion : plafond de l'IA (Finance › Coût) */
 .plafond-chiffre { font-size: 17px; margin: 0 0 8px; }
-.plafond-barre { position: relative; height: 14px; border-radius: 7px; background: var(--ligne, #e6e1d8); overflow: visible; max-width: 520px; }
-.plafond-barre span { display: block; height: 100%; border-radius: 7px; background: var(--marque); }
-.plafond-barre.alerte span { background: var(--refus, #b3261e); }
-.plafond-barre i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--encre, #222); opacity: .5; }
+.plafond-barre { display: block; width: 100%; max-width: 520px; height: 14px; }
+.plafond-barre .fond { fill: var(--ligne); }
+.plafond-barre .plein { fill: var(--marque); }
+.plafond-barre.alerte .plein { fill: var(--refus); }
+.plafond-barre .repere { fill: var(--encre); opacity: .5; }
