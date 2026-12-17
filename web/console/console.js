@@ -1080,9 +1080,8 @@
       ${ecrire ? `<div class="gestes"><button class="btn" type="button" data-terr="ouvrir-demande" data-id="${esc(p.id)}">Préparer la fiche</button><button class="btn pale" type="button" data-terr="refuser" data-id="${esc(p.id)}">Refuser</button></div>` : ""}</article>`), "")}` : "";
     const ajout = TT.etape === "recu" && ecrire ? `<form class="invite idanim" id="f-terr-ajout"><label>Nom du club<input id="tt-nom" required minlength="3" maxlength="90" placeholder="ex. Club de golf Royal Laval"></label>
         <label>Ville<input id="tt-ville" maxlength="60"></label>${champsLieu()}
-        <label>Site web<input id="tt-site" required maxlength="200" inputmode="url" placeholder="ex. golfroyallaval.com" title="Le site du club, ou à défaut sa page Facebook ou Chronogolf"></label><button class="btn" type="submit">Ajouter à « Reçu »</button></form>
-      <details class="tu-outils"><summary>Demander à Samuel de fouiller une région</summary><div class="gestes"><select id="rep-region-liste" aria-label="Région à chercher">${REGIONS_QC.map((r) => `<option>${esc(r)}</option>`).join("")}<option value="ailleurs">Ailleurs (hors Québec)…</option></select>
-        <input id="rep-region-libre" hidden maxlength="80" placeholder="ex. Ontario, Floride ou Guanacaste, Costa Rica" aria-label="Endroit à chercher">
+        <label>Site web<input id="tt-site" required maxlength="200" inputmode="url" placeholder="ex. golfroyallaval.com" title="Le site du club, ou à défaut sa page Facebook ou Chronogolf"></label><button class="btn" type="submit">Ajouter</button></form>
+      <details class="tu-outils"><summary>Demander à Samuel de fouiller une région</summary><p class="note">Samuel cherche dans le pays, la province et la région choisis plus haut.</p><div class="gestes">
         <button class="btn pale claude" type="button" data-terr="tu-region">Chercher</button></div>${REP.travail ? `<p class="note">Samuel cherche…</p>` : ""}</details>` : "";
     const pause = REP.prep && REP.prep.pause, attend = REP.clubs.filter((c) => etapeTerr(c) === "creation" && !prepFinie(c)).length;
     const samuel = TT.etape === "creation" && REP.prep && (attend || pause) ? `<div class="tu-samuel"><img src="https://app.lefanion.ai/samuel.webp" alt="" width="44" height="44"><div class="tu-prog"><b>${pause ? "Samuel est en pause." : `Samuel prépare ${pl(attend, "fiche", "fiches")}.`}</b></div>${ecrire ? `<button class="btn pale" type="button" data-terr="tu-pause">${pause ? "Lancer Samuel" : "Mettre en pause"}</button>` : ""}</div>` : "";
@@ -1230,8 +1229,9 @@
       catch (err) { return toast(err.message, true); }
     }
     if (g === "tu-region") {
-      const choix = (document.getElementById("rep-region-liste") || {}).value, r = choix === "ailleurs" ? ((document.getElementById("rep-region-libre") || {}).value || "").trim() : choix;
-      if (!r || r.length < 2) { toast("Écrivez l’endroit où chercher, par exemple « Ontario » ou « Floride ».", true); return; }
+      // Le lieu vient du Pays, de la Province et de la Région du formulaire (Francois, 17 décembre 2026 : liste à part retirée)
+      const lieu = lieuChoisi(); if (lieu.manque) { toast(lieu.manque, true); return; }
+      const r = lieu.region;
       if (!(await confirmer({ titre: `Refaire la liste : ${r} ?`, texte: "Samuel cherche sur le web les clubs de cette région (environ une minute, quelques sous). Les clubs déjà connus ne changent pas.", bouton: "Lancer Samuel" }))) return;
       return repertorierRegions([r], true);
     }
