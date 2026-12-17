@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Nouvelle › Analysée › Retenue › Réalisée (« utilisee »), et Écartée à part (Francois, 17 décembre 2026)
 const STATUTS = ["nouvelle", "analysee", "retenue", "utilisee", "ecartee"];
 const ETAPES_TEXTE = ["recu", "banque", "creation", "produit", "publie", "attente", "ecarte"];
-const DESTINATIONS = ["animation", "texte", "amelioration"];
+const DESTINATIONS = ["animation", "texte", "amelioration", "encours"]; // « encours » : une tâche d'« En cours » (17 décembre 2026)
 // Une découverte donne au plus une idée et un texte : message_id est unique dans la table, donc un double clic n'en crée pas deux
 const VIGIE = /^vigie:([0-9a-f-]{36}):(idee|texte|nouvelle|app)$/;
 // Une idée de Nouvelles apps envoyée à une app existante : au plus une copie

@@ -266,7 +266,7 @@
     try { etat.trouv = (await appel({ action: "trouvailles" })).trouvailles || []; etat.trouvErreur = ""; }
     catch (e) { etat.trouv = etat.trouv || []; etat.trouvErreur = e.message; }
     etat.trouvEnCours = false;
-    if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles"].includes(etat.vue) || pageApp(etat.vue)) rendre();
+    if (["trouvailles", "idees", "contenu", "textes", "vigie", "nouvelles", "travail"].includes(etat.vue) || pageApp(etat.vue)) rendre();
   }
   // « Déplacer » une trouvaille : Le Fanion › Opérations › Animations (Banque d’idées) ou Contenu › Textes (Idées d’amélioration retiré le 8 décembre 2026) (demande de Francois, 7 décembre 2026)
   const DEST_TROUV = [["", "Une trouvaille"], ["animation", "Une animation"], ["texte", "Un texte"]];
@@ -309,7 +309,9 @@
       x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn pale" data-trouv-creation="${esc(x.id)}">→ Animation</button>`
         : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille (Vers App)">→ Animation</button>`,
       `<button class="btn pale" type="button" data-trouv-vers="texte" data-id="${esc(x.id)}">→ Texte</button>`,
-      `<button class="btn pale" type="button" data-trouv-vers="amelioration" data-id="${esc(x.id)}">→ Idée</button>`, // « Vers Idée » (Francois, 17 décembre 2026)
+      `<button class="btn pale" type="button" data-trouv-vers="amelioration" data-id="${esc(x.id)}">→ Idée</button>`,
+      // « → En cours » (Francois, 17 décembre 2026) : la trouvaille devient une tâche d’« En cours », sous son app (ou Plateforme)
+      `<button class="btn pale" type="button" data-trouv-vers="encours" data-id="${esc(x.id)}">→ En cours</button>`, // « Vers Idée » (Francois, 17 décembre 2026)
       x.statut === "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre</button>` : "",
     ].join(""));
     return `<article class="fiche trouvaille">
@@ -348,7 +350,7 @@
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
         (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="${esc(etat.statutTrouv)}">← Retour</button></p>`
           : ecartees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Écartées (${ecartees.length})</button></p>` : "") +
-        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Le Fanion › Opération › Animation ou Contenu › Texte) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "") +
+        (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Animation, Texte ou En cours) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "") +
         (versApps ? `<p class="note">${pl(versApps, "idée déplacée", "idées déplacées")} de Communication › Idée › Nouvelle app vers une app : ${versApps > 1 ? "elles sont" : "elle est"} sur la page de l’app, onglet Opérations.</p>` : "")) + sectionPartage();
   }
   // ---------- Bouton de partage « L’Établi » (raccourci Apple, menu Partager de l’iPhone et de l’iPad) : la clé du compte, montrée une seule fois
@@ -467,7 +469,7 @@
     const x = (etat.trouv || []).find((y) => y.id === b.dataset.id); if (!x) return;
     const vers = b.dataset.trouvVers; b.disabled = true;
     try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers }); x.destination = vers; if (vers === "amelioration" && !x.etape) x.etape = "recu";
-      rendre(); toast(`« ${x.titre || "Trouvaille"} » est dans ${vers === "texte" ? "Contenu › Texte" : "Communication › Idée › Nouvelle app"}.`); }
+      rendre(); toast(`« ${x.titre || "Trouvaille"} » est dans ${vers === "texte" ? "Contenu › Texte" : vers === "encours" ? "En cours" : "Communication › Idée › Nouvelle app"}.`); }
     catch (err) { b.disabled = false; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
@@ -3860,6 +3862,12 @@
     }
     return l;
   }
+  // Les trouvailles envoyées « → En cours » (17 décembre 2026) : une tâche sous leur app, ou Plateforme; « Fait » les passe à « Réalisée »
+  function tachesTrouv(k, apps) {
+    if (etat.trouv === undefined) { chargerTrouvailles(); return []; }
+    return etat.trouv.filter((x) => x.destination === "encours" && trouvActive(x) && (apps.includes(x.app) ? x.app : "plateforme") === k)
+      .map((x) => ({ quoi: x.titre || "Trouvaille", qui: "Francois", taille: null, ou: "La Vigie › Trouvaille", trouv: x.id, lien: ((x.liens || [])[0] || {}).url || "" }));
+  }
   function vueTravail(d) {
     const apps = APPS.map(([k]) => k).filter(pageApp);
     const manque = ["plateforme", "infra", ...apps].filter((k) => !BRIEFS[k]);
@@ -3870,12 +3878,14 @@
     const erreurs = apps.filter((k) => BRIEFS[k].erreur);
     const groupes = [...["plateforme", "infra"].map((k) => [k, lignesPlateforme(k).map((l) => ({ quoi: l.texte, taille: l.taille, qui: l.qui, ou: l.ou, fait: k }))]),
       ...apps.filter((k) => filtre === "tous" || statut[k] === filtre).map((k) => [k, ideesRetenues((((BRIEFS[k] || {}).fiche || {}).feuille || {}).texte)])]
+      .map(([k, l]) => [k, [...l, ...tachesTrouv(k, apps)]])
       .filter(([, l]) => l.length);
     const pretes = (l) => l.filter((x) => !x.attente), heures = (l) => pretes(l).reduce((s, x) => s + (HEURES[x.taille] || 0), 0);
     const tout = groupes.flatMap(([, l]) => l), aEstimer = pretes(tout).filter((x) => !x.taille).length;
     const tampon = (x) => x.taille ? ((t) => `<span class="tampon neutre">${esc(t[1])}</span><small>${esc(t[2])}</small>`)(TAILLES.find(([k]) => k === x.taille)) : `<span class="tampon attente">À estimer</span>`;
-    const rang = (x) => [`<span class="nom">${esc(x.quoi)}</span>${x.attente && x.cond ? `<small>Attend : ${esc(x.cond)}</small>` : x.ou ? `<small>Où : ${esc(x.ou)}</small>` : ""}`,
-      esc(x.qui), tampon(x), x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
+    const rang = (x) => [`<span class="nom">${x.lien ? `<a href="${esc(x.lien)}" target="_blank" rel="noopener noreferrer">${esc(x.quoi)}</a>` : esc(x.quoi)}</span>${x.attente && x.cond ? `<small>Attend : ${esc(x.cond)}</small>` : x.ou ? `<small>Où : ${esc(x.ou)}</small>` : ""}`,
+      esc(x.qui), tampon(x), x.trouv ? `<button class="btn pale" type="button" data-trouv="${esc(x.trouv)}" data-statut="utilisee">Fait</button>`
+        : x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
     // Tâches numérotées 1, 2, 3… dans chaque section, dans l’ordre affiché (Francois, 17 décembre 2026)
     const no = (i) => `<span class="no-tache">${i + 1}</span>`, COL_NO = { t: "N°", html: `<span class="no-tache-tete">N°</span>` };
     // « Attendent une condition » : une section à part, sous les autres; ces tâches quittent les blocs des apps (Francois, 16 décembre 2026)
@@ -5085,6 +5095,7 @@
     if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
     if (y.destination === "animation") { AN.etape = "idee"; AN.id = null; (etat.ops = etat.ops || {})[y.app || "fanion"] = "animations"; return aller(`${y.app || "fanion"}/operations`); }
     if (y.destination === "amelioration") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
+    if (y.destination === "encours") return aller("travail");
     etat.trouvTraitees = y.statut === "ecartee"; if (!etat.trouvTraitees) etat.statutTrouv = y.statut; aller("trouvailles");
   }
   // Une animation de plus dans « Idées reçues », au plus une par référence (relu juste avant : une autre fenêtre a pu la créer)
