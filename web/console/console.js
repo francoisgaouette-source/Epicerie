@@ -1144,7 +1144,9 @@
     if (TU.region && TU.region !== "-" && !regionsIci.includes(TU.region)) TU.region = "";
     const pastilleR = (k, m, n) => `<button class="filtre" type="button" data-terr="tu-pastille" data-k="${esc(k)}" aria-pressed="${TU.region === k}">${esc(m)} (${n})</button>`;
     const pastilles = `<div class="filtres" role="group" aria-label="Région">${pastilleR("", "Toutes", dansEtape.length)}${regionsIci.map((r) => pastilleR(r, r, dansEtape.filter((x) => x === r).length)).join("")}${sansR ? pastilleR("-", "Sans région", sansR) : ""}</div>`;
-    const filtres = `${pastilles}<div class="filtres terr-outils">
+    // Une étape vide : ni pastille « Toutes (0) », ni recherche, ni « Aucun terrain ici » (Francois, 17 décembre 2026 : « effacer »)
+    const etapeVide = !dansEtape.length;
+    const filtres = etapeVide ? "" : `${pastilles}<div class="filtres terr-outils">
       <input type="search" id="tu-cherche" placeholder="Chercher un club" value="${esc(TU.cherche)}" aria-label="Chercher un club"></div>`;
     const lot = ecrire && TT.etape !== "publie";
     let lignes, visibles = [], fin = "";
@@ -1178,7 +1180,7 @@
     const versLot = [["recu", "Reçu"], ["banque", "Banque"], ["ecarte", "Écarté"]].filter(([k]) => k !== TT.etape);
     return titre + onglets + `<section class="section">${ajout}${samuel}${demandes}${filtres}
       ${lot && visibles.length ? `<p><button class="lien" type="button" data-terr="tt-tout">Cocher ${visibles.length > 1 ? `les ${visibles.length} clubs` : "ce club"}</button></p>` : ""}
-      <div class="tu-liste${lot ? " tt-lot" : ""}">${montres.join("") || `<p class="vide">Aucun terrain ici${TU.region || TU.cherche ? " avec ces filtres" : ""}.</p>`}</div>${fin}
+      ${etapeVide && !montres.length ? "" : `<div class="tu-liste${lot ? " tt-lot" : ""}">${montres.join("") || `<p class="vide">Aucun terrain ici${TU.region || TU.cherche ? " avec ces filtres" : ""}.</p>`}</div>`}${fin}
       ${total > 40 ? `<p><button class="btn pale" type="button" data-terr="tu-plus">${TU.voirTout ? "Voir moins" : `Voir les ${total - 40} autres`}</button></p>` : ""}
       ${coches.length ? `<div class="tu-barre"><span>${pl(coches.length, "club coché", "clubs cochés")}</span>${suite ? `<button class="btn" type="button" data-terr="tt-lot" data-etape="${suite[0]}">${suite[1]}</button>` : ""}${versLot.some(([k]) => k === "ecarte") ? `<button class="btn pale" type="button" data-terr="tt-lot" data-etape="ecarte">Écarter</button>` : ""}<button class="lien" type="button" data-terr="tu-decocher">Décocher</button></div>` : ""}</section>`;
   }
