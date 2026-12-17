@@ -2135,14 +2135,16 @@
     const visibles = items.filter((x) => !S.cherche || sansAccent(x.nom || "").includes(sansAccent(S.cherche)));
     const coches = lot ? [...S.coches].filter((id) => items.some((x) => x.id === id)) : [];
     const barre = coches.length ? `<div class="tu-barre"><span>${pl(coches.length, "jeu coché", "jeux cochés")}</span>${LOT_CIRCUIT[S.etape].map(([e, m], i) => `<button class="btn${i ? " pale" : ""}" type="button" data-circ="lot" data-app="${k}" data-k="${e}">${m}</button>`).join("")}<button class="lien" type="button" data-circ="decocher" data-app="${k}">Décocher</button></div>` : "";
-    const ligne = (x) => { const m = (x.prep || {}).manque || [], tr = S.travail.has(x.id);
+    const ligne = (x) => { const m = (x.prep || {}).manque || [], tr = enTravail(S, C, x);
       return `<div class="tu-ligne circ-ligne${lot ? " tt-ligne" : ""}" data-nom-circ="${esc(sansAccent(x.nom || ""))}"${S.cherche && !sansAccent(x.nom || "").includes(sansAccent(S.cherche)) ? " hidden" : ""}>${lot ? `<input type="checkbox" data-circ-coche="${esc(x.id)}" data-app="${k}" ${S.coches.has(x.id) ? "checked" : ""} aria-label="Cocher ${esc(x.nom)}">` : ""}<span><button class="lien" type="button" data-circ="ouvrir" data-app="${k}" data-id="${esc(x.id)}"><b>${esc(x.nom)}</b></button><small>${x.demande ? "Demandé par un organisateur" : "Ajouté par l’équipe"} · ${jour(x.cree)}</small></span>
         <span>${tr ? `<span class="tampon attente">L’agent prépare la fiche…</span>` : x.etape === "creation" && m.length ? `<span class="manque">Il manque : ${esc(m.join(", "))}</span>` : x.fiche ? esc(C.resume(x.fiche)) : "<small>Pas encore de fiche</small>"}</span>
         <span class="gestes">${ecrire ? C.gestes(x, tr).map(([g, mot]) => `<button class="lien" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("") : ""}</span></div>`; };
     return titre + ajout + onglets + `<section class="section">${pastilles}${lot && visibles.length ? `<p><button class="lien" type="button" data-circ="tout-cocher" data-app="${k}">Cocher</button></p>` : ""}${items.length ? `<div class="tu-liste${lot ? " tt-lot" : ""}">${items.map(ligne).join("")}</div>` : `<p class="vide">${S.type ? "Aucun jeu de ce type ici." : C.vide[S.etape] || "Rien à cette étape."}</p>`}${barre}</section>`;
   }
+  // En préparation : par la console (La Donne) ou par Samuel en arrière-plan (Le Fanion)
+  const enTravail = (S, C, x) => S.travail.has(x.id) || !!(C.fond && x.etape === "creation" && x.prep && ["attente", "en_cours"].includes(x.prep.etat));
   function ficheCircuit(k, C, x, ecrire) {
-    const S = circ(k), p = x.prep || {}, f = x.fiche, tr = S.travail.has(x.id), m = p.manque || [];
+    const S = circ(k), p = x.prep || {}, f = x.fiche, tr = enTravail(S, C, x), m = p.manque || [];
     const encadre = tr ? `<div class="bandeau">L’agent prépare la fiche : une à deux minutes. Gardez la console ouverte.</div>`
       : x.etape === "creation" && !f ? `<div class="bandeau">Pas encore de fiche. Lancez l’agent : il cherche les règles sur le web et les réécrit dans ses mots.</div>`
       : m.length ? `<div class="bandeau"><b>Pas encore publiable.</b> Il manque : ${esc(m.join(", "))}. Demandez des corrections à l’agent ou relancez-le.</div>`
@@ -2157,9 +2159,18 @@
   }
   async function chargerCircuit(k, C) {
     const S = circ(k); S.en = true;
-    try { const d = await C.pont({ action: "circuit" }); S.items = d.jeux || d.items || []; S.existants = d.existants || []; S.erreur = ""; }
+    try { const d = await C.pont({ action: "circuit" }); S.items = d.jeux || d.items || []; S.existants = d.existants || []; S.erreur = ""; if (C.fond) suivreCircuit(k, C); }
     catch (e) { S.erreur = e.message; }
     finally { S.en = false; S.charge = true; if (pageApp(etat.vue)) rendre(); }
+  }
+  // Préparation en arrière-plan : relire la liste toutes les 20 secondes tant qu’une fiche est en cours (10 minutes au plus)
+  function suivreCircuit(k, C) {
+    const S = circ(k); if (S.minuterie) return; let n = 0;
+    S.minuterie = setInterval(async () => {
+      const enCours = S.items.some((y) => y.etape === "creation" && y.prep && ["attente", "en_cours"].includes(y.prep.etat));
+      if (!enCours || ++n > 30) { clearInterval(S.minuterie); S.minuterie = null; return; }
+      try { const d = await C.pont({ action: "circuit" }); S.items = d.jeux || []; if (pageApp(etat.vue) && !S.coches.size) rendre(); } catch (e) { }
+    }, 20000);
   }
   const remplacer = (S, x) => { const i = S.items.findIndex((y) => y.id === x.id); if (i >= 0) S.items[i] = x; else S.items.push(x); };
   const typeDe0 = (x) => (x.fiche && x.fiche.kind) || "";
@@ -2200,6 +2211,7 @@
       if (g === "corriger") {
         const note = (document.getElementById(`circ-corr-${id}`) || {}).value || "";
         if (!note.trim()) { toast("Écrivez d’abord ce qu’il faut corriger.", true); return; }
+        if (C.fond) return await preparerCircuit(k, C, x, note);
         const d = await C.pont({ action: "corriger", id, note }); remplacer(S, d.jeu); S.etape = "creation";
         return await preparerCircuit(k, C, d.jeu, note);
       }
@@ -2212,6 +2224,12 @@
   }
   async function preparerCircuit(k, C, x, correction) {
     const S = circ(k);
+    if (C.fond) { // Samuel prépare la fiche en arrière-plan (tâche de chaque minute) : la liste se relit d'elle-même
+      try { const d = await C.pont(correction ? { action: "corriger", id: x.id, note: correction } : { action: "preparer", id: x.id }); remplacer(S, d.jeu); S.etape = "creation"; S.id = "";
+        toast(`Samuel prépare « ${x.nom} » : une à trois minutes.`); suivreCircuit(k, C); }
+      catch (e) { toast(`${x.nom} : ${e.message}`, true); }
+      return rendre();
+    }
     try {
       if (x.etape !== "creation") { const d = await C.pont({ action: "etape", id: x.id, etape: "creation" }); remplacer(S, d.jeu); x = d.jeu; }
       S.travail.add(x.id); rendre();
@@ -2235,6 +2253,32 @@
   }
   const paras = (v) => String(v || "").split(/\n+/).map((s) => s.trim()).filter(Boolean).map((s) => `<p>${esc(s)}</p>`).join("");
   const CIRCUITS = {
+    // Le Fanion : la banque des jeux (Francois, 17 décembre 2026). Samuel prépare chaque fiche en arrière-plan (serveur du Fanion,
+    // chaque minute) : il cherche le jeu sur le web et l'écrit au format des animations. « Publier » la met dans la page Jeu de l'app.
+    fanionjeux: {
+      titre: "Jeu", mot: "Jeu", exemple: "ex. Bingo Bango Bongo", fond: true,
+      publierPhrase: "La fiche remplacera l’explication de ce jeu dans la page Jeu de l’app.",
+      pont: (corps) => pontApp("fanion", { ...corps, action: "jeux_" + corps.action }),
+      deja: [],
+      resume: (f) => [f.kind, f.joueurs, f.confiance === "haute" ? "" : f.confiance ? `confiance ${f.confiance}` : ""].filter(Boolean).join(" · "),
+      vide: { recu: "Aucune demande reçue.", banque: "La banque est vide. Ajoutez un jeu avec le bouton « Ajouter ».",
+        creation: "Aucune fiche en préparation.", produit: "Aucune fiche à relire.", publie: "Aucun jeu publié par ce circuit.", ecarte: "Aucun jeu écarté." },
+      gestes: (x, tr, fiche) => ({
+        recu: [["preparer", "Créer"], ["vers-ecarte", "Écarter", true]],
+        banque: [["preparer", "Créer"], ["vers-ecarte", "Écarter", true]],
+        creation: [...(x.prep && ["attente", "en_cours"].includes(x.prep.etat) ? [] : [["preparer", "Refaire"]]), ["vers-ecarte", "Écarter", true]],
+        produit: [["publier", "Publier"], ["vers-ecarte", "Écarter", true]],
+        publie: [...(fiche ? [] : [["apercu", "Revoir"]]), ["annuler", "Retirer", true]],
+        ecarte: [["vers-banque", "Remettre"]],
+      })[x.etape] || [],
+      fiche: (f) => `<div class="circ-jeu"><p class="note">${esc([f.kind, f.joueurs, f.handicap].filter(Boolean).join(" · "))}</p>
+        ${f.but ? `<p><b>Le but :</b> ${esc(f.but)}</p>` : `<p class="manque">Le but : à compléter</p>`}
+        <ol class="circ-etapes">${(f.etapes || []).map((e) => `<li><b>${esc(e.titre)}</b> ${esc(e.texte)}</li>`).join("")}</ol>
+        ${f.exemple ? `<p><b>Exemple :</b> ${esc(f.exemple)}</p>` : ""}
+        ${(f.argent || []).length ? `<p><b>L’argent :</b> ${f.argent.map(esc).join(" ")}</p>` : `<p class="manque">L’argent : à compléter</p>`}
+        ${(f.verifie || []).length ? `<p><b>Vérifié sur le web :</b></p><ul>${f.verifie.map((v) => `<li>${esc(v.point)}${v.source ? ` <a class="lien" href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">source</a>` : ""}</li>`).join("")}</ul>` : ""}
+        ${f.confiance ? `<p class="note">Confiance de Samuel : ${esc(f.confiance)}</p>` : ""}</div>`,
+    },
     donne: {
       titre: "Jeu", mot: "Jeu", exemple: "ex. Rummikub",
       avis: "Base d’essai du bêta de La Donne : un jeu publié ici paraît seulement dans beta.ladonne.ai. Les 27 jeux de base de l’app ne passent pas par ici.",
@@ -2302,7 +2346,8 @@
     const env = etat.crm ? envoisCrm().filter((e) => cleApp(e.app) === k && Date.now() - t(e.cree) < 30 * JOUR) : null;
     const jeux = k === "fanion" ? (((d.fanion || {}).demandes) || []) : [];
     const textes = (etat.trouv || []).filter((x) => x.destination === "texte" && x.app === k && ["recu", "banque", "creation", "produit"].includes(etapeTexte(x)));
-    const nb = { catalogue: cat, jeux: jeux.length, envois: env ? env.length + (pbs ? pbs.length : 0) : null, problemes: qs.filter((x) => x.statut === "recue").length,
+    const cj = CIRC.fanionjeux, nbJeux = cj && cj.charge ? cj.items.filter((x) => ["recu", "creation", "produit"].includes(x.etape)).length : jeux.length;
+    const nb = { catalogue: cat, jeux: nbJeux, envois: env ? env.length + (pbs ? pbs.length : 0) : null, problemes: qs.filter((x) => x.statut === "recue").length,
       idees: idees.filter((x) => x.statut === "recue").length + trouv.length, trouvailles: etat.trouv === undefined ? null : trouv.length, textes: etat.trouv === undefined ? null : textes.length,
       animations: an.filter((x) => !["publiee", "ecartee"].includes(ongletAnim(x.etape))).length, sources: k === "fanion" ? (SRC.liste ? SRC.liste.length : null) : 0 };
     nb.production = cat == null ? null : cat + nb.jeux; // les Sources sont une liste de réglages : hors du compte
@@ -2333,7 +2378,7 @@
     const corps = {
       catalogue: () => CIRCUITS[k] ? vueCircuit(k, CIRCUITS[k])
         : section("Catalogue", "Le contenu que l’équipe ajoute dans l’app : Reçu, Banque, Création, Produit, Publié, Écarté.", `<p class="vide">Aucun catalogue géré par la console pour cette app : son contenu ne passe pas encore par ce circuit.</p>`),
-      jeux: () => section("Jeu", "Les jeux que les organisateurs demandent dans l’app.", (d0.fanion || {}).pret === false ? `<p class="vide alerte">Les demandes de jeux n’ont pas pu être lues.</p>` : liste(jeux.map(ficheDemande), "Aucune demande de jeu en attente.")),
+      jeux: () => vueCircuit("fanionjeux", CIRCUITS.fanionjeux), // la banque des jeux, comme les terrains (Francois, 17 décembre 2026)
       envois: () => opsEnvois(k) + sectionEnvoisEchec(k), // « Envoi en échec » déplacé de Problème vers Envoi (Francois, 16 décembre 2026)
       problemes: () => section("Problème", "Ce que les personnes signalent avec « ? Question ou problème ».", // fin de phrase retirée (Francois, 16 décembre 2026)
         liste(qs.map(ficheIdee), "Aucune question ni aucun problème ouvert pour cette app.")),

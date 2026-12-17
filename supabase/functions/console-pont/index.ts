@@ -194,6 +194,13 @@ Deno.serve(async (req: Request) => {
       return json({ clubs: (data || []).map((x) => ({ ...(x.data || {}), avant: undefined, id: x.id, region: x.region, statut: x.statut, cree: x.cree, maj: x.maj })), role,
         preparation: reg.error ? null : { pause: !!reg.data?.pause } });
     }
+    // Banque des jeux du Fanion (17 décembre 2026) : le même circuit que les terrains. Samuel (serveur du Fanion, tâche de chaque minute)
+    // cherche chaque jeu sur le web et écrit sa fiche au format des animations; « Publier » la met dans la page Jeu de l'app.
+    if (APP === "fanion" && action === "jeux_circuit") {
+      const { data, error } = await db.from("jeux_repertoire").select("id, statut, data, cree, maj").limit(500);
+      if (error) return json({ erreur: error.message }, 500);
+      return json({ jeux: (data || []).map(jeuCircuit), role });
+    }
     if (role !== "proprio" && role !== "gestion") return json({ erreur: "Votre accès permet seulement de consulter." }, 403);
 
     if (APP === "compte" && action === "aiguillage") {
@@ -432,6 +439,56 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ erreur: error.message }, 500);
       return json({ ok: true, club: { ...neuf, id } });
     }
+    if (APP === "fanion" && action.startsWith("jeux_")) {
+      const id = texte(b.id, 90), quoi = action.slice(5);
+      const lire = async () => (await db.from("jeux_repertoire").select("id, statut, data, cree, maj").eq("id", id).maybeSingle()).data;
+      const ecrire = async (maj: Record<string, unknown>) => {
+        const { data, error } = await db.from("jeux_repertoire").update({ ...maj, maj: new Date().toISOString() }).eq("id", id).select("id, statut, data, cree, maj").single();
+        if (error) throw new Error(error.message);
+        return jeuCircuit(data);
+      };
+      if (quoi === "ajouter") {
+        const nom = texte(b.nom, 80); if (nom.length < 3) return json({ erreur: "Donnez le nom du jeu." }, 400);
+        const site = texte(b.site, 300), cle = nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
+        const nouvel = `ajout-${cle}-${crypto.randomUUID().slice(0, 4)}`;
+        const { data, error } = await db.from("jeux_repertoire").insert({ id: nouvel, data: { nom, site, etape: "banque", sources: ["console"] } }).select("id, statut, data, cree, maj").single();
+        if (error) return json({ erreur: error.message }, 500);
+        await noter("jeu", nom, { geste: "ajout" });
+        return json({ ok: true, jeu: jeuCircuit(data) });
+      }
+      const x = await lire(); if (!x) return json({ erreur: "Jeu introuvable." }, 404);
+      const d = { ...(x.data as Record<string, unknown>) }, nom = String(d.nom || id);
+      if (quoi === "etape") {
+        const e = String(b.etape || "");
+        if (!["recu", "banque", "creation", "produit", "ecarte"].includes(e)) return json({ erreur: "Étape invalide." }, 400);
+        const jeu = await ecrire(e === "ecarte" ? { statut: "ecarte" } : { statut: "a_verifier", data: { ...d, etape: e } });
+        await noter("jeu", nom, { geste: "etape", etape: e });
+        return json({ ok: true, jeu });
+      }
+      // « Créer » ou « Refaire » : Samuel (re)prépare la fiche à la prochaine minute; la note dit quoi corriger
+      if (quoi === "preparer" || quoi === "corriger") {
+        if (x.statut === "publie") return json({ erreur: "Retirez d'abord le jeu de l'app." }, 400);
+        const note = String(b.note || "").trim().slice(0, 1500);
+        if (quoi === "corriger" && note.length < 3) return json({ erreur: "Écrivez ce qu'il faut corriger." }, 400);
+        const { prep: _p, correction: _c, ...reste } = d;
+        const jeu = await ecrire({ statut: "a_verifier", data: { ...reste, etape: "creation", ...(note ? { correction: { note, le: Date.now() } } : {}) } });
+        await noter("jeu", nom, { geste: quoi, note: note.slice(0, 300) });
+        return json({ ok: true, jeu });
+      }
+      if (quoi === "publier") {
+        const f = (d.fiche || {}) as Record<string, unknown>;
+        if (!f.but || !Array.isArray(f.etapes) || f.etapes.length < 3) return json({ erreur: "La fiche n'est pas complète." }, 400);
+        const jeu = await ecrire({ statut: "publie", data: { ...d, etape: "publie", publie_le: Date.now() } });
+        await noter("jeu", nom, { geste: "publier" });
+        return json({ ok: true, jeu });
+      }
+      if (quoi === "retirer") {
+        const jeu = await ecrire({ statut: "a_verifier", data: { ...d, etape: "produit" } });
+        await noter("jeu", nom, { geste: "retirer" });
+        return json({ ok: true, jeu });
+      }
+      return json({ erreur: "Action inconnue." }, 400);
+    }
     if (APP === "fanion" && action === "repertoire_statut") {
       const id = texte(b.id, 90), statut = String(b.statut || "");
       if (!["a_verifier", "en_banque", "ecarte"].includes(statut)) return json({ erreur: "Statut inconnu." }, 400);
@@ -652,6 +709,17 @@ Deno.serve(async (req: Request) => {
 
 // ---------- Le Fanion : vérification d'un terrain envoyé par la console ----------
 const slugTerrain = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "terrain";
+// Un jeu de la banque, tel que le circuit de la console l'affiche (étape, fiche, ce qui manque)
+function jeuCircuit(x: { id: string; statut: string; data: unknown; cree: string; maj: string }) {
+  const d = (x.data || {}) as Record<string, any>, f = d.fiche as Record<string, any> | undefined, p = (d.prep || {}) as Record<string, any>;
+  const etape = x.statut === "publie" ? "publie" : x.statut === "ecarte" ? "ecarte" : String(d.etape || "banque");
+  const manque = !f ? [] : [!f.but && "le but", !(Array.isArray(f.etapes) && f.etapes.length >= 3) && "les étapes", !(Array.isArray(f.argent) && f.argent.length) && "l'argent",
+    f.confiance === "basse" && "une confiance suffisante"].filter(Boolean);
+  const doutes = [f && f.ecarts ? "Usage ailleurs : " + f.ecarts : "", p.etat === "erreur" ? "Erreur : " + (p.note || "") : ""].filter(Boolean);
+  return { id: x.id, nom: d.nom, site: d.site || "", f: d.f || "", etape, statut: x.statut, maj: x.maj, cree: x.cree, correction: d.correction || null, demande: d.demande || null,
+    app: d.app || null, fiche: f ? { ...f, kind: d.extra ? "En plus du jeu" : d.app ? "Jeu de partie" : "Demandé" } : null,
+    prep: { etat: p.etat || (etape === "creation" ? "attente" : ""), note: p.etat === "erreur" ? "" : p.note || "", doutes, manque } };
+}
 const texte = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 // deno-lint-ignore no-explicit-any
 function terrainValide(x: any): Record<string, unknown> | string {
