@@ -17,4 +17,6 @@
       retour: BETA ? "https://beta.lecommis.ai/" : "https://app.lecommis.ai/"
     }
   };
+  // L'enveloppe bêta commune lit window.APP_CONFIG (même réglages)
+  window.APP_CONFIG = window.EPICERIE_CONFIG;
 })();

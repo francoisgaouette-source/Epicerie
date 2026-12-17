@@ -3989,6 +3989,8 @@
     $("#who").textContent = (me && me.nom) || (state.userPhone ? fmtTel(state.userPhone) : state.userEmail);
     majCompte();
     $("#login").hidden = true; $("#app").hidden = false;
+    // Le bêta : l'app prête ses outils à l'enveloppe commune (premiers pas vérifiés dans la base d'essai). Sans enveloppe, rien.
+    if (window.EnveloppeBeta && !onSession.prise) { onSession.prise = true; try { EnveloppeBeta.prise({ sb, vue: () => view, showView }, new URLSearchParams(location.search)); } catch (e) {} }
     state.userId = session.user.id;
     state.userCreated = (me && me.cree) || session.user.created_at || null;
     renderForfait();
