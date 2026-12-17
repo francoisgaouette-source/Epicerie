@@ -421,7 +421,7 @@
       const l = (x.liens || [])[0] || {}, desc = [l.titre && l.titre !== x.titre ? l.titre : "", l.url || ""].filter(Boolean).join(" · ");
       try {
         const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app, titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
-          source: "trouvaille", source_detail: "La Vigie › Trouvailles", etape: "recue" });
+          source: "trouvaille", source_detail: "Communication › Trouvaille", etape: "recue" });
         if (etat.d && etat.d.compte) etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
         try { await appel({ action: "trouvaille.supprimer", id }); etat.trouv = etat.trouv.filter((y) => y.id !== id); }
         catch (e2) { toast("L’idée est dans « Reçu », mais la trouvaille n’a pas pu être retirée : effacez-la à la main.", true); }
@@ -477,7 +477,7 @@
     const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return; // (ancien choix « En faire », gardé pour les fiches qui l’affichent encore)
     const x = (etat.trouv || []).find((y) => y.id === dep.dataset.trouvDeplacer); if (!x) return;
     const avant = x.destination || "", vers = dep.value; dep.disabled = true;
-    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Rangée dans ${{ animation: "Le Fanion › Opération › Animation", texte: "Contenu › Texte" }[vers] || "La Vigie › Trouvaille"}.`); }
+    try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Rangée dans ${{ animation: "Le Fanion › Opération › Animation", texte: "Contenu › Texte" }[vers] || "Communication › Trouvaille"}.`); }
     catch (err) { dep.value = avant; dep.disabled = false; toast(err.message, true); }
   });
   // « Vers Texte » et « Vers Idée » : la trouvaille va dans Contenu › Texte (Reçu) ou Communication › Idée › Nouvelle app (Reçu)
@@ -2339,7 +2339,7 @@
         liste(qs.map(ficheIdee), "Aucune question ni aucun problème ouvert pour cette app.")),
       idees: () => section("Idée", "Les idées envoyées avec l’ampoule « Une idée? » dans l’app, pas encore faites ni refusées. Toute la liste : Communication › Idée.",
         liste(idees.map(ficheIdee), "Aucune idée ouverte pour cette app.")) +
-        section("Trouvaille", "Ce que vous avez repéré pour cette app (La Vigie › Trouvaille).",
+        section("Trouvaille", "Ce que vous avez repéré pour cette app (Communication › Trouvaille).",
         etat.trouv === undefined ? `<p class="charge">Lecture…</p>` : liste(trouv.map((x) => ficheTrouvaille(x)), "Aucune trouvaille à traiter pour cette app.")),
       textes: () => { const avant = etat.app; etat.app = k; try { return vueTextes(); } finally { etat.app = avant; } },
       production: () => { const sp = sousProd(); return pillsProd(k, sp, nb) + corps[sp](); },
@@ -3701,7 +3701,7 @@
     infra: [["infra", "État des apps"], ["infra-envois", "Envoi"], ["infra-courriels", "Courriel reçu"], ["infra-ou", "Où vit chaque app"]],
     contenu: [["contenu", "Animation"], ["textes", "Texte"], ["standards", "Standard"]], // « Apps » déplacé dans Communication › Idée › Nouvelle app (Francois, 16 décembre 2026)
     gtm: [["gtm", "Campagne"], ["agents", "Agent"], ["viralite", "Viralité"]], // Agents (Francois, 15 décembre 2026); Bêta en direct est sur Applications
-    soutien: [["courriels", "Courriel"], ["idees", "Idée"], ["problemes", "Problème"], ["beta", "Bêta"]], // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
+    soutien: [["courriels", "Courriel"], ["idees", "Idée"], ["trouvailles", "Trouvaille"], ["problemes", "Problème"], ["beta", "Bêta"]], // Trouvaille déplacée de La Vigie (Francois, 17 décembre 2026) // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenu"], ["couts", "Coût"]],
   };
@@ -3711,7 +3711,7 @@
   const CRM_ONGLETS = [["utilisateurs", "Utilisateur"], ["organisations", "Entreprise"]]; // « Ventes et partenariats » : statut d’une entreprise; « Testeurs » : statut d’un utilisateur (Francois, 12 décembre 2026). // Testeurs : déplacé d’Applications (Francois, 11 décembre 2026)
   const PARENT = {}; for (const [p, l] of Object.entries(SOUS)) for (const [k] of l) PARENT[k] = p;
   // Les anciennes adresses et les anciens onglets mènent à leur nouvelle place
-  const ANCIENNES = { "beta-direct": "applications", activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra-courriels", trouvailles: "vigie", veille: "vigie" };
+  const ANCIENNES = { "beta-direct": "applications", activation: "applications", comptes: "crm", traiter: "aujourdhui", soutien: "courriels", atraiter: "courriels", aiguillage: "infra-courriels", veille: "vigie" };
   const APPS = ["echange", "gousset", "pourquoi", "commis", "fanion", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "coupdemain", "remise", "bobine", "accord"] /* Réception IA retirée : elle ne fait pas partie de L’Établi (Francois, 12 décembre 2026) */.map((k) => [k, nomApp[k]]);
   const DESCRIPTIONS = {
     standards: "", // phrase retirée (Francois, 12 décembre 2026)
@@ -3720,13 +3720,13 @@
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
     contenu: "Les outils de production et de révision du contenu des applications.", terrains: "Les terrains de golf du Fanion, du club reçu jusqu’à l’app : le même parcours que les animations.", textes: "Les textes des applications.",
-    vigie: "Missions, découvertes, trouvailles et sources.",
+    vigie: "Missions, découvertes et sources.",
     veille: "Les sites que La Vigie surveille.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
     crm: "", // phrase retirée (Francois, 12 décembre 2026)
     atraiter: "Tout ce qui arrive : courriels, idées, trouvailles, problèmes et avis des testeurs. Ce qui est traité sort de la liste.",
-    courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "Ce que vous avez repéré : à garder, à déplacer vers Contenu ou à écarter.",
+    courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "",
     problemes: "Questions et problèmes signalés par les membres dans les apps.",
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
@@ -3883,7 +3883,7 @@
   function tachesTrouv(k, apps) {
     if (etat.trouv === undefined) { chargerTrouvailles(); return []; }
     return etat.trouv.filter((x) => x.destination === "encours" && trouvActive(x) && (apps.includes(x.app) ? x.app : "plateforme") === k)
-      .map((x) => ({ quoi: x.titre || "Trouvaille", qui: "Francois", taille: null, ou: "La Vigie › Trouvaille", trouv: x.id, lien: ((x.liens || [])[0] || {}).url || "" }));
+      .map((x) => ({ quoi: x.titre || "Trouvaille", qui: "Francois", taille: null, ou: "Communication › Trouvaille", trouv: x.id, lien: ((x.liens || [])[0] || {}).url || "" }));
   }
   function vueTravail(d) {
     const apps = APPS.map(([k]) => k).filter(pageApp);
@@ -4514,13 +4514,13 @@
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
       (HORS[AN.etape] && horsParcours(HORS[AN.etape]).length ? `<section class="section">${liste(horsParcours(HORS[AN.etape]).map((a) => ficheAnimation(a, AN.etape === "produite")), "")}</section>` : "");
   }
-  // ---------- Contenu › Textes : les mêmes étapes (10 décembre 2026). Un texte est une trouvaille déplacée ici (La Vigie › Trouvailles) ou une idée
+  // ---------- Contenu › Textes : les mêmes étapes (10 décembre 2026). Un texte est une trouvaille déplacée ici (Communication › Trouvaille) ou une idée
   // ajoutée à la main; la console ne l’envoie nulle part : « Publiés » veut dire qu’on l’a mis soi-même dans l’app ou sur le site.
   // Francois, 12 décembre 2026 : la console n’écrit pas les textes, c’est le menu vers l’app. Reçus → Banque → Vers l’app (étape « publie » dans la base).
   // Les anciennes étapes Création, Produits et En attente s’affichent dans la Banque, sans rien changer dans la base.
   // Francois, 13 décembre 2026 : les mêmes 6 étapes qu’Animations reviennent (Reçus, Banque, Création, Produits, Publiés, Écartés).
   const ONGLETS_TEXTE = [["recu", "1. Reçu"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produit"], ["publie", "5. Publié"], ["ecarte", "Écarté"]];
-  const AIDE_TEXTE = { recu: "Les trouvailles déplacées ici (La Vigie › Trouvaille) et les idées ajoutées à la main. On les écarte ou on les met dans la banque.",
+  const AIDE_TEXTE = { recu: "Les trouvailles déplacées ici (Communication › Trouvaille) et les idées ajoutées à la main. On les écarte ou on les met dans la banque.",
     banque: "Les textes qu’on veut écrire un jour.", creation: "En écriture : ouvrez la fiche pour écrire le texte et le garder.", produit: "Le texte est prêt : relisez-le, copiez-le, puis déplacez-le dans « Publié » une fois en ligne.",
     publie: "Les textes mis en ligne. La console ne publie pas elle-même : c’est un suivi.", attente: "Textes gardés pour plus tard.", ecarte: "Idées qu’on ne veut pas écrire." };
   const etapeTexte = (x) => { const e = x.etape || (x.statut === "utilisee" ? "publie" : x.statut === "ecartee" ? "ecarte" : "recu"); return e === "attente" ? "banque" : e; };
@@ -4613,7 +4613,7 @@
       return `<div class="preuve vg-suite">
         <label class="choix-app">Déplacer vers <select data-nouv-app="${esc(x.id)}"><option value="">Choisir</option>${appsTriees().map(([a, m]) => `<option value="${a}" ${a === app ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
         <div class="gestes">${btn(x, "envoyer", "Déplacer", "btn", ` data-sorte="idee" ${app ? "" : "disabled"}`)}${app ? `<span class="note">ou en faire</span>` + btn(x, "envoyer", "Texte", "btn pale", ` data-sorte="texte"`) + (APPS_ANIMEES.includes(app) && (d.compte || {}).idees_animation ? btn(x, "envoyer", "Animation", "btn pale", ` data-sorte="animation"`) : "") : ""}${btn(x, "fermer", "Fermer", "lien")}</div></div>`; };
-    const partie = (x) => { const v = envoiNouv(x), y = copieNouv(x), lieu = { idee: "La Vigie › Trouvaille", texte: "Contenu › Texte", animation: "Le Fanion › Opération › Animation" }[v.sorte];
+    const partie = (x) => { const v = envoiNouv(x), y = copieNouv(x), lieu = { idee: "Communication › Trouvaille", texte: "Contenu › Texte", animation: "Le Fanion › Opération › Animation" }[v.sorte];
       return `<article class="fiche"><div class="tete"><span class="tampon neutre">Déplacée vers ${esc(versApp(v.app))}</span><span>${esc(moment(x.cree))}</span></div><h3 class="objet">${esc(x.titre)}</h3>${x.texte ? `<details><summary>Lire la suite</summary><p class="lettre">${esc(x.texte)}</p></details>` : ""}
         <p class="note">${y ? `Dans ${lieu}.` : `Elle n’est plus dans ${lieu}.`}</p><div class="gestes">${y ? btn(x, "voir", "Voir", "btn") : ""}${ecrire ? btn(x, "annuler", "Annuler le déplacement", "lien") : ""}</div></article>`; };
     const recus = [...((d.retour || {}).idees || []).filter((i) => lieuIdee(i) === "nouvelle").map(ficheIdee), ...((d.compte || {}).avis_testeurs || []).filter((a) => lieuTesteur(a) === "nouvelle").map(ficheAvisTesteur)];
@@ -5072,7 +5072,7 @@
   const brouillonDe = (d, decouverteId) => gtmDe(d).brouillons.find((b) => b.decouverte_id === decouverteId);
   const pourApp = (x) => !etat.app || x.app === etat.app;
   // « On en fait quoi ? » (Francois, 11 décembre 2026) : une découverte pertinente devient une idée, un texte, une animation ou une annonce.
-  // Une idée va dans La Vigie › Trouvailles et un texte dans Contenu › Textes (console_trouvailles); une animation dans « Idées reçues »
+  // Une idée va dans Communication › Trouvaille et un texte dans Contenu › Textes (console_trouvailles); une animation dans « Idées reçues »
   // (idees_animation); une annonce est le brouillon GTM. Chaque choix ne se fait qu’une fois par découverte.
   const APPS_ANIMEES = ["fanion"]; // les apps qui ont le circuit des animations
   const refVigie = (x) => `La Vigie · réf. ${String(x.id).slice(0, 8)}`;
@@ -5085,7 +5085,7 @@
   function suiteDecouverte(d, x) {
     if (etat.trouv === undefined) { if (!etat.trouvEnCours) setTimeout(chargerTrouvailles, 0); return { boutons: `<p class="note">Lecture…</p>`, envoye: "", archiver: "" }; }
     const s = suitesVigie(d, x), app = appVigie(x), ecrire = etat.role !== "lecture";
-    const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Texte" : y.destination === "animation" ? "Le Fanion › Opération › Animation" : "La Vigie › Trouvaille"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Texte, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "La Vigie › Trouvaille"],
+    const ou = { idee: (y) => ["Une idée pour l’app", y.destination === "texte" ? "Contenu › Texte" : y.destination === "animation" ? "Le Fanion › Opération › Animation" : "Communication › Trouvaille"], texte: (y) => ["Un texte", y.destination === "texte" ? `Contenu › Texte, ${nomOnglet(ONGLETS_TEXTE, etapeTexte(y))}` : "Communication › Trouvaille"],
       animation: (y) => ["Une animation", `Le Fanion › Opération › Animation, ${nomOnglet(ONGLETS_ANIM, ongletAnim(y.etape))}`], annonce: () => ["Une annonce", "GTM, brouillon"], nouvelle: (y) => ["Une nouvelle app", `Communication › Idée › Nouvelle app, ${ongletNouv(y)[1]}`],
       app: (y) => ["Une idée d’app", `Communication › Idée › Nouvelle app, ${ongletNouv(y)[1]}`] };
     // « Une animation » : une par app (n’importe quelle app depuis le 12 décembre 2026, Francois); toutes celles déjà faites sont listées
@@ -5138,7 +5138,7 @@
         etat.trouv = [r.trouvaille, ...(etat.trouv || []).filter((y) => y.id !== r.trouvaille.id)];
       }
       if (x.statut === "a_examiner") x.statut = "pertinent";
-      toast({ app: "Ajoutée dans Communication › Idée › Nouvelle app.", idee: "Ajoutée dans La Vigie › Trouvaille.", texte: "Ajoutée dans Contenu › Texte, « Reçu ».", nouvelle: "Ajoutée dans Communication › Idée › Nouvelle app.", animation: "Ajoutée dans Le Fanion › Opération › Animation, « Banque »." }[sorte]);
+      toast({ app: "Ajoutée dans Communication › Idée › Nouvelle app.", idee: "Ajoutée dans Communication › Trouvaille.", texte: "Ajoutée dans Contenu › Texte, « Reçu ».", nouvelle: "Ajoutée dans Communication › Idée › Nouvelle app.", animation: "Ajoutée dans Le Fanion › Opération › Animation, « Banque »." }[sorte]);
     } catch (err) { toast(err.message, true); }
     VG.enCours.delete(x.id); rendre();
   }
@@ -5197,7 +5197,6 @@
       section("Découverte", "Un clic l’envoie dans Contenu : une animation, un texte ou une idée d’app. La preuve et la source sont dans « Détail ».",
         `<div class="filtres" role="group" aria-label="Filtre">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot} (${toutes.filter((x) => groupe(x) === k).length})</button>`).join("")}</div>` +
         liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste.")) +
-      vueTrouvailles() +
       section("Source", "Les sites que La Vigie surveille.", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""));
   }
   function ficheBrouillon(d, b) {
@@ -5431,7 +5430,7 @@
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(autreMarque && v === "applications" ? "" : DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, travail: (x) => vueTravail(x), applications: vueActivation, contenu: (x) => { const e = AN.etape; AN.etape = "publiee"; try { return vueContenu(x); } finally { AN.etape = e; } }, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Source", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
-      mosaika: vueMosaika, crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      mosaika: vueMosaika, crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, trouvailles: () => vueTrouvailles(), problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
@@ -5781,7 +5780,7 @@
       b.disabled = true;
       try {
         const r2 = await pontApp("compte", { action: "idee_animation_ecrire", app: x.app && x.app !== "aclasser" && x.app !== "holdingai" ? x.app : "fanion", titre: String(x.titre || "Trouvaille").slice(0, 200), section: "", description: desc.slice(0, 4000),
-          source: "trouvaille", source_detail: "La Vigie › Trouvailles", etape: "recue" });
+          source: "trouvaille", source_detail: "Communication › Trouvaille", etape: "recue" });
         etat.d.compte.idees_animation = [r2.idee, ...(etat.d.compte.idees_animation || [])];
         try { await appel({ action: "trouvaille.statut", id: x.id, statut: "utilisee" }); x.statut = "utilisee"; } catch (e2) { /* l’idée est créée; la trouvaille reste à marquer */ }
         rendre(); toast(`« ${r2.idee.titre} » ajoutée à « Reçu » des animations, pour ${nomApp[r2.idee.app] || r2.idee.app}.`);
