@@ -1852,9 +1852,8 @@
     const items = state.prod.filter((p) => Number(p.stock || 0) > 0)
       .sort((a, b) => (ESP_ORDRE(a) - ESP_ORDRE(b)) || ((a.peremption || "9") < (b.peremption || "9") ? -1 : 1) || norm(a.nom).localeCompare(norm(b.nom)));
     if (!bilanOuvert && !bilanDu()) {
-      // Toujours un moyen d'y revenir, même avant 21 h ou après « Plus tard »
-      const fait = (state.config || {}).dernier_bilan === today();
-      box.innerHTML = items.length ? `<div class="bilan-lien"><button class="link" type="button" id="bilan-go">${fait ? "Corriger" : "Noter"}</button></div>` : "";
+      // Pas de lien « Noter » ici (Francois, 17 décembre 2026) : la carte « Qu'avez-vous mangé? » de l'Accueil y mène.
+      box.innerHTML = "";
       return;
     }
     if (!bilanOuvert) {
