@@ -256,7 +256,7 @@
       // « Une animation » pour toute trouvaille, comme pour les découvertes (Francois, 12 décembre 2026) : dans l’app de la trouvaille
       // Francois, 13 décembre 2026 : « Déplacer », puis trois boutons vers Contenu (Animations, Textes, Apps); plus de « En faire », « Écarter » ni « Effacer » ici
       x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn pale" data-trouv-creation="${esc(x.id)}">Vers Animation</button>`
-        : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille (Déplacer)">Vers Animation</button>`,
+        : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille (Vers App)">Vers Animation</button>`,
       `<button class="btn pale" type="button" data-trouv-vers="texte" data-id="${esc(x.id)}">Vers Texte</button>`,
       `<button class="btn pale" type="button" data-trouv-vers="amelioration" data-id="${esc(x.id)}">Vers Idée</button>`, // « Vers Idée » (Francois, 17 décembre 2026)
       x.statut === "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
@@ -512,14 +512,14 @@
     return { titre: court(i.texte), lieu: lieuIdee(i), mettre: (app) => classer(cle, i.app || "commis", app),
       voir: () => { if (lieuIdee(i) === "nouvelle") return aller("nouvelles"); etat.appIdee = lieuIdee(i); if (i.type === "question") { etat.filtreProbleme = i.statut; return aller("problemes"); } if (i.source === "beta") { etat.filtreBeta = i.statut; etat.commVia = "plateforme"; return aller("beta"); } etat.filtreIdee = i.statut; aller("idees"); } };
   }
-  const btnDep = (k) => etat.role === "lecture" || DEP.ouvert === k || (k[0] !== "t" && classeErreur) ? "" : `<button class="btn pale" type="button" data-dep="ouvrir" data-k="${esc(k)}">Déplacer</button>`;
+  const btnDep = (k) => etat.role === "lecture" || DEP.ouvert === k || (k[0] !== "t" && classeErreur) ? "" : `<button class="btn pale" type="button" data-dep="ouvrir" data-k="${esc(k)}">${k[0] === "t" ? "Vers App" : "Déplacer"}</button>`; // trouvaille : « Vers App » (Francois, 17 décembre 2026)
   function panDep(k) {
     const o = DEP.ouvert === k && objetDep(k); if (!o) return "";
     const v = DEP.vers[k] || "", b = (g, mot, cls, off) => `<button class="${cls}" type="button" data-dep="${g}" data-k="${esc(k)}" ${off || DEP.enCours ? "disabled" : ""}>${mot}</button>`;
     // L’app où l’élément est déjà rangé reste dans la liste, grisée « (déjà ici) », pour qu’aucune app ne semble manquer (Francois, 17 décembre 2026)
     const choix = (o.lieu === "nouvelle" ? [] : [["nouvelle", "Communication › Idée › Nouvelle app"]]).concat(appsTriees());
-    return `<div class="preuve vg-suite"><label class="choix-app">Déplacer vers <select data-dep-vers="${esc(k)}"><option value="">Choisir</option>${choix.map(([a, m]) => a === o.lieu ? `<option value="" disabled>${esc(m)} (déjà ici)</option>` : `<option value="${a}" ${v === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
-      <div class="gestes">${b("faire", "Déplacer", "btn", !v)}${b("fermer", "Fermer", "lien")}</div></div>`;
+    return `<div class="preuve vg-suite"><label class="choix-app">${k[0] === "t" ? "Choisir l’app" : "Déplacer vers"} <select data-dep-vers="${esc(k)}"><option value="">Choisir</option>${choix.map(([a, m]) => a === o.lieu ? `<option value="" disabled>${esc(m)} (déjà ici)</option>` : `<option value="${a}" ${v === a ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+      <div class="gestes">${b("faire", k[0] === "t" ? "Confirmer" : "Déplacer", "btn", !v)}${b("fermer", "Fermer", "lien")}</div></div>`;
   }
   // En haut de l’écran où le geste s’est fait, jusqu’au prochain changement d’écran
   function bandeauDep() {
