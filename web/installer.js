@@ -1,6 +1,8 @@
 // installer.js — « Ajouter à l'écran d'accueil », commun à toutes les apps de L'Établi.
 // Règle de Francois (9 décembre 2026) : aucune app n'oblige à s'installer. Elle marche au complet dans le navigateur,
 // connexion comprise ; les Réglages montrent comment l'ajouter à l'écran d'accueil (reglages.js appelle Installer.rubrique).
+// Règle de Francois (17 décembre 2026) : l'app s'installe seulement sur téléphone et tablette, jamais sur un ordinateur.
+// Sur ordinateur, on retire le manifeste (le navigateur n'offre plus « Installer ») et la rubrique dit d'utiliser le téléphone.
 // Garder ce fichier IDENTIQUE dans toutes les apps.
 //
 //   Installer.rubrique(element, { nom, tu, notifications }) → les étapes pour cet appareil (iPhone, Android, les deux sur ordinateur).
@@ -12,6 +14,8 @@
   const estIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const estAndroid = /Android/i.test(ua);
   const estMobile = estIOS || estAndroid || /Mobi|Tablet|Silk|Kindle/i.test(ua);
+  const estOrdi = !estMobile;
+  if (estOrdi) document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove());
   // Navigateurs intégrés (Facebook, Instagram, Messenger, TikTok, LinkedIn…) : ils ne peuvent pas installer d'app
   const estIntegre = /FBAN|FBAV|Instagram|Messenger|Line\/|TikTok|LinkedInApp|Snapchat|Pinterest/i.test(ua);
   const estSafariIOS = estIOS && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
@@ -19,7 +23,7 @@
 
   let invite = null; // Android : la fenêtre d'installation que Chrome garde pour nous
   const boutons = () => document.querySelectorAll("[data-inst-bouton]");
-  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; boutons().forEach((b) => { b.hidden = false; }); });
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); if (estOrdi) return; invite = e; boutons().forEach((b) => { b.hidden = false; }); });
   window.addEventListener("appinstalled", () => { invite = null; boutons().forEach((b) => { b.hidden = true; });
     document.querySelectorAll("[data-inst-message]").forEach((m) => { m.hidden = false; }); });
 
@@ -35,18 +39,18 @@ ${o.notifications ? `<p class="rg-doux">Sur iPhone et iPad, les notifications ${
     if (estIntegre) return `<p>${T ? "Tu as ouvert" : "Vous avez ouvert"} le lien dans une autre app. Pour l’ajouter, touche${z} les trois points <b>⋯</b>, puis <b>« Ouvrir dans le navigateur »</b>.</p>`;
     if (estIOS) return estSafariIOS ? iphone.replace(/<li>Ouvre.*?<\/li>/, "") : iphone;
     if (estAndroid) return android;
-    return `<p><b>Sur iPhone et iPad</b></p>${iphone}<p><b>Sur Android</b></p>${android}`;
+    return `<p>Sur un ordinateur, ${nom} s’utilise dans le navigateur. Pour l’avoir sur ${T ? "ton" : "votre"} écran d’accueil, ouvre${z} ce lien sur ${T ? "ton" : "votre"} téléphone ou ${T ? "ta" : "votre"} tablette.</p>`;
   }
 
   window.Installer = {
-    estMobile, installee,
+    estMobile, estOrdi, installee,
     demander() { return true; },
     verifier() { return true; },
     rubrique(el, o) {
       if (!el) return;
       o = Object.assign({ tu: true, nom: "l’app" }, o || {});
       if (installee()) { el.hidden = true; return; }
-      el.innerHTML = `<h2>Ajouter à l’écran d’accueil</h2>
+      el.innerHTML = estOrdi ? `<h2>Ajouter à l’écran d’accueil</h2>${etapes(o)}` : `<h2>Ajouter à l’écran d’accueil</h2>
 <p class="rg-doux">C’est facultatif : ${esc(o.nom)} marche aussi dans le navigateur. Sur l’écran d’accueil, ${o.tu ? "tu l’ouvres" : "vous l’ouvrez"} d’un seul toucher.</p>
 ${etapes(o)}<p role="status" data-inst-message hidden>C’est installé. ${o.tu ? "Tu trouveras" : "Vous trouverez"} l’icône sur ${o.tu ? "ton" : "votre"} écran d’accueil.</p>`;
       const b = el.querySelector("[data-inst-bouton]");

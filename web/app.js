@@ -2477,7 +2477,7 @@
     majInstall(); renderDemarrer(); status("Le Commis est installé! Ouvrez-le depuis sa nouvelle icône.");
   });
   function majInstall() {
-    const montrer = !installee();
+    const montrer = !installee() && !(window.Installer && Installer.estOrdi);
     document.querySelectorAll("[data-installer]").forEach((b) => { b.hidden = !montrer; });
   }
   const UA = navigator.userAgent;
