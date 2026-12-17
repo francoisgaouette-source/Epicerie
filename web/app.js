@@ -1006,6 +1006,7 @@
     const journeeFaite = (state.config || {}).dernier_bilan === today();
     box.innerHTML = `<div class="acc-salut"><h2>${salut}${nom ? ", " + esc(nom) : ""}</h2><p>${dateTxt.charAt(0).toUpperCase() + dateTxt.slice(1)}</p></div>
       ${siecle}${prevoit}
+      ${(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true ? "" : `<div class="acc-installer"><button class="btn ghost" type="button" data-installer>📲 Installer l'app sur ce téléphone</button></div>`}
       <div class="acc-tuiles">${t1}${t2}${t3}</div>
       <div class="acc-minis">
         ${mini("🏷️", String(spec.length), `${pluriel(spec.length, "spécial", "spéciaux")} pour vous cette semaine`, 'data-acc-vue="speciaux"', "orange")}

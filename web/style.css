@@ -1283,3 +1283,6 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .fi-legende{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);align-items:center}
 .fi-legende span{display:inline-flex;align-items:center;gap:6px}
 .fi-fin{display:grid;gap:8px;margin-top:10px}
+
+/* Bouton « Installer l'app » remis à l'Accueil (Francois, 17 décembre 2026) */
+.acc-installer{margin:0 0 14px}.acc-installer .btn{width:100%}@media(min-width:700px){.acc-installer .btn{width:auto}}
