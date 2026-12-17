@@ -1286,3 +1286,12 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 
 /* Bouton « Installer l'app » remis à l'Accueil (Francois, 17 décembre 2026) */
 .acc-installer{margin:14px 0}.acc-installer .btn{width:100%}@media(min-width:700px){.acc-installer .btn{width:auto}}
+
+/* App installée sur ordinateur (Windows, Chrome) : la barre verte monte dans la barre de la fenêtre.
+   Les boutons de Windows restent à droite, sur le vert; on tire la fenêtre par la barre verte. */
+@media (display-mode: window-controls-overlay){
+  #app>header{-webkit-app-region:drag;app-region:drag;padding-right:calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px)}
+  #app>header button,#app>header a,#app>header input,[class*="eb-"]{-webkit-app-region:no-drag;app-region:no-drag}
+  /* Avant l'app (connexion) : une bande verte pour tirer la fenêtre, sous les boutons de Windows. */
+  body:not(:has(#app:not([hidden])))::before{content:"";display:block;height:env(titlebar-area-height, 0px);background:var(--marque);-webkit-app-region:drag;app-region:drag}
+}
