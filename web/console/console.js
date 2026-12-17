@@ -2556,6 +2556,8 @@
   // ---------- coûts : frais fixes mensuels + coûts de l'API Claude, tout en dollars canadiens
   // Taux utilisé pour les services facturés en $ US : taux du marché (≈ 1,37) + ≈ 2,5 % de frais de la carte.
   const TAUX = 1.40;
+  // Défini avant FRAIS_FIXES, qui s’en sert dès le chargement (sinon la console ne démarre pas)
+  const cad = (n) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   // Frais fixes en $ US par mois. À tenir à jour quand un forfait, un projet ou un domaine change.
   // Supabase : nombre de projets actifs de l’organisation, compté à la main (Supabase › Projects). Tous sont facturés, même ceux
   // qui ne sont pas des apps de L’Établi : la facture est commune. 26 projets le 14 décembre 2026 (10 $ US par projet de plus).
@@ -2570,7 +2572,6 @@
     { poste: "GitHub", detail: "forfait gratuit, 2 000 minutes d'Actions par mois", usd: 0 },
   ];
   const PRIX_COMMIS_MOIS = 19.99 / 12, STRIPE_MOIS = (19.99 * 0.029 + 0.30) / 12; // en $ CA
-  const cad = (n) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   const cadUsd = (usd) => cad(usd * TAUX);
   const usd = cadUsd; // les autres onglets (Plumeau, Tiroir) affichent aussi en $ CA
   const MOIS = 365 / 12 / 30; // ramène 30 jours à un mois moyen
