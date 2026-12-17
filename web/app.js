@@ -1193,7 +1193,7 @@
       <div class="surv-titre">Ce que Catherine surveille <span class="meta">${surv.length} produit${surv.length > 1 ? "s" : ""} ★</span></div>
       ${surv.length ? `<div class="surv-puces">${surv.map((p) => `<button class="fchip" type="button" data-survopen="${p.id}">★ ${esc(p.nom)}${p.prix_cible != null ? ` <span class="meta">sous ${money(num(p.prix_cible))}</span>` : ""}</button>`).join("")}</div>`
         : `<p class="hint">Rien pour l'instant. Dans l'onglet Produit, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
-      <button class="link" type="button" data-survajout>${surv.length ? "Changer ce que je surveille" : "Choisir un produit à surveiller"}</button>
+      <button class="link" type="button" data-survajout>${surv.length ? "Changer" : "Choisir"}</button>
       <ol class="surv-etapes">
         <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (choisissez-les dans Réglage)"}.</li>
         <li><b>Je mets à jour vos prix :</b> jusqu'à 30 produits par semaine. Vos produits ★ d'abord, puis ceux de la liste, puis ceux dont le prix est le plus ancien.</li>
@@ -1347,13 +1347,13 @@
       }).join("")).join("")}</ul>${blocAilleurs}`;
   }
 
-  // Produits : « Ajouter à : » choisit la liste où vont les 🛒 (la liste active), « ＋ Nouvelle liste » en crée une;
+  // Produits : « Ajouter à : » choisit la liste où vont les 🛒 (la liste active), « ＋ Créer » en crée une;
   // dessous, « Tout ajouter » met dans cette liste les produits épuisés qui n'y sont pas encore.
   let epuisesAAjouter = [];
   function renderAjouterA(epuises) {
     const box = $("#prod-ajouter-a"); if (!box) return;
     const act = idListeActive(), ls = listesTriees();
-    box.innerHTML = `<span class="ajouter-a-tete">Ajouter à :</span>${ls.map((l) => `<button class="fchip" type="button" data-prod-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip ajouter-a-nouvelle" type="button" data-prod-nouvelle-liste>＋ Nouvelle liste</button>`;
+    box.innerHTML = `<span class="ajouter-a-tete">Ajouter à :</span>${ls.map((l) => `<button class="fchip" type="button" data-prod-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip ajouter-a-nouvelle" type="button" data-prod-nouvelle-liste>＋ Créer</button>`;
     epuisesAAjouter = epuises.filter((p) => !dansListe(p.nom, act));
     const n = epuisesAAjouter.length;
     $("#prod-epuises").innerHTML = n && act ? `<div class="bandeau-ajout"><span><b>${n}</b> produit${n > 1 ? "s" : ""} que vous n'avez plus ne ${n > 1 ? "sont" : "est"} pas dans « ${esc(nomListe(act))} ».</span><button class="btn" type="button" data-tout-ajouter>🛒 Ajouter</button></div>` : "";
@@ -1854,7 +1854,7 @@
     if (!bilanOuvert && !bilanDu()) {
       // Toujours un moyen d'y revenir, même avant 21 h ou après « Plus tard »
       const fait = (state.config || {}).dernier_bilan === today();
-      box.innerHTML = items.length ? `<div class="bilan-lien"><button class="link" type="button" id="bilan-go">${fait ? "Ma journée est faite · la corriger ou l'ajouter" : "Ma journée · noter ce qui a été mangé"}</button></div>` : "";
+      box.innerHTML = items.length ? `<div class="bilan-lien"><button class="link" type="button" id="bilan-go">${fait ? "Corriger" : "Noter"}</button></div>` : "";
       return;
     }
     if (!bilanOuvert) {
@@ -2054,7 +2054,7 @@
     const aAjouter = bas.filter((p) => !enListe.has(norm(p.nom)));
     $("#maison-alerte").innerHTML = bas.length
       ? `<div class="mix"><b>${bas.length} produit${bas.length > 1 ? "s" : ""} sous le minimum</b> : ${bas.map((p) => esc(p.nom)).join(", ")}.
-          ${aAjouter.length ? `<br><button class="link" type="button" id="add-bas">Ajouter ${aAjouter.length > 1 ? "les " + aAjouter.length + " manquants" : "le manquant"} à la liste</button>` : " Déjà dans la liste."}</div>`
+          ${aAjouter.length ? `<br><button class="link" type="button" id="add-bas">Ajouter (${aAjouter.length})</button>` : " Déjà dans la liste."}</div>`
       : "";
     if (exp.length) $("#maison-alerte").innerHTML += `<div class="mix exp-box"><b>À consommer bientôt</b> : ${exp.map((p) => `${esc(p.nom)} (${expTag(p).replace(/<[^>]+>/g, "")})`).join(", ")}.</div>`;
     const q = norm($("#in-msearch").value);
