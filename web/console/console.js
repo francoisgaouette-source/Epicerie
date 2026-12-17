@@ -258,7 +258,7 @@
       x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn pale" data-trouv-creation="${esc(x.id)}">Vers Animation</button>`
         : `<button class="btn pale" type="button" disabled title="Choisissez d’abord l’app de la trouvaille (Déplacer)">Vers Animation</button>`,
       `<button class="btn pale" type="button" data-trouv-vers="texte" data-id="${esc(x.id)}">Vers Texte</button>`,
-      `<button class="btn pale" type="button" data-trouv-vers="amelioration" data-id="${esc(x.id)}">Vers App</button>`,
+      `<button class="btn pale" type="button" data-trouv-vers="amelioration" data-id="${esc(x.id)}">Vers Idée</button>`, // « Vers Idée » (Francois, 17 décembre 2026)
       x.statut === "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
     ].join("");
     return `<article class="fiche trouvaille">
@@ -382,7 +382,7 @@
     try { await appel({ action: "trouvaille.deplacer", id: x.id, destination: vers || null }); x.destination = vers || null; rendre(); toast(`Rangée dans ${{ animation: "Le Fanion › Opération › Animation", texte: "Contenu › Texte" }[vers] || "La Vigie › Trouvaille"}.`); }
     catch (err) { dep.value = avant; dep.disabled = false; toast(err.message, true); }
   });
-  // « Vers Textes » et « Vers Apps » : la trouvaille va dans Contenu › Textes (Reçus) ou Contenu › Apps (Reçu)
+  // « Vers Texte » et « Vers Idée » : la trouvaille va dans Contenu › Texte (Reçu) ou Communication › Idée › Nouvelle app (Reçu)
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-trouv-vers]"); if (!b) return;
     const x = (etat.trouv || []).find((y) => y.id === b.dataset.id); if (!x) return;
