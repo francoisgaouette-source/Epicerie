@@ -1034,7 +1034,8 @@
   const ETAPES_TERR = [["recu", "1. Reçu"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produit"], ["publie", "5. Publié"], ["ecarte", "Écarté"]];
   const AIDE_TERR = { recu: "Les clubs trouvés par Samuel, les demandes des organisateurs et ceux ajoutés à la main. On les écarte ou on les met dans la banque.",
     banque: "Les clubs qu’on veut dans l’app un jour. « Envoyer à la création » : Samuel prépare aussitôt la fiche.",
-    creation: "Samuel prépare la fiche, ou il y manque encore quelque chose. Demandez-lui des corrections, ou complétez la carte à la main.",
+    // Les demandes des organisateurs (« Demander un autre terrain ») arrivent directement en création (17 décembre 2026)
+    creation: "Samuel prépare la carte, la photo et le descriptif (les demandes des organisateurs arrivent ici directement), ou il y manque encore quelque chose. Demandez-lui des corrections, ou complétez la carte à la main.",
     produit: "La fiche est complète. Regardez-la, puis publiez-la dans l’app ou demandez des corrections. Elle reste ici jusqu’à votre décision.",
     publie: "Dans l’app : les organisateurs peuvent choisir ces terrains.", ecarte: "Clubs qu’on ne veut pas dans l’app." };
   const triNom = (a, b) => String(a.nom || a.name).localeCompare(String(b.nom || b.name), "fr");
@@ -1106,7 +1107,7 @@
     const gestes = !ecrire ? "" : k === "ecarte" ? g("rep-remettre", "Remettre")
       : k === "recu" ? vers("banque", "Mettre dans la banque", "btn") + g("rep-ecarter", "Écarter")
       : k === "banque" ? vers("creation", "Envoyer à la création", "btn") + g("rep-ecarter", "Écarter")
-      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-web", "Samuel cherche la carte sur le web", "btn pale claude") + g("tu-web-fiche", "Samuel prépare la photo et le descriptif", "btn pale claude") + g("tu-qr", "Lire un code QR") + g("tu-deposer", "Ajouter une carte de pointage") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
+      : encours ? "" : (complet ? g("tt-publier", "Publier dans l’app", "btn") : "") + g("tu-deposer", "Ajouter une carte de pointage") + g("tu-corriger", l.length ? "Corriger la carte à la main" : "Entrer la carte à la main") + g("rep-ecarter", "Écarter", "lien");
     const file = clubsEtape(TT.etape), i = file.findIndex((x) => x.id === c.id);
     return `<article class="fiche tt-dossier" id="tt-dossier"><div class="tt-haut"><button class="lien" type="button" data-terr="tt-retour">← Retour à la liste</button>${i >= 0 && file.length > 1 ? `<span class="note">${i + 1} sur ${file.length}</span><button class="lien" type="button" data-terr="tt-suivant" data-id="${esc(file[(i + 1) % file.length].id)}">Suivant →</button>` : ""}</div>
       <h3 tabindex="-1">${esc(c.nom)}</h3>
@@ -1117,7 +1118,7 @@
       ${encours ? `<div class="bandeau">Samuel ${c.correction ? "fait vos corrections" : "prépare la fiche"}${REP.prep && REP.prep.pause ? " : il est en pause, lancez-le depuis la liste" : ". Quelques minutes suffisent d’habitude"}.</div>` : ""}
       ${!c.site && !encours ? `<div class="bandeau">Il manque le site web du club. Demandez à Samuel de le trouver (photo et descriptif) ou ajoutez-le à la main : son site, ou à défaut sa page Facebook ou Chronogolf.</div>` : ""}
       ${!encours && c.prep && !complet ? `<div class="bandeau">Pas encore publiable : ${l.length ? "la carte est incomplète" : "aucune carte de pointage trouvée"}. Demandez des corrections à Samuel ou complétez-la à la main.</div>` : ""}
-      ${l.length ? ficheJoueur({ ...c, photo: "", parcours: l }) : ""}
+      ${l.length ? ficheJoueur({ ...c, photo: c.photo && typeof c.photo === "object" ? c.photo.vue || c.photo.url || "" : "", parcours: l }) : ""}
       ${peutNote ? `<label class="anim-note">Corrections voulues<textarea id="tt-note" rows="3" maxlength="1500" placeholder="ex. Les handicaps manquent, regarde sur le site du club. Le slope des blancs devrait être 121.">${esc(TT.note)}</textarea></label>` : ""}
       <div class="gestes">${peutNote ? g("tt-corriger", "Envoyer", "btn") + g("tt-note-fermer", "Annuler") : (peutDemander ? g("tt-note-ouvrir", "Demander une correction") : "") + gestes}</div></article>`;
   }
