@@ -23,13 +23,13 @@
     <form id="f-courriel">
       <label for="in-courriel">Votre courriel</label>
       <input id="in-courriel" type="email" autocomplete="email" inputmode="email" required>
-      <button class="btn plein" type="submit">Recevoir un code</button>
+      <button class="btn plein" type="submit">Recevoir</button>
     </form>
     <form id="f-code" hidden>
       <label for="in-code">Code reçu par courriel</label>
       <input id="in-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required>
-      <button class="btn plein" type="submit">Ouvrir la console</button>
-      <button class="lien" type="button" id="autre-courriel">Changer de courriel</button>
+      <button class="btn plein" type="submit">Ouvrir</button>
+      <button class="lien" type="button" id="autre-courriel">Changer</button>
     </form>
     <p class="msg" id="porte-msg" role="status"></p>
   </div>
@@ -47,7 +47,7 @@
     <div class="cote-actions">
       <a class="lien-cote" href="https://mosaika.ai/" target="_blank" rel="noopener" aria-label="Site de Mosaika (mosaika.ai)"><svg class="logo-site" viewBox="0 0 116 110" aria-hidden="true" focusable="false"><path d="M0 24C0 9 11 0 24 0c7 0 13 3 18 8l20 20-40 82H4c-2.2 0-4-1.8-4-4Z" fill="#010C36"/><path d="M116 24c0-15-11-24-24-24-7 0-13 3-18 8L48 34c10 2 19 9 24 19l22 57h18c2.2 0 4-1.8 4-4Z" fill="#03E9D7"/><path d="M14 110l31-62c5-9 17-9 22 0l19 62Z" fill="#038DFD"/></svg>site</a>
       <button class="lien-cote" type="button" id="actualiser" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Actualiser</button>
-      <button class="lien-cote" type="button" id="sortir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Se déconnecter</button>
+      <button class="lien-cote" type="button" id="sortir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Déconnecter</button>
     </div>
   </aside>
   <div class="principal">
@@ -84,7 +84,7 @@
     <textarea id="rep-texte" rows="9" maxlength="20000" required></textarea>
     <p class="msg" id="rep-msg" role="status"></p>
     <div class="dlg-actions">
-      <button class="btn" type="submit" id="rep-ok">Envoyer la réponse</button>
+      <button class="btn" type="submit" id="rep-ok">Envoyer</button>
       <button class="btn pale" type="button" id="rep-annuler">Annuler</button>
     </div>
   </form>
@@ -106,6 +106,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="console.js?v=300"></script>
+<script src="console.js?v=301"></script>
 </body>
 </html>
