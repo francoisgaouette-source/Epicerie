@@ -414,7 +414,7 @@
         <input class="fi-nom" data-fi-nom="${i}" value="${esc(a.nom)}" maxlength="80" aria-label="Nom de l'article">
         ${a.chez ? `<span class="fi-badge">déjà à la maison</span>` : `<select class="fi-q" data-fi-q="${i}" aria-label="Quantité">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option${n === a.quantite ? " selected" : ""}>${n}</option>`).join("")}</select>`}
       </li>`).join("")}</ul>
-      <div class="fi-fin"><button class="btn so-go" type="button" data-filmer-ajouter${nb ? "" : " disabled"}>Ajouter à ce qu'on a (${nb})</button>
+      <div class="fi-fin"><button class="btn so-go" type="button" data-filmer-ajouter${nb ? "" : " disabled"}>Ajouter (${nb})</button>
         <button class="link" type="button" data-filmer-refaire>Refilmer</button></div>`;
   }
   async function ajouterFilmer(b) {
@@ -451,7 +451,7 @@
     filmer.fait = true;
     const deja = choix.length - lignes.length;
     $("#fi-resultats").innerHTML = `<p class="fi-honnete"><b>C'est classé.</b> ${lignes.length} article${lignes.length > 1 ? "s" : ""} ajouté${lignes.length > 1 ? "s" : ""} à « ${esc(nomLieu(lid))} »${deja ? `; ${deja} déjà noté${deja > 1 ? "s" : ""}, sans changement` : ""}.</p>
-      <div class="fi-fin"><button class="btn so-go" type="button" data-filmer-souper>🍽️ Trouver mon souper avec ça</button>
+      <div class="fi-fin"><button class="btn so-go" type="button" data-filmer-souper>🍽️ Trouver</button>
         <button class="btn ghost" type="button" data-filmer-refaire>Filmer un autre rangement</button>
         <button class="link" type="button" data-filmer-fermer>Terminer</button></div>`;
     status(`${lignes.length} article${lignes.length > 1 ? "s" : ""} ajouté${lignes.length > 1 ? "s" : ""} à la maison.`);
@@ -586,19 +586,19 @@
       <details class="so-etapes"><summary>Préparation</summary><ol>${(s.etapes || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>
       <div class="so-actions">
         <button class="link" type="button" data-souper-mode="remplacer" data-i="${i}" aria-expanded="${ouvert === "remplacer"}">🔁 Remplacer un ingrédient</button>
-        <button class="link" type="button" data-souper-mode="cuisine" data-i="${i}" aria-expanded="${ouvert === "cuisine"}"${s.cuisine ? " disabled" : ""}>${s.cuisine ? "✓ Cuisiné" : "🍳 On l'a cuisiné"}</button>
+        <button class="link" type="button" data-souper-mode="cuisine" data-i="${i}" aria-expanded="${ouvert === "cuisine"}"${s.cuisine ? " disabled" : ""}>${s.cuisine ? "✓ Cuisiné" : "🍳 Cuisiner"}</button>
       </div>
       ${ouvert === "remplacer" ? `<div class="so-panneau">
         <label>Remplacer <select id="so-rem-a">${ingr.map((x) => `<option>${esc(x)}</option>`).join("")}</select></label>
         <label>par <input id="so-rem-par" type="text" autocomplete="off" placeholder="Ex. pois chiches" maxlength="60"></label>
-        <button class="btn" type="button" data-souper-remplacer="${i}">Refaire ce souper</button>
+        <button class="btn" type="button" data-souper-remplacer="${i}">Refaire</button>
       </div>` : ""}
       ${ouvert === "cuisine" ? `<div class="so-panneau">
         ${utilises.length ? `<p class="ex-label">Ce qui a servi (on enlève 1 de chaque à la maison) :</p>
         <div class="so-chips">${utilises.map((p) => `<label class="fchip on so-chip"><input type="checkbox" data-souper-utilise="${p.id}" checked> ${esc(p.nom)} <span class="so-q">(${fmtQ(p.stock)})</span></label>`).join("")}</div>`
         : `<p class="hint">Aucun produit de la maison n'a servi : rien à enlever.</p>`}
         <label class="so-restes">Restes <select id="so-restes">${[0, 1, 2, 3, 4, 5, 6, 8].map((n) => `<option value="${n}"${n === Math.min(restes, 8) ? " selected" : ""}>${n ? n + " portion" + (n > 1 ? "s" : "") : "aucun"}</option>`).join("")}</select></label>
-        <button class="btn" type="button" data-souper-cuisine="${i}">C'est ça, mettre la maison à jour</button>
+        <button class="btn" type="button" data-souper-cuisine="${i}">Confirmer</button>
       </div>` : ""}
     </article>`; }).join("");
   }
@@ -636,10 +636,10 @@
     b.disabled = true; b.textContent = "Catherine refait le souper…";
     try {
       const { data, msg } = await demanderSouper({ ...corpsSouper(), remplacer: { souper: s, ingredient, par } });
-      if (!data || !data.souper) { status(msg || "Le remplacement n'a pas marché. Réessayez dans un moment."); b.disabled = false; b.textContent = "Refaire ce souper"; return; }
+      if (!data || !data.souper) { status(msg || "Le remplacement n'a pas marché. Réessayez dans un moment."); b.disabled = false; b.textContent = "Refaire"; return; }
       soupers[i] = data.souper; souperOuvert = null; renderSoupers();
       status(`« ${ingredient} » remplacé par « ${par} ».`);
-    } catch (err) { console.error(err); status("Pas de réponse pour l'instant. Vérifiez votre connexion."); b.disabled = false; b.textContent = "Refaire ce souper"; }
+    } catch (err) { console.error(err); status("Pas de réponse pour l'instant. Vérifiez votre connexion."); b.disabled = false; b.textContent = "Refaire"; }
   }
   async function souperCuisine(i, b) {
     const s = soupers[i], lid = idLieu(); if (!s || !lid) return;
@@ -979,8 +979,8 @@
     const siecle = ds ? `<section class="acc-siecle"><div class="acc-siecle-tete">🔥 Le spécial du siècle</div>
       <p class="acc-siecle-gros">${esc(ds.nom)} à ${money(ds.prix)} chez ${esc(ds.magasin)}</p>
       <p class="acc-siecle-detail">${ds.offre ? `${ds.offre.exemple ? "[Exemple] " : ""}${ds.raison} ` : ""}${ds.detail ? esc(ds.detail.replace(/\.\s*$/, "")) + ". " : ""}Au lieu de ${money(ds.reg)} : −${Math.round((1 - ds.prix / ds.reg) * 100)} %.${meilleurPrixVu(ds) ? " Le meilleur prix que j'ai vu pour ce produit." : ""}${ds.fin ? " Jusqu'au " + new Date(ds.fin + "T12:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" }) + "." : ""}</p>
-      <div class="acc-siecle-actions">${dansListe(ds.nom, lid) ? '<span class="acc-siecle-ok">✓ Dans la liste</span>' : `<button class="btn" type="button" data-siecle-ajout="${esc(ds.id)}">Ajouter à la liste</button>`}
-        <button class="btn ghost" type="button" data-acc-vue="speciaux">Ouvrir Spécial</button>
+      <div class="acc-siecle-actions">${dansListe(ds.nom, lid) ? '<span class="acc-siecle-ok">✓ Dans la liste</span>' : `<button class="btn" type="button" data-siecle-ajout="${esc(ds.id)}">Ajouter</button>`}
+        <button class="btn ghost" type="button" data-acc-vue="speciaux">Ouvrir</button>
         <button class="btn ghost" type="button" data-spshare="${esc(ds.id)}">↗ Partager</button>
         <button class="acc-siecle-x" type="button" data-siecle-fermer="${esc(ds.id)}" aria-label="Cacher ce spécial">✕</button></div></section>` : rienSiecle;
     // 2. Catherine prévoit pour vous
@@ -988,25 +988,25 @@
     const pc = Math.round(Math.min(4, previsions.semaines) / 4 * 100);
     const prevoit = `<section class="acc-prevoit"><div class="acc-prevoit-tete"><img src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="48" height="48"><div><b>Catherine prévoit pour vous</b><small>Ce qui va manquer, avant que ça manque.</small></div></div>
       ${vues.length ? `<ul class="acc-prevoit-liste">${vues.map((x) => `<li><div><b>${esc(x.p.nom)}</b> : ${phraseManque(x)}<small>${esc(x.pourquoi)}</small></div><button class="btn ghost" type="button" data-prevoit-ajout="${x.p.id}">🛒 Ajouter</button></li>`).join("")}</ul>${autres.length ? `<p class="hint">Aussi à prévoir : ${autres.map((x) => esc(x.p.nom)).join(", ")}.</p>` : ""}
-        ${vues.length > 1 ? '<button class="btn" type="button" data-prevoit-tout>Tout ajouter à la liste</button>' : ""}`
+        ${vues.length > 1 ? '<button class="btn" type="button" data-prevoit-tout>Ajouter</button>' : ""}`
         : `<p class="hint">${rienAPrevoir()}</p>`}
       <div class="acc-apprend"><div class="acc-apprend-barre"><span style="width:${pc}%"></span></div><small>Catherine apprend vos habitudes : ${Math.min(4, previsions.semaines)} semaine${previsions.semaines > 1 ? "s" : ""} sur 4. Plus vous vous servez du Commis (factures, listes, « Qu'avez-vous mangé? »), plus ses prévisions sont justes.</small></div></section>`;
     // 3. Les trois tuiles
     const tuile = (ic, titre, gros, detail, bouton, attr, vedette) => `<section class="acc-tuile${vedette ? " vedette" : ""}"><div class="acc-tuile-tete"><span aria-hidden="true">${ic}</span>${titre}</div>
       <p class="acc-tuile-gros">${gros}</p><p class="acc-tuile-detail">${detail}</p><button class="btn${vedette ? "" : " ghost"} acc-tuile-btn" type="button" ${attr}>${bouton}</button></section>`;
     const t1 = tuile("🛒", "À acheter", aAcheter.length ? `${aAcheter.length} ${pluriel(aAcheter.length, "article", "articles")}` : "La liste est vide",
-      aAcheter.length ? `« ${esc(nomListe(lid))} » : ${aAcheter.slice(0, 3).map((i) => esc(i.nom)).join(", ")}${aAcheter.length > 3 ? "…" : ""}` : "Ajoutez ce qui manque depuis vos produits.", "Ouvrir la liste", 'data-acc-vue="liste"', true);
+      aAcheter.length ? `« ${esc(nomListe(lid))} » : ${aAcheter.slice(0, 3).map((i) => esc(i.nom)).join(", ")}${aAcheter.length > 3 ? "…" : ""}` : "Ajoutez ce qui manque depuis vos produits.", "Ouvrir", 'data-acc-vue="liste"', true);
     const t2 = tuile("🏠", "À la maison", exp.length ? esc(exp[0].nom) : sansInventaire ? "Rien de noté" : "Tout est frais",
       (exp.length ? `À manger en premier : ${quand(exp[0])}.${exp.length > 1 ? ` Et ${exp.length - 1} autre${exp.length > 2 ? "s" : ""}.` : ""}` : sansInventaire ? "Et c'est correct : tout le reste marche sans ça." : "Rien ne sera périmé d'ici 3 jours.") + (epuises ? ` ${epuises} ${pluriel(epuises, "produit épuisé", "produits épuisés")}.` : ""),
-      sansInventaire ? "Ouvrir l'inventaire" : "Voir ce qu'on a", 'data-acc-vue="maison"');
-    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui sera bientôt périmé (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver mon souper", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Ouvrir Recette</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
+      "Ouvrir", 'data-acc-vue="maison"');
+    const t3 = tuile("🍽️", "Ce soir", "Qu'est-ce qu'on mange?", exp.length ? `Un souper avec ce qui sera bientôt périmé (${exp.length}), en 20 minutes s'il le faut.` : "Un souper avec ce que vous avez à la maison, en 20 minutes s'il le faut.", "Trouver", "data-souper-ouvrir").replace('<button class="btn', `<button class="acc-recettes-lien" type="button" data-recettes-ouvrir>📖 Ouvrir</button><button class="btn`); // au-dessus du bouton; au téléphone, Recettes n'est pas dans la barre du bas
     // 4. Les trois petites cartes
     const mois = today().slice(0, 7), ecoMois = state.eco.filter((e) => String(e.date_achat || "").startsWith(mois)).reduce((t, e) => t + (num(e.montant) || 0), 0);
     const mini = (ic, gros, txt, attr, ton) => `<button class="acc-mini ${ton}" type="button" ${attr}><span class="acc-mini-ic" aria-hidden="true">${ic}</span><span class="acc-mini-gros">${gros}</span><span class="acc-mini-txt">${txt}</span></button>`;
     const journeeFaite = (state.config || {}).dernier_bilan === today();
     box.innerHTML = `<div class="acc-salut"><h2>${salut}${nom ? ", " + esc(nom) : ""}</h2><p>${dateTxt.charAt(0).toUpperCase() + dateTxt.slice(1)}</p></div>
       ${siecle}${prevoit}
-      ${(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true ? "" : `<div class="acc-installer"><button class="btn ghost" type="button" data-installer>📲 Installer l'app sur ce téléphone</button></div>`}
+      ${(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true ? "" : `<div class="acc-installer"><button class="btn ghost" type="button" data-installer>📲 Installer</button></div>`}
       <div class="acc-tuiles">${t1}${t2}${t3}</div>
       <div class="acc-minis">
         ${mini("🏷️", String(spec.length), `${pluriel(spec.length, "spécial", "spéciaux")} pour vous cette semaine`, 'data-acc-vue="speciaux"', "orange")}
@@ -1024,13 +1024,13 @@
     return [
       { k: "lieux", done: lsGet(prepCle("lieux")) === "1", t: "Lieu",
         d: `Chaque endroit où vous gardez de la nourriture : la maison, le chalet, un condo… Vous avez : <b>${ls.map((l) => esc(l.nom)).join(", ") || "aucun lieu"}</b>.`,
-        boutons: `<button class="btn ghost" type="button" data-prep-ajout="lieu">＋ Ajouter un lieu</button><button class="btn" type="button" data-prep-ok="lieux">C'est complet</button>` },
+        boutons: `<button class="btn ghost" type="button" data-prep-ajout="lieu">＋ Ajouter</button><button class="btn" type="button" data-prep-ok="lieux">Terminer</button>` },
       { k: "rangements", done: lsGet(prepCle("rangements")) === "1", t: "Le rangement de chaque lieu",
         d: `Frigo, garde-manger, congélateur, armoire… pour savoir où chaque produit est rangé.<ul class="prep-rang">${ls.map((l) => `<li><b>${esc(l.nom)}</b> : ${rang(l).map(esc).join(", ") || "aucun rangement"}</li>`).join("")}</ul>`,
-        boutons: `<button class="btn ghost" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button><button class="btn" type="button" data-prep-ok="rangements">C'est complet</button>` },
+        boutons: `<button class="btn ghost" type="button" data-prep-ajout="rangement">＋ Ajouter</button><button class="btn" type="button" data-prep-ok="rangements">Terminer</button>` },
       { k: "rappel", done: rappelActif || lsGet(prepCle("rappel")) === "non", t: "Le rappel du soir",
         d: "Voulez-vous une notification chaque soir à 21 h pour noter ce qui a été mangé dans la journée? Trente secondes, et l'inventaire reste juste.",
-        boutons: `<button class="btn" type="button" data-prep-rappel="oui">Oui, chaque soir</button><button class="btn ghost" type="button" data-prep-rappel="non">Non merci</button>` },
+        boutons: `<button class="btn" type="button" data-prep-rappel="oui">Activer</button><button class="btn ghost" type="button" data-prep-rappel="non">Passer</button>` },
       // Puis les autres étapes de « Bien démarrer » (écran d'accueil, produits, réserves, liste, spéciaux); le rappel est déjà posé plus haut
       ...etapesDemarrer().filter((x) => x.k !== "rappel").map((x) => ({ k: x.k, done: x.done, t: esc(x.t), d: esc(x.d),
         boutons: `<button class="btn" type="button" data-prep-act="${x.k}">${esc(x.b)}</button>` })),
@@ -1143,7 +1143,7 @@
     const lidsLieu = new Set(listesTriees().map((l) => l.id));
     $("#c-liste").textContent = state.liste.filter((i) => !i.fait && lidsLieu.has(i.liste_id)).length;
     if (!liste.length) {
-      $("#list-liste").innerHTML = emptyBox(`« ${esc(nomListe(lid))} » est vide`, "On remplit la liste depuis Produits : touchez 🛒 à côté d'un produit. Les autres membres du foyer la voient aussitôt.") + '<button class="btn liste-vers-produits" type="button" data-acc-vue="produits">Aller à Produit</button>';
+      $("#list-liste").innerHTML = emptyBox(`« ${esc(nomListe(lid))} » est vide`, "On remplit la liste depuis Produits : touchez 🛒 à côté d'un produit. Les autres membres du foyer la voient aussitôt.") + '<button class="btn liste-vers-produits" type="button" data-acc-vue="produits">Ouvrir</button>';
       $("#liste-actions").hidden = true;
     } else {
       const saleNames = new Set(state.spec.filter((s) => !s.ignore).map((s) => norm(s.item)));
@@ -1225,7 +1225,7 @@
         <div><div class="price">${c.prix != null ? money(c.prix) : ""}</div>${c.reg != null && c.prix != null && c.reg > c.prix ? `<div class="reg">${money(c.reg)}</div><div class="sp-eco">−${money(c.reg - c.prix)}</div>` : ""}</div>
         ${c.detail ? `<div class="detail">${esc(c.detail)}</div>` : ""}
         <div class="deal-actions">
-          ${c.inList ? `<button class="btn dans-liste" data-horsliste="${c.inList.id}" type="button" aria-pressed="true" aria-label="${esc(c.nom)} est dans « ${esc(nomListe(c.inList.liste_id))} ». Toucher pour retirer" title="Dans « ${esc(nomListe(c.inList.liste_id))} » · toucher pour retirer">✓ Dans la liste</button>` : c.spec ? `<button class="btn" data-addfrom="${c.spec.id}" type="button">Ajouter à la liste</button>` : `<button class="btn" data-tolist="${c.p.id}" type="button">Ajouter à la liste</button>`}
+          ${c.inList ? `<button class="btn dans-liste" data-horsliste="${c.inList.id}" type="button" aria-pressed="true" aria-label="${esc(c.nom)} est dans « ${esc(nomListe(c.inList.liste_id))} ». Toucher pour retirer" title="Dans « ${esc(nomListe(c.inList.liste_id))} » · toucher pour retirer">✓ Dans la liste</button>` : c.spec ? `<button class="btn" data-addfrom="${c.spec.id}" type="button">Ajouter</button>` : `<button class="btn" data-tolist="${c.p.id}" type="button">Ajouter</button>`}
           ${c.spec ? `<button class="btn ghost" data-spshare="${c.spec.id}" type="button">↗ Partager</button><button class="link muted" data-ignore="${c.spec.id}" type="button">Masquer</button>` : c.siecle ? `<button class="btn ghost" data-spshare="${esc(c.id)}" type="button">↗ Partager</button>` : ""}
           ${c.spec && /^https?:\/\//.test(c.spec.lien || "") ? `<a href="${esc(c.spec.lien)}" target="_blank" rel="noopener">Voir la circulaire</a>` : ""}
         </div></div>`;
@@ -1240,7 +1240,7 @@
           <div><div class="price">${money(prix)}</div><div class="reg">${money(reg)}</div><div class="sp-eco">−${Math.round((1 - prix / reg) * 100)} %</div></div>
           <div class="detail">${esc([o.format, o.detail].filter(Boolean).join(", "))}</div>
           <div class="deal-actions">
-            ${dans ? '<span class="sp-dans">✓ Dans la liste</span>' : `<button class="btn" data-offre-ajout="${esc(o.id)}" type="button">Ajouter à la liste</button>`}
+            ${dans ? '<span class="sp-dans">✓ Dans la liste</span>' : `<button class="btn" data-offre-ajout="${esc(o.id)}" type="button">Ajouter</button>`}
             <button class="btn ghost" data-spshare="o:${esc(o.id)}" type="button">↗ Partager</button><button class="link muted" data-offre-masquer="${esc(o.id)}" type="button">Masquer</button>
             ${/^https:\/\//.test(o.lien || "") && !o.exemple ? `<a href="${esc(o.lien)}" target="_blank" rel="noopener">Voir la circulaire</a>` : ""}
           </div></div>`;
@@ -1251,7 +1251,7 @@
     $("#list-spec").innerHTML = `<div class="sp-entete"><h2 class="sp-titre">Spécial de la semaine</h2><p class="hint">Ce que Catherine a trouvé dans les circulaires du jeudi pour vos produits.</p></div>`
       + (cartes.length ? `<div class="deals">${cartes.map(carte).join("")}</div>` : `<p class="sp-vide">Rien pour vous cette semaine. Catherine regarde de nouveau jeudi prochain.</p>`)
       + sectionOffres(siecle)
-      + (spec.length > 1 ? `<div class="sp-tous"><button class="btn ghost" type="button" data-spshare="tous">↗ Tout partager</button><span class="hint">${OFFRIR_60_JOURS ? "Avec votre lien, vos proches essaient Le Commis 60 jours gratuitement." : "Avec votre lien, vos proches découvrent Le Commis."}</span></div>` : "")
+      + (spec.length > 1 ? `<div class="sp-tous"><button class="btn ghost" type="button" data-spshare="tous">↗ Partager</button><span class="hint">${OFFRIR_60_JOURS ? "Avec votre lien, vos proches essaient Le Commis 60 jours gratuitement." : "Avec votre lien, vos proches découvrent Le Commis."}</span></div>` : "")
       + `<p class="sp-rappel">Pour surveiller un autre produit : touchez ☆ dans <button class="link" type="button" data-acc-vue="produits">Produit</button>.</p>`;
 
     renderLieuGlobal();
@@ -1356,7 +1356,7 @@
     box.innerHTML = `<span class="ajouter-a-tete">Ajouter à :</span>${ls.map((l) => `<button class="fchip" type="button" data-prod-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip ajouter-a-nouvelle" type="button" data-prod-nouvelle-liste>＋ Nouvelle liste</button>`;
     epuisesAAjouter = epuises.filter((p) => !dansListe(p.nom, act));
     const n = epuisesAAjouter.length;
-    $("#prod-epuises").innerHTML = n && act ? `<div class="bandeau-ajout"><span><b>${n}</b> produit${n > 1 ? "s" : ""} que vous n'avez plus ne ${n > 1 ? "sont" : "est"} pas dans « ${esc(nomListe(act))} ».</span><button class="btn" type="button" data-tout-ajouter>🛒 Tout ajouter</button></div>` : "";
+    $("#prod-epuises").innerHTML = n && act ? `<div class="bandeau-ajout"><span><b>${n}</b> produit${n > 1 ? "s" : ""} que vous n'avez plus ne ${n > 1 ? "sont" : "est"} pas dans « ${esc(nomListe(act))} ».</span><button class="btn" type="button" data-tout-ajouter>🛒 Ajouter</button></div>` : "";
   }
 
   // ---------- maison : espaces et réserves
@@ -1562,7 +1562,7 @@
   let moveOpen = null, delOpen = null, dateOpen = null;
   // Article qu'on vient de déclarer terminé (« Il n'y en a plus ») : il reste visible à sa place le temps de demander s'il faut le remettre dans la liste
   const questionRemettre = (p) => `<div class="move-row remettre-row" data-keep><span class="hint"><b>« ${esc(p.nom)} » est terminé.</b> Le remettre dans « ${esc(nomListe(listeDe(p)))} » ?</span>
-    <div class="move-choices"><button class="chip-btn" type="button" data-remettre-oui="${p.id}">Oui, l'ajouter à la liste</button>
+    <div class="move-choices"><button class="chip-btn" type="button" data-remettre-oui="${p.id}">Ajouter</button>
       <button class="chip-btn muted" type="button" data-remettre-non="${p.id}">Non</button></div></div>`;
   const joursAvant = (d) => d ? Math.round((new Date(d + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5) : null;
   function expTag(p) {
@@ -1859,7 +1859,7 @@
     }
     if (!bilanOuvert) {
       box.innerHTML = `<div class="mix bilan-invite"><b>Ma journée</b> : Catherine a préparé ce que vous avez probablement mangé aujourd'hui.
-        <div class="row-actions"><button class="btn" type="button" id="bilan-go">Voir ma journée</button><button class="link muted" type="button" id="bilan-rien">Rien aujourd'hui</button></div></div>`;
+        <div class="row-actions"><button class="btn" type="button" id="bilan-go">Voir</button><button class="link muted" type="button" id="bilan-rien">Rien aujourd'hui</button></div></div>`;
       return;
     }
     const act = document.activeElement;
@@ -2060,7 +2060,7 @@
     const q = norm($("#in-msearch").value);
     const match = (p) => !q || norm([p.nom, p.marque, p.format].join(" ")).includes(q);
     if (!esp.length) {
-      $("#list-maison").innerHTML = emptyBox("Aucun rangement", "Facultatif : tout le reste de l'app marche sans ça. Si vous voulez savoir où sont vos produits, ajoutez un frigo, un garde-manger…") + `<button class="btn ghost" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button>`;
+      $("#list-maison").innerHTML = emptyBox("Aucun rangement", "Facultatif : tout le reste de l'app marche sans ça. Si vous voulez savoir où sont vos produits, ajoutez un frigo, un garde-manger…") + `<button class="btn ghost" type="button" data-prep-ajout="rangement">＋ Ajouter</button>`;
     } else {
       const rienNote = !q && !state.prod.some((p) => dansLieu(p) && Number(p.stock || 0) > 0);
       $("#list-maison").innerHTML = (rienNote ? '<p class="hint">Rien de noté ici, et c\'est correct. Remplir l\'inventaire est facultatif : tout le reste de l\'app marche sans ça.</p>' : "") + esp.map((e) => {
@@ -2082,11 +2082,11 @@
             ${remettreId === p.id ? questionRemettre(p) : ""}
             ${delOpen === p.id ? `<div class="move-row del-row" data-keep><span class="hint">Effacer « ${esc(p.nom)} » ?</span>
               <div class="move-choices">
-                <button class="chip-btn" type="button" data-retirer-maison="${p.id}">Il n'y en a plus (mettre à 0)</button>
-                <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer complètement</button>
+                <button class="chip-btn" type="button" data-retirer-maison="${p.id}">Retirer</button>
+                <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer</button>
                 <button class="chip-btn muted" type="button" data-effacer-annuler>Annuler</button>
               </div>
-              <span class="hint">« Il n'y en a plus » le retire du lieu mais le garde dans l'onglet Produit (prix, photo, rangement habituel). « Supprimer complètement » l'efface de l'onglet Produit aussi.</span></div>` : ""}</li>`).join("")}</ul>`
+              <span class="hint">« Retirer » le retire du lieu mais le garde dans l'onglet Produit (prix, photo, rangement habituel). « Supprimer » l'efface de l'onglet Produit aussi.</span></div>` : ""}</li>`).join("")}</ul>`
           : `<p class="hint espace-vide">Rien en réserve ici pour l'instant.</p>`}
         </div>`;
       }).join("") || emptyBox("Aucun produit trouvé", `Rien ne correspond à « ${esc($("#in-msearch").value)} ».`);
@@ -2101,8 +2101,8 @@
           ${remettreId === p.id ? questionRemettre(p) : ""}
           ${delOpen === p.id ? `<div class="move-row del-row"><span class="hint">Effacer « ${esc(p.nom)} » ?</span>
             <div class="move-choices">
-              <button class="chip-btn" type="button" data-retirer-maison="${p.id}">Il n'y en a plus (mettre à 0)</button>
-              <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer complètement</button>
+              <button class="chip-btn" type="button" data-retirer-maison="${p.id}">Retirer</button>
+              <button class="chip-btn danger" type="button" data-effacer-ok="${p.id}">Supprimer</button>
               <button class="chip-btn muted" type="button" data-effacer-annuler>Annuler</button>
             </div></div>` : ""}</li>`).join("")}</ul>`
       : "";
@@ -2158,7 +2158,7 @@
         </div>`;
       }).join("")}</div>
       <div class="row-actions">
-        <button class="link" type="button" data-tolist="${pid}">Ajouter à la liste</button>
+        <button class="link" type="button" data-tolist="${pid}">Ajouter</button>
         <button class="link" type="button" data-survtoggle="${pid}">${p.surveiller ? "★ Ne plus surveiller" : "☆ Surveiller les spéciaux"}</button>
         ${state.lieux.length > 1 && dansLieu(p) && Array.isArray(p.lieux) && p.lieux.length > 1 ? `<button class="link muted" type="button" data-retirerlieu="${pid}">Retirer de « ${esc(nomLieu())} »</button>` : ""}
         <button class="link muted" type="button" data-del="produits" data-id="${pid}">Supprimer ${state.lieux.length > 1 ? "partout" : "le produit"}</button>
@@ -2502,7 +2502,7 @@
     let etapes, avant = "";
     if (IOS && (DANS_APP || PAS_SAFARI)) {
       avant = `<p class="ec-alerte">Sur iPhone, l'installation se fait seulement dans <b>Safari</b>. Cette page est ouverte dans une autre app.</p>`;
-      etapes = `<li>Touchez <b>Copier le lien</b> ci-dessous.</li><li>Ouvrez <b>Safari</b> et collez le lien dans la barre d'adresse.</li><li>Puis suivez les 3 étapes qui s'afficheront.</li>`;
+      etapes = `<li>Touchez <b>Copier</b> ci-dessous.</li><li>Ouvrez <b>Safari</b> et collez le lien dans la barre d'adresse.</li><li>Puis suivez les 3 étapes qui s'afficheront.</li>`;
     } else if (IOS) {
       etapes = `<li>Touchez le bouton <b>Partager</b> ${PARTAGE_SVG} en bas de l'écran (ou <b>⋯</b> puis <b>Partager</b>).</li><li>Descendez et choisissez <b>Sur l'écran d'accueil</b>.</li><li>Touchez <b>Ajouter</b>. L'icône Le Commis apparaît avec vos autres apps.</li>`;
     } else if (ANDROID && DANS_APP) {
@@ -2521,7 +2521,7 @@
       <p class="bv-lead">Une vraie icône sur votre écran d'accueil : l'app s'ouvre en plein écran, et le rappel du soir peut vous joindre.</p>
       ${avant}<ol class="bv-steps">${etapes}</ol>
       ${IOS ? `<p class="hint">Sur iPhone, connectez-vous dans l'app installée : elle garde sa propre session.</p>` : ""}
-      <div class="row-actions">${(IOS && (DANS_APP || PAS_SAFARI)) || (!IOS && !ANDROID) ? `<button class="btn" type="button" id="ec-copier">Copier le lien</button>` : ""}<button class="btn${(IOS && (DANS_APP || PAS_SAFARI)) || (!IOS && !ANDROID) ? " ghost" : ""}" type="button" id="ec-ok">C'est fait</button><button class="link muted" type="button" id="ec-later">Plus tard</button></div>
+      <div class="row-actions">${(IOS && (DANS_APP || PAS_SAFARI)) || (!IOS && !ANDROID) ? `<button class="btn" type="button" id="ec-copier">Copier</button>` : ""}<button class="btn${(IOS && (DANS_APP || PAS_SAFARI)) || (!IOS && !ANDROID) ? " ghost" : ""}" type="button" id="ec-ok">Terminer</button><button class="link muted" type="button" id="ec-later">Plus tard</button></div>
     </div>`;
     box.hidden = false;
     const c = $("#ec-copier");
@@ -2600,7 +2600,7 @@
           <input id="avis-ville" maxlength="60" placeholder="Ville" autocomplete="address-level2">
         </div>
         <label class="avis-ok"><input type="checkbox" id="avis-ok"> J'accepte que ce commentaire, mon prénom et ma ville soient affichés sur lecommis.ai.</label>
-        <div class="avis-actions"><button class="btn" type="submit">Envoyer</button><button class="link" type="button" data-avis="plus-tard">Plus tard</button><button class="link muted" type="button" data-avis="non">Non merci</button></div>
+        <div class="avis-actions"><button class="btn" type="submit">Envoyer</button><button class="link" type="button" data-avis="plus-tard">Plus tard</button><button class="link muted" type="button" data-avis="non">Passer</button></div>
       </form>
     </section>`;
   }
@@ -2785,7 +2785,7 @@
       <div class="offrir-carte-txt"><b>${m.eco ? `Vous avez économisé ${money(m.eco)} ce mois-ci. Qui d'autre aimerait ça?` : "Le Commis vous simplifie l'épicerie? Qui d'autre aimerait ça?"}</b>
         <span class="hint">Offrez 60 jours gratuits à un proche.</span></div>
       <div class="row-actions"><button class="btn" type="button" data-offrir="${m.eco ? "economies" : "carte"}">🎁 Offrir 60 jours</button>
-        <button class="link" type="button" data-offrir-carte="plus-tard">Plus tard</button><button class="link muted" type="button" data-offrir-carte="non">Non merci</button></div>
+        <button class="link" type="button" data-offrir-carte="plus-tard">Plus tard</button><button class="link muted" type="button" data-offrir-carte="non">Passer</button></div>
     </section>`;
   }
   $("#offrir-carte").addEventListener("click", (e) => {
@@ -3206,7 +3206,7 @@
     const cat = id && CATS.includes(id.categorie) ? id.categorie : devinerCategorie(nom);
     box.hidden = false;
     box.innerHTML = `<button class="btn" type="button" data-ajoutrapide="">＋ Ajouter « ${esc(nom)} »</button>
-      <button class="btn ghost" type="button" data-ajoutrapide="liste">＋ Ajouter et 🛒</button>
+      <button class="btn ghost" type="button" data-ajoutrapide="liste">＋ 🛒</button>
       <p class="hint">${format || (id && id.format) ? `Format : <b>${esc(format || id.format)}</b> · ` : ""}Catégorie : <b>${esc(cat)}</b></p>`;
   }
   async function ajouterProduit(versListe) {
@@ -3839,7 +3839,7 @@
       return;
     }
     box.innerHTML = `<div class="forfait fini"><div><b>L'essai gratuit est terminé.</b><br>Vos données sont gardées : vous pouvez les consulter, mais plus les modifier.</div>
-      ${proprio ? `<a class="btn" href="${lienAchat()}" target="_blank" rel="noopener">Acheter l'app · ${PRIX}</a><p class="hint">L'app se réactive toute seule après le paiement.</p>`
+      ${proprio ? `<a class="btn" href="${lienAchat()}" target="_blank" rel="noopener">Acheter · ${PRIX}</a><p class="hint">L'app se réactive toute seule après le paiement.</p>`
         : `<p class="hint">Demandez à ${esc(prenom(nomProprio))}, propriétaire du foyer, d'acheter l'app.</p>`}</div>`;
   }
 
@@ -3936,7 +3936,7 @@
     let texte, bouton = null, action = null;
     if (panier) { texte = `${panier} article${panier > 1 ? "s" : ""} de votre facture attend${panier > 1 ? "ent" : ""} d'être approuvé${panier > 1 ? "s" : ""}.`; bouton = "Voir le panier"; action = () => showView("produits"); }
     else if (exp) { texte = `${exp} produit${exp > 1 ? "s" : ""} ${exp > 1 ? "seront périmés" : "sera périmé"} d'ici 3 jours. On les mange en premier?`; bouton = "Voir l'inventaire"; action = () => showView("maison"); }
-    else if (spec) { texte = `${spec} spécia${spec > 1 ? "ux" : "l"} sur vos produits cette semaine.`; bouton = "Ouvrir Spécial"; action = () => showView("speciaux"); }
+    else if (spec) { texte = `${spec} spécia${spec > 1 ? "ux" : "l"} sur vos produits cette semaine.`; bouton = "Ouvrir"; action = () => showView("speciaux"); }
     else if (aAcheter) { texte = `${aAcheter} article${aAcheter > 1 ? "s" : ""} sur la liste d'épicerie.`; bouton = "Voir la liste"; action = () => showView("liste"); }
     else texte = "Tout est en ordre. Touchez mon visage si vous avez une question.";
     return { titre: `${salut}${nom ? ", " + nom : ""}!`, texte, bouton, action, duree: 9000 };

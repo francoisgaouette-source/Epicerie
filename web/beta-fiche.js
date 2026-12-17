@@ -67,7 +67,7 @@
           { texte: "Je vous propose un premier choix et deux options, avec ce que vous avez à la maison.", effet: "glisse" },
           { texte: "Plus de poulet? Vous avez des pois chiches : on fait le souper avec ça.", effet: "glisse" },
           { texte: "Ce qui manque va sur la liste de toute la maison, rangée par rayon.", effet: "glisse" },
-          { texte: "« On l’a cuisiné » : la maison se met à jour, et les restes sont notés pour demain.", effet: "glisse" },
+          { texte: "« Cuisiner » : la maison se met à jour, et les restes sont notés pour demain.", effet: "glisse" },
           { texte: "Dites-moi ce que vous avez. On trouve votre souper.", image: "https://compte.letabli.ai/personnages/catherine.webp", effet: "zoom" },
         ],
       },
@@ -94,7 +94,7 @@
             } },
           { id: "souper", titre: "Trouvez votre souper", valeur: "meaningful_action",
             resultat: "Un souper est cuisiné : la maison est mise à jour, et les restes notés s’il y en a.",
-            indice: "À l’Accueil, « Trouver mon souper » : choisissez 20 minutes, puis touchez « On l’a cuisiné » sur l’idée qui vous plaît. C’est un essai : la maison fictive se met à jour.",
+            indice: "À l’Accueil, carte Souper, touchez « Trouver » : choisissez 20 minutes, puis « Cuisiner » sur l’idée qui vous plaît. C’est un essai : la maison fictive se met à jour.",
             bravo: "Bon appétit! La maison est à jour.",
             async reussie(ctx) {
               const depuis = new Date(ctx.debut - 120000).toISOString();
@@ -105,7 +105,7 @@
             } },
           { id: "filmer", titre: "Filmez votre garde-manger", facultative: true, valeur: "meaningful_action",
             resultat: "Des articles reconnus par Catherine sont ajoutés à ce que vous avez.",
-            indice: "Touchez ＋, puis « Filmer mon garde-manger » : quelques secondes de votre frigo, bien éclairé. Cochez ce qui est juste, puis « Ajouter à ce qu’on a ».",
+            indice: "Touchez ＋, puis « Filmer mon garde-manger » : quelques secondes de votre frigo, bien éclairé. Cochez ce qui est juste, puis « Ajouter ».",
             bravo: "C’est classé. Catherine s’en servira pour vos soupers.",
             async reussie(ctx) {
               const m = await lire(ctx, "mvt-filmer", (sb) => sb.from("mouvements").select("cree").eq("source", "filmer").gte("cree", new Date(ctx.debut - 120000).toISOString()).limit(1));

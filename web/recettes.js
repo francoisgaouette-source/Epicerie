@@ -163,7 +163,7 @@
         && (!S.f30 || (r.temps.total && r.temps.total <= 30)) && (!S.fveg || r.etiquettes.includes("vegetarien")) && (!S.fai || !a.manque.length) && (!S.coll || r.collection === S.coll)
           && (!S.fne || !historique(r.id).n) && (!S.fpref || prefere(r.id)))
       .sort((x, y) => y.a.score - x.a.score);
-    return `<div class="rc-tete"><h2>Recette</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter une recette</button></div>
+    return `<div class="rc-tete"><h2>Recette</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div>
       <div><button class="link" type="button" data-rc-mes>★ Mon carnet (${mesRecettes().length})</button></div>
       ${q || S.f30 || S.fveg || S.fai || S.fne || S.fpref || S.coll ? "" : vueCeSoir(maison)}
       <label class="hint" for="rc-q">Chercher un plat ou un ingrédient</label>
@@ -176,7 +176,7 @@
         <button class="rc-puce" type="button" data-rc-f="fne" aria-pressed="${S.fne}">À essayer</button></div>
       <div class="rc-puces" role="group" aria-label="Collection">${Object.entries(COLL).map(([c, [ico, t]]) => `<button class="rc-puce" type="button" data-rc-coll="${c}" aria-pressed="${S.coll === c}"><span aria-hidden="true">${ico}</span> ${t}</button>`).join("")}</div>
       ${res.length ? `<p class="hint rc-nb">${res.length} recette${res.length > 1 ? "s" : ""}, les plus faciles ce soir en premier</p><ul class="rc-res">${res.map(({ r, a }) => carte(r, a)).join("")}</ul>`
-        : `<div class="rc-vide"><p>Aucune recette avec ces choix.</p><button class="btn ghost" type="button" data-rc-vider>Tout effacer</button><p class="hint">Ou essayez un autre ingrédient.</p></div>`}`;
+        : `<div class="rc-vide"><p>Aucune recette avec ces choix.</p><button class="btn ghost" type="button" data-rc-vider>Effacer</button><p class="hint">Ou essayez un autre ingrédient.</p></div>`}`;
   }
 
   // ---------- « Ce soir, Catherine a trouvé » : un souper proposé d'après la réserve, avec le classement de la bibliothèque (aucune IA)
@@ -210,7 +210,7 @@
   function vueCeSoir() {
     return `<section class="rc-soir" aria-labelledby="rc-soir-h"><img src="${illus({ id: "generique" })}" alt="" width="800" height="500"><div class="rc-soir-txt"><h3 id="rc-soir-h">Qu'est-ce qu'on mange ce soir?</h3>
       <p class="rc-soir-raison">Catherine vous trouve un souper avec ce que vous avez, en 20 minutes s'il le faut.</p>
-      <div class="rc-soir-btns"><button class="btn" type="button" data-souper-ouvrir>Trouver mon souper</button></div></div></section>`;
+      <div class="rc-soir-btns"><button class="btn" type="button" data-souper-ouvrir>Trouver</button></div></div></section>`;
   }
   function vueCeSoirAncienne(maison) {
     const esc = ctx.esc, L = idees(maison);
@@ -224,8 +224,8 @@
       <p class="rc-soir-titre">${esc(r.titre)}</p>
       ${r.temps.total ? `<p class="hint">⏱ ${r.temps.total} min · ${r.ingredients.length} ingrédients</p>` : ""}
       <p class="rc-soir-raison">Un souper simple, pour vous donner une idée.</p>
-      <div class="rc-soir-btns"><button class="btn" type="button" data-rc-onfait="${esc(r.id)}">On fait ça</button>${S0.length > 1 ? `<button class="btn ghost" type="button" data-rc-autre="${esc(r.id)}">Une autre idée</button>` : ""}</div>
-      <p class="hint"><button class="link" type="button" data-rc-inventaire>Noter ce que j'ai chez moi</button> (facultatif) : elle choisira selon vos ingrédients.</p></div>`);
+      <div class="rc-soir-btns"><button class="btn" type="button" data-rc-onfait="${esc(r.id)}">Choisir</button>${S0.length > 1 ? `<button class="btn ghost" type="button" data-rc-autre="${esc(r.id)}">Changer</button>` : ""}</div>
+      <p class="hint"><button class="link" type="button" data-rc-inventaire>Noter</button> (facultatif) : elle choisira selon vos ingrédients.</p></div>`);
     }
     let x = L.find((i) => !S.vues.includes(i.r.id)); if (!x) { S.vues = []; x = L[0]; }
     const r = x.r, base = x.a.etats.filter((i) => i.e === "base").map((i) => i.i.libelle.toLowerCase());
@@ -234,18 +234,18 @@
       ${r.temps.total ? `<p class="hint">⏱ ${r.temps.total} min</p>` : ""}
       <p class="rc-soir-raison">${esc(raisonDuSoir(x))}</p>
       <p><b>Vous avez ${x.ok} ingrédient${x.ok > 1 ? "s" : ""} sur ${x.sur}</b>${x.a.verif.length ? `, ${x.a.verif.length} à vérifier` : ""}.${base.length ? ` <span class="hint">De base : ${esc(base.join(", "))}.</span>` : ""}</p>
-      <div class="rc-soir-btns"><button class="btn" type="button" data-rc-onfait="${esc(r.id)}">On fait ça</button>${L.length > 1 ? `<button class="btn ghost" type="button" data-rc-autre="${esc(r.id)}">Une autre idée</button>` : ""}</div></div>`);
+      <div class="rc-soir-btns"><button class="btn" type="button" data-rc-onfait="${esc(r.id)}">Choisir</button>${L.length > 1 ? `<button class="btn ghost" type="button" data-rc-autre="${esc(r.id)}">Changer</button>` : ""}</div></div>`);
   }
 
   const mesRecettes = () => catalogue.filter((r) => r.perso || favoris.has(r.id));
   function vueMes(maison) {
     const fs = mesRecettes();
-    return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recette</button><button class="btn" type="button" data-rc-ajout>＋ Ajouter une recette</button></div><h2>Mon carnet</h2>
+    return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recette</button><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div><h2>Mon carnet</h2>
       <p class="hint">Vos recettes et vos favoris : tout le foyer les voit.</p>
       ${fs.length ? `<ul class="rc-res">${fs.map((r) => carte(r, analyse(r, maison))).join("")}</ul>` : `<div class="rc-vide"><p>Touchez ☆ sur une recette pour la garder ici, ou ajoutez la vôtre.</p></div>`}`;
   }
 
-  // ---------- Ajouter une recette : une page web, des photos ou à la main. Rien n'est gardé avant « Garder la recette ».
+  // ---------- Ajouter une recette : une page web, des photos ou à la main. Rien n'est gardé avant « Garder ».
   function vueAjout() {
     const L = S.lecture;
     return `<div class="rc-tete"><button class="link" type="button" data-rc-annuler>← Retour</button></div><h2>Ajouter une recette</h2>
@@ -253,11 +253,11 @@
       ${S.erreur ? `<p class="rc-erreur" role="alert">${ctx.esc(S.erreur)}</p>` : ""}
       <div class="rc-ajout">
         <section><h3>Depuis le web</h3><p class="hint">Collez l'adresse de la page où se trouve la recette.</p>
-          <div class="rc-lien"><input id="rc-url" type="url" inputmode="url" placeholder="https://…" aria-label="Adresse de la recette" autocomplete="off" value="${ctx.esc(S.url || "")}"><button class="btn" type="button" data-rc-lire-web>Lire la recette</button></div></section>
+          <div class="rc-lien"><input id="rc-url" type="url" inputmode="url" placeholder="https://…" aria-label="Adresse de la recette" autocomplete="off" value="${ctx.esc(S.url || "")}"><button class="btn" type="button" data-rc-lire-web>Lire</button></div></section>
         <section><h3>Depuis une photo</h3><p class="hint">Un livre, une fiche de grand-maman, une capture d'écran : jusqu'à 4 photos.</p>
-          <button class="btn" type="button" data-rc-photos>Choisir une photo</button><input id="rc-fichiers" type="file" accept="image/*" multiple hidden></section>
+          <button class="btn" type="button" data-rc-photos>Choisir</button><input id="rc-fichiers" type="file" accept="image/*" multiple hidden></section>
         <section><h3>À la main</h3><p class="hint">Écrivez vous-même les ingrédients et les étapes.</p>
-          <button class="btn ghost" type="button" data-rc-ecrire>Écrire la recette</button></section>
+          <button class="btn ghost" type="button" data-rc-ecrire>Écrire</button></section>
       </div>`}`;
   }
   async function lire(quoi, corps) {
@@ -288,7 +288,7 @@
           <button class="link" type="button" data-rc-ing-plus>＋ Un ingrédient</button></div>
         <label><h3>Étape</h3><span>Une étape par ligne</span><textarea data-ed="etapes" rows="${Math.min(16, Math.max(5, b.etapes.length * 2 + 1))}">${esc(b.etapes.join("\n"))}</textarea></label>
         ${S.erreur ? `<p class="rc-erreur" role="alert">${esc(S.erreur)}</p>` : ""}
-        <div class="row-actions"><button class="btn" type="button" data-rc-garder>Garder la recette</button><button class="link" type="button" data-rc-annuler>Annuler</button></div>
+        <div class="row-actions"><button class="btn" type="button" data-rc-garder>Garder</button><button class="link" type="button" data-rc-annuler>Annuler</button></div>
       </div>`;
   }
   async function garder() {
@@ -334,7 +334,7 @@
       ${S.portions > 2 && r.pour_doubler ? `<p class="mix rc-doubler">💡 ${esc(r.pour_doubler)}</p>` : ""}
       <h3>Ingrédient</h3><ul class="list rc-ings">${ing}</ul>
       <div class="row-actions"><button class="btn" type="button" data-rc-manque ${nb ? "" : "disabled"}>${nb ? `🛒 Ajouter ce qui manque à la liste (${nb})` : a.verif.length ? "Vérifiez ce que vous avez" : "Rien à acheter"}</button>
-        <button class="btn ghost" type="button" data-rc-cuisine>🍳 On l'a cuisiné</button></div>
+        <button class="btn ghost" type="button" data-rc-cuisine>🍳 Cuisiner</button></div>
       ${vueCuisine(r)}
       <h3>Étape</h3><ol class="rc-etapes">${r.etapes.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       ${r.perso ? `${/^https?:\/\//i.test(r.provenance.source) ? `<p class="hint rc-source">Tirée de <a href="${esc(r.provenance.source)}" target="_blank" rel="noopener noreferrer">${esc(r.provenance.source.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0])}</a></p>` : ""}
@@ -385,7 +385,7 @@
         <span class="stock"><button class="sbtn" type="button" data-rc-ret="${k}" data-d="-1" aria-label="Retirer moins de ${esc(x.nom)}" ${x.q <= 0 ? "disabled" : ""}>−</button>
         <span class="sval" aria-label="À retirer">${ctx.fmtQ(x.q)}</span>
         <button class="sbtn" type="button" data-rc-ret="${k}" data-d="1" aria-label="Retirer plus de ${esc(x.nom)}" ${x.q >= x.max ? "disabled" : ""}>+</button></span></li>`).join("")}</ul>
-      <div class="row-actions"><button class="btn" type="button" data-rc-ret-ok ${L.some((x) => x.q > 0) ? "" : "disabled"}>Mettre la réserve à jour</button>
+      <div class="row-actions"><button class="btn" type="button" data-rc-ret-ok ${L.some((x) => x.q > 0) ? "" : "disabled"}>Confirmer</button>
         <button class="link" type="button" data-rc-ret-non>Ne rien retirer</button></div></div>`;
   }
   async function retirer() {

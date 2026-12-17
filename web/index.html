@@ -32,8 +32,8 @@
       <div class="essai-texte">
         <span class="essai-nom">Catherine, votre commis</span>
         <h1>Touchez ce qui manque. Votre liste est faite.</h1>
-        <button class="btn-essai" type="button" id="hai">Faire le tour <span aria-hidden="true">↓</span></button>
-        <button class="btn ghost essai-sans" type="button" id="hai-sans-tour">Commencer sans faire le tour</button>
+        <button class="btn-essai" type="button" id="hai">Essayer <span aria-hidden="true">↓</span></button>
+        <button class="btn ghost essai-sans" type="button" id="hai-sans-tour">Passer</button>
         <p class="hint">Le tour prend deux minutes, sans créer de compte. Il est facultatif : vous pourrez le faire plus tard, ou jamais.</p>
         <button class="link essai-connexion" type="button" id="hai-connexion">Déjà client? Me connecter</button>
       </div>
@@ -43,7 +43,7 @@
       </div>
     </div>
     <p class="login-cadeau" id="login-cadeau" hidden></p>
-    <button class="btn ghost login-installer" type="button" data-installer hidden>📲 Installer l'app sur ce téléphone</button>
+    <button class="btn ghost login-installer" type="button" data-installer hidden>📲 Installer</button>
     <div class="essai-tour" id="essai-tour">
       <section class="tour-col" aria-labelledby="tour-titre">
         <div class="ex-tete"><h2 id="tour-titre" tabindex="-1">Le tour du garde-manger</h2></div>
@@ -54,7 +54,7 @@
         <div class="ex-tete"><h2 id="ex-titre" tabindex="-1">Votre liste</h2></div>
         <p class="ex-meta" id="ex-meta" aria-live="polite"></p>
         <div id="ex-liste"></div>
-        <button class="btn-essai ex-garder" type="button" data-demo-garder hidden>Garder ma liste <span aria-hidden="true">→</span></button>
+        <button class="btn-essai ex-garder" type="button" data-demo-garder hidden>Garder <span aria-hidden="true">→</span></button>
         <p class="ex-note" id="ex-note" hidden>Créez votre compte en un instant. Gratuit pour l'instant, sans carte de crédit. Toute la maison verra la même liste.</p>
       </section>
       <button class="tour-barre" type="button" id="tour-barre" hidden></button>
@@ -73,7 +73,7 @@
       <label class="mf" for="in-code-cadeau">Code cadeau (6 caractères)</label>
       <input id="in-code-cadeau" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex. K7Q3MP">
     </details>
-    <button class="btn" type="submit">Créer mon foyer gratuitement</button>
+    <button class="btn" type="submit">Commencer</button>
     <p class="hint">Jusqu'à 4 personnes. Nous vous préviendrons avant que ça devienne payant. Vous serez le propriétaire du foyer.</p>
     <button class="link muted" type="button" id="foyer-annuler">Déconnecter</button>
   </form>
@@ -151,11 +151,11 @@
     <label class="mf"><span>Votre message</span><textarea id="offrir-msg" rows="5" maxlength="600"></textarea></label>
     <div class="offrir-btns">
       <button class="btn" type="button" data-canal="partage" id="offrir-partage" hidden>Envoyer…</button>
-      <button class="btn" type="button" data-canal="contacts" id="offrir-contacts" hidden>Choisir un contact</button>
+      <button class="btn" type="button" data-canal="contacts" id="offrir-contacts" hidden>Choisir</button>
       <a class="btn line" data-canal="texto" id="offrir-texto" href="#">Texto</a>
       <a class="btn line" data-canal="whatsapp" id="offrir-wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
       <a class="btn line" data-canal="courriel" id="offrir-mail" href="#">Courriel</a>
-      <button class="btn line" type="button" data-canal="copie" id="offrir-copie">Copier le lien</button>
+      <button class="btn line" type="button" data-canal="copie" id="offrir-copie">Copier</button>
     </div>
     <p class="hint" id="offrir-lien"></p>
   </section>
@@ -179,7 +179,7 @@
       <div class="rg-lieux-bloc" hidden>
       <h4 class="rg-sous">Lieu</h4>
       <ul class="rg-liste" id="rg-lieux"></ul>
-      <button class="btn ghost" type="button" data-lieu-creer>＋ Créer un lieu</button>
+      <button class="btn ghost" type="button" data-lieu-creer>＋ Créer</button>
       <p class="hint">Un lieu, c’est un endroit où vous gardez de la nourriture : maison, chalet, roulotte. Chacun a ses rangements et son inventaire.</p>
       </div>
       <label class="rg-ligne rg-bascule"><span aria-hidden="true">✨</span><span><b>Catherine prépare la liste le samedi</b> : à 8 h, elle ajoute ce qui va manquer dans la semaine</span><input type="checkbox" id="rg-liste-samedi"></label>
@@ -207,7 +207,7 @@
     <nav class="compte-menu" aria-label="Menu du compte">
       <button type="button" hidden id="open-membres"><span aria-hidden="true">👥</span> Membre du foyer<span class="cm-fin" id="compte-nmembres"></span></button>
       <button type="button" hidden id="open-commis"><span aria-hidden="true">💬</span> Aide · demander à Catherine</button>
-      <button type="button" data-installer hidden><span aria-hidden="true">📲</span> Installer l'app sur ce téléphone</button>
+      <button type="button" data-installer hidden><span aria-hidden="true">📲</span> Installer</button>
     </nav>
     <div id="rg-communs"></div>
     <a class="rg-votre-compte" href="https://compte.letabli.ai/compte" target="_blank" rel="noopener">Votre compte ↗</a>
@@ -230,8 +230,8 @@
     <div class="invite-share" id="invite-share" hidden>
       <p id="invite-text"></p>
       <div class="row-actions">
-        <a class="btn" id="invite-sms" href="#">Envoyer par texto</a>
-        <button class="btn line" type="button" id="invite-send">Autre façon…</button>
+        <a class="btn" id="invite-sms" href="#">Texter</a>
+        <button class="btn line" type="button" id="invite-send">Autre…</button>
         <button class="link" type="button" id="invite-copy">Copier le message</button>
       </div>
     </div>
@@ -245,7 +245,7 @@
     <p class="hint">Chaque soir à 21 h, une notification demande ce qui a été consommé dans la journée. À activer sur chaque téléphone. Sur iPhone, l'app doit d'abord être installée sur l'écran d'accueil.</p>
     <p class="hint" id="rappel-etat"></p>
     <div class="row-actions">
-      <button class="btn" type="button" id="rappel-activer">Activer sur cet appareil</button>
+      <button class="btn" type="button" id="rappel-activer">Activer</button>
       <button class="link muted" type="button" id="rappel-desactiver" hidden>Désactiver sur cet appareil</button>
       <button class="link" type="button" id="bilan-ouvrir">Faire le bilan maintenant</button>
     </div>
@@ -303,14 +303,14 @@
         <li><b>Réserve</b> : touchez + quand vous rangez un produit et − quand vous en utilisez un.</li>
         <li><b>Minimum</b> : dans l'onglet Produit, indiquez combien en garder. Sous ce minimum, le produit s'ajoute tout seul à la liste.</li>
         <li><b>Retour d'épicerie</b> : cocher un article acheté dans la Liste l'ajoute à la réserve de son rangement.</li>
-        <li><b>Rangements</b> : ajoutez-en avec « ＋ Ajouter un rangement », en bas de l'onglet Inventaire. Dans « Produits sans rangement », choisissez le rangement d'un produit pour le déplacer, ou touchez 🗑 pour l'effacer. Un produit épuisé quitte le lieu mais garde son rangement habituel : il y retournera au prochain achat.</li>
+        <li><b>Rangements</b> : ajoutez-en avec « ＋ Ajouter », en bas de l'onglet Inventaire. Dans « Produits sans rangement », choisissez le rangement d'un produit pour le déplacer, ou touchez 🗑 pour l'effacer. Un produit épuisé quitte le lieu mais garde son rangement habituel : il y retournera au prochain achat.</li>
       </ul>
     </div>
 
 
     <div class="help-item">
       <h3>Spécial</h3>
-      <p>Chaque jeudi, Catherine lit les circulaires des épiceries choisies dans Réglage. Elle montre vos produits ★ et vos achats habituels en rabais, chacun avec sa raison. Touchez « Ajouter à la liste », « Partager » ou « Masquer ».</p>
+      <p>Chaque jeudi, Catherine lit les circulaires des épiceries choisies dans Réglage. Elle montre vos produits ★ et vos achats habituels en rabais, chacun avec sa raison. Touchez « Ajouter », « Partager » ou « Masquer ».</p>
     </div>
 
     <div class="help-item">
@@ -334,7 +334,7 @@
       <p><b>iPhone</b> : dans Safari, bouton Partager, puis « Sur l'écran d'accueil ». <b>Android</b> : dans Chrome, menu ⋮, puis « Installer l'application ».</p>
     </div>
 
-    <button class="btn" type="button" id="close-help-2">J'ai compris</button>
+    <button class="btn" type="button" id="close-help-2">Continuer</button>
   </section>
 
   <div class="lieu-global" id="lieu-global" hidden role="group" aria-label="Lieu ouvert"></div>
@@ -349,7 +349,7 @@
     <div class="tf-tete"><h2 id="tf-titre">Le tour du garde-manger</h2><button class="icon" type="button" id="tf-fermer" aria-label="Fermer">✕</button></div>
     <p class="hint">Touchez ce que vous voyez. «&nbsp;Presque plus&nbsp;» et «&nbsp;Plus&nbsp;» vont sur la liste. C'est facultatif : vous pouvez le faire plus tard, ou jamais.</p>
     <div id="tf-corps"></div>
-    <div class="tf-bas"><button class="btn-essai" type="button" id="tf-ok" disabled>Faites votre tour</button><button class="link tf-passer" type="button" id="tf-passer">Passer pour l'instant</button></div>
+    <div class="tf-bas"><button class="btn-essai" type="button" id="tf-ok" disabled>Commencer</button><button class="link tf-passer" type="button" id="tf-passer">Passer pour l'instant</button></div>
   </dialog>
 
   <dialog class="lieu-demande" id="lieu-demande" aria-labelledby="ld-titre">
@@ -425,9 +425,9 @@
         </div>
         <button class="btn pending-add" type="button" id="pending-add" disabled>Identification…</button>
       </div>
-      <button class="btn ghost liste-tour" type="button" data-tour-ouvrir>Faire le tour du garde-manger</button>
+      <button class="btn ghost liste-tour" type="button" data-tour-ouvrir>Commencer</button>
       <div id="list-liste"></div>
-      <button class="btn ghost liste-partager" type="button" data-liste-partager>📤 Envoyer cette liste à quelqu'un</button>
+      <button class="btn ghost liste-partager" type="button" data-liste-partager>📤 Envoyer</button>
       <div class="row-actions" id="liste-actions" hidden>
         <span class="hint" id="liste-hint"></span>
         <button class="link" id="clear-done" type="button">Retirer ce qui est coché</button>
@@ -466,7 +466,7 @@
       <div class="filters listes-bar" id="lieux-bar" role="group" aria-label="Choisir le lieu"></div>
       <form class="add" id="f-nouveau-lieu" hidden>
         <input id="in-nouveau-lieu" placeholder="Nom du nouveau lieu (ex. Chalet)" autocomplete="off" aria-label="Nom du nouveau lieu">
-        <button class="btn" type="submit">Créer le lieu</button>
+        <button class="btn" type="submit">Créer</button>
       </form>
       <p class="hint">Ce qu'on a dans ce lieu, classé par rangement. Touchez + ou − quand vous rangez ou utilisez un produit. À 0, le produit quitte le lieu mais reste dans l'onglet Produit; sous son minimum, il s'ajoute tout seul à la Liste.</p>
       <div id="bilan"></div>
@@ -478,7 +478,7 @@
       </section>
       <input id="in-msearch" class="field" type="search" placeholder="Où est… ? (chercher un produit)" aria-label="Chercher un produit à la maison" style="flex:none">
       <div id="list-maison" class="stack"></div>
-      <div class="lieu-rangements"><button class="btn ghost lieu-ajout-rangement" type="button" data-prep-ajout="rangement">＋ Ajouter un rangement</button><button class="btn ghost lieu-ajout-rangement" type="button" data-enlever-rangement>− Enlever un rangement</button></div>
+      <div class="lieu-rangements"><button class="btn ghost lieu-ajout-rangement" type="button" data-prep-ajout="rangement">＋ Ajouter</button><button class="btn ghost lieu-ajout-rangement" type="button" data-enlever-rangement>− Enlever</button></div>
       <details id="gerer-lieux">
         <summary>Gérer un lieu</summary>
         <div class="inner">
@@ -504,7 +504,7 @@
       <div class="filters prod-lieux" id="prod-lieux" role="group" aria-label="Choisir le lieu des articles"></div>
       <form class="add" id="f-lieu-prod" hidden>
         <input id="in-lieu-prod" placeholder="Nom du nouveau lieu (ex. Chalet)" autocomplete="off" aria-label="Nom du nouveau lieu" maxlength="60">
-        <button class="btn" type="submit">Créer le lieu</button>
+        <button class="btn" type="submit">Créer</button>
       </form>
       <!-- Ajouter des articles de quatre façons (maquettes de décembre 2026) : Facture, Photo, Manuel, Web -->
       <div class="facons" role="group" aria-label="Ajouter un article">
@@ -516,7 +516,7 @@
       <div class="ajouter-a" id="prod-ajouter-a" role="group" aria-label="Ajouter à quelle liste"></div>
       <form class="add" id="f-prod-liste" hidden>
         <input id="in-prod-liste" placeholder="Nom de la nouvelle liste (ex. Costco)" autocomplete="off" aria-label="Nom de la nouvelle liste" maxlength="60">
-        <button class="btn" type="submit">Créer la liste</button>
+        <button class="btn" type="submit">Créer</button>
       </form>
       <div class="filters prod-filtres" role="group" aria-label="Filtrer les produits">
         <button class="fchip" type="button" data-filter="tous" aria-pressed="true">Tout</button>
@@ -581,7 +581,7 @@
       <h3>Depuis le site de votre épicerie</h3>
       <p><b>Sur téléphone (Android)</b> : sur la page du produit, touchez « Partager », puis « Le Commis ».</p>
       <p><b>Sur ordinateur</b> : glissez ce bouton dans votre barre de favoris, une seule fois. Ensuite, sur la page d'un produit, cliquez dessus.</p>
-      <p><a class="btn af-favori" href="javascript:(function(){var t=(document.querySelector('meta[property=&quot;og:title&quot;]')||{}).content||document.title;window.open('https://app.lecommis.ai/?ajouter='+encodeURIComponent(t)+'&lien='+encodeURIComponent(location.href));})();" onclick="return false">＋ Ajouter au Commis</a></p>
+      <p><a class="btn af-favori" href="javascript:(function(){var t=(document.querySelector('meta[property=&quot;og:title&quot;]')||{}).content||document.title;window.open('https://app.lecommis.ai/?ajouter='+encodeURIComponent(t)+'&lien='+encodeURIComponent(location.href));})();" onclick="return false">＋ Ajouter</a></p>
       <p><b>Partout, iPhone compris</b> : copiez le lien de la page du produit et collez-le ici.</p>
       <form class="add" id="f-ajout-lien"><input id="in-ajout-lien" type="url" inputmode="url" placeholder="Collez le lien du produit" autocomplete="off" aria-label="Lien du produit"><button class="btn" type="submit">Ajouter</button></form>
     </div>
@@ -624,7 +624,7 @@
   <section class="ajout-boite" role="dialog" aria-modal="true" aria-labelledby="bilan-mois-titre">
     <div class="af-tete"><h2 id="bilan-mois-titre">Votre bilan</h2><button class="icon" type="button" data-bilan-mois-x aria-label="Fermer">✕</button></div>
     <div id="bilan-mois-corps"></div>
-    <div class="row-actions bm-actions"><button class="btn" type="button" data-bilan-mois-partager>↗ Partager mon bilan</button><button class="link" type="button" data-bilan-mois-x>Fermer</button></div>
+    <div class="row-actions bm-actions"><button class="btn" type="button" data-bilan-mois-partager>↗ Partager</button><button class="link" type="button" data-bilan-mois-x>Fermer</button></div>
   </section>
 </div>
 
@@ -642,7 +642,7 @@
         <button class="btn ghost" type="button" data-cl-ajouter>＋ Ajouter</button>
       </div>
       <p class="hint">Le lieu aura aussi sa liste « Épicerie ».</p>
-      <button class="btn cl-go" type="submit">Créer le lieu</button>
+      <button class="btn cl-go" type="submit">Créer</button>
     </form>
   </section>
 </div>
@@ -659,7 +659,7 @@
       <div id="so-finir"></div>
       <label class="ex-label" for="so-ingredients">Autre chose sous la main? (facultatif)</label>
       <textarea id="so-ingredients" class="ex-saisie" rows="3" autocomplete="off" placeholder="Ex. poulet, riz, brocoli, fromage, œufs"></textarea>
-      <button class="btn so-go" type="submit">Trouver mon souper</button>
+      <button class="btn so-go" type="submit">Trouver</button>
     </form>
     <p class="so-etat" id="so-etat" aria-live="polite"></p>
     <div id="so-resultats"></div>
