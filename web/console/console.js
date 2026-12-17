@@ -890,7 +890,7 @@
       <h4>Trou</h4><p class="note">Normale et handicap (1 = le trou le plus difficile, chaque nombre une seule fois). <button class="lien" type="button" data-terr="nb-trous">${e.holes.length === 18 ? "Passer à 9 trous" : "Passer à 18 trous"}</button></p>
       <div class="terr-trous"><span>Trou</span><span>Normale</span><span>Handicap</span>${e.holes.map((h, i) => `<b>${i + 1}</b><input name="par${i}" value="${esc(h.par)}" inputmode="numeric" aria-label="Normale du trou ${i + 1}"><input name="si${i}" value="${esc(h.si)}" inputmode="numeric" aria-label="Handicap du trou ${i + 1}">`).join("")}</div>
       <p class="note">Normale totale : <b id="terr-par">${parTerrain(e) || "–"}</b></p>
-      <div class="gestes"><button class="btn" type="submit">${e.repertoireCarte ? "Enregistrer la carte" : dem ? "Publier dans l’app" : "Enregistrer le terrain"}</button>${dem ? `<button class="btn pale" type="button" data-terr="refuser" data-id="${esc(dem.id)}">Refuser la demande</button>` : ""}<button class="btn pale" type="button" data-terr="tt-apercu">Voir la fiche</button><button class="lien" type="button" data-terr="fermer">Annuler</button></div>
+      <div class="gestes"><button class="btn" type="submit">${e.repertoireCarte ? "Enregistrer la carte" : dem ? "Publier dans l’app" : "Enregistrer le terrain"}</button>${dem ? `<button class="btn pale" type="button" data-terr="refuser" data-id="${esc(dem.id)}">Refuser la demande</button>` : ""}<button class="btn pale" type="button" data-terr="tu-apercu">Voir la fiche</button><button class="lien" type="button" data-terr="fermer">Annuler</button></div>
     ${apercu}</form>`;
   }
   function sectionTerrains() {
@@ -961,7 +961,8 @@
   const prepFinie = (c) => !!c.prep && !["en_cours", "erreur"].includes(c.prep.etat);
   const etapeTerr = (c) => c.statut === "en_banque" ? "publie" : c.statut === "ecarte" ? "ecarte" : c.etape === "banque" || c.etape === "recu" ? c.etape
     : c.prep && c.prep.etat === "complete" ? "produit" : !c.prep && c.etape !== "creation" ? "recu" : "creation";
-  const clubsEtape = (k) => REP.clubs.filter((c) => etapeTerr(c) === k && (!TU.region || c.region === TU.region) && (!TU.cherche || sansAccent(`${c.nom} ${c.ville}`).includes(sansAccent(TU.cherche)))).sort(triNom);
+  const regionOk = (r) => !TU.region || (TU.region === "-" ? !r : r === TU.region);
+  const clubsEtape = (k, toutes) => REP.clubs.filter((c) => etapeTerr(c) === k && (toutes || regionOk(c.region)) && (!TU.cherche || sansAccent(`${c.nom} ${c.ville}`).includes(sansAccent(TU.cherche)))).sort(triNom);
   // La fiche comme le joueur la voit dans l’app, puis la carte de pointage
   function ficheJoueur(f) {
     const plusieurs = f.parcours.length > 1;
@@ -1056,7 +1057,13 @@
     const nb = (k) => k === "publie" ? actifs.length : REP.clubs.filter((c) => etapeTerr(c) === k).length + (k === "recu" ? TERR.demandes.length : 0);
     const regions = [...new Set([...REP.clubs, ...actifs].map((c) => c.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
     const onglets = `<div class="tt-etapes" role="group" aria-label="Étape">${ETAPES_TERR.map(([k, m]) => `<button class="filtre" type="button" data-terr="tt-etape" data-k="${k}" aria-pressed="${TT.etape === k}">${m} (${nb(k)})</button>`).join("")}</div>`;
-    const filtres = `<div class="filtres terr-outils"><select id="tu-region" aria-label="Région"><option value="">Toutes les régions</option>${regions.map((r) => `<option ${TU.region === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
+    // Pastilles de région, comme les types des animations : Toutes, chaque région de l’étape, Sans région (Francois, 17 décembre 2026)
+    const dansEtape = TT.etape === "publie" ? actifs.map((c) => c.region) : clubsEtape(TT.etape, true).map((c) => c.region);
+    const regionsIci = [...new Set(dansEtape.filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), sansR = dansEtape.filter((r) => !r).length;
+    if (TU.region && TU.region !== "-" && !regionsIci.includes(TU.region)) TU.region = "";
+    const pastilleR = (k, m, n) => `<button class="filtre" type="button" data-terr="tu-pastille" data-k="${esc(k)}" aria-pressed="${TU.region === k}">${esc(m)} (${n})</button>`;
+    const pastilles = `<div class="filtres" role="group" aria-label="Région">${pastilleR("", "Toutes", dansEtape.length)}${regionsIci.map((r) => pastilleR(r, r, dansEtape.filter((x) => x === r).length)).join("")}${sansR ? pastilleR("-", "Sans région", sansR) : ""}</div>`;
+    const filtres = `${pastilles}<div class="filtres terr-outils">
       <input type="search" id="tu-cherche" placeholder="Chercher un club" value="${esc(TU.cherche)}" aria-label="Chercher un club"></div>`;
     const lot = ecrire && TT.etape !== "publie";
     let lignes, visibles = [], fin = "";
@@ -1064,8 +1071,8 @@
       const clubDe = (c) => REP.clubs.find((x) => x.statut === "en_banque" && x.id === (c.carteSource || {}).repertoire);
       const ligne = (c) => `<div class="tu-ligne tt-ligne"><span><b>${esc(c.name)}</b><small>${esc([c.city, c.region].filter(Boolean).join(" · "))}</small></span>
         <span>${(c.holes || []).length} trous · normale ${parTerrain(c) || "–"}${(c.tees || []).some((t) => t.yards) ? " · verges" : ""}${c.ficheProposee ? `<br><span class="tampon attente">Description à vérifier</span>` : ""}</span>
-        <span class="gestes">${ecrire ? (c.retire ? "" : `<button class="lien" type="button" data-terr="modifier" data-id="${esc(c.id)}">Modifier</button>`) + `<button class="lien" type="button" data-terr="${c.retire ? "remettre" : "retirer"}" data-id="${esc(c.id)}">${c.retire ? "Remettre" : "Retirer"}</button>` : ""}</span></div>`;
-      const tri = (l) => l.filter((c) => (!TU.region || c.region === TU.region) && (!TU.cherche || sansAccent(`${c.name} ${c.city}`).includes(sansAccent(TU.cherche)))).sort(triNom).map(ligne);
+        <span class="gestes"><button class="lien" type="button" data-terr="tu-apercu" data-id="${esc(c.id)}">Aperçu</button>${ecrire ? (c.retire ? "" : `<button class="lien" type="button" data-terr="modifier" data-id="${esc(c.id)}">Modifier</button>`) + (c.retire ? `<button class="lien" type="button" data-terr="remettre" data-id="${esc(c.id)}">Remettre</button>` : `<button class="lien" type="button" data-terr="tu-annuler" data-id="${esc(c.id)}">Annuler</button>`) : ""}</span></div>`;
+      const tri = (l) => l.filter((c) => regionOk(c.region) && (!TU.cherche || sansAccent(`${c.name} ${c.city}`).includes(sansAccent(TU.cherche)))).sort(triNom).map(ligne);
       lignes = tri(actifs);
       if (retires.length) fin = `<details class="plus"><summary>Retiré de l’app (${retires.length})</summary><div class="tu-liste">${tri(retires).join("")}</div></details>`;
     } else {
@@ -1088,7 +1095,7 @@
     const coches = lot ? [...TU.coches].filter((id) => REP.clubs.some((c) => c.id === id && etapeTerr(c) === TT.etape)) : [];
     const suite = TT.etape === "recu" ? ["banque", "Mettre dans la banque"] : TT.etape === "banque" ? ["creation", "Envoyer à la création"] : null;
     const versLot = [["recu", "Reçu"], ["banque", "Banque"], ["ecarte", "Écarté"]].filter(([k]) => k !== TT.etape);
-    return titre + onglets + `<section class="section"><p class="sous">${AIDE_TERR[TT.etape]}</p>${ajout}${samuel}${demandes}${filtres}
+    return titre + onglets + `<section class="section">${ajout}${samuel}${demandes}${filtres}
       ${lot && visibles.length ? `<p><button class="lien" type="button" data-terr="tt-tout">Cocher ${visibles.length > 1 ? `les ${visibles.length} clubs` : "ce club"}</button></p>` : ""}
       <div class="tu-liste${lot ? " tt-lot" : ""}">${montres.join("") || `<p class="vide">Aucun terrain ici${TU.region || TU.cherche ? " avec ces filtres" : ""}.</p>`}</div>${fin}
       ${total > 40 ? `<p><button class="btn pale" type="button" data-terr="tu-plus">${TU.voirTout ? "Voir moins" : `Voir les ${total - 40} autres`}</button></p>` : ""}
@@ -1222,6 +1229,17 @@
     const c = REP.clubs.find((x) => x.id === id);
     if (g === "tu-relire") { REP.charge = false; TERR.charge = false; chargerTerrains(); return chargerRepertoire(); }
     if (g === "tu-plus") { TU.voirTout = !TU.voirTout; return rendre(); }
+    if (g === "tu-pastille") { TU.region = b.dataset.k || ""; TU.coches.clear(); TU.voirTout = false; return rendre(); }
+    if (g === "tu-apercu") return ouvrirApercuTerrain(id);
+    // « Annuler » un terrain publié : il quitte l’app et retourne dans la Banque, comme une animation (Francois, 17 décembre 2026)
+    if (g === "tu-annuler") {
+      const x = TERR.terrains.find((y) => y.id === id); if (!x) return;
+      const club = REP.clubs.find((c) => c.statut === "en_banque" && c.id === (x.carteSource || {}).repertoire);
+      if (!club) { if (!(await confirmer({ titre: `Annuler la publication de « ${x.name} » ?`, texte: "Il disparaît de l’app pour les organisateurs. Ce terrain n’a pas de fiche dans le répertoire : il va dans « Retiré de l’app », d’où vous pourrez le remettre.", bouton: "Oui, l’annuler", non: "Garder publié" }))) return;
+        try { await pontApp("fanion", { action: "terrain_retirer", id, retire: true }); toast(`« ${x.name} » est retiré de l’app.`); TERR.charge = false; return chargerTerrains(); } catch (err) { return toast(err.message, true); } }
+      if (await deplacerTerrs([club.id], "banque")) rendre();
+      return;
+    }
     if (g === "tu-decocher") { TU.coches.clear(); return rendre(); }
     if (g === "tu-pause") {
       const pause = !(REP.prep && REP.prep.pause);
@@ -1978,14 +1996,15 @@
   // Le même circuit que Le Fanion › Terrains, réutilisable par app : Reçus → Banque → Création → Produits → Publiés, ou Écartés.
   // Chaque app donne ses champs (fiche), sa règle « ce qui manque », son agent qui prépare la fiche et son pont vers sa base.
   // Rien n’arrive dans l’app sans le geste « Publier » de Francois. Première app : La Donne (jeux), base d’essai du bêta.
+  const LOT_CIRCUIT = { recu: [["banque", "Mettre dans la banque"], ["ecarte", "Écarter"]], banque: [["ecarte", "Écarter"]], creation: [["ecarte", "Écarter"]], produit: [["ecarte", "Écarter"]], ecarte: [["banque", "Remettre dans la banque"]] };
   const ETAPES_CIRCUIT = [["recu", "1. Reçu"], ["banque", "2. Banque"], ["creation", "3. Création"], ["produit", "4. Produit"], ["publie", "5. Publié"], ["ecarte", "Écarté"]];
   const CIRC = {}; // état par app : { etape, id, items, existants, charge, en, erreur, travail: Set, ajout }
-  const circ = (k) => (CIRC[k] = CIRC[k] || { etape: "", id: "", items: [], existants: [], charge: false, en: false, erreur: "", travail: new Set(), ajout: false });
+  const circ = (k) => (CIRC[k] = CIRC[k] || { etape: "", id: "", items: [], existants: [], charge: false, en: false, erreur: "", travail: new Set(), ajout: false, type: "", cherche: "", coches: new Set() });
   function vueCircuit(k, C) {
     const S = circ(k), ecrire = etat.role !== "lecture";
     if (!S.charge && !S.en) setTimeout(() => chargerCircuit(k, C), 0);
     const titre = `<div class="titre-ligne"><h2 class="detail-titre">${esc(C.titre)}</h2>${ecrire && !S.ajout ? `<button class="btn" type="button" data-circ="ajout-ouvrir" data-app="${k}">Ajouter</button>` : ""}</div>`
-      + (C.avis ? `<p class="note">${C.avis}</p>` : "");
+; // phrase d’explication retirée (Francois, 17 décembre 2026)
     if (S.erreur) return titre + `<div class="bandeau"><b>${esc(C.titre)} : lecture impossible.</b> ${esc(S.erreur)} <button class="lien" type="button" data-circ="relire" data-app="${k}">Réessayer</button></div>`;
     if (!S.charge) return titre + `<p class="charge">Lecture…</p>`;
     const nb = (e) => S.items.filter((x) => x.etape === e).length;
@@ -1996,12 +2015,25 @@
       <div class="gestes"><button class="btn" type="submit">Mettre dans la banque</button><button class="btn pale" type="button" data-circ="ajout-fermer" data-app="${k}">Annuler</button></div></form>` : "";
     const ouvert = S.id && S.items.find((x) => x.id === S.id);
     if (ouvert) return titre + `<p><button class="lien" type="button" data-circ="fermer" data-app="${k}">← ${ETAPES_CIRCUIT.find(([e]) => e === ouvert.etape)[1].replace(/^\d\. /, "")}</button></p>` + ficheCircuit(k, C, ouvert, ecrire);
-    const items = S.items.filter((x) => x.etape === S.etape).sort((a, b) => String(b.maj).localeCompare(String(a.maj)));
+    // Même structure que les animations (Francois, 17 décembre 2026) : pastilles de type (Toutes, chaque type, Sans type),
+    // recherche par titre, « Cocher les… » qui suit la pastille, Aperçu en fenêtre et « Annuler » pour un jeu publié
+    const typeDe = (x) => (x.fiche && x.fiche.kind) || "-";
+    const etapeItems = S.items.filter((x) => x.etape === S.etape);
+    const types = [...new Set(etapeItems.map(typeDe).filter((v) => v !== "-"))].sort((a, b) => a.localeCompare(b, "fr")), sansT = etapeItems.filter((x) => typeDe(x) === "-").length;
+    if (S.type && S.type !== "-" && !types.includes(S.type)) S.type = "";
+    const items = etapeItems.filter((x) => !S.type || typeDe(x) === S.type).sort((a, b) => String(b.maj).localeCompare(String(a.maj)));
+    const pastille = (v, m, n) => `<button class="filtre" type="button" data-circ="type" data-app="${k}" data-k="${esc(v)}" aria-pressed="${S.type === v}">${esc(m)} (${n})</button>`;
+    const pastilles = etapeItems.length ? `<div class="filtres" role="group" aria-label="Type">${pastille("", "Toutes", etapeItems.length)}${types.map((v) => pastille(v, v, etapeItems.filter((x) => typeDe(x) === v).length)).join("")}${sansT ? pastille("-", "Sans type", sansT) : ""}</div>
+      <div class="filtres terr-outils"><input type="search" data-circ-cherche="${k}" placeholder="Chercher un titre" value="${esc(S.cherche)}" aria-label="Chercher un titre"></div>` : "";
+    const lot = ecrire && S.etape !== "publie" && !!LOT_CIRCUIT[S.etape];
+    const visibles = items.filter((x) => !S.cherche || sansAccent(x.nom || "").includes(sansAccent(S.cherche)));
+    const coches = lot ? [...S.coches].filter((id) => items.some((x) => x.id === id)) : [];
+    const barre = coches.length ? `<div class="tu-barre"><span>${pl(coches.length, "jeu coché", "jeux cochés")}</span>${LOT_CIRCUIT[S.etape].map(([e, m], i) => `<button class="btn${i ? " pale" : ""}" type="button" data-circ="lot" data-app="${k}" data-k="${e}">${m}</button>`).join("")}<button class="lien" type="button" data-circ="decocher" data-app="${k}">Tout décocher</button></div>` : "";
     const ligne = (x) => { const m = (x.prep || {}).manque || [], tr = S.travail.has(x.id);
-      return `<div class="tu-ligne circ-ligne"><span><button class="lien" type="button" data-circ="ouvrir" data-app="${k}" data-id="${esc(x.id)}"><b>${esc(x.nom)}</b></button><small>${x.demande ? "Demandé par un organisateur" : "Ajouté par l’équipe"} · ${jour(x.cree)}</small></span>
+      return `<div class="tu-ligne circ-ligne${lot ? " tt-ligne" : ""}" data-nom-circ="${esc(sansAccent(x.nom || ""))}"${S.cherche && !sansAccent(x.nom || "").includes(sansAccent(S.cherche)) ? " hidden" : ""}>${lot ? `<input type="checkbox" data-circ-coche="${esc(x.id)}" data-app="${k}" ${S.coches.has(x.id) ? "checked" : ""} aria-label="Cocher ${esc(x.nom)}">` : ""}<span><button class="lien" type="button" data-circ="ouvrir" data-app="${k}" data-id="${esc(x.id)}"><b>${esc(x.nom)}</b></button><small>${x.demande ? "Demandé par un organisateur" : "Ajouté par l’équipe"} · ${jour(x.cree)}</small></span>
         <span>${tr ? `<span class="tampon attente">L’agent prépare la fiche…</span>` : x.etape === "creation" && m.length ? `<span class="manque">Il manque : ${esc(m.join(", "))}</span>` : x.fiche ? esc(C.resume(x.fiche)) : "<small>Pas encore de fiche</small>"}</span>
         <span class="gestes">${ecrire ? C.gestes(x, tr).map(([g, mot]) => `<button class="lien" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("") : ""}</span></div>`; };
-    return titre + ajout + onglets + `<section class="section">${items.length ? `<div class="tu-liste">${items.map(ligne).join("")}</div>` : `<p class="vide">${C.vide[S.etape] || "Rien à cette étape."}</p>`}</section>`;
+    return titre + ajout + onglets + `<section class="section">${pastilles}${lot && visibles.length ? `<p><button class="lien" type="button" data-circ="tout-cocher" data-app="${k}">Cocher ${visibles.length > 1 ? `les ${visibles.length} jeux` : "ce jeu"}</button></p>` : ""}${items.length ? `<div class="tu-liste${lot ? " tt-lot" : ""}">${items.map(ligne).join("")}</div>` : `<p class="vide">${S.type ? "Aucun jeu de ce type ici." : C.vide[S.etape] || "Rien à cette étape."}</p>`}${barre}</section>`;
   }
   function ficheCircuit(k, C, x, ecrire) {
     const S = circ(k), p = x.prep || {}, f = x.fiche, tr = S.travail.has(x.id), m = p.manque || [];
@@ -2024,16 +2056,38 @@
     finally { S.en = false; S.charge = true; if (pageApp(etat.vue)) rendre(); }
   }
   const remplacer = (S, x) => { const i = S.items.findIndex((y) => y.id === x.id); if (i >= 0) S.items[i] = x; else S.items.push(x); };
+  const typeDe0 = (x) => (x.fiche && x.fiche.kind) || "";
   async function gesteCircuit(b) {
     const k = b.dataset.app, C = CIRCUITS[k], S = circ(k), g = b.dataset.circ, id = b.dataset.id;
     if (!C) return;
     if (g === "relire") { S.charge = false; S.erreur = ""; return rendre(); }
     if (g === "ajout-ouvrir") { S.ajout = true; rendre(); return setTimeout(() => { const i = $(`#circ-nom-${k}`); if (i) i.focus(); }, 0); }
     if (g === "ajout-fermer") { S.ajout = false; return rendre(); }
-    if (g === "etape-voir") { S.etape = b.dataset.k; S.id = ""; return rendre(); }
+    if (g === "etape-voir") { S.etape = b.dataset.k; S.id = ""; S.coches.clear(); return rendre(); }
+    if (g === "type") { S.type = b.dataset.k || ""; S.coches.clear(); return rendre(); }
+    if (g === "decocher") { S.coches.clear(); return rendre(); }
+    if (g === "tout-cocher") { document.querySelectorAll(`[data-circ-coche][data-app="${k}"]`).forEach((c) => { if (!c.closest(".circ-ligne").hidden) S.coches.add(c.dataset.circCoche); }); return rendre(); }
+    if (g === "lot") {
+      const ids = [...S.coches].filter((i) => S.items.some((y) => y.id === i && y.etape === S.etape)), e = b.dataset.k;
+      if (!ids.length) return;
+      if (ids.length > 1 && !(await confirmer({ titre: `${e === "ecarte" ? "Écarter" : "Mettre dans la banque"} ${ids.length} jeux ?`, texte: e === "ecarte" ? "Vous pourrez les remettre depuis « Écarté »." : "Ils passent à l’étape Banque.", bouton: "Oui" }))) return;
+      b.disabled = true;
+      try { for (const i of ids) { const d = await C.pont({ action: "etape", id: i, etape: e }); remplacer(S, d.jeu); } toast(`${pl(ids.length, "jeu déplacé", "jeux déplacés")}.`); }
+      catch (err) { toast(err.message, true); } finally { S.coches.clear(); b.disabled = false; rendre(); }
+      return;
+    }
     if (g === "ouvrir") { S.id = id; return rendre(); }
     if (g === "fermer") { S.id = ""; return rendre(); }
     const x = S.items.find((y) => y.id === id); if (!x) return;
+    if (g === "apercu") { $("#dlg-apercu-titre").textContent = x.nom || C.mot; $("#dlg-apercu-corps").innerHTML = `<p class="note">${esc([nomApp[k] || k, typeDe0(x), x.maj ? `publié le ${jour(x.maj)}` : ""].filter(Boolean).join(" · "))}</p>` + (x.fiche ? C.fiche(x.fiche) : `<p class="vide">Aucune fiche.</p>`); $("#dlg-apercu-jouer").hidden = true; return $("#dlg-apercu").showModal(); }
+    // « Annuler » un jeu publié : il sort de l’app (retirer → Produit), puis retourne dans la Banque, comme une animation (Francois, 17 décembre 2026)
+    if (g === "annuler") {
+      if (!(await confirmer({ titre: `Annuler la publication de « ${x.nom} » ?`, texte: "Il disparaît de l’app pour les joueurs et retourne dans la Banque.", bouton: "Oui, l’annuler", non: "Garder publié" }))) return;
+      b.disabled = true;
+      try { await C.pont({ action: "retirer", id }); const d = await C.pont({ action: "etape", id, etape: "banque" }); remplacer(S, d.jeu); S.id = ""; toast(`« ${x.nom} » est retourné dans la Banque.`); rendre(); }
+      catch (err) { toast(err.message, true); } finally { b.disabled = false; }
+      return;
+    }
     b.disabled = true;
     try {
       if (g === "preparer") return await preparerCircuit(k, C, x);
@@ -2090,7 +2144,7 @@
         banque: [["preparer", "Préparer la fiche"], ["vers-ecarte", "Écarter", true]],
         creation: [["preparer", x.fiche ? "Relancer l’agent" : "Lancer l’agent"], ...(fiche && x.fiche ? [["corriger", "Demander une correction", true]] : []), ["vers-ecarte", "Écarter", true]],
         produit: [["publier", "Publier dans l’app"], ...(fiche ? [["corriger", "Demander une correction", true]] : []), ["vers-ecarte", "Écarter", true]],
-        publie: [["retirer", "Retirer de l’app", true]],
+        publie: [...(fiche ? [] : [["apercu", "Aperçu"]]), ["annuler", "Annuler", true]],
         ecarte: [["vers-banque", "Remettre dans la banque"]],
       })[x.etape] || [],
       fiche: (f) => `<div class="circ-jeu"><p class="note">${esc([f.kind, f.min && f.max ? `${f.min} à ${f.max} joueurs` : "", f.time, f.score === "high" ? "le plus de points gagne" : f.score === "low" ? "le moins de points gagne" : ""].filter(Boolean).join(" · "))}</p>
@@ -2101,6 +2155,10 @@
     },
   };
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-circ]"); if (b) { e.preventDefault(); gesteCircuit(b); } });
+  $("#page").addEventListener("change", (e) => { const c = e.target.closest("[data-circ-coche]"); if (!c) return; const S = circ(c.dataset.app); if (c.checked) S.coches.add(c.dataset.circCoche); else S.coches.delete(c.dataset.circCoche); rendre(); });
+  // Recherche par titre : on cache les lignes sans redessiner la page (le curseur reste dans le champ)
+  $("#page").addEventListener("input", (e) => { const i = e.target.closest("[data-circ-cherche]"); if (!i) return; const S = circ(i.dataset.circCherche); S.cherche = i.value; const q = sansAccent(i.value);
+    document.querySelectorAll(".circ-ligne[data-nom-circ]").forEach((l) => { l.hidden = !!q && !l.dataset.nomCirc.includes(q); }); });
   $("#page").addEventListener("submit", async (e) => {
     const f = e.target.closest("[data-circ-form]"); if (!f) return; e.preventDefault();
     const k = f.dataset.circForm, C = CIRCUITS[k], S = circ(k), nom = $(`#circ-nom-${k}`).value.trim(), site = $(`#circ-site-${k}`).value.trim();
@@ -4249,6 +4307,17 @@
   $("#page").addEventListener("click", (e) => { const b = e.target.closest("[data-dem]"); if (b) gesteDemeler(b); });
   // Fenêtre « Aperçu » d’une animation publiée (Francois, 16 décembre 2026) : le texte, puis l’animation. Le bêta du Fanion exige une connexion
   // de testeur dans un cadre (voir APERCU_INTEGRE) : l’animation s’ouvre donc dans un onglet, par « Jouer l’animation ».
+  // Aperçu d’un terrain publié : la fiche dans une fenêtre, comme les animations (Francois, 17 décembre 2026)
+  function ouvrirApercuTerrain(id) {
+    const c = TERR.terrains.find((y) => y.id === id); if (!c) return;
+    $("#dlg-apercu-titre").textContent = c.name || "Terrain";
+    const departs = (c.tees || []).map((t) => [t.name || t.nom, t.yards ? `${(t.yards || []).reduce((s, v) => s + (Number(v) || 0), 0) || ""} verges` : ""].filter(Boolean).join(" · ")).filter(Boolean);
+    $("#dlg-apercu-corps").innerHTML = `<p class="note">${esc(["Le Fanion", [c.city, c.region].filter(Boolean).join(", "), c.retire ? "retiré de l’app" : "publié"].filter(Boolean).join(" · "))}</p>` +
+      `<p>${(c.holes || []).length} trous · normale ${parTerrain(c) || "–"}</p>` + (departs.length ? `<p>Départs : ${esc(departs.join(" ; "))}</p>` : "") +
+      (c.descriptif ? paras(c.descriptif) : `<p class="vide">Aucune description.</p>`) + (c.site ? `<p><a href="${esc(/^https?:/.test(c.site) ? c.site : "https://" + c.site)}" target="_blank" rel="noopener">Site du club</a></p>` : "");
+    $("#dlg-apercu-jouer").hidden = true;
+    $("#dlg-apercu").showModal();
+  }
   function ouvrirApercuAnim(id) {
     const x = (((etat.d || {}).compte || {}).idees_animation || []).find((y) => y.id === id); if (!x) return;
     const an = animDe(x), dlg = $("#dlg-apercu");
