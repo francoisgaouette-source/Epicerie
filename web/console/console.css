@@ -769,7 +769,7 @@ label.btn.fait input { width: 18px; height: 18px; accent-color: var(--tampon); m
 .dem-cote .anim-apercu { max-width: 260px; }
 
 /* Brief d’une app : texte long, tableaux empilés au téléphone */
-.brief { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 12px; padding: 6px 20px 18px; line-height: 1.6; overflow-wrap: anywhere; }
+.brief { background: var(--feuille); border: 1px solid var(--ligne); border-radius: 12px; padding: 6px 20px 18px; line-height: 1.6; overflow-wrap: break-word; }
 /* Brief, Fonctionnalités, Feuille de route, Idées et documents reçus : le texte prend toute la largeur de la carte (Francois, 15 décembre 2026) */
 .brief h3 { margin: 24px 0 8px; font-size: 19px; }
 .brief h4 { margin: 18px 0 6px; font-size: 16px; }
@@ -995,3 +995,14 @@ td:has(> .no-tache) { width: 1%; white-space: nowrap; padding-right: 4px; }
   td:has(> .no-tache)::before, td:has(> .no-tache) + td::before { content: none; }
   td:has(> .no-tache) + td { display: block; text-align: left; padding-bottom: 8px; }
 }
+
+/* Brief et feuille de route en une seule colonne de lecture; tableaux entiers, sans mot coupé au milieu (Francois, 17 décembre 2026) */
+.fx-pile { display: grid; gap: 14px; max-width: 880px; }
+.fx-pile > .fx-carte { margin: 0; font-size: 16.5px; }
+.fx-pile > .fx-carte h4 { font-size: 19px; margin-top: 16px; }
+.fx-pile .brief-table { overflow-x: auto; }
+.fx-pile .brief-table table { width: 100%; }
+.fx-pile .brief-table th { white-space: nowrap; }
+.fx-pile .brief-table td:first-child { min-width: 11em; }
+/* Numéro des fonctions à venir et à décider */
+.fx-no { display: inline-block; margin-right: 4px; padding: 0 7px; border-radius: 99px; background: var(--app, var(--marque)); color: #fff; font-size: .82em; font-weight: 700; vertical-align: 1px; white-space: nowrap; }

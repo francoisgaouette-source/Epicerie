@@ -1745,15 +1745,19 @@
       if (!t) e.themes.push(t = { titre: th.titre, fonctions: [] });
       t.fonctions.push(f);
     }
-    return liste.filter((e) => e.themes.length);
+    const vus = liste.filter((e) => e.themes.length);
+    let i = 0;
+    for (const e of vus) for (const th of e.themes) for (const f of th.fonctions) f._no = e.id === "avenir" || e.id === "idees" ? (f.n || ++i) : null;
+    return vus;
   }
+  const noFonction = (f) => (f._no ? `<span class="fx-no">n° ${esc(String(f._no))}</span> ` : "");
   // L’état le plus courant d’une étape : dit une fois, pas sur chaque fonction
   const etatDominant = (e) => { const n = {}; e.themes.forEach((th) => th.fonctions.forEach((f) => { n[f.etat] = (n[f.etat] || 0) + 1; }));
     return { n, total: Object.values(n).reduce((a, b) => a + b, 0), dominant: Object.keys(n).sort((a, b) => n[b] - n[a])[0] }; };
   // Pour le Word : une étape par titre, puis ses thèmes et ses fonctions; les points à trancher à la fin
   const fonctionsDoc = (d) => etapesFonctions(d).map((e) => { const { dominant } = etatDominant(e); return `<h3>${esc(e.titre)}</h3>${e.themes.map((th) => `${th.titre !== e.titre ? `<p><b>${esc(th.titre)}</b></p>` : ""}<ul>${th.fonctions.map((x) => {
     const m = [ETATS_FONCTION[x.etat] && x.etat !== dominant && x.etat !== "prevu" && x.etat !== "idee" && ETATS_FONCTION[x.etat][0].toLowerCase(), ETIQUETTES_FONCTION[x.etiquette] && ETIQUETTES_FONCTION[x.etiquette][0]].filter(Boolean);
-    return `<li><b>${esc(x.nom)}</b>${m.length ? ` (${esc(m.join(", "))})` : ""} : ${esc(x.quoi)}</li>`; }).join("")}</ul>`).join("")}`; }).join("") +
+    return `<li><b>${x._no ? `n° ${esc(String(x._no))} · ` : ""}${esc(x.nom)}</b>${m.length ? ` (${esc(m.join(", "))})` : ""} : ${esc(x.quoi)}</li>`; }).join("")}</ul>`).join("")}`; }).join("") +
     ((d.a_trancher || []).length ? `<h3>À trancher</h3><ul>${d.a_trancher.map((a) => `<li><b>${esc(a.titre)}</b> : ${esc(a.quoi)}</li>`).join("")}</ul>` : "");
   // Les thèmes d’une étape en cartes côte à côte. L’état le plus courant de l’étape est dit une fois sous son titre; seuls les autres sont écrits sur la fonction.
   function cartesFonctions(e, commun) {
@@ -1761,7 +1765,7 @@
     const carte = (th) => `<div class="fx-theme">${th.titre !== e.titre ? `<h4>${esc(th.titre)}</h4>` : ""}<ul>${th.fonctions.map((f) => {
       const et = ETATS_FONCTION[f.etat], eq = ETIQUETTES_FONCTION[f.etiquette];
       const tags = (et && f.etat !== dominant && f.etat !== "prevu" && f.etat !== "idee" ? `<span class="fx-et${et[1]}">${esc(et[0].toLowerCase())}</span>` : "") + (eq ? `<span class="fx-et${eq[1]}">${esc(eq[0])}</span>` : "");
-      return `<li><b>${esc(f.nom)}</b>${tags}<p>${esc(f.quoi)}</p></li>`; }).join("")}</ul></div>`;
+      return `<li><b>${noFonction(f)}${esc(f.nom)}</b>${tags}<p>${esc(f.quoi)}</p></li>`; }).join("")}</ul></div>`;
     // La phrase par défaut d’« Aujourd’hui » dit où se trouvent les fonctions quand ce n’est pas la vraie app (une fiche qui écrit sa propre phrase le dit elle-même)
     const ou = dominant === "beta" ? "sur l’adresse bêta" : ETATS_FONCTION[dominant] ? ETATS_FONCTION[dominant][0].toLowerCase() : "";
     const tousDit = !commun && e.id === "aujourdhui" && dominant !== "ligne" && ou && e.sous === ETAPES_FONCTION[0].sous ? ` ${n[dominant] === total ? "Tout" : "Sauf mention, tout"} est ${esc(ou)}.` : "";
@@ -2318,7 +2322,7 @@
       const items = (corps.match(/^\s*(?:[-*]|\d+[.)])\s+/gm) || []).length;
       const cartes = [carte("", debut || ""), ...sous.map((x) => { const [t, ...r] = x.split("\n"); return carte(t.replace(/^###\s+/, "").trim(), r.join("\n")); })].filter(Boolean);
       return { id: `p${i + 1}`, titre: m ? m[2] : brut, nb: feuille ? items : m ? m[1] : i + 1, court: feuille ? (items > 1 ? "points" : "point") : "",
-        html: cartes.length > 1 ? `<div class="fx-grille">${cartes.join("")}</div>` : cartes.join("") };
+        html: cartes.length > 1 ? `<div class="fx-pile">${cartes.join("")}</div>` : cartes.join("") };
     });
     return { blocs, avant: "" }; // plus de carte « En bref » (titre et date du document) : Francois, 14 décembre 2026
   }
