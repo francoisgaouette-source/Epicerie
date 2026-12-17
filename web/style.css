@@ -1285,4 +1285,4 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .fi-fin{display:grid;gap:8px;margin-top:10px}
 
 /* Bouton « Installer l'app » remis à l'Accueil (Francois, 17 décembre 2026) */
-.acc-installer{margin:0 0 14px}.acc-installer .btn{width:100%}@media(min-width:700px){.acc-installer .btn{width:auto}}
+.acc-installer{margin:14px 0}.acc-installer .btn{width:100%}@media(min-width:700px){.acc-installer .btn{width:auto}}
