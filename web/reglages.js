@@ -125,6 +125,7 @@
     if (/[?&]paiement=/.test(location.search)) memoire = {};   // retour de Stripe : relire le forfait et les factures
     const m = mots(o);
     const lienCompte = `${PAGE_COMPTE}?app=${encodeURIComponent(o.app)}`;
+    let etatForfait = { paye: false, fin: "" };
     el.classList.add("rg");
     el.innerHTML = `
       <section class="rg-bloc" data-rg="profil"><h2>Mon profil</h2><p class="rg-doux">Un instant…</p></section>
@@ -174,7 +175,21 @@
       if (a === "effacer") return confirmer($('[data-rg-zone="effacer"]'),
         `Tout ce que ${esc(o.nom)} garde à ${m.ton} nom disparaît, sans retour possible. ${maj(m.ton)} compte reste, pour ${m.tes} autres apps.`,
         "Effacer", async () => { try { await o.effacer(); } catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); } });
-      if (a === "annuler") return confirmer($('[data-rg-zone="annuler"]'), b.dataset.rgTexte, "Continuer", () => ouvrirPortail(b));
+      if (a === "changer") {
+        const z = $('[data-rg-zone="changer"]'); if (!z) return;
+        const forfaits = etatForfait.paye || typeof o.forfaits === "function";
+        z.innerHTML = `<div class="rg-confirmer"><div class="rg-actions">${forfaits ? `<button type="button" class="rg-btn" data-rg-action="forfaits">Forfaits</button>` : ""}<button type="button" class="rg-btn" data-rg-action="annuler">Annuler</button></div><div data-rg-zone="annuler"></div></div>`;
+        return;
+      }
+      if (a === "forfaits") return etatForfait.paye ? ouvrirPortail(b) : o.forfaits();
+      if (a === "annuler") {
+        const perte = `${m.tu ? "Toutes tes" : "Toutes vos"} données ${esc(m.de)} seront perdues, sans retour possible. ${m.tu ? "Télécharge" : "Téléchargez"} une copie avant, dans Confidentialité.`;
+        return confirmer($('[data-rg-zone="annuler"]'),
+          etatForfait.paye
+            ? `${maj(m.ton)} forfait reste actif jusqu’au ${esc(etatForfait.fin || "dernier jour payé")}. Ensuite, ${perte.charAt(0).toLowerCase() + perte.slice(1)} ${m.tu ? "Tu confirmeras" : "Vous confirmerez"} sur la page sécurisée de Stripe.`
+            : perte,
+          "Annuler", () => (etatForfait.paye ? ouvrirPortail(b) : (location.href = lienCompte)));
+      }
       if (a === "deconnexion") {
         try { HoldingAI.deconnexion(); } catch (err) { /* rien */ }
         memoire = {};
@@ -244,20 +259,26 @@
         : `<p><b>Gratuit</b></p>`}
       ${utilisation}
       ${f.erreur ? `<p class="rg-doux">Le compte ne répond pas pour l’instant : le forfait affiché peut être incomplet.</p>` : ""}
-      ${paye ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Changer</button></div>` : ""}`;
+      ${paye && f.annule_fin_periode
+        ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Reprendre</button></div>`
+        : `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="changer">Changer</button></div><div data-rg-zone="changer"></div>`}`;
+    // « Changer » (Francois, 17 déc. 2026) : on y change de forfait ou on annule. Annuler dit clairement que les données sont perdues.
+    etatForfait = { paye, fin };
 
     if (!paye) {
       bloc("factures").innerHTML = `<h2>Facturation</h2><p class="rg-doux">${esc(m.expliqueFacturesGratuit)}</p><p>Aucun paiement : ${esc(m.gratuit)}</p><p class="rg-avis" role="status" data-rg-avis="factures"></p>`;
       return;
     }
-    // Annuler (abonnement payant seulement)
-    const an = bloc("annuler"); an.hidden = false;
+    // L'annulation est maintenant dans « Changer » (bloc Mon forfait) ; l'ancien bloc « Annuler mon abonnement » reste caché.
+    const an = bloc("annuler"); an.hidden = true;
+    if (false) {
     an.innerHTML = f.annule_fin_periode
       ? `<h2>Annuler mon abonnement</h2><p>Votre forfait reste actif jusqu’au <span class="rg-chiffre">${esc(fin)}</span>.</p>
          <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Reprendre</button></div>`
       : `<h2>Annuler mon abonnement</h2><p class="rg-doux">${m.tu ? "Tu gardes" : "Vous gardez"} ${m.ton} forfait jusqu’à la fin de la période payée${fin ? `, le <span class="rg-chiffre">${esc(fin)}</span>` : ""}.</p>
          <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="annuler" data-rg-texte="${esc(`${m.tu ? "Tu iras" : "Vous irez"} sur la page sécurisée de Stripe pour confirmer. ${maj(m.ton)} forfait reste actif jusqu’au ${fin || "dernier jour payé"}; ensuite, ${o.nom} revient au forfait gratuit. Rien n’est effacé.`)}">Annuler</button></div>
          <div data-rg-zone="annuler"></div>`;
+    }
     // Factures : lues chez Stripe (fonction paiement, action factures), seulement les lignes de cette app.
     let F = null;
     try { F = await memo("factures", () => paiement({ action: "factures" })); } catch (err) { F = null; }
