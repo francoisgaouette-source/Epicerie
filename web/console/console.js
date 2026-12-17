@@ -3541,11 +3541,11 @@
     return sectionEtatApps();
   }
   function sectionMessagerie() {
-    return `<section class="section"><details class="plus"><summary>Comment part un message</summary>
-        <ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
+    // Section « Info » visible, sans le titre repliable « Comment part un message » (Francois, 17 décembre 2026)
+    return section("Info", "", `<ul class="note-liste"><li><b>Textos</b> : Twilio, numéro +1 438 901-7219 (région de Montréal), service de messagerie « L'Établi ». Envoi vers le Canada seulement, décision du 8 décembre 2026. Il ne reste qu'un service Verify, « Letabli », pour les codes de connexion par texto.</li>
         <li><b>Courriels</b> : depuis bonjour@letabli.ai, par Cloudflare Email Sending (activé le 1er décembre; DNS cf-bounce et DMARC ajoutés). Le Worker lecommis a la liaison EMAIL (console.letabli.ai/api/envoyer).</li>
         <li><b>Fonction « envoyer »</b> du projet L’Établi – Compte : limites de 10 envois par heure, 30 par jour et par personne, 3 par jour au même destinataire; seuls les liens vers les apps de L'Établi passent.</li>
-        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (${cad(5 * TAUX)} par mois).</li></ul></details></section>`;
+        <li><b>Cloudflare</b> : forfait Workers Paid depuis le 1er décembre (${cad(5 * TAUX)} par mois).</li></ul>`);
   }
   // Un seul tableau : site, adresse de l’app, hébergement, projet Supabase, et comment rouvrir une app fermée.
   // Colonne « Tour du 28 nov. » : le verdict du tour des 15 sites (6e champ d’INFRA), remis le 13 décembre 2026 (Francois)
