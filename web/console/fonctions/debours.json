@@ -1,6 +1,6 @@
 {
   "app": "debours",
-  "maj": "2026-12-09",
+  "maj": "2026-12-17",
   "depot": "le-debours",
   "commit": "9e9aaa49dd",
   "themes": [
@@ -27,21 +27,55 @@
       {"nom": "Carnet personnel", "quoi": "Ses dépenses, par mois.", "etat": "ligne"}
     ] },
     { "titre": "À venir", "fonctions": [
-      {"nom": "Règles gardées pour la prochaine fois", "quoi": "Les foyers et le partage du dernier chalet.", "etat": "prevu"},
-      {"nom": "Rapprochement avec le relevé", "quoi": "Associer les dépenses au relevé de banque.", "etat": "prevu"},
-      {"nom": "Export PDF avec justificatifs", "quoi": "Pour un remboursement.", "etat": "prevu"},
-      {"nom": "Cocher ses articles sans compte", "quoi": "L’invité choisit ce qu’il a pris, par un lien.", "etat": "prevu"},
-      {"nom": "Avances professionnelles", "quoi": "Les dépenses faites pour le travail.", "etat": "prevu"},
-      {"nom": "Dossiers qui reviennent", "quoi": "Les dépenses récurrentes.", "etat": "prevu"},
-      {"nom": "Notifications", "quoi": "Dans l’app.", "etat": "prevu"}
+      {"n": 19, "nom": "Règles gardées pour la prochaine fois", "quoi": "Les foyers et le partage du dernier chalet.", "etat": "prevu"},
+      {"n": 11, "nom": "Rapprochement avec le relevé", "quoi": "Associer les dépenses au relevé de banque.", "etat": "prevu"},
+      {"n": 12, "nom": "Export PDF avec justificatifs", "quoi": "Pour un remboursement.", "etat": "prevu"},
+      {"n": 16, "nom": "Cocher ses articles sans compte", "quoi": "L’invité choisit ce qu’il a pris, par un lien.", "etat": "prevu"},
+      {"n": 13, "nom": "Avances professionnelles", "quoi": "Les dépenses faites pour le travail.", "etat": "prevu"},
+      {"n": 14, "nom": "Dossiers qui reviennent", "quoi": "Les dépenses récurrentes.", "etat": "prevu"},
+      {"n": 15, "nom": "Notifications", "quoi": "Dans l’app.", "etat": "prevu"}
     ] },
     { "titre": "Idée à décider", "fonctions": [
-      {"nom": "Code QR au restaurant", "quoi": "Chacun coche ses plats à la table.", "etat": "idee"},
-      {"nom": "Exclusions rapides", "quoi": "« Sans alcool », « absent le vendredi ».", "etat": "idee"},
-      {"nom": "Virement reconnu", "quoi": "L’avis de dépôt Interac ferme la dette, après vérification.", "etat": "idee"},
-      {"nom": "Pourquoi ma part a changé", "quoi": "L’écart entre le prévu et le réel, expliqué.", "etat": "idee"},
-      {"nom": "Régler au 19e", "quoi": "Les joueurs du Fanion déjà inscrits après la ronde.", "etat": "idee"},
-      {"nom": "Budget du ménage", "quoi": "Objectifs et dépenses courantes.", "etat": "idee"}
+      {"n": 17, "nom": "Code QR au restaurant", "quoi": "Chacun coche ses plats à la table.", "etat": "idee"},
+      {"n": 18, "nom": "Exclusions rapides", "quoi": "« Sans alcool », « absent le vendredi ».", "etat": "idee"},
+      {"n": 20, "nom": "Virement reconnu", "quoi": "L’avis de dépôt Interac ferme la dette, après vérification.", "etat": "idee"},
+      {"n": 22, "nom": "Pourquoi ma part a changé", "quoi": "L’écart entre le prévu et le réel, expliqué.", "etat": "idee"},
+      {"n": 23, "nom": "Régler au 19e", "quoi": "Les joueurs du Fanion déjà inscrits après la ronde.", "etat": "idee"},
+      {"n": 24, "nom": "Budget du ménage", "quoi": "Objectifs et dépenses courantes.", "etat": "idee"}
+    ] },
+    { "titre": "Taxes et entreprise (retenu par Francois, 16 décembre)", "fonctions": [
+      {"n": 58, "nom": "Taxes payées, pour l’entreprise d’une personne", "quoi": "TPS et TVQ gardées séparément sur chaque reçu, totaux par mois, trimestre et année, export pour le comptable.", "etat": "prevu"}
+    ] },
+    { "titre": "Conception de Francois : comprendre ses dépenses", "fonctions": [
+      {"n": 50, "nom": "Portrait du mois", "quoi": "« Les restos ont augmenté de 23 %. Voir les 8 factures. » Hausses, avances, remboursements en attente.", "etat": "idee"},
+      {"n": 41, "nom": "Activité et recherche", "quoi": "Chercher par commerce, personne, groupe ou date; onglets À venir et Historique.", "etat": "idee"},
+      {"n": 40, "nom": "Menu à quatre destinations", "quoi": "Aujourd’hui, Groupes, Activité, À régler; groupes favoris; masquer les montants.", "etat": "idee"},
+      {"n": 51, "nom": "Notre année en chiffres", "quoi": "Le bilan de l’année, avec des titres comme « Le banquier de la gang », partageable sans soldes.", "etat": "idee"},
+      {"n": 52, "nom": "Comparer avec d’autres groupes", "quoi": "Une médiane anonymisée entre groupes comparables.", "etat": "idee"},
+      {"n": 55, "nom": "Mesures du bêta", "quoi": "Temps entre la photo et la validation, corrections par reçu, abandons.", "etat": "idee"}
+    ] },
+    { "titre": "Conception de Francois : reçus et calcul des parts", "fonctions": [
+      {"n": 33, "nom": "Taxes sur les articles taxés seulement", "quoi": "La bière taxée, l’épicerie de base non : le reçu de 36 $ donne 25 $ et 11 $.", "etat": "idee"},
+      {"n": 34, "nom": "Arrondir une seule fois, à la fin", "quoi": "Le cent de trop ne tombe plus toujours sur la même personne.", "etat": "idee"},
+      {"n": 38, "nom": "Pourboire et écart avec le débit", "quoi": "0, 15, 18 ou 20 %; si la carte dit plus que le reçu, la différence devient le pourboire.", "etat": "idee"},
+      {"n": 35, "nom": "Quantités et prix unitaires", "quoi": "Séparer « 3 × bière, 27 $ » en trois lignes de 9 $.", "etat": "idee"},
+      {"n": 36, "nom": "Attribuer vite les articles", "quoi": "Toucher une personne, puis ses articles; « Tout le reste pour… »; « Reste à attribuer ».", "etat": "idee"},
+      {"n": 37, "nom": "Modèles de partage", "quoi": "Gardés par groupe : 2/2/1, adultes seulement, buveurs de vin.", "etat": "idee"},
+      {"n": 39, "nom": "Partage par nuit", "quoi": "Le chalet partagé selon les nuits de chacun : 360, 360 et 180 $.", "etat": "idee"},
+      {"n": 43, "nom": "Devises : le vrai débit", "quoi": "Remplacer l’estimation par le montant débité; « Conversion en attente » hors ligne.", "etat": "idee"},
+      {"n": 57, "nom": "Article à vérifier", "quoi": "Une ligne avec la photo quand la lecture laisse un écart.", "etat": "idee"},
+      {"n": 42, "nom": "Dictée", "quoi": "« Marc a payé 240 $ pour le souper. Julie n’a pas pris de vin. »", "etat": "idee"}
+    ] },
+    { "titre": "Conception de Francois : groupe, règlement et découverte", "fonctions": [
+      {"n": 46, "nom": "Invité qui ajoute une dépense", "quoi": "Sans compte, avec un lien qu’on peut révoquer.", "etat": "idee"},
+      {"n": 47, "nom": "Dupliquer un groupe l’année suivante", "quoi": "Mêmes gens et mêmes règles, soldes à zéro; comparer le coût par nuit.", "etat": "idee"},
+      {"n": 48, "nom": "On règle ça autour d’un café?", "quoi": "Pour les soldes de moins de 15 $, si tout le monde accepte.", "etat": "idee"},
+      {"n": 49, "nom": "Reçu de fin de séjour", "quoi": "Total, écart au budget, coût par jour, « Grand Argentier »; noms masquables.", "etat": "idee"},
+      {"n": 56, "nom": "Copier les infos Interac", "quoi": "Un bouton pour le courriel, le montant et le message du virement.", "etat": "idee"},
+      {"n": 44, "nom": "Découvrir et calculateurs", "quoi": "Restaurant, chalet, couple, voyage… gratuits sans compte, qui créent un groupe.", "etat": "idee"},
+      {"n": 45, "nom": "Le bon coup de la semaine", "quoi": "Une carte avec une question et une seule action.", "etat": "idee"},
+      {"n": 53, "nom": "Hors ligne", "quoi": "Ajouter des dépenses au chalet sans réseau, sans doublon.", "etat": "idee"},
+      {"n": 54, "nom": "Passerelles avec les autres apps", "quoi": "Le Commis, L’Escale, Le Gousset, Le Fanion, La Voûte.", "etat": "idee"}
     ] }
   ]
 }

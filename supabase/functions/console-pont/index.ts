@@ -289,7 +289,7 @@ Deno.serve(async (req: Request) => {
     if (APP === "compte" && action === "idee_animation_ecrire") {
       const id = b.id == null || b.id === "" ? null : String(b.id); if (id && !UUID.test(id)) return json({ erreur: "Idée invalide." }, 400);
       const titre = String(b.titre || "").trim().slice(0, 200); if (!titre) return json({ erreur: "Le titre manque." }, 400);
-      const section = String(b.section || "").trim(); if (section && !["Règles", "Académie", "Étiquette", "Laboratoire"].includes(section)) return json({ erreur: "Section invalide." }, 400);
+      const section = String(b.section || "").trim(); if (section && !["Règles", "Académie", "Étiquette", "Laboratoire", "Histoire", "Jeux"].includes(section)) return json({ erreur: "Section invalide." }, 400);
       const app = String(b.app || "fanion").trim().slice(0, 40);
       const source = ["trouvaille", "membre", "equipe"].includes(String(b.source)) ? String(b.source) : "equipe";
       const etapeNeuve = ["recue", "idee", "creation"].includes(String(b.etape)) ? String(b.etape) : "recue";
