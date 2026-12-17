@@ -19,7 +19,7 @@ import { actionCourriel, listeBloques, listeCourriels, Refus } from "./courriels
 import { listeBetas } from "./betas.ts";
 import { actionBrief } from "./briefs.ts";
 import { deplacer, listeClassement } from "./classement.ts";
-import { actionTrouvaille, listeTrouvailles } from "./trouvailles.ts";
+import { actionTrouvaille, briefTrouvaille, listeTrouvailles } from "./trouvailles.ts";
 import { actionPartage } from "./partage.ts";
 
 // ---------- Firebase (Fanion) ----------
@@ -211,6 +211,11 @@ Deno.serve(async (req: Request) => {
     if (action === "gtm.synchro") return json(await gtmFanion(admin, jeton));
     // Briefs internes des apps : le propriétaire seulement, même pour lire
     if (action.startsWith("brief.")) return json(await actionBrief(action, b, admin, noter, role));
+    // Brief de développement d'une trouvaille : le propriétaire seulement, même pour lire
+    if (action === "trouvaille.brief" || action === "trouvaille.brief_lire") {
+      if (role !== "proprio") throw new Refus("Le brief est réservé au propriétaire de la console.", 403);
+      return json(await briefTrouvaille(action, b, admin, noter));
+    }
     if (role !== "proprio" && role !== "gestion") throw new Refus("Votre accès permet seulement de consulter.", 403);
 
     // ---------- Trouvailles ----------

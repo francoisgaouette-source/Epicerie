@@ -8,13 +8,14 @@
 // et l'image d'aperçu de la page quand elle est publique.
 // Secret : ANTHROPIC_API_KEY_CONSOLE (sinon ANTHROPIC_API_KEY du projet). Sans clé, la trouvaille va dans « À classer ».
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { analyserTrouvaille } from "./analyse.ts";
 import { cleLien, nettoyer, noteDe, objetUtile, sansSignature, titreDePage } from "./trouvailles-texte.ts";
 
 export const ADRESSE_TROUVAILLES = "trouvailles@letabli.ai";
 
 // Les apps de L'Établi : clé courte (la même que dans la console), nom, mots reconnus dans l'objet, description pour Claude.
 // Les noms qui sont aussi des mots courants (donne, remise, accord, chef, album…) ne sont reconnus qu'avec leur article.
-const APPS: { cle: string; nom: string; motif: RegExp; desc: string }[] = [
+export const APPS: { cle: string; nom: string; motif: RegExp; desc: string }[] = [
   { cle: "fanion", nom: "Le Fanion", motif: /\b(le )?fanion\b/, desc: "golf entre amis : dates, disponibilités, quatuors, pointage pendant la partie, qui doit quoi ; aussi en simulateur l'hiver" },
   { cle: "commis", nom: "Le Commis", motif: /\b(le )?commis\b/, desc: "épicerie : liste, inventaire de la maison, photo de facture, dates de péremption, comparaison des prix entre épiceries" },
   { cle: "coupdemain", nom: "Le Coup de main", motif: /\bcoup de main\b/, desc: "dossier partagé quand plusieurs personnes doivent s'entendre et agir (toiture, déménagement, papiers d'un parent) : documents, décisions, tâches, prochaine action" },
@@ -35,7 +36,7 @@ const APPS: { cle: string; nom: string; motif: RegExp; desc: string }[] = [
   { cle: "album", nom: "L'album", motif: /\bl ?album\b/, desc: "photos : classement automatique par moment et par lieu, doublons, captures d'écran" },
   { cle: "chef", nom: "Le Chef", motif: /\ble chef\b/, desc: "soupers de la semaine selon le frigo, recettes guidées au comptoir, liste envoyée au Commis" },
 ];
-const CLES = APPS.map((a) => a.cle);
+export const CLES = APPS.map((a) => a.cle);
 
 // Minuscules, sans accents ni ponctuation : « L’Échange » → « l echange »
 const plat = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -109,12 +110,15 @@ const deHtml = (s: string) => s.replace(/&(#?\w+);/g, (m, n) => {
   return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
 }).trim();
 
+// La console se présente telle qu'elle est : elle lit seulement ce qu'une page montre à tout le monde, sans se faire passer
+// pour le robot d'aperçus d'un autre service ni contourner une connexion (Francois, 17 décembre 2026)
+const UA = "LEtabli-Trouvailles/1.0 (+https://letabli.ai)";
 // Aperçu d'une page (titre, description, image) lu dans ses balises Open Graph. Rien si la page ne répond pas vite.
 export async function apercu(lien: string) {
   const u = urlPublique(lien);
   if (!u) return null;
   try {
-    const r = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(6000), headers: { "User-Agent": "facebookexternalhit/1.1", "Accept": "text/html", "Accept-Language": "fr-CA,fr;q=0.9,en;q=0.5" } });
+    const r = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(6000), headers: { "User-Agent": UA, "Accept": "text/html", "Accept-Language": "fr-CA,fr;q=0.9,en;q=0.5" } });
     if (!r.ok || !/text\/html/i.test(r.headers.get("content-type") || "")) return null;
     const html = (await r.text()).slice(0, 400_000);
     const meta = (p: string) => {
@@ -134,7 +138,7 @@ export async function telechargerImage(lien: string) {
   const u = urlPublique(lien);
   if (!u) return null;
   try {
-    const r = await fetch(u, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "facebookexternalhit/1.1" } });
+    const r = await fetch(u, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": UA } });
     const type = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(type)) return null;
     const octets = new Uint8Array(await r.arrayBuffer());
@@ -283,5 +287,10 @@ export async function recevoirTrouvaille(admin: SupabaseClient, m: any, de: stri
     if (pieces.length) await admin.storage.from("trouvailles").remove(pieces.map((p) => p.chemin));
     throw new Error("Écriture impossible");
   }
-  return { ok: true, app: app || "aclasser", aiguillage };
+  // Analyse automatique (concepts, entreprises, idées pour nos apps), après la réponse : l'envoi n'attend pas Claude
+  const tache = analyserTrouvaille(admin, id).catch((e) => console.error("Trouvailles : analyse impossible", String((e as Error)?.message || e)));
+  // deno-lint-ignore no-explicit-any
+  const er = (globalThis as any).EdgeRuntime;
+  if (er?.waitUntil) er.waitUntil(tache); else await tache;
+  return { ok: true, app: app || "aclasser", aiguillage, id };
 }

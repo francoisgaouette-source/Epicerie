@@ -256,7 +256,10 @@
 
   // ---------- Trouvailles : ce que vous envoyez à trouvailles@in.letabli.ai (l'ancienne @letabli.ai marche encore), rangé sous une app (lu seulement à l'ouverture de l'onglet)
   const APPS_TROUV = ["fanion", "commis", "coupdemain", "echange", "gousset", "pourquoi", "seuil", "plumeau", "vestibule", "tiroir", "voute", "donne", "nostalgie", "escale", "debours", "remise", "bobine", "accord", "album", "chef", "holdingai"];
-  const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], utilisee: ["Utilisée", ""], ecartee: ["Écartée", "neutre"] };
+  // Nouvelle › Analysée › Retenue › Réalisée (« utilisee » dans la base), Écartée à part (Francois, 17 décembre 2026)
+  const STATUTS_TROUV = { nouvelle: ["Nouvelle", "attente"], analysee: ["Analysée", "attente"], retenue: ["Retenue", ""], utilisee: ["Réalisée", ""], ecartee: ["Écartée", "neutre"] };
+  const ORDRE_TROUV = [["nouvelle", "Nouvelles"], ["analysee", "Analysées"], ["retenue", "Retenues"], ["utilisee", "Réalisées"]];
+  const trouvActive = (x) => ["nouvelle", "analysee", "retenue"].includes(x.statut);
   async function chargerTrouvailles() {
     if (etat.trouvEnCours) return;
     etat.trouvEnCours = true;
@@ -269,8 +272,21 @@
   const DEST_TROUV = [["", "Une trouvaille"], ["animation", "Une animation"], ["texte", "Un texte"]];
   function trouvaillesVers(dest, vide) {
     if (etat.trouv === undefined) { chargerTrouvailles(); return `<p class="charge">Lecture des trouvailles…</p>`; }
-    const vus = etat.trouv.filter((x) => x.destination === dest).sort((a, b) => (a.statut === "nouvelle" ? 0 : 1) - (b.statut === "nouvelle" ? 0 : 1));
+    const vus = etat.trouv.filter((x) => x.destination === dest).sort((a, b) => (trouvActive(a) ? 0 : 1) - (trouvActive(b) ? 0 : 1));
     return (etat.trouvErreur ? `<div class="bandeau">Les trouvailles n'ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>` : "") + liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide);
+  }
+  // L’analyse automatique : ce que Claude a tiré de l’aperçu public (jamais de la vidéo elle-même)
+  function blocAnalyse(x) {
+    const a = x.analyse_ia, relancer = etat.role === "lecture" ? "" : ` <button class="lien" type="button" data-trouv-analyser="${esc(x.id)}">Analyser</button>`;
+    if (!a) return x.statut === "nouvelle" && (x.liens || []).length ? `<p class="note">Analyse en cours…${relancer}</p>` : "";
+    if (a.etat === "inaccessible") return `<div class="bandeau">Contenu inaccessible : ${esc(a.raison || "la page ne montre rien sans connexion.")}</div>`;
+    if (a.etat !== "faite") return `<p class="note">Analyse non faite : ${esc(a.raison || "")}${relancer}</p>`;
+    const puces = (t, l) => l && l.length ? `<p class="note"><b>${t}</b> ${l.map(esc).join(" · ")}</p>` : "";
+    return `<div class="analyse-trouv">
+      ${a.resume ? `<p>${esc(a.resume)}</p>` : ""}
+      ${puces("Concepts :", a.concepts)}${puces("Entreprises et apps nommées :", a.entreprises)}
+      ${(a.propositions || []).length ? `<p class="note"><b>Idées pour nos apps :</b></p><ul class="lettre">${a.propositions.map((p) => `<li><b>${esc(nomApp[p.app] || p.app)}</b> : ${esc(p.idee)}</li>`).join("")}</ul>` : ""}
+    </div>`;
   }
   function ficheTrouvaille(x, habit) {
     const [mot, cls] = STATUTS_TROUV[x.statut] || STATUTS_TROUV.nouvelle;
@@ -281,7 +297,13 @@
         ${apercuImg ? `<img src="${esc(apercuImg.url)}" alt="" loading="lazy">` : ""}
         <span><small>${esc(l.site || (() => { try { return new URL(l.url).hostname.replace(/^www\./, ""); } catch { return ""; } })())}</small><b>${esc(l.titre || l.url)}</b>${l.description ? `<span>${esc(l.description.slice(0, 220))}</span>` : ""}</span></a>` : "";
     // Une trouvaille utilisée : seulement « Déplacer vers la banque d’idées » ou « Effacer » (demande de Francois, 9 décembre 2026)
-    const gestes = x.statut === "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="banque">Déplacer vers la banque d’idées</button><button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>` : [
+    // Retenir, brief, réalisée (Francois, 17 décembre 2026) : le brief se produit seulement après « Retenir », et seul le propriétaire le voit
+    const proprio = etat.role === "proprio", brief = etat.briefs && etat.briefs[x.id];
+    const gBrief = !proprio ? "" : x.brief_le ? (brief ? "" : `<button class="btn pale" type="button" data-trouv-brief="lire" data-id="${esc(x.id)}">Voir le brief</button>`)
+      : ["retenue", "utilisee"].includes(x.statut) ? `<button class="btn" type="button" data-trouv-brief="produire" data-id="${esc(x.id)}">Produire le brief</button>` : "";
+    const gStatut = x.statut === "nouvelle" || x.statut === "analysee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="retenue">Retenir</button>`
+      : x.statut === "retenue" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="utilisee">Marquer réalisée</button><button class="lien" data-trouv="${esc(x.id)}" data-statut="analysee">Ne plus retenir</button>` : "";
+    const gestes = gStatut + gBrief + (x.statut === "utilisee" ? `<button class="btn" data-trouv="${esc(x.id)}" data-statut="banque">Déplacer vers la banque d’idées</button><button class="lien" data-trouv="${esc(x.id)}" data-statut="effacer">Effacer</button>` : [
       // « Une animation » pour toute trouvaille, comme pour les découvertes (Francois, 12 décembre 2026) : dans l’app de la trouvaille
       // Francois, 13 décembre 2026 : « Déplacer », puis trois boutons vers Contenu (Animations, Textes, Apps); plus de « En faire », « Écarter » ni « Effacer » ici
       x.app && x.app !== "aclasser" && x.app !== "holdingai" ? `<button class="btn pale" data-trouv-creation="${esc(x.id)}">Vers Animation</button>`
@@ -289,7 +311,7 @@
       `<button class="btn pale" type="button" data-trouv-vers="texte" data-id="${esc(x.id)}">Vers Texte</button>`,
       `<button class="btn pale" type="button" data-trouv-vers="amelioration" data-id="${esc(x.id)}">Vers Idée</button>`, // « Vers Idée » (Francois, 17 décembre 2026)
       x.statut === "ecartee" ? `<button class="btn pale" data-trouv="${esc(x.id)}" data-statut="nouvelle">Remettre en nouvelle</button>` : "",
-    ].join("");
+    ].join(""));
     return `<article class="fiche trouvaille">
       <span class="tampon ${habit ? "neutre" : cls}">${habit ? esc(habit.tampon) : mot}</span>
       <div class="tete">${puce(x.app === "aclasser" ? "aclasser" : x.app)}<span>${esc(moment(x.cree))}</span>${comment ? `<span>${esc(comment)}</span>` : ""}${x.origine ? `<span>Vient de Nouvelle app</span>` : ""}</div>
@@ -299,6 +321,9 @@
       ${x.texte ? `<details><summary>Lire le message</summary><p class="lettre">${esc(String(x.texte).slice(0, 6000))}</p></details>` : ""}
       ${(x.liens || []).length > 1 ? `<p class="note">Autres liens : ${x.liens.slice(1, 8).map((y) => `<a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">${esc(y.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(", ")}</p>` : ""}
       ${x.raison && x.aiguillage === "claude" ? `<p class="note">Claude : ${esc(x.raison)}</p>` : ""}
+      ${habit ? "" : blocAnalyse(x)}
+      ${brief ? `<details class="plus" open><summary>Brief de développement (${esc(moment(brief.le))})</summary><p class="lettre">${esc(brief.texte)}</p>
+        <p><button class="btn pale" type="button" data-trouv-brief="copier" data-id="${esc(x.id)}">Copier le brief</button></p></details>` : ""}
       ${habit ? habit.corps : ""}
       <div class="gestes">${habit ? habit.gestes : x.statut === "utilisee" ? "" : btnDep("t:" + x.id)}${habit ? "" : gestes}</div>${habit || x.statut === "utilisee" ? "" : panDep("t:" + x.id)}
     </article>`;
@@ -311,14 +336,18 @@
     const tout = etat.trouv.filter((x) => !x.destination && x.app !== "nouvelle" && !x.origine);
     // Plus de puces d’app ni d’état (Francois, 12 décembre 2026) : seulement ce qui reste à traiter; l’app est sur chaque carte.
     // Les trouvailles traitées (utilisées, écartées) restent consultables par un lien discret en bas.
-    const traitees = tout.filter((x) => x.statut !== "nouvelle"), vus = etat.trouvTraitees ? traitees : tout.filter((x) => x.statut === "nouvelle");
-    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Envoyez un courriel à trouvailles@in.letabli.ai (le partage « Courriel » d'Instagram, un lien, une capture, une note) : il arrivera ici." : etat.trouvTraitees ? "Aucune trouvaille traitée." : "Rien à traiter : toutes les trouvailles ont été traitées.";
+    // Quatre pastilles (Francois, 17 décembre 2026) : Nouvelles, Analysées, Retenues, Réalisées; les écartées par un lien discret en bas
+    const nb = (k) => tout.filter((x) => x.statut === k).length, ecartees = tout.filter((x) => x.statut === "ecartee");
+    if (!etat.statutTrouv) etat.statutTrouv = (ORDRE_TROUV.find(([k]) => nb(k)) || ORDRE_TROUV[1])[0];
+    const choisi = etat.trouvTraitees ? "ecartee" : etat.statutTrouv, vus = tout.filter((x) => x.statut === choisi);
+    const pastilles = `<div class="filtres" role="group" aria-label="État">${ORDRE_TROUV.map(([k, m]) => `<button class="filtre" type="button" data-statut-trouv="${k}" aria-pressed="${choisi === k}">${m} (${nb(k)})</button>`).join("")}</div>`;
+    const vide = !tout.length ? "Aucune trouvaille pour l'instant. Partagez un lien avec le bouton « L’Établi » de l’iPhone, ou écrivez à trouvailles@in.letabli.ai : il arrivera ici." : `Aucune trouvaille ${{ nouvelle: "nouvelle", analysee: "analysée", retenue: "retenue", utilisee: "réalisée", ecartee: "écartée" }[choisi]}.`;
     return (etat.trouvErreur ? `<div class="bandeau">Les trouvailles n'ont pas pu être lues : ${esc(etat.trouvErreur)}.</div>` : "") +
       section("Trouvaille", "Écrivez à trouvailles@in.letabli.ai depuis votre adresse. Mettez le nom de l'app dans l'objet (« Fanion », « Coup de main »…) ; sinon Claude choisit, et vous pouvez changer l'app ici.",
-        (etat.trouvTraitees ? `<p class="sous">Les trouvailles traitées : utilisées ou écartées.</p>` : "") +
+        pastilles + (etat.trouvTraitees ? `<p class="sous">Les trouvailles écartées.</p>` : "") +
         liste(vus.slice(0, 100).map((x) => ficheTrouvaille(x)), vide) +
-        (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="nouvelle">← Retour à « À traiter »</button></p>`
-          : traitees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Voir l’historique (${traitees.length})</button></p>` : "") +
+        (etat.trouvTraitees ? `<p><button class="lien" type="button" data-statut-trouv="${esc(etat.statutTrouv)}">← Retour</button></p>`
+          : ecartees.length ? `<p><button class="lien" type="button" data-statut-trouv="traitees">Voir les écartées (${ecartees.length})</button></p>` : "") +
         (deplacees ? `<p class="note">${pl(deplacees, "trouvaille déplacée", "trouvailles déplacées")} ailleurs (Le Fanion › Opération › Animation ou Contenu › Texte) : ${deplacees > 1 ? "elles n’apparaissent" : "elle n’apparaît"} plus ici.</p>` : "") +
         (versApps ? `<p class="note">${pl(versApps, "idée déplacée", "idées déplacées")} de Communication › Idée › Nouvelle app vers une app : ${versApps > 1 ? "elles sont" : "elle est"} sur la page de l’app, onglet Opérations.</p>` : "")) + sectionPartage();
   }
@@ -375,7 +404,7 @@
   $("#page").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-filtre-trouv],[data-statut-trouv],[data-trouv]"); if (!b) return;
     if (b.dataset.filtreTrouv) { etat.filtreTrouv = b.dataset.filtreTrouv; return rendre(); }
-    if (b.dataset.statutTrouv) { etat.trouvTraitees = b.dataset.statutTrouv === "traitees"; return rendre(); }
+    if (b.dataset.statutTrouv) { etat.trouvTraitees = b.dataset.statutTrouv === "traitees"; if (!etat.trouvTraitees) etat.statutTrouv = b.dataset.statutTrouv; return rendre(); }
     const id = b.dataset.trouv, statut = b.dataset.statut, x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
     // Vers la banque d’idées (Le Fanion › Opérations › Animations, « 2. Banque d’idées ») : l’idée garde le titre et le lien, la trouvaille quitte la liste
     if (statut === "banque") {
@@ -403,6 +432,27 @@
     b.disabled = true;
     try { await appel({ action: "trouvaille.statut", id, statut }); x.statut = statut; rendre(); toast(`Trouvaille : ${STATUTS_TROUV[statut][0].toLowerCase()}.`); }
     catch (err) { b.disabled = false; toast(err.message, true); }
+  });
+  // Analyser de nouveau, et le brief (produire, voir, copier) : Francois, 17 décembre 2026
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-trouv-analyser],[data-trouv-brief]"); if (!b) return;
+    const id = b.dataset.trouvAnalyser || b.dataset.id, x = (etat.trouv || []).find((y) => y.id === id); if (!x) return;
+    etat.briefs = etat.briefs || {};
+    if (b.dataset.trouvAnalyser) {
+      b.disabled = true; b.textContent = "Analyse…";
+      try { const r = await appel({ action: "trouvaille.analyser", id }); x.analyse_ia = r.analyse_ia; if (r.statut) x.statut = r.statut; rendre(); }
+      catch (err) { b.disabled = false; b.textContent = "Analyser"; toast(err.message, true); }
+      return;
+    }
+    const g = b.dataset.trouvBrief;
+    if (g === "copier") { try { await navigator.clipboard.writeText(etat.briefs[id].texte); toast("Brief copié."); } catch { toast("La copie n’a pas fonctionné.", true); } return; }
+    if (g === "produire" && !(await confirmer({ titre: "Produire le brief?", texte: `Claude écrit le brief de développement de « ${x.titre || "Trouvaille"} » à partir de ce qui est connu (environ 0,25 $, dans le plafond de 1 $ par jour). Il reste interne : vous seul le voyez.`, bouton: "Produire le brief" }))) return;
+    b.disabled = true; const avant = b.textContent; b.textContent = g === "produire" ? "Claude écrit le brief… (1 à 2 minutes)" : "Lecture…";
+    try {
+      const r = await appel({ action: g === "produire" ? "trouvaille.brief" : "trouvaille.brief_lire", id });
+      if (!r.brief) throw new Error("Aucun brief pour cette trouvaille.");
+      etat.briefs[id] = r.brief; x.brief_le = r.brief.le; rendre();
+    } catch (err) { b.disabled = false; b.textContent = avant; toast(err.message, true); }
   });
   $("#page").addEventListener("change", async (e) => {
     const dep = e.target.closest("[data-trouv-deplacer]"); if (!dep) return; // (ancien choix « En faire », gardé pour les fiches qui l’affichent encore)
@@ -531,7 +581,7 @@
           const d = dest !== undefined ? dest : app === "nouvelle" ? null : x.destination || null;
           if (d !== (x.destination || null)) { await appel({ action: "trouvaille.deplacer", id: cle, destination: d }); x.destination = d; }
           await appel({ action: "trouvaille.app", id: cle, app }); x.app = app; x.aiguillage = "manuel"; },
-        voir: () => { if (x.app === "nouvelle" || ideeApp(x)) { NA.etape = ongletNouv(x)[0]; return aller("nouvelles"); } if (x.destination) return allerSuite(x, x.destination); etat.trouvTraitees = x.statut !== "nouvelle"; aller("trouvailles"); } };
+        voir: () => { if (x.app === "nouvelle" || ideeApp(x)) { NA.etape = ongletNouv(x)[0]; return aller("nouvelles"); } if (x.destination) return allerSuite(x, x.destination); etat.trouvTraitees = x.statut === "ecartee"; if (!etat.trouvTraitees) etat.statutTrouv = x.statut; aller("trouvailles"); } };
     }
     if (sorte === "a") {
       const a = (((etat.d || {}).compte || {}).avis_testeurs || []).find((y) => cleAvisTesteur(y) === cle); if (!a) return null;
@@ -2220,7 +2270,7 @@
     if (etat.trouv === undefined) setTimeout(chargerTrouvailles, 0);
     if (C && !circ(k).charge && !circ(k).en) setTimeout(() => chargerCircuit(k, C), 0);
     if (k === "fanion" && SRC.liste === null) setTimeout(chargerSources, 0);
-    const trouv = (etat.trouv || []).filter((x) => x.app === k && !x.destination && x.statut === "nouvelle");
+    const trouv = (etat.trouv || []).filter((x) => x.app === k && !x.destination && trouvActive(x));
     const an = (((d.compte || {}).idees_animation) || []).filter((x) => x.app === k);
     const pbs = etat.crm ? problemesCrm().filter((p) => cleApp(p.app) === k && p.statut === "ouvert") : null;
     const cat = C ? (circ(k).charge ? circ(k).items.filter((x) => A_TRAITER.includes(x.etape)).length : null)
@@ -4428,7 +4478,7 @@
       return ""; };
     const filtres = plusieurs ? ["App", apps.map((a) => [a, nomApp[a] || a])] : etat.app && etat.app !== "fanion" ? null /* types du Fanion seulement (Francois, 16 décembre 2026) */ : ["Section", [...SECTIONS_ANIM.map((x) => [x, x]), ["-", "Sans type"]]]; // « Sans type » (Francois, 16 décembre 2026)
     const deplacees = (etat.trouv || []).filter((x) => x.destination === "animation");
-    const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some((x) => x.statut === "nouvelle") ? " open" : ""}><summary>Trouvaille déplacée ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
+    const trouv = AN.etape === "idee" && (!etat.app || etat.app === "fanion") ? `<details class="plus"${deplacees.some(trouvActive) ? " open" : ""}><summary>Trouvaille déplacée ici${etat.trouv ? ` (${deplacees.length})` : ""}</summary>${trouvaillesVers("animation", "Aucune trouvaille déplacée ici pour l’instant.")}</details>` : "";
     return titre + (biblio ? "" : ongletsEtapes("anim", AN, ETAPES, nb)) + `<section class="section">${biblio ? pastillesPub : ajout}` /* plus de paragraphe d’explication sous les étapes (Francois, 12 décembre 2026) */ +
       listeEtapes({ cle: "anim", sansFiche: biblio, items, options: versAnim, lot, gestes: gestesLigne, mots: ["animation cochée", "animations cochées"], suite: AN.etape === "recue" ? ["idee", "Mettre dans la banque"] : AN.etape === "idee" ? ["creation", "Envoyer à la création"] : null, filtres, valeur: (x) => plusieurs ? x.app : SECTIONS_ANIM.includes(x.section) ? x.section : "-", vide: "Aucune animation ici.", ...(biblio ? { filtres: null } : {}),
         ligne: (x) => [x.titre, [nomApp[x.app] || x.app, x.section, SOURCES_ANIM[x.source], `${ETAPES_ANIM[x.etape] || ""} ${x.etape === "recue" ? moment(x.cree_le) : jour(x.etape_le)}`].filter(Boolean).join(" · "), milieu(x)] }) + trouv + `</section>` +
@@ -5032,7 +5082,7 @@
     if (y.destination === "texte") { TX.etape = etapeTexte(y); TX.id = y.id; return aller("textes"); }
     if (y.destination === "animation") { AN.etape = "idee"; AN.id = null; (etat.ops = etat.ops || {})[y.app || "fanion"] = "animations"; return aller(`${y.app || "fanion"}/operations`); }
     if (y.destination === "amelioration") { NA.etape = ongletNouv(y)[0]; return aller("nouvelles"); }
-    etat.trouvTraitees = y.statut !== "nouvelle"; aller("trouvailles");
+    etat.trouvTraitees = y.statut === "ecartee"; if (!etat.trouvTraitees) etat.statutTrouv = y.statut; aller("trouvailles");
   }
   // Une animation de plus dans « Idées reçues », au plus une par référence (relu juste avant : une autre fenêtre a pu la créer)
   async function animationDepuis(app, ref, titre, parties) {

@@ -1013,3 +1013,7 @@ td:has(> .no-tache) { width: 1%; white-space: nowrap; padding-right: 4px; }
 .plafond-barre .plein { fill: var(--marque); }
 .plafond-barre.alerte .plein { fill: var(--refus); }
 .plafond-barre .repere { fill: var(--encre); opacity: .5; }
+/* Trouvailles : l’analyse automatique (17 décembre 2026) */
+.analyse-trouv { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--doux, var(--tampon-pale)); }
+.analyse-trouv p { margin: 0 0 6px; }
+.analyse-trouv ul.lettre { margin: 0 0 4px; padding-left: 20px; font-size: 15px; }
