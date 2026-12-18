@@ -19,7 +19,9 @@
 //     propres: (el) => {} ou "<html>",    // les réglages propres à l’app, sous « Réglage de <l’app> » (facultatif;
 //                                         // une app qui garde ses réglages dans sa page met plutôt son propre titre après)
 //     notifications: true,                // seulement si l’app envoie des notifications (sur iPhone : écran d’accueil requis)
-//     effacer: async () => {},            // seulement si l’app a déjà une fonction serveur d’effacement testée et approuvée;
+//     effacer: async ({ apres }) => {},   // seulement si l’app a déjà une fonction serveur d’effacement testée et approuvée.
+//                                         // apres absent ou null : effacer tout de suite (« Effacer », ou « Annuler » au gratuit);
+//                                         // apres = date ISO : effacer à cette date, fin de la période payée (« Annuler » au payant);
 //                                         // sinon, l’effacement se demande par courriel (texte affiché d’emblée)
 //   });
 //   Reglages.oublier()                    // vide la mémoire (forfait, factures) : à appeler après un paiement
@@ -178,17 +180,31 @@
       if (a === "changer") {
         const z = $('[data-rg-zone="changer"]'); if (!z) return;
         const forfaits = etatForfait.paye || typeof o.forfaits === "function";
-        z.innerHTML = `<div class="rg-confirmer"><div class="rg-actions">${forfaits ? `<button type="button" class="rg-btn" data-rg-action="forfaits">Forfaits</button>` : ""}<button type="button" class="rg-btn" data-rg-action="annuler">Annuler</button></div><div data-rg-zone="annuler"></div></div>`;
+        // « Annuler » efface vraiment les données (Francois, 18 déc. 2026 : « Oui, efface-les ») : offert seulement si l'app
+        // fournit o.effacer (sa fonction serveur testée), ou au payant (l'abonnement s'arrête chez Stripe dans tous les cas).
+        const annuler = etatForfait.paye || typeof o.effacer === "function";
+        if (!forfaits && !annuler) { z.innerHTML = `<p class="rg-doux">${m.tu ? "Tu es" : "Vous êtes"} au forfait gratuit.</p>`; return; }
+        z.innerHTML = `<div class="rg-confirmer"><div class="rg-actions">${forfaits ? `<button type="button" class="rg-btn" data-rg-action="forfaits">Forfaits</button>` : ""}${annuler ? `<button type="button" class="rg-btn" data-rg-action="annuler">Annuler</button>` : ""}</div><div data-rg-zone="annuler"></div></div>`;
         return;
       }
       if (a === "forfaits") return etatForfait.paye ? ouvrirPortail(b) : o.forfaits();
       if (a === "annuler") {
-        const perte = `${m.tu ? "Toutes tes" : "Toutes vos"} données ${esc(m.de)} seront perdues, sans retour possible. ${m.tu ? "Télécharge" : "Téléchargez"} une copie avant, dans Confidentialité.`;
+        const perte = typeof o.effacer === "function"
+          ? `${m.tu ? "Toutes tes" : "Toutes vos"} données ${esc(m.de)} seront perdues, sans retour possible. ${m.tu ? "Télécharge" : "Téléchargez"} une copie avant, dans Confidentialité.`
+          : `${maj(m.tes)} données ${esc(m.de)} restent; pour les effacer, ${m.tu ? "écris" : "écrivez"} à ${COURRIEL}.`;
         return confirmer($('[data-rg-zone="annuler"]'),
           etatForfait.paye
             ? `${maj(m.ton)} forfait reste actif jusqu’au ${esc(etatForfait.fin || "dernier jour payé")}. Ensuite, ${perte.charAt(0).toLowerCase() + perte.slice(1)} ${m.tu ? "Tu confirmeras" : "Vous confirmerez"} sur la page sécurisée de Stripe.`
             : perte,
-          "Annuler", () => (etatForfait.paye ? ouvrirPortail(b) : (location.href = lienCompte)));
+          "Annuler", async () => {
+            // o.effacer({ apres }) : apres = null → effacer maintenant; apres = date ISO → l'app efface à cette date (fin de la période payée)
+            if (typeof o.effacer === "function") {
+              try { await o.effacer({ apres: etatForfait.paye ? (etatForfait.finIso || null) : null }); }
+              catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); return; }
+            }
+            if (etatForfait.paye) return ouvrirPortail(b);
+            memoire = {}; location.href = lienCompte;   // au compte : retirer l'accès de l'app
+          });
       }
       if (a === "deconnexion") {
         try { HoldingAI.deconnexion(); } catch (err) { /* rien */ }
@@ -263,7 +279,7 @@
         ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Reprendre</button></div>`
         : `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="changer">Changer</button></div><div data-rg-zone="changer"></div>`}`;
     // « Changer » (Francois, 17 déc. 2026) : on y change de forfait ou on annule. Annuler dit clairement que les données sont perdues.
-    etatForfait = { paye, fin };
+    etatForfait = { paye, fin, finIso: f.fin_periode || null };
 
     if (!paye) {
       bloc("factures").innerHTML = `<h2>Facturation</h2><p class="rg-doux">${esc(m.expliqueFacturesGratuit)}</p><p>Aucun paiement : ${esc(m.gratuit)}</p><p class="rg-avis" role="status" data-rg-avis="factures"></p>`;

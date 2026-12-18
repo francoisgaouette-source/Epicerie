@@ -3879,6 +3879,27 @@
       : et.type === "essai" ? `<p class="compte-forfait">Essai gratuit : <b>${et.jours} jour${et.jours > 1 ? "s" : ""}</b> restant${et.jours > 1 ? "s" : ""}.${proprio ? ` <a class="btn small" href="${lienAchat()}" target="_blank" rel="noopener">Acheter · ${PRIX}</a>` : ""}</p>`
       : et.type === "termine" ? `<p class="compte-forfait fini">L'essai est terminé.${proprio ? ` <a class="btn small" href="${lienAchat()}" target="_blank" rel="noopener">Acheter · ${PRIX}</a>` : ""}</p>` : "";
   }
+  // « Effacer » (Confidentialité) et « Annuler » (Mon forfait) du Réglage commun (Francois, 18 décembre 2026 : « Oui, efface-les »).
+  // Seul au foyer : le foyer et tout son contenu disparaissent (public.effacer_mes_donnees). Avec d'autres membres : on quitte
+  // le foyer, ses données restent aux autres. opts.apres (date de fin d'un forfait payé) : l'effacement attend cette date.
+  async function effacerMesDonnees(opts) {
+    const apres = opts && opts.apres ? opts.apres : null;
+    const fid = state.foyer && state.foyer.id;
+    const seul = !(state.membres && state.membres.length > 1);
+    if (fid && seul && !apres) {   // les photos d'abord, tant que le foyer existe (règles du stockage)
+      try {
+        const fichiers = [];   // fid/dossier/AAAA-MM/xxx.jpg : on descend dans chaque dossier
+        const parcourir = async (pre, prof) => { const { data } = await sb.storage.from("photos").list(pre, { limit: 1000 });
+          for (const o of data || []) { if (o.id) fichiers.push(pre + "/" + o.name); else if (prof < 4) await parcourir(pre + "/" + o.name, prof + 1); } };
+        await parcourir(fid, 0);
+        for (let i = 0; i < fichiers.length; i += 100) await sb.storage.from("photos").remove(fichiers.slice(i, i + 100));
+      } catch (e) { /* on efface quand même */ }
+    }
+    const { data: r, error } = await sb.rpc("effacer_mes_donnees", { p_apres: apres });
+    if (error) throw error;
+    if (!opts) { status(r === "quitte" ? "Vous avez quitté le foyer. Ses données restent aux autres membres." : "Vos données du Commis sont effacées."); setTimeout(() => location.reload(), 1500); }
+    return r;
+  }
   $("#open-compte").addEventListener("click", () => {
     const ouvrir = $("#compte").hidden; fermerPanneaux("#compte");
     $("#compte").hidden = false; scrollTo(0, 0);
@@ -3887,7 +3908,8 @@
       // Le bloc commun des Réglages (reglages.js, etabli-reglages) : profil, forfait, factures, données, déconnexion
       if (window.Reglages) Reglages.monter($("#rg-communs"), { app: "le-commis", nom: "Le Commis", tu: false,
         notifications: true, // jeudi et 1er du mois : sur iPhone, l'écran d'accueil est requis (le bloc le dit)
-        base: { url: cfg.supabaseUrl, cle: cfg.supabaseAnonKey }, surDeconnexion: () => deconnecter() });
+        base: { url: cfg.supabaseUrl, cle: cfg.supabaseAnonKey }, surDeconnexion: () => deconnecter(),
+        effacer: effacerMesDonnees });
     }
   });
   $("#rg-rappel").addEventListener("click", () => { $("#compte").hidden = true; $("#open-rappel").click(); });
