@@ -9,7 +9,7 @@ const SITES = {
 // Pour tester sur l'adresse workers.dev : ?hote=lecommis.ai ou ?hote=console.letabli.ai (mémorisé dans un témoin)
 const TEST = /\.workers\.dev$|^localhost$/;
 
-const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://lefanion.ai https://gandliltstmtfsmsjaew.supabase.co; connect-src 'self' https://lefanion.ai https://iuoaiambosdpsvsymupz.supabase.co https://yeunemayvjikivhykzjg.supabase.co https://gandliltstmtfsmsjaew.supabase.co https://inhheqccvhwybmcdboip.supabase.co https://jdgflxesnaiumxodrkzd.supabase.co https://wuvpckyktoukttkbdzql.supabase.co https://wwakxuzuhmdmweluafiz.supabase.co https://ptfnaoqmzslteegvjrwc.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
+const CSP_CONSOLE = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://lefanion.ai https://gandliltstmtfsmsjaew.supabase.co; connect-src 'self' https://lefanion.ai https://iuoaiambosdpsvsymupz.supabase.co https://yeunemayvjikivhykzjg.supabase.co https://ziexohcbdaisjosfqxwi.supabase.co https://gandliltstmtfsmsjaew.supabase.co https://inhheqccvhwybmcdboip.supabase.co https://jdgflxesnaiumxodrkzd.supabase.co https://wuvpckyktoukttkbdzql.supabase.co https://wwakxuzuhmdmweluafiz.supabase.co https://ptfnaoqmzslteegvjrwc.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
   // Aperçus des animations à approuver (onglet Comptes) : seulement les apps de L'Établi
   "frame-src https://app.lefanion.ai https://app.lechange.ai https://app.legousset.ai https://app.lepourquoi.ai https://app.lecommis.ai https://app.leseuil.ai https://app.leplumeau.ai https://app.levestibule.ai https://app.letiroir.ai https://app.lavoute.ai https://app.ladonne.ai https://app.lanostalgie.ai https://app.lescale.ai https://app.ledebours.ai;";
 
@@ -156,6 +156,32 @@ async function envoyer(request, env) {
 // Cloudflare peut retirer le « +code » de l'enveloppe : on regarde aussi les en-têtes, et l'aiguillage retrouve le code.
 // Depuis le 13 décembre 2026, la nouvelle adresse est recus+<code>@in.letabli.ai : le sous-domaine reste chez Cloudflare
 // quand letabli.ai passe à Google Workspace. L'ancienne adresse marche tant que le MX de letabli.ai pointe ici.
+// Ajouter au Commis par courriel (Francois, 18 décembre 2026) : liste d'épicerie ou recette, lue par Catherine (fonction « ajout-courriel »).
+// ajouter@lecommis.ai va à la vraie base; ajouter-beta@lecommis.ai à la base d'essai du bêta, sans courriel de réponse (rien ne part du bêta).
+// Ni copie dans la boîte personnelle ni console : c'est une commande, pas une conversation. Secret AJOUT_SECRET, le même dans les deux bases.
+const AJOUT_COMMIS = { "ajouter@lecommis.ai": "https://gandliltstmtfsmsjaew.supabase.co", "ajouter-beta@lecommis.ai": "https://ziexohcbdaisjosfqxwi.supabase.co" };
+async function ajouterCommis(message, env, a) {
+  const auto = /auto-(generated|replied|notified)/i.test(message.headers.get("auto-submitted") || "") || /^(no-?reply|mailer-daemon|postmaster|bounces?)[+@.-]/i.test(message.from || "");
+  if (auto) return;
+  if (!env.AJOUT_SECRET) return message.setReject("Cette adresse ne reçoit pas encore de courriels. Réessayez bientôt.");
+  if (message.rawSize > 12 * 1024 * 1024) return message.setReject("Courriel trop gros : 12 Mo au plus.");
+  const brut = await new Response(message.raw).arrayBuffer();
+  let d = null;
+  try {
+    const r = await fetch(`${AJOUT_COMMIS[a]}/functions/v1/ajout-courriel`, { method: "POST", body: brut, headers: { "Content-Type": "message/rfc822", "X-Ajout-Secret": env.AJOUT_SECRET } });
+    d = await r.json().catch(() => null);
+    if (!r.ok) console.error("Ajout au Commis :", r.status, JSON.stringify(d).slice(0, 300));
+  } catch (e) { console.error("Ajout au Commis injoignable :", String(e && e.message || e)); }
+  if (d && d.ignore) { console.log("Ajout au Commis ignoré :", d.ignore); return; }
+  const reponse = d && d.reponse ? d.reponse : { sujet: "Le Commis : réessayez", texte: "Catherine n'a pas pu lire votre message. Réessayez dans un moment." };
+  if (a !== "ajouter@lecommis.ai" || !env.EMAIL) return;   // bêta : rien ne part
+  const id = message.headers.get("message-id");
+  try {
+    await env.EMAIL.send({ from: { email: a, name: "Catherine du Commis" }, to: message.from, subject: reponse.sujet, text: reponse.texte + "\n\nCatherine\nLe Commis",
+      ...(id ? { headers: { "In-Reply-To": id, "References": id } } : {}) });
+  } catch (e) { console.error("Réponse non envoyée :", String(e && e.message || e)); }
+}
+
 const pourAiguillage = (message) => /^recus(\+[a-z0-9]{8})?@(in\.)?letabli\.ai$/i.test(message.to || "");
 async function aiguiller(message, env) {
   if (!env.AIGUILLAGE) return message.setReject("Cette adresse ne reçoit pas encore de courriels. Réessayez bientôt.");
@@ -209,6 +235,8 @@ function appFermee(path) {
 
 export default {
   async email(message, env, ctx) {
+    const pour = String(message.to || "").toLowerCase();
+    if (AJOUT_COMMIS[pour]) return ajouterCommis(message, env, pour);
     if (pourAiguillage(message)) return aiguiller(message, env);
     await recevoir(message, env);
   },
