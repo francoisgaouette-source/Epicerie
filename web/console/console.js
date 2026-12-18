@@ -741,14 +741,29 @@
     const p = f.membres.find((m) => m.role === "proprio") || f.membres[0] || {};
     return `<span class="nom">${esc(f.nom)}</span><small>${esc([p.nom, tel(p.telephone), p.email].filter(Boolean).join(", "))}</small>`;
   };
+  // Familles et abonnements du Commis : la date de fin, ceux à relancer, combien d’essais deviennent payants, l’argent reçu
+  const finFamille = (f, e) => e.cle === "paye" ? (e.mot === "À vie" ? "aucune" : jour(f.paye_jusqua)) : e.cle === "essai" ? jour(f.essai_fin) : jour(t(f.paye_jusqua) > t(f.essai_fin) ? f.paye_jusqua : f.essai_fin);
+  function resumeFamilles(fo, paiements) {
+    const fondateur = (f) => new Date(t(f.paye_jusqua)).getFullYear() >= 2090;
+    const bientot = fo.filter(({ f, e }) => e.cle === "essai" && t(f.essai_fin) - Date.now() <= 7 * JOUR).sort((a, b) => t(a.f.essai_fin) - t(b.f.essai_fin));
+    const jugees = fo.filter(({ f, e }) => !fondateur(f) && (e.cle !== "essai" || t(f.paye_jusqua))), payants = jugees.filter(({ f }) => t(f.paye_jusqua));
+    const recus = (paiements || []).filter((p) => p.montant), devise = (recus[0] || {}).devise || "cad", debutMois = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+    const somme = (l) => l.reduce((n, p) => n + (Number(p.montant) || 0), 0);
+    return chiffres([[jugees.length ? `${payants.length} sur ${jugees.length}` : "—", jugees.length ? "essais devenus payants" : "aucun essai terminé encore"],
+        [esc(argent(somme(recus.filter((p) => t(p.cree) >= debutMois)), devise)), "reçus ce mois-ci"], [esc(argent(somme(recus), devise)), "reçus depuis le début"]]) +
+      (bientot.length ? `<p class="note"><b>Essai qui finit dans 7 jours ou moins :</b> ${bientot.map(({ f, e }) => `${esc(f.nom)} (${esc(e.detail)}, le ${esc(jour(f.essai_fin))})`).join(" · ")}. Un bon moment pour leur écrire.</p>`
+        : `<p class="note">Aucun essai ne finit dans les 7 prochains jours.</p>`);
+  }
   function vueCommis(d) {
     const c = d.commis, fo = c.foyers.map((f) => ({ f, e: forfaitCommis(f) }));
     const nb = (cle) => fo.filter((x) => x.e.cle === cle).length;
     const q = c.questions.filter((x) => x.app === "commis");
-    return `<section class="section">${chiffres([[fo.length, fo.length > 1 ? "foyers inscrits" : "foyer inscrit"], [nb("essai"), "en essai"], [nb("paye"), "avec forfait"], [nb("fini"), "terminés"], [fo.filter((x) => Date.now() - t(x.f.cree) < 7 * JOUR).length, "nouveaux depuis 7 jours"]])}</section>` +
-      section("Foyer et forfait", "Chaque foyer a 30 jours d'essai, puis un forfait de 12 mois. Un paiement Stripe active le foyer tout seul ; les gestes ci-dessous servent aux exceptions.",
-        table([{ t: "Foyer" }, { t: "Inscrit" }, { t: "Forfait" }, { t: "Membres", n: 1 }, { t: "Produits", n: 1 }, { t: "Dernière activité" }, { t: "Geste" }],
-          fo.map(({ f, e }) => [celluleFoyer(f), esc(jour(f.cree)), `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, f.membres.length, f.produits, esc(ilYA(f.activite)),
+    return `<section class="section">${chiffres([[fo.length, fo.length > 1 ? "familles inscrites" : "famille inscrite"], [nb("essai"), "en essai"], [nb("paye"), "abonnées"], [nb("fini"), "terminées"], [fo.filter((x) => Date.now() - t(x.f.cree) < 7 * JOUR).length, "nouvelles depuis 7 jours"]])}</section>` +
+      // « Familles et abonnements » (Francois, 18 décembre 2026 : « je ne comprends pas » ; « Tous les 5 » ajouts)
+      section("Familles et abonnements", "Chaque famille a 30 jours d’essai gratuit. Quand elle paie, son abonnement d’un an s’ouvre tout seul. Les boutons servent seulement aux cas spéciaux.",
+        resumeFamilles(fo, c.paiements) +
+        table([{ t: "Famille" }, { t: "État" }, { t: "Fin" }, { t: "Dernière utilisation" }, { t: "Membres", n: 1 }, { t: "Produits", n: 1 }, { t: "Inscrite" }, { t: "Geste" }],
+          fo.map(({ f, e }) => [celluleFoyer(f), `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, esc(finFamille(f, e)), f.activite ? esc(ilYA(f.activite)) : "jamais", f.membres.length, f.produits, esc(jour(f.cree)),
             `<div class="gestes"><button class="lien" data-foyer="${esc(f.id)}" data-geste="essai">Prolonger</button><button class="lien" data-foyer="${esc(f.id)}" data-geste="activer">Activer</button>${t(f.paye_jusqua) > Date.now() ? `<button class="lien" data-foyer="${esc(f.id)}" data-geste="retirer">Retirer</button>` : ""}</div>`]),
           "Aucun foyer inscrit pour l'instant.")) +
       section("Paiement reçu", "", table([{ t: "Client" }, { t: "Foyer" }, { t: "Reçu" }, { t: "Montant", n: 1 }, { t: "État" }],
@@ -2352,10 +2367,11 @@
   // 16 décembre 2026 (Francois) : « Envois » et « Problèmes » séparés, « Idées » ajoutées; le catalogue porte le nom de son contenu
   // (Le Fanion : Terrains et Jeux; La Donne : Jeux; les autres : Catalogue)
   // Opérations (Francois, 16 décembre 2026) : Trouvailles fusionnées dans Idées, Textes ajoutés; Production regroupe le catalogue (Terrains, Jeux…) et les Sources
-  const OPS_COMMUNES = [["envois", "Envoi"], ["problemes", "Problème"], ["idees", "Idée"], ["textes", "Texte"], ["animations", "Animation"], ["production", "Production"]];
-  const opsDe = () => OPS_COMMUNES;
+  const OPS_COMMUNES = [["envois", "Envoi"], ["problemes", "Problème"], ["idees", "Idée"], ["textes", "Texte"], ["animations", "Animation"]];
+  // « Production » retirée : ses pastilles (Catalogue, Terrain, Jeu, Source) sont sur la même ligne que les autres (Francois, 18 décembre 2026)
+  const opsDe = (k) => [...OPS_COMMUNES, ...prodDe(k)];
   const prodDe = (k) => [...(k === "fanion" ? [["catalogue", "Terrain"], ["jeux", "Jeu"]] : k === "donne" ? [["catalogue", "Jeu"]] : [["catalogue", "Catalogue"]]), ["sources", "Source"]];
-  const ANCIENS_OPS = { trouvailles: ["idees"], catalogue: ["production", "catalogue"], jeux: ["production", "jeux"], sources: ["production", "sources"] };
+  const ANCIENS_OPS = { trouvailles: ["idees"], production: ["catalogue"] };
   const OUVERTS = ["recue", "etudiee", "prevue"];
   const A_TRAITER = ["recu", "banque", "creation", "produit"];
   function donneesOps(k) {
@@ -2386,12 +2402,14 @@
     if (deja && ANCIENS_OPS[deja]) { const [o, sous] = ANCIENS_OPS[deja]; etat.ops[k] = o; if (sous) (etat.opsProd = etat.opsProd || {})[k] = sous; return o; }
     if (deja) return deja;
     // La première pastille qui a quelque chose à faire
-    const p = opsDe(k).find(([x]) => x !== "envois" && nb[x] > 0);
+    const p = opsDe(k).find(([x]) => x !== "envois" && !(k === "fanion" && x === "catalogue") && nb[x] > 0);
     return p ? p[0] : "envois";
   }
   const pillsOps = (k, o, nb) => `<div class="filtres" role="group" aria-label="Opérations de ${esc(nomApp[k] || k)}">${opsDe(k).map(([x, m]) => {
-    const n = nb && nb[x] != null ? ` (${nb[x]})` : "";
-    return `<button class="filtre" type="button" data-ops="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
+    const n = nb && nb[x] != null && !(k !== "fanion" && x === "sources") ? ` (${nb[x]})` : "";
+    return k === "fanion" && x === "catalogue" // Terrain du Fanion : sa propre page, comme avant
+      ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}${n}</button>`
+      : `<button class="filtre" type="button" data-ops="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
   // Les sous-pastilles de Production; Terrains du Fanion ouvre la page des terrains, comme avant
   const pillsProd = (k, o, nb) => `<div class="filtres" role="group" aria-label="Production de ${esc(nomApp[k] || k)}">${prodDe(k).map(([x, m]) => {
     const n = nb && nb[x] != null && !(k !== "fanion" && x === "sources") ? ` (${nb[x]})` : "";
@@ -2399,7 +2417,7 @@
       ? `<button class="filtre" type="button" data-vue="terrains" aria-pressed="${o === x}">${m}${n}</button>`
       : `<button class="filtre" type="button" data-ops-prod="${x}" data-app="${esc(k)}" aria-pressed="${o === x}">${m}${n}</button>`; }).join("")}</div>`;
   function sectionOperations(k) {
-    const { trouv, an, nb, qs, idees, jeux } = donneesOps(k), o0 = choixOps(k, nb), o = opsDe(k).some(([x]) => x === o0) ? o0 : "envois";
+    const { trouv, an, nb, qs, idees, jeux } = donneesOps(k), o0 = choixOps(k, nb), o = opsDe(k).some(([x]) => x === o0) && !(k === "fanion" && o0 === "catalogue") ? o0 : "envois";
     const sousProd = () => { const v = (etat.opsProd || {})[k]; if (prodDe(k).some(([x]) => x === v) && !(k === "fanion" && v === "catalogue")) return v;
       return k === "fanion" ? (nb.jeux > 0 ? "jeux" : "sources") : "catalogue"; };
     const d0 = etat.d || {};
