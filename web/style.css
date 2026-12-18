@@ -1379,3 +1379,4 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .env-texte p{margin:0 0 8px;white-space:pre-wrap}
 .env-gestes .btn{min-width:96px}
 @media (max-width:520px){.env-gestes{width:100%}.env-gestes .btn{flex:1;min-width:0}}
+#recettes-envoyees[hidden]{display:none}

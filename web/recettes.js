@@ -481,6 +481,8 @@
       const fini = await Promise.race([p.then(() => true), new Promise((r) => setTimeout(r, 1500, false))]);
       if (!fini) p.then(() => { if (["biblio", "mes", "fiche"].includes(S.ecran)) afficher(); });
     }
+    // La carte des recettes reçues ne paraît qu'à l'accueil de Recette : « Accepter » ouvre la préparation en haut de la page (18 décembre 2026 : « il ne se passe rien »)
+    const env = document.getElementById("recettes-envoyees"); if (env) env.hidden = S.ecran !== "biblio";
     const maison = aLaMaison();
     box.innerHTML = S.ecran === "fiche" ? vueFiche(maison) : S.ecran === "mes" ? vueMes(maison) : S.ecran === "ajout" ? vueAjout() : S.ecran === "editer" ? vueEditer() : vueBiblio(maison);
   }
@@ -592,7 +594,7 @@
     monter(c) { ctx = c; brancher(); },
     ouvrir(id) { if (id) ouvrirFiche(id); else aller("biblio"); },
     // Accepter une recette reçue par courriel : Catherine la met en fiche, la personne la vérifie puis la garde
-    lireEnvoi(id) { S.envoi = id; S.ecran = "ajout"; return lire("envoi", async () => ({ envoi: id })); },
+    lireEnvoi(id) { S.envoi = id; S.ecran = "ajout"; scrollTo(0, 0); return lire("envoi", async () => ({ envoi: id })); },
     rafraichir() { if (document.getElementById("v-recettes") && !document.getElementById("v-recettes").hidden) afficher(); },
     oublierFavoris() { favoris = new Set(); journal = []; perso = []; assembler(); favorisCharges = false; },
   };
