@@ -25,7 +25,11 @@
 
   async function charger() {
     if (catalogue) return catalogue;
-    if (!chargement) chargement = fetch("recettes.json").then((r) => r.json()).then((d) => { base = (d.recettes || []).filter((x) => x.etat === "publie"); return assembler(); });
+    // Les 25 recettes du fichier, puis celles publiées depuis la console (recettes_catalogue, Francois, 18 décembre 2026)
+    if (!chargement) chargement = Promise.all([fetch("recettes.json").then((r) => r.json()),
+      Promise.resolve(ctx.sb.from("recettes_catalogue").select("fiche").order("publie_le", { ascending: false })).then(({ data }) => data || [], () => [])])
+      .then(([d, pub]) => { const fichier = (d.recettes || []).filter((x) => x.etat === "publie"), ids = new Set(fichier.map((x) => x.id));
+        base = pub.map((x) => x.fiche).filter((f) => f && f.id && f.titre && !ids.has(f.id)).concat(fichier); return assembler(); });
     return chargement;
   }
   // Les recettes du foyer (table recettes_foyer) d'abord, puis celles du Commis
