@@ -241,11 +241,12 @@
       <div class="rc-soir-btns"><button class="btn" type="button" data-rc-onfait="${esc(r.id)}">Choisir</button>${L.length > 1 ? `<button class="btn ghost" type="button" data-rc-autre="${esc(r.id)}">Changer</button>` : ""}</div></div>`);
   }
 
-  const mesRecettes = () => catalogue.filter((r) => r.perso || favoris.has(r.id));
+  // Mon carnet : seulement les favoris (Francois, 18 décembre 2026 : « c'est seulement quand je choisis Favori qu'elle va dans Mon carnet »)
+  const mesRecettes = () => catalogue.filter((r) => favoris.has(r.id));
   function vueMes(maison) {
     const fs = mesRecettes();
     return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recette</button><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div><h2>Mon carnet</h2>
-      <p class="hint">Vos recettes et vos favoris : tout le foyer les voit.</p>
+      <p class="hint">Vos recettes favorites : tout le foyer les voit.</p>
       ${fs.length ? `<ul class="rc-res">${fs.map((r) => carte(r, analyse(r, maison))).join("")}</ul>` : `<div class="rc-vide"><p>Touchez ☆ sur une recette pour la garder ici, ou ajoutez la vôtre.</p></div>`}`;
   }
 
@@ -309,7 +310,7 @@
     const r = versFiche(data); perso = [r].concat(perso.filter((x) => x.id !== r.id)); assembler();
     // Une recette reçue par courriel : le foyer l'a acceptée (elle sort de la carte « Recette reçue par courriel »)
     if (b.envoi) { try { await ctx.sb.rpc("decider_recette_envoyee", { p_id: b.envoi, p_decision: "garde" }); } catch (e) { /* rien */ } if (ctx.surEnvoi) ctx.surEnvoi(); }
-    S.brouillon = null; S.erreur = ""; ouvrirFiche(r.id); ctx.status("Gardée dans Mon carnet, pour tout le foyer.");
+    S.brouillon = null; S.erreur = ""; ouvrirFiche(r.id); ctx.status("Gardée avec les recettes, pour tout le foyer. Touchez ☆ Favori pour la mettre dans Mon carnet.");
   }
   async function supprimer(r) {
     if (!confirm(`Supprimer « ${r.titre} » pour tout le foyer? On ne pourra pas la reprendre.`)) return;
