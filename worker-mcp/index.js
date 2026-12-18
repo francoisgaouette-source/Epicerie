@@ -9,10 +9,10 @@ const CONSOLE = "https://console.letabli.ai/";
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: {
   "Content-Type": "application/json", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
 
-const RESSOURCE = { resource: `${BASE}/mcp`, authorization_servers: [BASE], scopes_supported: ["console.lire"],
+const RESSOURCE = { resource: `${BASE}/mcp`, authorization_servers: [BASE], scopes_supported: ["console.lire", "console.proposer"],
   bearer_methods_supported: ["header"], resource_name: "Console de L'Établi" };
 const SERVEUR = { issuer: BASE, authorization_endpoint: `${BASE}/authorize`, token_endpoint: `${BASE}/token`,
-  registration_endpoint: `${BASE}/register`, scopes_supported: ["console.lire"], response_types_supported: ["code"],
+  registration_endpoint: `${BASE}/register`, scopes_supported: ["console.lire", "console.proposer"], response_types_supported: ["code"],
   grant_types_supported: ["authorization_code", "refresh_token"], code_challenge_methods_supported: ["S256"],
   token_endpoint_auth_methods_supported: ["none"], authorization_response_iss_parameter_supported: true };
 

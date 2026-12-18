@@ -3818,7 +3818,7 @@
     infra: [["infra", "État des apps"], ["infra-envois", "Envoi"], ["infra-courriels", "Courriel reçu"], ["infra-ou", "Où vit chaque app"]],
     contenu: [["contenu", "Animation"], ["textes", "Texte"], ["standards", "Standard"]], // « Apps » déplacé dans Communication › Idée › Nouvelle app (Francois, 16 décembre 2026)
     gtm: [["gtm", "Campagne"], ["agents", "Agent"], ["viralite", "Viralité"]], // Agents (Francois, 15 décembre 2026); Bêta en direct est sur Applications
-    soutien: [["courriels", "Courriel"], ["idees", "Idée"], ["trouvailles", "Trouvaille"], ["problemes", "Problème"], ["beta", "Bêta"]], // Trouvaille déplacée de La Vigie (Francois, 17 décembre 2026) // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
+    soutien: [["courriels", "Courriel"], ["idees", "Idée"], ["trouvailles", "Trouvaille"], ["echanges", "Échanges"], ["problemes", "Problème"], ["beta", "Bêta"]], // Trouvaille déplacée de La Vigie (Francois, 17 décembre 2026) // Bêta ajouté (Francois, 12 décembre 2026); ce qui attend un geste est dans À faire
     // La Vigie : une seule page, sans onglets (Missions, Découvertes, Trouvailles, Sources; Francois, 12 décembre 2026)
     finance: [["finance", "Sommaire"], ["revenus", "Revenu"], ["couts", "Coût"]],
   };
@@ -3844,7 +3844,7 @@
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
     crm: "", // phrase retirée (Francois, 12 décembre 2026)
     atraiter: "Tout ce qui arrive : courriels, idées, trouvailles, problèmes et avis des testeurs. Ce qui est traité sort de la liste.",
-    courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "",
+    courriels: "Les courriels reçus aux adresses de L’Établi.", idees: "Idées des membres et nouveautés.", trouvailles: "", echanges: "Les dossiers de ChatGPT, de Claude et les vôtres : propositions, analyses, objections et décisions. Vous seul approuvez.",
     problemes: "Questions et problèmes signalés par les membres dans les apps.",
     beta: "Les commentaires des testeurs : leurs avis de vive voix et ce qu’ils envoient depuis un bêta.",
     aiguillage: "Les courriels envoyés aux adresses recus+…@letabli.ai, et les apps qui les reçoivent.",
@@ -3915,6 +3915,10 @@
     const erreurs = [["plumeau", d.plumeau], ["tiroir", d.tiroir], ["gousset", d.gousset], ["seuil", d.seuilvoute], ["holdingai", d.compte]]
       .filter(([, x]) => x && x.erreur).map(([k, x]) => ({ app: k, sorte: "Erreur", raison: "Données illisibles", detail: x.erreur, geste: "Réessayer", vue: "actualiser" }));
     if ((d.compte || {}).idees_erreur) erreurs.push({ app: "holdingai", sorte: "Erreur", raison: "Messages de la petite fenêtre commune illisibles", detail: d.compte.idees_erreur, geste: "Réessayer", vue: "actualiser" });
+    // Échanges : les propositions soumises à la décision de Francois (Francois, 18 décembre 2026)
+    const C = collabPret();
+    for (const p of C ? C.propositions.filter((x) => x.statut === "a_approuver") : []) r.push({ app: p.app || "holdingai", sorte: SORTES_PROP[p.sorte] || "Proposition", raison: p.titre,
+      detail: `Proposé par ${AUTEURS[p.auteur] || p.auteur}. ${pl(contribsDe(C, "proposition", p.id).length, "contribution", "contributions")} au dossier.`, gestes: `<button class="btn" data-collab-ouvrir="${esc(p.id)}">Ouvrir</button>` });
     const garde = (x) => appSeule ? x.app === appSeule : !etat.app || x.app === etat.app;
     const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison">${x.sorte ? `<span class="sorte">${esc(x.sorte)}</span>` : ""}<b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.gestes ? x.gestes : `${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}`}</div></div>`;
     for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", sorte: "Erreur", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir", vue: "taches" });
@@ -4018,6 +4022,66 @@
     ["https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG", "Engins", "Chaque engin en carte, selon son état."]];
   const sectionTableaux = () => section("Tableau blanc", "Mis à jour chaque matin. Chacun s’ouvre dans Claude.",
     `<div class="tuiles">${TABLEAUX.map(([url, mot, det]) => `<a class="tuile tuile-lien" href="${url}" target="_blank" rel="noopener noreferrer"><span class="tuile-mot">${esc(mot)}</span><small>${esc(det)}</small></a>`).join("")}</div>`);
+  // ---------- Échanges (Francois, 18 décembre 2026) : « une seule console, plusieurs intelligences, un seul décideur ».
+  // ChatGPT (MCP) et Claude proposent, analysent et se répondent; Francois lit, commente et décide (action « collab »).
+  let COLLAB = null;
+  const AUTEURS = { chatgpt: "ChatGPT", claude: "Claude", francois: "Francois" };
+  const SORTES_PROP = { idee: "Idée", recommandation: "Recommandation", cahier: "Cahier des charges", animation: "Scénario d’animation", mandat: "Mandat" };
+  const SORTES_CONTRIB = { commentaire: "Commentaire", analyse: "Analyse", objection: "Objection", recommandation: "Recommandation", avancement: "Avancement", decision: "Décision" };
+  const ETATS_PROP = [["a_approuver", "À approuver"], ["ouverte", "En discussion"], ["approuvee", "Approuvée"], ["realisee", "Réalisée"], ["refusee", "Refusée"], ["retiree", "Retirée"]];
+  async function chargerCollab() {
+    COLLAB = { en: true };
+    try { COLLAB = await appel({ action: "collab" }); } catch (e) { COLLAB = { erreur: e.message }; }
+    if (["echanges", "aujourdhui"].includes(etat.vue) || pageApp(etat.vue)) rendre();
+  }
+  const collabPret = () => { if (etat.role !== "proprio") return null; if (!COLLAB) setTimeout(chargerCollab, 0); return COLLAB && !COLLAB.en && !COLLAB.erreur ? COLLAB : null; };
+  const contribsDe = (C, cle, id) => C.contributions.filter((x) => x[cle] === id);
+  const ficheContrib = (x) => `<div class="contrib contrib-${esc(x.auteur)}"><p class="note"><b>${esc(AUTEURS[x.auteur] || x.auteur)}</b> · ${esc(SORTES_CONTRIB[x.sorte] || x.sorte)} · ${esc(moment(x.cree))}</p><div class="texte-dev">${esc(x.texte)}</div></div>`;
+  function vueEchanges() {
+    if (etat.role !== "proprio") return section("Échanges", "", `<p class="vide">Réservé au propriétaire de la console.</p>`);
+    const C = collabPret();
+    if (!C) return COLLAB && COLLAB.erreur ? section("Échanges", "", `<p class="vide alerte">${esc(COLLAB.erreur)}</p>`) : `<p class="charge">Lecture des échanges…</p>`;
+    const p = C.propositions.find((x) => x.id === etat.dossier);
+    if (p) {
+      const l = contribsDe(C, "proposition", p.id), decide = ["ouverte", "a_approuver"].includes(p.statut);
+      const gestes = decide ? `<button class="btn" type="button" data-collab-decider="${esc(p.id)}" data-geste="approuver">Approuver</button><button class="btn pale" type="button" data-collab-decider="${esc(p.id)}" data-geste="refuser">Refuser</button>`
+        : p.statut === "approuvee" ? `<button class="btn pale" type="button" data-collab-decider="${esc(p.id)}" data-geste="realisee">Marquer réalisée</button>` : "";
+      return `<p><button class="lien" data-collab-retour>← Tous les dossiers</button></p>` +
+        section(p.titre, `${SORTES_PROP[p.sorte] || p.sorte}${p.app ? " · " + (nomApp[p.app] || p.app) : ""} · proposé par ${AUTEURS[p.auteur] || p.auteur} le ${jour(p.cree)} · ${(ETATS_PROP.find(([k]) => k === p.statut) || [])[1] || p.statut}`,
+          `<div class="texte-dev">${esc(p.texte)}</div>` + (p.decision_note ? `<p class="note">Note de décision : ${esc(p.decision_note)}</p>` : "")) +
+        section("Historique", l.length ? `${pl(l.length, "contribution", "contributions")}, de la plus ancienne à la plus récente.` : "", l.length ? l.map(ficheContrib).join("") : `<p class="vide">Aucune contribution pour l’instant. Claude et ChatGPT peuvent analyser et répondre.</p>`) +
+        section("Votre contribution", "Ajoutée à l’historique; elle ne se modifie pas ensuite. Seul vous pouvez approuver ou refuser.",
+          `<form id="f-collab" data-id="${esc(p.id)}"><textarea id="in-collab" rows="4" maxlength="20000" placeholder="Votre commentaire, ou une question à ChatGPT ou à Claude…"></textarea><div class="gestes"><button class="btn pale" type="submit">Ajouter</button>${gestes}</div></form>`);
+    }
+    const blocs = ETATS_PROP.map(([k, mot]) => {
+      const l = C.propositions.filter((x) => x.statut === k); if (!l.length) return "";
+      return section(mot, "", table([{ t: "Dossier" }, { t: "Par" }, { t: "Contributions" }, { t: "Dernier échange" }], l.map((x) => [
+        `<button class="lien nom" data-collab-ouvrir="${esc(x.id)}">${esc(x.titre)}</button><small>${esc([SORTES_PROP[x.sorte] || x.sorte, x.app ? nomApp[x.app] || x.app : ""].filter(Boolean).join(" · "))}</small>`,
+        esc(AUTEURS[x.auteur] || x.auteur), String(contribsDe(C, "proposition", x.id).length), esc(moment(x.maj))]), ""));
+    }).join("");
+    const surTrouv = C.trouvailles.map((t) => { const l = contribsDe(C, "trouvaille", t.id); return section(`Trouvaille : ${t.titre || "sans titre"}`, pl(l.length, "contribution", "contributions"), l.map(ficheContrib).join("")); }).join("");
+    return (blocs || section("Dossiers", "", `<p class="vide">Aucun dossier pour l’instant. ChatGPT et Claude y déposeront leurs idées, recommandations, cahiers des charges, scénarios d’animation et mandats.</p>`)) + surTrouv;
+  }
+  $("#page").addEventListener("click", async (e) => {
+    const o = e.target.closest("[data-collab-ouvrir]"), r = e.target.closest("[data-collab-retour]"), d = e.target.closest("[data-collab-decider]");
+    if (o) { etat.vue = "echanges"; etat.dossier = o.dataset.collabOuvrir; etat.ajouterHistorique = true; rendre(); window.scrollTo({ top: 0 }); }
+    else if (r) { etat.dossier = null; rendre(); }
+    else if (d) {
+      const g = d.dataset.geste, p = (COLLAB.propositions || []).find((x) => x.id === d.dataset.collabDecider); if (!p) return;
+      const ok = await confirmer({ titre: g === "approuver" ? `Approuver « ${p.titre} »?` : g === "refuser" ? `Refuser « ${p.titre} »?` : `Marquer « ${p.titre} » réalisée?`,
+        texte: g === "approuver" ? "La proposition devient approuvée. Toute dépense ou mise en production demandera encore votre accord." : "La décision est ajoutée à l’historique du dossier.",
+        bouton: g === "approuver" ? "Approuver" : g === "refuser" ? "Refuser" : "Réalisée", raison: true, raisonMot: "Note (facultatif)", raisonExemple: "ex. oui, mais seulement pour Le Fanion" });
+      if (!ok) return;
+      try { await appel({ action: "collab.decider", proposition: p.id, geste: g, texte: ok.raison }); toast("Décision enregistrée."); } catch (err) { toast(err.message, true); }
+      chargerCollab();
+    }
+  });
+  $("#page").addEventListener("submit", async (e) => {
+    if (e.target.id !== "f-collab") return; e.preventDefault();
+    const t = $("#in-collab").value.trim(); if (!t) return;
+    try { await appel({ action: "collab.contribuer", proposition: e.target.dataset.id, texte: t }); toast("Contribution ajoutée."); } catch (err) { toast(err.message, true); return; }
+    chargerCollab();
+  });
   function vueDeveloppement() {
     if (etat.dev === undefined) { chargerDeveloppement(); return `<p class="charge">Lecture…</p>`; }
     const [dernier, ...avant] = etat.dev;
@@ -5728,7 +5792,7 @@
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(autreMarque && v === "applications" ? "" : DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, travail: (x) => vueTravail(x), applications: vueActivation, contenu: (x) => { const e = AN.etape; AN.etape = "publiee"; try { return vueContenu(x); } finally { AN.etape = e; } }, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Source", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
-      mosaika: vueMosaika, developpement: () => vueDeveloppement(), crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, trouvailles: () => vueTrouvailles(), problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      mosaika: vueMosaika, developpement: () => vueDeveloppement(), crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, trouvailles: () => vueTrouvailles(), echanges: () => vueEchanges(), problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";

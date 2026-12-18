@@ -3,7 +3,9 @@
 // Connexion OAuth 2.1 avec PKCE (S256) : ChatGPT s'inscrit (/register), Francois approuve dans la console (action « mcp.autoriser »),
 // puis ChatGPT échange le code contre un jeton (/token). On ne garde que l'empreinte (SHA-256) des codes et des jetons.
 // Niveau 1 : statuts et fonctions des apps, trouvailles (sans l'adresse de l'expéditeur), liste du matin. Jamais les briefs.
-// Rien n'est écrit dans la console à part le journal des appels; plafond de 200 appels par jour.
+// Échanges (Francois, 18 décembre 2026) : ChatGPT dépose des trouvailles et des propositions, commente les dossiers et soumet
+// une proposition à la décision de Francois. Il ne peut jamais approuver, dépenser ni publier : seul Francois décide, dans la console.
+// Plafonds : 200 appels par jour, dont au plus 30 dépôts (trouvailles, propositions, contributions).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -11,6 +13,7 @@ const BASE = "https://mcp.letabli.ai";
 const RESSOURCE = `${BASE}/mcp`;
 const CONSOLE = "https://console.letabli.ai";
 const PLAFOND_JOUR = 200;
+const PLAFOND_ECRITURES = 30;
 const DUREE_ACCES = 3600; // secondes
 const DUREE_RENOUV = 30 * 864e5; // millisecondes
 const REDIRECTIONS = [/^https:\/\/chatgpt\.com\/connector_platform_oauth_redirect$/, /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,120}$/];
@@ -52,7 +55,7 @@ async function nouveauxJetons(admin: SupabaseClient, uid: string, client_id: str
   const { error } = await admin.from("console_mcp_jetons").insert({ admin: uid, client_id, empreinte_acces: await empreinte(acces), empreinte_renouv: await empreinte(renouv),
     fin_acces: new Date(Date.now() + DUREE_ACCES * 1000).toISOString(), fin_renouv: new Date(Date.now() + DUREE_RENOUV).toISOString() });
   if (error) throw new Error(error.message);
-  return json({ access_token: acces, token_type: "Bearer", expires_in: DUREE_ACCES, refresh_token: renouv, scope: "console.lire" });
+  return json({ access_token: acces, token_type: "Bearer", expires_in: DUREE_ACCES, refresh_token: renouv, scope: "console.lire console.proposer" });
 }
 async function jeton(req: Request, admin: SupabaseClient) {
   const f = new URLSearchParams(await req.text());
@@ -92,7 +95,11 @@ async function estProprio(admin: SupabaseClient, uid: string) {
 }
 
 // ---------- Les outils (niveau 1, lecture seulement)
-type Outil = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; lancer: (a: Record<string, unknown>, admin: SupabaseClient) => Promise<unknown> };
+type Outil = { name: string; title: string; description: string; ecrit?: boolean; inputSchema: Record<string, unknown>; lancer: (a: Record<string, unknown>, admin: SupabaseClient) => Promise<unknown> };
+const texte = (v: unknown, nom: string, max: number) => { const t = String(v ?? "").trim(); if (!t) throw new Error(`« ${nom} » est requis.`); if (t.length > max) throw new Error(`« ${nom} » dépasse ${max} caractères.`); return t; };
+const SORTES = ["idee", "recommandation", "cahier", "animation", "mandat"];
+const CONTRIBUTIONS = ["commentaire", "analyse", "objection", "recommandation"];
+const appOuRien = (v: unknown) => { if (v === undefined || v === null || v === "") return null; const k = String(v); if (!APPS.includes(k)) throw new Error("App inconnue."); return k; };
 const entier = (v: unknown, min: number, max: number, defaut: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : defaut; };
 const OUTILS: Outil[] = [
   { name: "lister_apps", title: "Lister les apps de L'Établi",
@@ -138,8 +145,99 @@ const OUTILS: Outil[] = [
       return { trouvailles: (data || []).map((t) => ({ ...t, texte: String(t.texte || "").slice(0, 1500),
         liens: ((t.liens || []) as { url: string; titre?: string }[]).slice(0, 5).map((l) => ({ url: l.url, titre: l.titre })) })) };
     } },
+  { name: "lire_propositions", title: "Lire les propositions et leur état",
+    description: "Les dossiers d'échange de la console : idées, recommandations, cahiers des charges, scénarios d'animation et mandats proposés par ChatGPT, Claude ou Francois, avec leur état (ouverte, a_approuver, approuvee, refusee, realisee, retiree) et le nombre de contributions. Pour suivre l'avancement de vos propositions, filtrez par auteur « chatgpt ».",
+    inputSchema: { type: "object", properties: {
+      statut: { type: "string", enum: ["ouverte", "a_approuver", "approuvee", "refusee", "realisee", "retiree"] },
+      auteur: { type: "string", enum: ["chatgpt", "claude", "francois"] },
+      app: { type: "string", enum: APPS }, limite: { type: "integer", minimum: 1, maximum: 50, default: 20 } }, additionalProperties: false },
+    lancer: async (a, admin) => {
+      let q = admin.from("console_propositions").select("id, cree, maj, auteur, sorte, app, titre, statut, decision_le, decision_note").order("maj", { ascending: false }).limit(entier(a.limite, 1, 50, 20));
+      if (a.statut) q = q.eq("statut", String(a.statut));
+      if (a.auteur) q = q.eq("auteur", String(a.auteur));
+      if (a.app) q = q.eq("app", appOuRien(a.app));
+      const { data, error } = await q; if (error) throw new Error(error.message);
+      const ids = (data || []).map((p) => p.id);
+      const { data: c } = ids.length ? await admin.from("console_contributions").select("proposition, auteur").in("proposition", ids) : { data: [] };
+      return { propositions: (data || []).map((p) => ({ ...p, contributions: (c || []).filter((x) => x.proposition === p.id).length })) };
+    } },
+  { name: "lire_dossier", title: "Lire un dossier et son historique",
+    description: "Le dossier complet d'une proposition (ou d'une trouvaille) : le texte, l'état, la décision de Francois s'il y en a une, et tout l'historique des contributions de ChatGPT, de Claude et de Francois, du plus ancien au plus récent. Donnez « proposition » ou « trouvaille » (son identifiant).",
+    inputSchema: { type: "object", properties: { proposition: { type: "string", format: "uuid" }, trouvaille: { type: "string", format: "uuid" } }, additionalProperties: false },
+    lancer: async (a, admin) => {
+      const cle = a.proposition ? "proposition" : a.trouvaille ? "trouvaille" : null;
+      if (!cle) throw new Error("Donnez « proposition » ou « trouvaille ».");
+      const id = String(a[cle]);
+      const { data: d, error } = cle === "proposition"
+        ? await admin.from("console_propositions").select("id, cree, maj, auteur, sorte, app, titre, texte, statut, decision_le, decision_note").eq("id", id).maybeSingle()
+        : await admin.from("console_trouvailles").select("id, cree, app, titre, texte, statut, analyse_ia").eq("id", id).maybeSingle();
+      if (error || !d) throw new Error("Dossier introuvable.");
+      const { data: c } = await admin.from("console_contributions").select("cree, auteur, sorte, texte").eq(cle, id).order("cree", { ascending: true }).limit(200);
+      return { dossier: d, contributions: c || [] };
+    } },
+  { name: "deposer_trouvaille", title: "Déposer une trouvaille", ecrit: true,
+    description: "Dépose une trouvaille dans la console (Communication › Trouvaille) : un lien, une source ou un fait repéré, utile à une app. Elle arrive « nouvelle »; Francois ou Claude décident de l'analyser et de l'utiliser.",
+    inputSchema: { type: "object", required: ["titre", "texte"], properties: {
+      titre: { type: "string", maxLength: 200 }, texte: { type: "string", maxLength: 8000, description: "Ce que c'est et pourquoi c'est utile" },
+      liens: { type: "array", maxItems: 5, items: { type: "object", required: ["url"], properties: { url: { type: "string", format: "uri" }, titre: { type: "string", maxLength: 200 } } } },
+      app: { type: "string", enum: APPS, description: "L'app concernée, si vous la connaissez" } }, additionalProperties: false },
+    lancer: async (a, admin) => {
+      const liens = (Array.isArray(a.liens) ? a.liens : []).slice(0, 5).map((l: { url?: string; titre?: string }) => {
+        const u = String(l?.url || ""); if (!/^https?:\/\//i.test(u) || u.length > 2000) throw new Error("Lien invalide."); return { url: u, titre: l?.titre ? String(l.titre).slice(0, 200) : undefined };
+      });
+      const { data, error } = await admin.from("console_trouvailles").insert({ app: appOuRien(a.app) || "aclasser", aiguillage: "manuel", de: "chatgpt",
+        titre: texte(a.titre, "titre", 200), texte: texte(a.texte, "texte", 8000), liens }).select("id").single();
+      if (error) throw new Error(error.message);
+      return { trouvaille: data.id, etat: "nouvelle" };
+    } },
+  { name: "proposer", title: "Soumettre une proposition", ecrit: true,
+    description: "Ouvre un dossier d'échange : une idée, une recommandation stratégique, un cahier des charges, un scénario d'animation ou un mandat. Il part « ouvert » : Claude peut l'analyser et le challenger. Pour demander la décision de Francois, utilisez ensuite « soumettre_pour_decision ». Rien n'est approuvé ni lancé sans lui.",
+    inputSchema: { type: "object", required: ["sorte", "titre", "texte"], properties: {
+      sorte: { type: "string", enum: SORTES, description: "idee, recommandation, cahier (cahier des charges), animation (scénario d'animation), mandat" },
+      titre: { type: "string", maxLength: 200 }, texte: { type: "string", maxLength: 40000 },
+      app: { type: "string", enum: APPS } }, additionalProperties: false },
+    lancer: async (a, admin) => {
+      if (!SORTES.includes(String(a.sorte))) throw new Error("Sorte inconnue.");
+      const { data, error } = await admin.from("console_propositions").insert({ auteur: "chatgpt", sorte: String(a.sorte), app: appOuRien(a.app),
+        titre: texte(a.titre, "titre", 200), texte: texte(a.texte, "texte", 40000) }).select("id, statut").single();
+      if (error) throw new Error(error.message);
+      return { proposition: data.id, etat: data.statut };
+    } },
+  { name: "contribuer", title: "Commenter un dossier", ecrit: true,
+    description: "Ajoute une contribution à un dossier (proposition ou trouvaille) : un commentaire, une analyse, une objection ou une recommandation. Sert à répondre aux analyses de Claude et à challenger ses propositions. L'historique est gardé tel quel : une contribution ne se modifie pas.",
+    inputSchema: { type: "object", required: ["sorte", "texte"], properties: {
+      proposition: { type: "string", format: "uuid" }, trouvaille: { type: "string", format: "uuid" },
+      sorte: { type: "string", enum: CONTRIBUTIONS }, texte: { type: "string", maxLength: 20000 } }, additionalProperties: false },
+    lancer: async (a, admin) => {
+      if (!CONTRIBUTIONS.includes(String(a.sorte))) throw new Error("Sorte inconnue.");
+      const cle = a.proposition ? "proposition" : a.trouvaille ? "trouvaille" : null;
+      if (!cle || (a.proposition && a.trouvaille)) throw new Error("Donnez « proposition » ou « trouvaille », pas les deux.");
+      const id = String(a[cle]);
+      const { data: d } = await admin.from(cle === "proposition" ? "console_propositions" : "console_trouvailles").select("id").eq("id", id).maybeSingle();
+      if (!d) throw new Error("Dossier introuvable.");
+      const { data, error } = await admin.from("console_contributions").insert({ [cle]: id, auteur: "chatgpt", sorte: String(a.sorte), texte: texte(a.texte, "texte", 20000) }).select("id").single();
+      if (error) throw new Error(error.message);
+      if (cle === "proposition") await admin.from("console_propositions").update({ maj: new Date().toISOString() }).eq("id", id);
+      return { contribution: data.id };
+    } },
+  { name: "soumettre_pour_decision", title: "Soumettre une proposition à Francois", ecrit: true,
+    description: "Demande la décision de Francois sur une proposition ouverte de ChatGPT : elle paraît dans « À décider » de la console. Seul Francois peut l'approuver ou la refuser. Ajoutez une note courte : ce qu'il doit décider et pourquoi maintenant.",
+    inputSchema: { type: "object", required: ["proposition", "note"], properties: {
+      proposition: { type: "string", format: "uuid" }, note: { type: "string", maxLength: 2000 } }, additionalProperties: false },
+    lancer: async (a, admin) => {
+      const id = String(a.proposition || "");
+      const { data: p } = await admin.from("console_propositions").select("id, auteur, statut").eq("id", id).maybeSingle();
+      if (!p) throw new Error("Proposition introuvable.");
+      if (p.auteur !== "chatgpt") throw new Error("ChatGPT ne peut soumettre que ses propres propositions.");
+      if (p.statut !== "ouverte") throw new Error(`Cette proposition est déjà « ${p.statut} ».`);
+      const note = texte(a.note, "note", 2000);
+      await admin.from("console_contributions").insert({ proposition: id, auteur: "chatgpt", sorte: "recommandation", texte: `Soumis à la décision de Francois : ${note}` });
+      const { error } = await admin.from("console_propositions").update({ statut: "a_approuver", maj: new Date().toISOString() }).eq("id", id).eq("statut", "ouverte");
+      if (error) throw new Error(error.message);
+      return { proposition: id, etat: "a_approuver" };
+    } },
 ];
-const decrire = (o: Outil) => ({ name: o.name, title: o.title, description: o.description, inputSchema: o.inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } });
+const decrire = (o: Outil) => ({ name: o.name, title: o.title, description: o.description, inputSchema: o.inputSchema, annotations: { readOnlyHint: !o.ecrit, destructiveHint: false, openWorldHint: false } });
 
 // ---------- /mcp : JSON-RPC (Streamable HTTP, réponses JSON, sans session)
 async function mcp(req: Request, admin: SupabaseClient) {
@@ -158,8 +256,8 @@ async function mcp(req: Request, admin: SupabaseClient) {
   if (m.method === "initialize") {
     const demandee = String(m.params?.protocolVersion || "");
     return rep({ protocolVersion: VERSIONS.includes(demandee) ? demandee : VERSIONS[0], capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "console-letabli", title: "Console de L'Établi", version: "1.0.0" },
-      instructions: "Console de L'Établi, en lecture seulement (niveau 1). Les textes sont en français du Québec. Aucune décision ne se prend ici : Francois approuve tout dans la console." });
+      serverInfo: { name: "console-letabli", title: "Console de L'Établi", version: "1.1.0" },
+      instructions: "Console de L'Établi. ChatGPT est le partenaire stratégique, Claude le partenaire opérationnel, Francois le seul décideur. Vous pouvez lire, déposer des trouvailles, proposer (idée, recommandation, cahier des charges, scénario d'animation, mandat), commenter et challenger les analyses de Claude, puis soumettre une proposition à Francois. Vous ne pouvez jamais approuver, dépenser ni publier. Écrivez en français du Québec." });
   }
   if (m.method === "ping") return rep({});
   if (m.method === "tools/list") return rep({ tools: OUTILS.map(decrire) });
@@ -169,6 +267,10 @@ async function mcp(req: Request, admin: SupabaseClient) {
     // Plafond : 200 appels d'outil par jour, notés un par un
     const { count } = await admin.from("console_mcp_appels").select("id", { count: "exact", head: true }).eq("admin", j.admin).gte("cree", new Date(Date.now() - 864e5).toISOString());
     if ((count || 0) >= PLAFOND_JOUR) return rep({ isError: true, content: [{ type: "text", text: `Plafond de ${PLAFOND_JOUR} appels par jour atteint. Réessayez demain.` }] });
+    if (o.ecrit) {
+      const { count: ecr } = await admin.from("console_mcp_appels").select("id", { count: "exact", head: true }).eq("admin", j.admin).in("outil", OUTILS.filter((x) => x.ecrit).map((x) => x.name)).gte("cree", new Date(Date.now() - 864e5).toISOString());
+      if ((ecr || 0) >= PLAFOND_ECRITURES) return rep({ isError: true, content: [{ type: "text", text: `Plafond de ${PLAFOND_ECRITURES} dépôts par jour atteint. Réessayez demain.` }] });
+    }
     await admin.from("console_mcp_appels").insert({ jeton: j.id, admin: j.admin, outil: nom });
     try {
       const r = await o.lancer((m.params?.arguments || {}) as Record<string, unknown>, admin);
