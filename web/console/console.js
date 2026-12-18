@@ -2461,7 +2461,7 @@
   // Plus de bouton « Brief » en haut (Francois, 12 décembre 2026) : une seule rangée d’onglets sur chaque page d’app,
   // la page de l’app d’abord (Aperçu; Le Fanion : Résumé, Envois et problèmes, Sources de Samuel), puis ses documents.
   // Standard de Francois (12 décembre 2026) : Aperçu · Brief · Fonctionnalités · Feuille de route · Opérations, pour chaque app (Le Fanion compris)
-  const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalité"], ["feuille", "Feuille de route"], ["docs", "Document reçu"]] : [["fonctions", "Fonctionnalité"]];
+  const docsApp = () => etat.role === "proprio" ? [["brief", "Brief"], ["fonctions", "Fonctionnalité"], ["feuille", "Feuille de route"], ["docs", "Document"]] /* « reçu » retiré (Francois, 18 décembre 2026) */ : [["fonctions", "Fonctionnalité"]];
   function ongletsApp(k, choisi) {
     const b = (attr, m, x) => `<button class="onglet-app" role="tab" type="button" ${attr} aria-selected="${choisi === x}">${m}</button>`;
     const word = etat.role === "proprio" ? `<button class="btn pale onglets-word" type="button" data-brief="word" data-k="${esc(k)}" title="Brief, fonctionnalités et feuille de route dans un seul fichier Word">Word</button>` : "";
@@ -2534,7 +2534,7 @@
       return `<p><button class="lien" type="button" data-doc-fermer>← Retour</button></p>` +
         section(esc(titreDoc(ouvert)), `${dateNomDoc(ouvert.nom) ? "Envoyé par Francois · " : ""}${esc(ouvert.nom)} · ${esc(jour(ouvert.modifie))}.`, corps);
     }
-    if (!l.length) return section("Document reçu", "", `<p class="vide">Aucun document reçu pour cette app.</p>`);
+    if (!l.length) return section("Document", "", `<p class="vide">Aucun document pour cette app.</p>`);
     const date = (d) => dateNomDoc(d.nom) || String(d.modifie || "").slice(0, 10);
     const tri = (a, b) => date(b).localeCompare(date(a)) || String(b.modifie).localeCompare(String(a.modifie));
     const deF = l.filter((d) => dateNomDoc(d.nom)).sort(tri), equipe = l.filter((d) => !dateNomDoc(d.nom)).sort(tri);
@@ -2542,7 +2542,7 @@
     const blocs = [deF.length && { id: "francois", titre: "Envoyé par Francois", court: deF.length > 1 ? "idées" : "idée", nb: deF.length, html: `<div class="fx-grille">${deF.map(carte).join("")}</div>` },
       equipe.length && { id: "equipe", titre: "Document de l’équipe", court: equipe.length > 1 ? "documents" : "document", nb: equipe.length, html: `<div class="fx-grille">${equipe.map(carte).join("")}</div>` }].filter(Boolean);
     const der = [...l].sort((a, b) => String(b.modifie).localeCompare(String(a.modifie)))[0];
-    return pageFx(k, "Document reçu", `${esc(nomApp[k] || k)} : les idées et les documents du dossier de l’app. Plus récent : ${esc(jour(der.modifie))}.`, blocs);
+    return pageFx(k, "Document", `${esc(nomApp[k] || k)} : les idées et les documents du dossier de l’app. Plus récent : ${esc(jour(der.modifie))}.`, blocs);
   }
   // Les fichiers « produits/<app>/brief.md » et « feuille-de-route.md » d’un dossier choisi; tout le reste est ignoré
   function briefsDuDossier(fichiers) {
