@@ -1101,7 +1101,8 @@
   // Chaque article est une pastille (touchée = retirée); on choisit la liste, ou on en crée une, avant d'ajouter.
   const att = { retires: new Set(), liste: {}, nom: {}, ouvert: new Set() };
   const NOUVELLE = "__nouvelle";
-  const attListeDefaut = (b) => (b.liste_id && listesTriees().some((l) => l.id === b.liste_id) ? b.liste_id : idListeActive() || (listesTriees()[0] || {}).id);
+  // Par défaut, la liste affichée à l'écran (Francois, 18 décembre 2026 : « ajouter n'a pas été dans la bonne liste »)
+  const attListeDefaut = (b) => idListeActive() || (b.liste_id && listesTriees().some((l) => l.id === b.liste_id) ? b.liste_id : (listesTriees()[0] || {}).id);
   const attDest = (b) => att.liste[b.id] === NOUVELLE || listesTriees().some((l) => l.id === att.liste[b.id]) ? att.liste[b.id] : attListeDefaut(b);
   function attChoisis(b) {
     const dest = attDest(b), vus = new Set();
