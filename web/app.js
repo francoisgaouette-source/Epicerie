@@ -1006,7 +1006,6 @@
     const journeeFaite = (state.config || {}).dernier_bilan === today();
     box.innerHTML = `<div class="acc-salut"><h2>${salut}${nom ? ", " + esc(nom) : ""}</h2><p>${dateTxt.charAt(0).toUpperCase() + dateTxt.slice(1)}</p></div>
       ${siecle}${prevoit}
-      ${(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true ? "" : `<div class="acc-installer"><button class="btn ghost" type="button" data-installer>📲 Installer</button></div>`}
       <div class="acc-tuiles">${t1}${t2}${t3}</div>
       <div class="acc-minis">
         ${mini("🏷️", String(spec.length), `${pluriel(spec.length, "spécial", "spéciaux")} pour vous cette semaine`, 'data-acc-vue="speciaux"', "orange")}
@@ -2555,7 +2554,8 @@
     } else if (ANDROID) {
       etapes = `<li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>).</li><li>Touchez <b>Installer</b>.</li>`;
     } else {
-      etapes = `<li><b>Sur votre téléphone</b>, ouvrez <b>${esc(lien.replace(/^https:\/\//, "").replace(/\/$/, ""))}</b> et touchez <b>📲 Installer l'app</b>.</li><li><b>Sur cet ordinateur</b> (Chrome ou Edge) : touchez l'icône d'installation à droite de la barre d'adresse.</li><li>Sur Mac avec Safari : menu <b>Fichier</b> puis <b>Ajouter au Dock</b>.</li>`;
+      // Ordinateur : on n'y installe pas l'app (règle de Francois, 17 et 18 décembre 2026), seulement sur téléphone ou tablette
+      etapes = `<li>Sur votre <b>téléphone</b> ou votre <b>tablette</b>, ouvrez <b>${esc(lien.replace(/^https:\/\//, "").replace(/\/$/, ""))}</b>.</li><li>Suivez les étapes qui s'afficheront.</li>`;
     }
     box.innerHTML = `<div class="bv-in">
       <img class="ec-icone" src="icons/icon-192.png" alt="" width="72" height="72">
@@ -2583,7 +2583,7 @@
     const nProd = state.prod.length, nMaison = state.prod.filter((p) => Number(p.stock || 0) > 0).length;
     const nListe = state.liste.length, nSurv = state.prod.filter((p) => p.surveiller).length;
     return [
-      { k: "ecran", done: installee() || lsGet("demarrer.ecran") === "1", t: "Mettez l'app sur votre écran d'accueil", d: "Elle s'ouvre comme une vraie app, et le rappel du soir peut vous joindre.", b: "Installer", act: montrerEcran },
+      { k: "ecran", done: installee() || lsGet("demarrer.ecran") === "1" || !!(window.Installer && Installer.estOrdi), t: "Mettez l'app sur votre écran d'accueil", d: "Elle s'ouvre comme une vraie app, et le rappel du soir peut vous joindre.", b: "Installer", act: montrerEcran },
       { k: "rappel", done: rappelActif, t: "Activez le rappel de 21 h", d: "Chaque soir, l'app vous demande ce qui a été consommé.", b: "Activer", act: () => activerRappel() },
       { k: "produits", done: nProd >= 5, t: "Ajoutez vos produits habituels", d: nProd ? `${nProd} produit${nProd > 1 ? "s" : ""} dans vos produits. Visez-en au moins 5. Le plus rapide : la photo.` : "Le plus rapide : touchez l'appareil photo et photographiez un produit.", b: "Photographier", act: () => { showView("produits"); $("#in-pphoto").click(); } },
       { k: "maison", done: nMaison >= 1, t: "Rangez ce que vous avez à la maison", d: "Dans l'onglet Achats, touchez un produit : choisissez son rangement et mettez sa réserve avec +. Ou lisez votre dernière facture.", b: "Lieu", act: () => showView("maison") },
