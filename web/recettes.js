@@ -167,8 +167,9 @@
         && (!S.f30 || (r.temps.total && r.temps.total <= 30)) && (!S.fveg || r.etiquettes.includes("vegetarien")) && (!S.fai || !a.manque.length) && (!S.coll || r.collection === S.coll)
           && (!S.fne || !historique(r.id).n) && (!S.fpref || prefere(r.id)))
       .sort((x, y) => y.a.score - x.a.score);
-    return `<div class="rc-tete"><h2>Recette</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div>
-      <div><button class="link" type="button" data-rc-mes>★ Mon carnet (${mesRecettes().length})</button></div>
+    // « ＋ Ajouter » descend à côté de Mon carnet, loin de la carte des recettes reçues (Francois, 18 décembre 2026)
+    return `<h2 class="rc-titre">Recette</h2>
+      <div class="rc-barre"><button class="link" type="button" data-rc-mes>★ Mon carnet (${mesRecettes().length})</button><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div>
       ${q || S.f30 || S.fveg || S.fai || S.fne || S.fpref || S.coll ? "" : vueCeSoir(maison)}
       <label class="hint" for="rc-q">Chercher un plat ou un ingrédient</label>
       <input id="rc-q" class="rc-rech" type="search" placeholder="ex. brocoli, pâtes, tacos" value="${esc(S.q)}" autocomplete="off">

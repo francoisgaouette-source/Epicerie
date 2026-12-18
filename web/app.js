@@ -1105,9 +1105,23 @@
     if (!rs.length) { box.innerHTML = ""; return; }
     box.innerHTML = `<article class="att env"><div class="att-tete"><span class="att-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m3 7 9 6 9-6"/></svg></span>
       <div><h3>Recette reçue par courriel</h3><p class="att-meta">Acceptez-la pour l’ajouter aux recettes du foyer : Catherine la met en fiche, vous la vérifiez.</p></div></div>
-      <ul class="env-liste">${rs.map((r) => `<li><span class="env-nom">${esc(r.nom)}</span><span class="env-gestes"><button class="btn ghost" type="button" data-env-non="${esc(r.id)}">Refuser</button><button class="btn" type="button" data-env-ok="${esc(r.id)}">Accepter</button></span></li>`).join("")}</ul></article>`;
+      <ul class="env-liste">${rs.map((r) => `<li><span class="env-nom">${esc(r.nom)}</span><span class="env-gestes"><button class="btn ghost" type="button" data-env-voir="${esc(r.id)}" aria-expanded="false">Voir</button><button class="btn ghost" type="button" data-env-non="${esc(r.id)}">Refuser</button><button class="btn" type="button" data-env-ok="${esc(r.id)}">Accepter</button></span></li>`).join("")}</ul></article>`;
   }
   $("#recettes-envoyees").addEventListener("click", async (e) => {
+    // « Voir » : le texte reçu, sous la recette, avant de décider (Francois, 18 décembre 2026)
+    const voir = e.target.closest("[data-env-voir]");
+    if (voir) {
+      const li = voir.closest("li"), deja = li.querySelector(".env-texte");
+      if (deja) { deja.remove(); voir.setAttribute("aria-expanded", "false"); voir.textContent = "Voir"; return; }
+      voir.disabled = true;
+      const { data, error } = await sb.rpc("voir_recette_envoyee", { p_id: voir.dataset.envVoir });
+      voir.disabled = false;
+      const d = !error && data && data[0];
+      const bloc = document.createElement("div"); bloc.className = "env-texte";
+      bloc.innerHTML = d && (d.texte || d.site) ? `${d.texte ? `<p>${esc(d.texte)}</p>` : ""}${d.site && /^https?:\/\//i.test(d.site) ? `<a href="${esc(d.site)}" target="_blank" rel="noopener noreferrer">Ouvrir la page de la recette</a>` : ""}` : `<p class="hint">Le texte de cette recette n'est pas disponible.</p>`;
+      li.appendChild(bloc); voir.setAttribute("aria-expanded", "true"); voir.textContent = "Fermer";
+      return;
+    }
     const ok = e.target.closest("[data-env-ok]"), non = e.target.closest("[data-env-non]"); if (!ok && !non) return;
     if (ok) { if (window.Recettes && Recettes.lireEnvoi) Recettes.lireEnvoi(ok.dataset.envOk); return; }
     non.disabled = true;
