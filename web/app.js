@@ -4052,6 +4052,8 @@
       surDeconnexion: () => deconnecter() };
     // Première connexion HoldingAI : reprendre ce qui était lié à l'ancien compte du Commis (propriétaire, idées…)
     if (session) { try { await sb.rpc("reprendre_compte"); } catch (e) { /* rien */ } }
+    // Entrée par téléphone : le courriel du compte s’inscrit dans le foyer (pour ajouter@lecommis.ai)
+    if (session) sb.rpc("noter_mon_courriel").then(() => {}, () => {});
     current = session ? session.user.id : null;
     if (!session) window.HOLDINGAI_PORTE.personnage = "Catherine";
     await onSession(session);
