@@ -4984,7 +4984,7 @@
         table([{ t: "Expéditeur" }, { t: "Bloqué" }, { t: "Geste" }], d.bloques.map((x) => [`<span class="nom">${esc(x.adresse.startsWith("@") ? "Tout le domaine " + x.adresse.slice(1) : x.adresse)}</span>`, esc(moment(x.cree)), `<div class="gestes"><button class="lien" data-debloquer="${esc(x.adresse)}">Débloquer</button></div>`]), "")) : "");
   }
   function sectionEnvoisApps() {
-    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (etat.vue === "infra") rendre(); }), 0); }
+    if (!etat.crm && !etat.crmEnCours) { etat.crmEnCours = true; setTimeout(() => crmCharger().finally(() => { etat.crmEnCours = false; if (etat.vue === "infra" || etat.vue === "infra-envois") rendre(); }), 0); }
     const env = envoisCrm(), b = bilanEnvois(env.filter((e) => Date.now() - t(e.cree) < 30 * JOUR));
     return section("Apps", "Les textos envoyés par les apps (Le Fanion d’abord : les invitations), avec la confirmation de l’opérateur. Seuls les 4 derniers chiffres du numéro sont gardés. Les courriels des apps s’ajouteront ici.",
         (!etat.crm ? `<p class="charge">Lecture du journal…</p>` :
@@ -5204,7 +5204,7 @@
     etat.aiguillageEnCours = true;
     try { etat.aiguillage = await pontApp("compte", { action: "aiguillage" }); } catch (e) { etat.aiguillage = { erreur: e.message }; }
     etat.aiguillageEnCours = false;
-    if (etat.vue === "infra") rendre();
+    if (etat.vue === "infra" || etat.vue === "infra-courriels") rendre(); // la page « Courriel reçu » restait sur « Lecture… » (Francois, 18 décembre 2026)
   }
   const RESULTATS_AIG = { remis: ["", "Remis"], rien: ["neutre", "Rien à faire"], gmail: ["neutre", "Confirmation Gmail"], inconnue: ["attente", "Adresse inconnue"], aucune_app: ["attente", "Aucune app"], echec: ["refus", "Échec"] };
   function vueAiguillage() {
