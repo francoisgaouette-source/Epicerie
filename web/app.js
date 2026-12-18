@@ -3909,7 +3909,7 @@
       if (window.Reglages) Reglages.monter($("#rg-communs"), { app: "le-commis", nom: "Le Commis", tu: false,
         notifications: true, // jeudi et 1er du mois : sur iPhone, l'écran d'accueil est requis (le bloc le dit)
         base: { url: cfg.supabaseUrl, cle: cfg.supabaseAnonKey }, surDeconnexion: () => deconnecter(),
-        effacer: effacerMesDonnees });
+        effacer: effacerMesDonnees, effacerApres: true });
     }
   });
   $("#rg-rappel").addEventListener("click", () => { $("#compte").hidden = true; $("#open-rappel").click(); });

@@ -21,7 +21,9 @@
 //     notifications: true,                // seulement si l’app envoie des notifications (sur iPhone : écran d’accueil requis)
 //     effacer: async ({ apres }) => {},   // seulement si l’app a déjà une fonction serveur d’effacement testée et approuvée.
 //                                         // apres absent ou null : effacer tout de suite (« Effacer », ou « Annuler » au gratuit);
-//                                         // apres = date ISO : effacer à cette date, fin de la période payée (« Annuler » au payant);
+//                                         // apres = date ISO : effacer à cette date, fin de la période payée (« Annuler » au payant),
+//     effacerApres: true,                 // seulement si o.effacer sait planifier l'effacement à une date (sinon, au payant,
+//                                         // « Annuler » arrête l'abonnement et dit que les données restent);
 //                                         // sinon, l’effacement se demande par courriel (texte affiché d’emblée)
 //   });
 //   Reglages.oublier()                    // vide la mémoire (forfait, factures) : à appeler après un paiement
@@ -189,7 +191,9 @@
       }
       if (a === "forfaits") return etatForfait.paye ? ouvrirPortail(b) : o.forfaits();
       if (a === "annuler") {
-        const perte = typeof o.effacer === "function"
+        // Au payant, l'effacement à la fin de la période n'est promis que si l'app sait le planifier (effacerApres: true)
+        const efface = typeof o.effacer === "function" && (!etatForfait.paye || o.effacerApres === true);
+        const perte = efface
           ? `${m.tu ? "Toutes tes" : "Toutes vos"} données ${esc(m.de)} seront perdues, sans retour possible. ${m.tu ? "Télécharge" : "Téléchargez"} une copie avant, dans Confidentialité.`
           : `${maj(m.tes)} données ${esc(m.de)} restent; pour les effacer, ${m.tu ? "écris" : "écrivez"} à ${COURRIEL}.`;
         return confirmer($('[data-rg-zone="annuler"]'),
@@ -198,7 +202,7 @@
             : perte,
           "Annuler", async () => {
             // o.effacer({ apres }) : apres = null → effacer maintenant; apres = date ISO → l'app efface à cette date (fin de la période payée)
-            if (typeof o.effacer === "function") {
+            if (efface) {
               try { await o.effacer({ apres: etatForfait.paye ? (etatForfait.finIso || null) : null }); }
               catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); return; }
             }
