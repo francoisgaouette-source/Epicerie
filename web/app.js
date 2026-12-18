@@ -1096,46 +1096,84 @@
   // L'article non coché de ce produit dans une liste du lieu ouvert (s'il y en a un)
   const dansListeLieu = (p) => { const ids = new Set(listesTriees().map((l) => l.id)); return state.liste.find((i) => !i.fait && ids.has(i.liste_id) && norm(i.nom) === norm(p.nom)); };
   const dansListe = (nom, lid) => state.liste.some((i) => !i.fait && i.liste_id === lid && norm(i.nom) === norm(nom));
-  // Reçu par courriel (ajouter@lecommis.ai) : les articles attendent l'accord du foyer avant d'entrer dans la liste
-  // (Francois, 18 décembre 2026 : « il faudrait approuver avant »). Tout est coché, sauf ce qui est déjà dans la liste.
-  const attenteDecoche = new Set();
+  // Reçu par courriel (ajouter@lecommis.ai) : les articles attendent l'accord du foyer avant d'entrer dans une liste
+  // (Francois, 18 décembre 2026 : « il faudrait approuver avant »; puis « le UI n'est pas beau » et « la liste reçue a disparu »).
+  // Chaque article est une pastille (touchée = retirée); on choisit la liste, ou on en crée une, avant d'ajouter.
+  const att = { retires: new Set(), liste: {}, nom: {}, ouvert: new Set() };
+  const NOUVELLE = "__nouvelle";
+  const attListeDefaut = (b) => (b.liste_id && listesTriees().some((l) => l.id === b.liste_id) ? b.liste_id : idListeActive() || (listesTriees()[0] || {}).id);
+  const attDest = (b) => att.liste[b.id] === NOUVELLE || listesTriees().some((l) => l.id === att.liste[b.id]) ? att.liste[b.id] : attListeDefaut(b);
+  function attChoisis(b) {
+    const dest = attDest(b), vus = new Set();
+    return (b.articles || []).map((a, k) => ({ ...a, k, deja: dest !== NOUVELLE && dansListe(a.nom, dest) }))
+      .filter((a) => !a.deja && !att.retires.has(b.id + ":" + a.k)).filter((a) => { const n = norm(a.nom); if (vus.has(n)) return false; vus.add(n); return true; });
+  }
   function renderAttente() {
     const box = $("#ajouts-attente"); if (!box) return;
+    if (box.contains(document.activeElement) && document.activeElement.matches("input")) return; // on tape le nom d'une nouvelle liste
     box.innerHTML = state.attente.map((b) => {
-      const lid = b.liste_id && state.listes.some((l) => l.id === b.liste_id) ? b.liste_id : (listesTriees()[0] || {}).id;
-      const arts = Array.isArray(b.articles) ? b.articles : [];
-      const qui = (state.membres.find((m) => m.email && b.de && m.email.toLowerCase() === b.de.toLowerCase()) || {}).nom || b.par || b.de || "";
-      return `<div class="attente-carte" data-attente="${esc(b.id)}">
-        <p class="attente-tete"><b>Reçu par courriel</b>${qui ? ` de ${esc(qui)}` : ""}${b.sujet ? ` · « ${esc(b.sujet)} »` : ""}<br><span class="hint">${arts.length} article${arts.length > 1 ? "s" : ""} pour « ${esc(nomListe(lid))} ». Décochez ce que vous ne voulez pas.</span></p>
-        <ul class="attente-arts">${arts.map((a, k) => { const deja = dansListe(a.nom, lid), on = !deja && !attenteDecoche.has(b.id + ":" + k);
-          return `<li><label${deja ? ' class="deja"' : ""}><input type="checkbox" data-attente-art="${esc(b.id)}:${k}" ${on ? "checked" : ""} ${deja ? "disabled" : ""}> ${esc(a.nom)}${a.qte ? ` <span class="hint">${esc(a.qte)}</span>` : ""}${deja ? ' <span class="hint">déjà dans la liste</span>' : ""}</label></li>`; }).join("")}</ul>
-        ${(b.recettes || []).length ? `<p class="hint">Recettes reçues dans le même courriel : ${b.recettes.map(esc).join(", ")}. L’équipe les relit, puis elles paraîtront dans Recette.</p>` : ""}
-        <div class="attente-actions"><button class="btn" type="button" data-attente-ok="${esc(b.id)}">Ajouter</button><button class="btn ghost" type="button" data-attente-non="${esc(b.id)}">Refuser</button></div>
-      </div>`;
+      const arts = Array.isArray(b.articles) ? b.articles : [], dest = attDest(b), ouvert = att.ouvert.has(b.id) || arts.length <= 16;
+      const qui = (state.membres.find((m) => m.email && b.de && m.email.toLowerCase() === b.de.toLowerCase()) || {}).nom || b.par || "";
+      const heure = b.cree ? new Date(b.cree).toLocaleTimeString("fr-CA", { hour: "numeric", minute: "2-digit" }).replace(":", " h ") : "";
+      const n = attChoisis(b).length;
+      const pastille = (a, k) => {
+        const deja = dest !== NOUVELLE && dansListe(a.nom, dest), on = !deja && !att.retires.has(b.id + ":" + k);
+        return `<button type="button" class="att-art${deja ? " deja" : ""}" data-att-art="${esc(b.id)}:${k}" aria-pressed="${on}" ${deja ? `disabled title="Déjà dans « ${esc(nomListe(dest))} »"` : ""}>
+          <span class="att-coche" aria-hidden="true">${deja ? "✓" : on ? "✓" : "＋"}</span><span class="att-nom">${esc(a.nom)}</span>${a.qte ? `<span class="att-qte">${esc(a.qte)}</span>` : ""}</button>`;
+      };
+      return `<article class="att" data-attente="${esc(b.id)}">
+        <header class="att-tete"><span class="att-ico" aria-hidden="true">✉️</span>
+          <div><h3>Reçu par courriel</h3><p class="att-meta">${[qui && `De ${esc(qui)}`, b.sujet && `« ${esc(b.sujet)} »`, heure && `à ${esc(heure)}`].filter(Boolean).join(" · ")}</p></div></header>
+        <p class="att-aide">${arts.length} article${arts.length > 1 ? "s" : ""}. Touchez-en un pour le retirer.</p>
+        <div class="att-arts">${arts.map((a, k) => (ouvert || k < 12 ? pastille(a, k) : "")).join("")}${ouvert ? "" : `<button type="button" class="att-plus" data-att-plus="${esc(b.id)}">${arts.length - 12} autres</button>`}</div>
+        ${(b.recettes || []).length ? `<p class="att-rec">📖 ${b.recettes.length > 1 ? `${b.recettes.length} recettes reçues aussi` : "Une recette reçue aussi"} : ${b.recettes.map(esc).join(", ")}. L’équipe les relit, puis elles paraîtront dans Recette.</p>` : ""}
+        <div class="att-dest"><label for="att-l-${esc(b.id)}">Dans la liste</label>
+          <select id="att-l-${esc(b.id)}" data-att-liste="${esc(b.id)}">${listesTriees().map((l) => `<option value="${esc(l.id)}" ${l.id === dest ? "selected" : ""}>${esc(l.nom)}</option>`).join("")}<option value="${NOUVELLE}" ${dest === NOUVELLE ? "selected" : ""}>＋ Nouvelle liste</option></select>
+          ${dest === NOUVELLE ? `<input data-att-nom="${esc(b.id)}" value="${esc(att.nom[b.id] || b.sujet || "")}" placeholder="Nom de la liste (ex. Festin de Noël)" maxlength="60" aria-label="Nom de la nouvelle liste">` : ""}</div>
+        <footer class="att-pied"><span class="att-compte">${n} sur ${arts.length}</span>
+          <button class="btn ghost" type="button" data-attente-non="${esc(b.id)}">Refuser</button><button class="btn" type="button" data-attente-ok="${esc(b.id)}" ${n ? "" : "disabled"}>Ajouter</button></footer>
+      </article>`;
     }).join("");
   }
   $("#ajouts-attente").addEventListener("change", (e) => {
-    const c = e.target.closest("[data-attente-art]"); if (!c) return;
-    if (c.checked) attenteDecoche.delete(c.dataset.attenteArt); else attenteDecoche.add(c.dataset.attenteArt);
+    const s = e.target.closest("[data-att-liste]"); if (!s) return;
+    att.liste[s.dataset.attListe] = s.value; renderAttente();
+    if (s.value === NOUVELLE) setTimeout(() => { const i = $(`[data-att-nom="${s.dataset.attListe}"]`); if (i) { i.focus(); i.select(); } }, 30);
   });
+  $("#ajouts-attente").addEventListener("input", (e) => { const i = e.target.closest("[data-att-nom]"); if (i) att.nom[i.dataset.attNom] = i.value; });
   $("#ajouts-attente").addEventListener("click", async (e) => {
+    const t = e.target.closest("[data-att-art]");
+    if (t) { const k = t.dataset.attArt; if (att.retires.has(k)) att.retires.delete(k); else att.retires.add(k); return renderAttente(); }
+    const plus = e.target.closest("[data-att-plus]"); if (plus) { att.ouvert.add(plus.dataset.attPlus); return renderAttente(); }
     const ok = e.target.closest("[data-attente-ok]"), non = e.target.closest("[data-attente-non]");
     const id = ok ? ok.dataset.attenteOk : non ? non.dataset.attenteNon : null; if (!id) return;
     const b = state.attente.find((x) => x.id === id); if (!b) return;
-    (ok || non).disabled = true;
+    const bouton = ok || non; bouton.disabled = true;
     if (ok) {
-      const lid = b.liste_id && state.listes.some((l) => l.id === b.liste_id) ? b.liste_id : (listesTriees()[0] || {}).id;
-      const vus = new Set(), lignes = (b.articles || []).filter((a, k) => !attenteDecoche.has(id + ":" + k) && !dansListe(a.nom, lid))
-        .filter((a) => { const n = norm(a.nom); if (vus.has(n)) return false; vus.add(n); return true; })
-        .map((a) => ({ nom: a.nom, qte: a.qte || "", liste_id: lid }));
-      if (lignes.length && !(await run(sb.from("epicerie").insert(lignes), `${lignes.length} article${lignes.length > 1 ? "s ajoutés" : " ajouté"} à « ${nomListe(lid)} ».`))) { ok.disabled = false; return; }
-      if (!lignes.length) status("Rien de nouveau : tout était déjà dans la liste.");
+      let lid = attDest(b);
+      if (lid === NOUVELLE) { // créer la liste d'abord, comme « ＋ Liste »
+        const nom = String(att.nom[id] != null ? att.nom[id] : b.sujet || "").trim().slice(0, 60);
+        if (!nom) { status("Donnez un nom à la nouvelle liste."); bouton.disabled = false; return; }
+        const exist = listesTriees().find((x) => norm(x.nom) === norm(nom));
+        if (exist) lid = exist.id;
+        else {
+          const ordre = Math.max(0, ...state.listes.map((x) => x.ordre || 0)) + 1;
+          const { data, error } = await sb.from("listes").insert({ nom, ordre, lieu_id: idLieu() }).select("*").single();
+          if (error || !data) { status("La liste n'a pas pu être créée. Réessayez."); bouton.disabled = false; return; }
+          state.listes.push(data); lid = data.id;
+        }
+      }
+      att.liste[id] = lid;
+      const lignes = attChoisis(b).map((a) => ({ nom: a.nom, qte: a.qte || "", liste_id: lid }));
+      if (lignes.length && !(await run(sb.from("epicerie").insert(lignes), `${lignes.length} article${lignes.length > 1 ? "s ajoutés" : " ajouté"} à « ${nomListe(lid)} ».`))) { bouton.disabled = false; return; }
+      choisirListe(lid);
     }
     const { error } = await sb.from("ajouts_attente").delete().eq("id", id);
-    if (error) { status("L’envoi n’a pas été retiré. Réessayez."); (ok || non).disabled = false; return; }
+    if (error) { status("L’envoi n’a pas été retiré. Réessayez."); bouton.disabled = false; return; }
     if (non) status("Envoi refusé : rien n’a été ajouté.");
     state.attente = state.attente.filter((x) => x.id !== id);
-    [...attenteDecoche].filter((x) => x.startsWith(id + ":")).forEach((x) => attenteDecoche.delete(x));
+    [...att.retires].filter((x) => x.startsWith(id + ":")).forEach((x) => att.retires.delete(x));
+    delete att.liste[id]; delete att.nom[id]; att.ouvert.delete(id);
     scheduleReload("epicerie"); render();
   });
   let listeEnEdition = false, listeASupprimer = null;
