@@ -1308,7 +1308,7 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .att-arts{display:flex;flex-wrap:wrap;gap:8px}
 .att-art{appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px 8px 10px;border-radius:999px;border:1px solid var(--accent);background:var(--best);color:var(--ink);font:500 1rem var(--f-body);cursor:pointer;text-align:left}
 .att-art[aria-pressed="false"]{background:var(--surface);border-color:var(--line);color:var(--muted);text-decoration:line-through}
-.att-art.deja{background:var(--soft);border-color:var(--soft);color:var(--muted);cursor:default}
+.att-art.deja{background:var(--soft);border-color:var(--soft);color:var(--muted);cursor:default;text-decoration:none}
 .att-coche{width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:.72rem;font-weight:700;flex:none}
 .att-art[aria-pressed="false"] .att-coche{background:var(--soft);color:var(--muted)}
 .att-art.deja .att-coche{background:transparent;color:var(--accent)}

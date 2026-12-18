@@ -1120,7 +1120,7 @@
       const pastille = (a, k) => {
         const deja = dest !== NOUVELLE && dansListe(a.nom, dest), on = !deja && !att.retires.has(b.id + ":" + k);
         return `<button type="button" class="att-art${deja ? " deja" : ""}" data-att-art="${esc(b.id)}:${k}" aria-pressed="${on}" ${deja ? `disabled title="Déjà dans « ${esc(nomListe(dest))} »"` : ""}>
-          <span class="att-coche" aria-hidden="true">${deja ? "✓" : on ? "✓" : "＋"}</span><span class="att-nom">${esc(a.nom)}</span>${a.qte ? `<span class="att-qte">${esc(a.qte)}</span>` : ""}</button>`;
+          <span class="att-coche" aria-hidden="true">${deja ? "✓" : on ? "✓" : "＋"}</span><span class="att-nom">${esc(a.nom)}</span>${deja ? `<span class="att-qte">déjà là</span>` : a.qte ? `<span class="att-qte">${esc(a.qte)}</span>` : ""}</button>`;
       };
       return `<article class="att" data-attente="${esc(b.id)}">
         <div class="att-tete"><span class="att-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m3 7 9 6 9-6"/></svg></span>
