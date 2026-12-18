@@ -3892,6 +3892,47 @@
   }
 
   // La file « À traiter » : une ligne par app et par raison, avec le geste à faire
+  // En cours › « Produire » (Francois, 18 décembre 2026) : une tâche « Une session » va dans la file de travail (console_production).
+  // La tâche planifiée « Produire les tâches » la fait sans rien publier, puis la marque prête; le résumé revient ici et dans À décider.
+  let PROD = null;
+  const ETATS_PROD = { demandee: ["Demandée", "attente"], en_cours: ["En cours", "neutre"], prete: ["Prête : à approuver", ""], bloquee: ["Bloquée", "refus"] };
+  async function chargerProd() {
+    PROD = { en: true, taches: [] };
+    try { PROD = await appel({ action: "production" }); } catch (e) { PROD = { erreur: e.message, taches: [] }; }
+    if (["travail", "aujourdhui"].includes(etat.vue)) rendre();
+  }
+  const prodPret = () => { if (etat.role !== "proprio") return null; if (!PROD) setTimeout(chargerProd, 0); return PROD && !PROD.en && !PROD.erreur ? PROD : null; };
+  const prodTache = (liste, quoi) => { const P = prodPret(); return P ? P.taches.find((y) => y.liste === liste && cleLigne(y.tache) === cleLigne(quoi) && ETATS_PROD[y.statut]) : null; };
+  function celluleProd(x) {
+    if (!x.fait || x.qui !== "Une session") return "";
+    if (!prodPret()) return PROD && PROD.erreur ? `<small class="gris">File illisible</small>` : "";
+    const p = prodTache(x.fait, x.quoi);
+    if (!p) return `<button class="btn" type="button" data-prod-demander="${esc(x.quoi)}" data-liste="${esc(x.fait)}" data-ou="${esc(x.ou || "")}" data-taille="${esc(x.taille || "")}">Produire</button>`;
+    const [mot, cls] = ETATS_PROD[p.statut];
+    const quand = p.statut === "demandee" ? `demandée ${moment(p.cree)}` : p.statut === "en_cours" ? `commencée ${moment(p.debut || p.maj)}` : moment(p.maj);
+    return `<span class="tampon ${cls}">${esc(mot)}</span><small>${esc(quand)}</small>${p.statut === "prete" || p.statut === "bloquee" ? `<button class="lien" type="button" data-prod-voir="${esc(p.id)}">Voir</button>` : ""}${["demandee", "bloquee"].includes(p.statut) ? ` <button class="lien" type="button" data-prod-annuler="${esc(p.id)}">Annuler</button>` : ""}`;
+  }
+  async function voirProd(p) {
+    const lignes = [p.resume ? `Ce que Claude a fait : ${p.resume}` : "", p.attend ? `Attend votre oui : ${p.attend}` : "", p.branche ? `Où est le travail : ${p.branche}` : ""].filter(Boolean).join("\n\n");
+    if (p.statut !== "prete") return confirmer({ titre: p.tache, texte: lignes || "Claude n’a pas laissé de note.", bouton: "OK" });
+    if (await confirmer({ titre: p.tache, texte: `${lignes || "Claude n’a pas laissé de note."}\n\nPour publier, dites « publie » dans la session de la console. « Fait » retire la tâche de la liste.`, bouton: "Fait", non: "Plus tard" })) {
+      try { await appel({ action: "production.faite", id: p.id }); await plateformeFait(p.tache, p.liste); await chargerProd(); } catch (err) { toast(err.message, true); }
+    }
+  }
+  $("#page").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-prod-demander],[data-prod-annuler],[data-prod-voir]"); if (!b) return;
+    const P = PROD && PROD.taches ? PROD.taches : [];
+    if (b.dataset.prodVoir) { const p = P.find((y) => y.id === b.dataset.prodVoir); if (p) voirProd(p); return; }
+    if (b.dataset.prodAnnuler) {
+      if (!(await confirmer({ titre: "Annuler la demande?", texte: "Claude ne fera pas cette tâche. Elle reste dans la liste, avec son bouton « Produire ».", bouton: "Annuler la demande" }))) return;
+      b.disabled = true; try { await appel({ action: "production.annuler", id: b.dataset.prodAnnuler }); await chargerProd(); toast("Demande annulée."); } catch (err) { b.disabled = false; toast(err.message, true); } return;
+    }
+    const quoi = b.dataset.prodDemander;
+    if (!(await confirmer({ titre: "Produire cette tâche?", texte: `« ${quoi} »\n\nClaude la fait seul, dans une copie à part du code, au prochain passage de la tâche « Produire les tâches » (toutes les heures de 7 h à minuit, puis à 2 h et 5 h; votre ordinateur doit être allumé et l’app Claude ouverte). Il ne publie rien, ne change aucune base de données et ne dépense rien : ce qui demande votre oui vous attendra dans À décider.`, bouton: "Produire" }))) return;
+    b.disabled = true; b.textContent = "Envoi…";
+    try { await appel({ action: "production.demander", liste: b.dataset.liste, tache: quoi, ou: b.dataset.ou, taille: b.dataset.taille }); await chargerProd(); toast("Demandée. Claude la prendra au prochain passage."); }
+    catch (err) { b.disabled = false; b.textContent = "Produire"; toast(err.message, true); }
+  });
   function fileTaches(d, appSeule, suivis = "") {
     const a = aTraiter(d), r = [];
     const parApp = (items, cle) => { const m = new Map(); for (const x of items) { const k = cle(x) || "holdingai"; m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()]; };
@@ -3919,6 +3960,10 @@
     const C = collabPret();
     for (const p of C ? C.propositions.filter((x) => x.statut === "a_approuver") : []) r.push({ app: p.app || "holdingai", sorte: SORTES_PROP[p.sorte] || "Proposition", raison: p.titre,
       detail: `Proposé par ${AUTEURS[p.auteur] || p.auteur}. ${pl(contribsDe(C, "proposition", p.id).length, "contribution", "contributions")} au dossier.`, gestes: `<button class="btn" data-collab-ouvrir="${esc(p.id)}">Ouvrir</button>` });
+    // « Produire » : les tâches prêtes ou bloquées attendent Francois (18 décembre 2026)
+    const P = prodPret();
+    for (const p of P ? P.taches.filter((y) => y.statut === "prete" || y.statut === "bloquee") : []) r.push({ app: "holdingai", sorte: p.statut === "prete" ? "Tâche prête" : "Tâche bloquée", raison: p.tache,
+      detail: p.statut === "prete" ? (p.attend ? `Attend votre oui : ${p.attend}` : "Claude l’a faite, sans rien publier.") : p.attend || "Claude a besoin de vous.", gestes: `<button class="btn" data-prod-voir="${esc(p.id)}">Voir</button>` });
     const garde = (x) => appSeule ? x.app === appSeule : !etat.app || x.app === etat.app;
     const ligne = (x) => `<div class="ligne-tache">${puce(x.app)}<div class="ligne-raison">${x.sorte ? `<span class="sorte">${esc(x.sorte)}</span>` : ""}<b>${esc(x.raison)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div><div class="ligne-gestes">${x.gestes ? x.gestes : `${x.plus || ""}${x.brouillon ? `<button class="btn pale" data-ouvrir-brouillon="${esc(x.brouillon)}">${esc(x.geste)}</button>` : `<button class="btn pale" data-aller="${esc(x.vue)}">${esc(x.geste)}</button>`}`}</div></div>`;
     for (const x of d.auto || []) if (x.echecs_7j) erreurs.push({ app: (TACHES[x.nom] || {}).app || "holdingai", sorte: "Erreur", raison: `${(TACHES[x.nom] || {}).mot || x.nom} : ${pl(x.echecs_7j, "échec", "échecs")} en 7 jours`, detail: x.erreur || "", geste: "Voir", vue: "taches" });
@@ -4106,7 +4151,7 @@
     const tout = groupes.flatMap(([, l]) => l), aEstimer = pretes(tout).filter((x) => !x.taille).length;
     const tampon = (x) => x.taille ? ((t) => `<span class="tampon neutre">${esc(t[1])}</span><small>${esc(t[2])}</small>`)(TAILLES.find(([k]) => k === x.taille)) : `<span class="tampon attente">À estimer</span>`;
     const rang = (x) => [`<span class="nom">${x.lien ? `<a href="${esc(x.lien)}" target="_blank" rel="noopener noreferrer">${esc(x.quoi)}</a>` : esc(x.quoi)}</span>${x.attente && x.cond ? `<small>Attend : ${esc(x.cond)}</small>` : x.ou ? `<small>Où : ${esc(x.ou)}</small>` : ""}`,
-      esc(x.qui), tampon(x), x.trouv ? `<button class="btn pale" type="button" data-trouv="${esc(x.trouv)}" data-statut="utilisee">Fait</button>`
+      esc(x.qui), tampon(x), celluleProd(x), x.trouv ? `<button class="btn pale" type="button" data-trouv="${esc(x.trouv)}" data-statut="utilisee">Fait</button>`
         : x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
     // Tâches numérotées 1, 2, 3… dans chaque section, dans l’ordre affiché (Francois, 17 décembre 2026)
     const no = (i) => `<span class="no-tache">${i + 1}</span>`, COL_NO = { t: "N°", html: `<span class="no-tache-tete">N°</span>` };
@@ -4120,8 +4165,9 @@
     const bloc = ([k, l]) => { const p = pretes(l), h = heures(l), sans = p.filter((x) => !x.taille).length;
       const resume = [pl(p.length, "tâche", "tâches"), h ? dureeTravail(h) : "", sans ? `${sans} à estimer` : ""].filter(Boolean).join(" · ");
       const titre = `${k === "plateforme" ? "Plateforme" : k === "infra" ? "Infra" : esc(nomApp[k] || k)} <small class="gris resume-bloc">${esc(resume)}</small>${k === "plateforme" || k === "infra" ? "" : " " + tamponStatut(statut[k] || "sans")}`;
-      return section(titre, "", table([COL_NO, { t: "Tâche" }, { t: "Qui agit" }, { t: "Estimation" }, { t: "" }],
-        p.map((x, i) => [no(i), ...rang(x)]), "")); };
+      const prod = k === "plateforme" || k === "infra"; // « Produire » : seulement les listes où « Qui agit » peut valoir « Une session »
+      return section(titre, "", table([COL_NO, { t: "Tâche" }, { t: "Qui agit" }, { t: "Estimation" }, ...(prod ? [{ t: "Production" }] : []), { t: "" }],
+        p.map((x, i) => { const c = rang(x); if (!prod) c.splice(3, 1); return [no(i), ...c]; }), "")); };
     const totalH = groupes.reduce((s, [, l]) => s + heures(l), 0);
     return `<section class="section">${tuilesListe([["Tâches prêtes", pretes(tout).length, "", ""], ["Travail estimé", totalH ? dureeTravail(totalH) : "—", "", ""],
         ["À estimer", aEstimer, "", ""], ["En attente d’une condition", enAttente.length, `pas dans le total${enAttente.length ? ` · <button class="lien" type="button" data-voir-attente="1">Voir</button>` : ""}`, ""]])}

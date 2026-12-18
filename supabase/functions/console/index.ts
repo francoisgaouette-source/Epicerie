@@ -20,6 +20,7 @@ import { listeBetas } from "./betas.ts";
 import { actionBrief } from "./briefs.ts";
 import { actionChatgpt } from "./chatgpt.ts";
 import { actionCollab } from "./collab.ts";
+import { actionProduction } from "./production.ts";
 import { deplacer, listeClassement } from "./classement.ts";
 import { actionTrouvaille, briefTrouvaille, listeTrouvailles } from "./trouvailles.ts";
 import { actionPartage } from "./partage.ts";
@@ -218,6 +219,11 @@ Deno.serve(async (req: Request) => {
     if (action === "collab" || action.startsWith("collab.")) {
       if (role !== "proprio") throw new Refus("Les échanges sont réservés au propriétaire de la console.", 403);
       return json(await actionCollab(action, b, admin, uid, noter));
+    }
+    // En cours › « Produire » : la file de travail des sessions Claude (Francois, 18 décembre 2026); le propriétaire seulement
+    if (action === "production" || action.startsWith("production.")) {
+      if (role !== "proprio") throw new Refus("« Produire » est réservé au propriétaire de la console.", 403);
+      return json(await actionProduction(action, b, admin, uid, noter));
     }
     // ChatGPT (connexion MCP, lecture seulement) : le propriétaire seulement approuve, voit et retire la connexion
     if (action.startsWith("chatgpt.")) {

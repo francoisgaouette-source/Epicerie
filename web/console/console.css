@@ -167,7 +167,7 @@ dialog { border: 0; border-radius: 14px; padding: 0; width: min(440px, calc(100v
 dialog::backdrop { background: rgb(10 15 25 / .55); }
 #dlg-form { padding: 24px; display: grid; gap: 12px; }
 #dlg-titre { font-size: 20px; font-weight: 750; font-stretch: 110%; letter-spacing: -.01em; }
-#dlg-texte { color: var(--gris); font-size: 15.5px; }
+#dlg-texte { color: var(--gris); font-size: 15.5px; white-space: pre-line; }
 #dlg-raison-l { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
 #dlg-raison { border: 1.5px solid var(--ligne); background: var(--papier); border-radius: 8px; padding: 10px; font-weight: 400; }
 .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
