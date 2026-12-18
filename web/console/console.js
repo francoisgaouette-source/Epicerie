@@ -4,6 +4,10 @@
   const CLE_SB = "sb_publishable_8b0VbS6YyEf5vrsn5u9m4Q_JJZ1vkmP"; // clé publique : l'accès est décidé par le serveur
   const sb = window.supabase.createClient(URL_SB, CLE_SB, { auth: { storageKey: "holdingai.console" } });
   const $ = (s) => document.querySelector(s);
+  // ChatGPT demande l’accès à la console (mcp.letabli.ai › /authorize nous envoie ici, Francois, 18 décembre 2026) :
+  // la demande attend la connexion, puis Francois l’accepte ou la refuse. Seul le propriétaire peut l’accepter (vérifié par la fonction).
+  const DEMANDE_CHATGPT = "console-chatgpt";
+  if (location.hash.startsWith("#chatgpt?")) { sessionStorage.setItem(DEMANDE_CHATGPT, location.hash.slice(9)); history.replaceState(null, "", location.pathname + location.search); }
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const JOUR = 864e5;
   const etat = { vue: "aujourdhui", app: "", espace: (() => { try { return localStorage.getItem("console.espace") || ""; } catch { return ""; } })(), d: null, courriel: "", role: "lecture", frais: null, filtre: "attente" };
@@ -3437,7 +3441,23 @@
       section("Qui a accès", "Vous seul pouvez donner, changer ou retirer un accès.",
         table([{ t: "Personne" }, { t: "Rôle" }, { t: "Depuis" }, { t: "Dernière connexion" }, { t: "Geste" }], gens.map((g) => [
           `<span class="nom">${esc(g.courriel)}</span>`, `<span class="tampon ${g.role === "lecture" ? "neutre" : ""}">${esc(ROLES[g.role] || g.role)}</span>`, esc(jour(g.ajoute)), esc(g.vu ? ilYA(g.vu) : "jamais"),
-          g.role === "proprio" ? "" : `<div class="gestes"><button class="lien" data-acces="${esc(g.id)}" data-role="${g.role === "lecture" ? "gestion" : "lecture"}">${g.role === "lecture" ? "Autoriser" : "Restreindre"}</button><button class="lien" data-acces="${esc(g.id)}" data-role="">Retirer</button></div>`]), ""));
+          g.role === "proprio" ? "" : `<div class="gestes"><button class="lien" data-acces="${esc(g.id)}" data-role="${g.role === "lecture" ? "gestion" : "lecture"}">${g.role === "lecture" ? "Autoriser" : "Restreindre"}</button><button class="lien" data-acces="${esc(g.id)}" data-role="">Retirer</button></div>`]), "")) + sectionChatgpt();
+  }
+  // Accès › ChatGPT : la connexion MCP en lecture seulement (Francois, 18 décembre 2026)
+  let CHATGPT = null;
+  async function chargerChatgpt() {
+    CHATGPT = { en: true };
+    try { CHATGPT = await appel({ action: "chatgpt.connexions" }); } catch (e) { CHATGPT = { erreur: e.message }; }
+    if (etat.vue === "acces") rendre();
+  }
+  function sectionChatgpt() {
+    if (etat.role !== "proprio") return "";
+    if (!CHATGPT) setTimeout(chargerChatgpt, 0);
+    const x = CHATGPT || { en: true };
+    const corps = x.en ? `<p class="charge">Lecture de la connexion…</p>` : x.erreur ? `<p class="vide alerte">${esc(x.erreur)}</p>`
+      : !x.connexions.length ? `<p class="vide">ChatGPT n’est pas connecté.</p>`
+      : `<p>Connecté depuis le ${esc(jour(x.connexions[x.connexions.length - 1].cree))}. Dernier appel : ${esc(x.connexions[0].dernier_appel ? ilYA(x.connexions[0].dernier_appel) : "jamais")}. Appels des dernières 24 heures : ${x.appels_24h} sur 200.</p><div class="gestes"><button class="btn pale" data-chatgpt-retirer>Retirer l’accès de ChatGPT</button></div>`;
+    return section("ChatGPT", "En lecture seulement : les apps et leurs fonctions, les trouvailles et la liste du matin. Ce qu’il lit est envoyé à OpenAI. Jamais les briefs.", corps);
   }
   function vueJournal(d) {
     return section("Journal", "Chaque geste fait dans la console, du plus récent au plus ancien.",
@@ -6262,6 +6282,9 @@
       const ok = await confirmer(g === "activer" ? { titre: `Activer le forfait Groupe de « ${gr.nom} » ?`, texte: "Le groupe pourra inscrire jusqu'à 32 joueurs pendant 12 mois. Si un forfait est déjà en cours, les 12 mois s'y ajoutent.", bouton: "Activer", raison: true }
         : { titre: `Retirer le forfait de « ${gr.nom} » ?`, texte: "Le groupe revient au forfait Gratuit, limité à 4 joueurs.", bouton: "Retirer" });
       if (ok) agir({ action: "fanion.groupe", id: gr.id, geste: g, raison: ok.raison }, g === "activer" ? "Forfait Groupe activé." : "Forfait retiré.");
+    } else if (b.hasAttribute("data-chatgpt-retirer")) {
+      const ok = await confirmer({ titre: "Retirer l’accès de ChatGPT?", texte: "ChatGPT ne pourra plus lire la console. Pour le reconnecter, il faudra approuver une nouvelle demande.", bouton: "Retirer" });
+      if (ok) { try { CHATGPT = await appel({ action: "chatgpt.retirer" }); CHATGPT.appels_24h = 0; } catch (e) { CHATGPT = { erreur: e.message }; } rendre(); }
     } else if (b.dataset.acces) {
       const g = (d.acces || []).find((x) => x.id === b.dataset.acces), r = b.dataset.role; if (!g) return;
       const ok = await confirmer(!r ? { titre: `Retirer l'accès de ${g.courriel} ?`, texte: "Cette personne ne pourra plus ouvrir la console, dès maintenant.", bouton: "Retirer" }
@@ -6354,7 +6377,19 @@
     ouvrir();
   });
   $("#autre-courriel").addEventListener("click", () => montrerPorte(""));
-  function ouvrir() { $("#porte").hidden = true; $("#console").hidden = false; msg(""); lireAdresse(); charger(); }
+  function ouvrir() { $("#porte").hidden = true; $("#console").hidden = false; msg(""); lireAdresse(); charger(); demandeChatgpt(); }
+  async function demandeChatgpt() {
+    const brut = sessionStorage.getItem(DEMANDE_CHATGPT); if (!brut) return;
+    sessionStorage.removeItem(DEMANDE_CHATGPT);
+    const q = Object.fromEntries(new URLSearchParams(brut));
+    try {
+      const { client } = await appel({ ...q, action: "chatgpt.demande" });
+      const ok = await confirmer({ titre: "Connecter ChatGPT à la console?", bouton: "Autoriser", non: "Refuser",
+        texte: `« ${client.nom} » demande à lire la console, en lecture seulement : les apps et leurs fonctions, les trouvailles et la liste du matin. Ce qu’il lit est envoyé à OpenAI. Jamais les briefs, et rien ne peut être changé. Vous pourrez retirer l’accès dans Accès.` });
+      const { redirection } = await appel({ ...q, action: ok ? "chatgpt.autoriser" : "chatgpt.refuser" });
+      location.href = redirection;
+    } catch (e) { confirmer({ titre: "Connexion de ChatGPT impossible", texte: e.message, bouton: "OK" }); }
+  }
 
   sb.auth.getSession().then(({ data }) => (data.session ? ouvrir() : montrerPorte("")));
   // pas de onclick en ligne : la politique de sécurité de la console le bloque

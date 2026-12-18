@@ -1,0 +1,9 @@
+// mcp.letabli.ai : connexion MCP de ChatGPT à la console (lecture seulement). Voir worker-mcp/index.js.
+// Mise en ligne seulement avec le « publie » de Francois : npx wrangler deploy -c worker-mcp/wrangler.jsonc
+{
+  "name": "console-mcp",
+  "main": "index.js",
+  "compatibility_date": "2026-10-23",
+  "workers_dev": false,
+  "routes": [{ "pattern": "mcp.letabli.ai", "custom_domain": true }]
+}

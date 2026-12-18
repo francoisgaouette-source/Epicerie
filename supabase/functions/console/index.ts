@@ -18,6 +18,7 @@ const JOUR = 864e5;
 import { actionCourriel, listeBloques, listeCourriels, Refus } from "./courriels.ts";
 import { listeBetas } from "./betas.ts";
 import { actionBrief } from "./briefs.ts";
+import { actionChatgpt } from "./chatgpt.ts";
 import { deplacer, listeClassement } from "./classement.ts";
 import { actionTrouvaille, briefTrouvaille, listeTrouvailles } from "./trouvailles.ts";
 import { actionPartage } from "./partage.ts";
@@ -212,6 +213,11 @@ Deno.serve(async (req: Request) => {
     // Briefs internes des apps : le propriétaire seulement, même pour lire
     if (action.startsWith("brief.")) return json(await actionBrief(action, b, admin, noter, role));
     // Développement : la réponse du matin à « on fait quoi » (Francois, 18 décembre 2026); le propriétaire seulement, même pour lire
+    // ChatGPT (connexion MCP, lecture seulement) : le propriétaire seulement approuve, voit et retire la connexion
+    if (action.startsWith("chatgpt.")) {
+      if (role !== "proprio") throw new Refus("Seul le propriétaire de la console gère la connexion de ChatGPT.", 403);
+      return json(await actionChatgpt(action, b, admin, uid, noter));
+    }
     if (action === "developpement") {
       if (role !== "proprio") throw new Refus("Développement est réservé au propriétaire de la console.", 403);
       const { data, error } = await admin.from("console_developpement").select("id, cree, texte, par").order("cree", { ascending: false }).limit(30);
