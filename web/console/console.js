@@ -1958,7 +1958,7 @@
     });
     const nb = (f) => engins.filter(f).length, puces = (corps(pBatir).match(/^\s*[-*]\s+/gm) || []).length;
     const tuile = (mot, v, detail) => `<div class="tuile"><span class="tuile-mot">${mot}</span><b>${v}</b><small>${detail}</small></div>`;
-    const haut = `<div class="tuiles eng-tuiles">${tuile(`${et("partage", "Partagé")}`, nb((e) => e.partageOk), "déjà extraits dans une pièce commune")}${tuile(`${et("copie", "À extraire")}`, nb((e) => !e.partageOk), "encore copiés d’app en app")}${tuile(`${et("abatir", "À bâtir")}`, puces, "décidés, pas encore commencés")}${tuile(`${et("diverge", "Diverge")}`, nb((e) => e.diverge), "copies qui ne sont plus pareilles")}<a class="tuile tuile-lien" href="https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG" target="_blank" rel="noopener noreferrer"><span class="tuile-mot">Tableau blanc</span><small>Chaque engin en carte, selon son état. S’ouvre dans Claude.</small></a></div>`; // tableau blanc des engins en tuile, comme Applications (Francois, 15 décembre 2026)
+    const haut = `<div class="tuiles eng-tuiles">${tuile(`${et("partage", "Partagé")}`, nb((e) => e.partageOk), "déjà extraits dans une pièce commune")}${tuile(`${et("copie", "À extraire")}`, nb((e) => !e.partageOk), "encore copiés d’app en app")}${tuile(`${et("abatir", "À bâtir")}`, puces, "décidés, pas encore commencés")}${tuile(`${et("diverge", "Diverge")}`, nb((e) => e.diverge), "copies qui ne sont plus pareilles")}</div>`; // tableau blanc des engins en tuile, comme Applications (Francois, 15 décembre 2026)
     const tetes = ["Engin", "Statut", "Ce que ça fait", "Où il est", "App qui en profiterait"];
     const td = (n, h) => `<td><span class="brief-col">${tetes[n]}</span>${h}</td>`;
     const lignes = engins.map((e) => `<tr>${td(0, `<b>${esc(e.n)}. ${enLigne(e.nom)}</b>`)}${td(1, `<div class="eng-ets">${e.partageOk ? et("partage", "Partagé") : et("copie", "À extraire")}${e.diverge ? et("diverge", "Diverge") : ""}${rang[e.n] ? et("premier", `En premier (${rang[e.n]})`) : ""}${extraits[e.n] ? et("encours", extraits[e.n]) : ""}</div><small class="eng-detail">${enLigne(e.partage)}</small>`)}${td(2, enLigne(e.fait))}${td(3, enLigne(e.ou))}${td(4, enLigne(e.profit))}</tr>`).join("");
@@ -3867,8 +3867,7 @@
     return `<div class="tuiles">` +
       tuile("Clients payants", payants.reduce((s, [, x]) => s + x.clients, 0), "",
         payants.length ? "" : fiche && fiche.erreur ? `Données illisibles : ${fiche.erreur}` : fiche && fiche.gratuit ? "L’app est gratuite." : "La console ne lit pas de forfait payant pour cette app.") +
-      // Tableau blanc des apps : toute la tuile s’ouvre dans Claude (Francois, 15 décembre 2026); sans « Ouvrir » (16 décembre 2026)
-      `<a class="tuile tuile-lien" href="https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG" target="_blank" rel="noopener noreferrer"><span class="tuile-mot">Tableau blanc</span><small>Toutes les apps : statut, prochaines dates et prochaine étape. S’ouvre dans Claude.</small></a>` +
+      // Le tableau blanc des apps est dans Développement (Francois, 18 décembre 2026)
       `</div>`;
   }
 
@@ -3993,10 +3992,17 @@
   // Texte simple : les lignes et les listes gardent leur forme; **gras** et ### titres sont rendus
   const texteDev = (t) => esc(t).replace(/^#{1,4} (.+)$/gm, "<b>$1</b>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
   const ficheDev = (x) => `<article class="fiche"><div class="tete"><b>${esc(moment(x.cree))}</b><span>${esc(x.par)}</span></div><div class="texte-dev">${texteDev(x.texte)}</div></article>`;
+  // Les tableaux blancs, déplacés d’Applications et d’Engins (Francois, 18 décembre 2026); s’ouvrent dans Claude
+  const TABLEAUX = [["https://claude.ai/artifact/3W55ZMB7N4eyyyGAzH61rG", "Apps", "Toutes les apps : statut, prochaines dates et prochaine étape."],
+    ["https://claude.ai/artifact/Jn87fvXRSZGEGk8UXTBb8F", "Plan de lancement", "Les étapes jusqu’au lancement, avec le trait Aujourd’hui."],
+    ["https://claude.ai/artifact/T9613MDwXGchsP8wDNhnzG", "Engins", "Chaque engin en carte, selon son état."]];
+  const sectionTableaux = () => section("Tableau blanc", "Mis à jour chaque matin. Chacun s’ouvre dans Claude.",
+    `<div class="tuiles">${TABLEAUX.map(([url, mot, det]) => `<a class="tuile tuile-lien" href="${url}" target="_blank" rel="noopener noreferrer"><span class="tuile-mot">${esc(mot)}</span><small>${esc(det)}</small></a>`).join("")}</div>`);
   function vueDeveloppement() {
     if (etat.dev === undefined) { chargerDeveloppement(); return `<p class="charge">Lecture…</p>`; }
     const [dernier, ...avant] = etat.dev;
     return (etat.devErreur ? `<div class="bandeau">Développement n'a pas pu être lu : ${esc(etat.devErreur)}.</div>` : "") +
+      sectionTableaux() +
       section("Aujourd’hui", "", dernier ? ficheDev(dernier) : `<p class="vide">La liste de demain matin arrivera ici vers 7 h.</p>`) +
       (avant.length ? section("Avant", "", `<details><summary>${pl(avant.length, "réponse précédente", "réponses précédentes")}</summary>${avant.map(ficheDev).join("")}</details>`) : "");
   }
