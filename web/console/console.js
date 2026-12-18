@@ -3718,10 +3718,11 @@
   // Arborescence de Francois (document « Arborescence », 8 décembre 2026) : Messages juste sous Aujourd’hui; CRM et Finance au menu principal;
   // Outils = Automatisations, Infra, Journal, Accès
   // « À décider » et « En cours » dans le menu (Francois, 16 décembre 2026) : En cours = le travail à faire, propriétaire seulement
-  const SECTIONS = [["aujourdhui", "À décider"], ["travail", "En cours"], ["soutien", "Communication"], ["applications", "Application"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
+  const SECTIONS = [["aujourdhui", "À décider"], ["travail", "En cours"], ["developpement", "Développement"], ["soutien", "Communication"], ["applications", "Application"], ["contenu", "Contenu"], ["vigie", "La Vigie"], ["gtm", "GTM"], ["crm", "CRM"], ["finance", "Finance"]];
   const OUTILS = [["automatisations", "Automatisation"], ["infra", "Infra"], ["journal", "Journal"]]; // + Engins et Accès pour le propriétaire
   // Icônes du menu et de la barre du bas (maquette de la console, 7 décembre 2026)
   const ICONES = {
+    developpement: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',
     mosaika: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>',
     travail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
     aujourdhui: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -3761,6 +3762,7 @@
   const DESCRIPTIONS = {
     standards: "", // phrase retirée (Francois, 12 décembre 2026)
     travail: "Tout le travail qui reste, app par app, avec une estimation de temps.",
+    developpement: "Ce que Claude vous répond le matin quand vous demandez ce qu’on fait : le travail de développement par app et ce qui attend votre décision.",
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
@@ -3929,6 +3931,23 @@
     if (etat.trouv === undefined) { chargerTrouvailles(); return []; }
     return etat.trouv.filter((x) => x.destination === "encours" && trouvActive(x) && (apps.includes(x.app) ? x.app : "plateforme") === k)
       .map((x) => ({ quoi: x.titre || "Trouvaille", qui: "Francois", taille: null, ou: "Communication › Trouvaille", trouv: x.id, lien: ((x.liens || [])[0] || {}).url || "" }));
+  }
+  // Développement (Francois, 18 décembre 2026) : la réponse du matin à « on fait quoi », la plus récente en haut; les autres repliées
+  async function chargerDeveloppement() {
+    if (etat.devCharge) return; etat.devCharge = true;
+    try { etat.dev = (await appel({ action: "developpement" })).developpement || []; etat.devErreur = ""; }
+    catch (err) { etat.dev = []; etat.devErreur = err.message; }
+    if (etat.vue === "developpement") rendre();
+  }
+  // Texte simple : les lignes et les listes gardent leur forme; **gras** et ### titres sont rendus
+  const texteDev = (t) => esc(t).replace(/^#{1,4} (.+)$/gm, "<b>$1</b>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+  const ficheDev = (x) => `<article class="fiche"><div class="tete"><b>${esc(moment(x.cree))}</b><span>${esc(x.par)}</span></div><div class="texte-dev">${texteDev(x.texte)}</div></article>`;
+  function vueDeveloppement() {
+    if (etat.dev === undefined) { chargerDeveloppement(); return `<p class="charge">Lecture…</p>`; }
+    const [dernier, ...avant] = etat.dev;
+    return (etat.devErreur ? `<div class="bandeau">Développement n'a pas pu être lu : ${esc(etat.devErreur)}.</div>` : "") +
+      section("Aujourd’hui", "", dernier ? ficheDev(dernier) : `<p class="vide">Rien encore. Demandez à Claude « on fait quoi? » : sa réponse s’ajoutera ici.</p>`) +
+      (avant.length ? section("Avant", "", `<details><summary>${pl(avant.length, "réponse précédente", "réponses précédentes")}</summary>${avant.map(ficheDev).join("")}</details>`) : "");
   }
   function vueTravail(d) {
     const apps = APPS.map(([k]) => k).filter(pageApp);
@@ -5439,7 +5458,7 @@
     // Engins juste au-dessus de Journal (Francois, 14 décembre 2026)
     const outils = etat.role === "proprio" ? [...OUTILS.slice(0, -1), ["engins", "Engin"], OUTILS[OUTILS.length - 1], ["acces", "Accès"]] : OUTILS;
     if (ANCIENNES[etat.vue]) etat.vue = ANCIENNES[etat.vue];
-    const sections = etat.role === "proprio" ? [["mosaika", "Mosaika"], ...SECTIONS] : SECTIONS.filter(([k]) => k !== "travail"); // vue des trois marques, en tête (Francois, 15 décembre 2026)
+    const sections = etat.role === "proprio" ? [["mosaika", "Mosaika"], ...SECTIONS] : SECTIONS.filter(([k]) => k !== "travail" && k !== "developpement"); // vue des trois marques, en tête (Francois, 15 décembre 2026)
     const feuilles = [...sections, ...outils].flatMap(([k]) => (SOUS[k] ? SOUS[k].map(([x]) => x) : [k])).filter((x) => x !== "acces" || etat.role === "proprio");
     if (!feuilles.includes(etat.vue) && !pageApp(etat.vue) && etat.vue !== "terrains") etat.vue = "aujourdhui";
     const v = etat.vue, terrains = v === "terrains", estApp = pageApp(v) || terrains; // Terrains : Le Fanion › Opérations (12 décembre 2026)
@@ -5475,11 +5494,11 @@
     const tete = `<header class="tete-page"><div class="tete-ligne"><h1 tabindex="-1">${estApp ? symboleApp(va) : ""}${esc(titre)}</h1>${mode}${coin}</div>${estApp ? `<div class="ligne-statut">${pastillesStatut(d, va)}${ouvrirApp(d, va)}</div>` : `<p class="sous">${esc(autreMarque && v === "applications" ? "" : DESCRIPTIONS[v] || "")}</p>`}${sous}${filtres}</header>`;
     const vues = { aujourdhui: vueAujourdhui, travail: (x) => vueTravail(x), applications: vueActivation, contenu: (x) => { const e = AN.etape; AN.etape = "publiee"; try { return vueContenu(x); } finally { AN.etape = e; } }, terrains: () => vueTerrains(), textes: vueTextes, nouvelles: vueNouvelles, standards: () => sectionAnimateur(), vigie: vueVigie, gtm: (x) => vueGtm(x) + sectionAnnoncer(x), viralite: (x) => vueViralite(x) + sectionSondage(x), agents: (x) => vueAgents(x), "beta-direct": (x) => vueBetaDirect(x), automatisations: vueAutomatisations, trouvailles: () => vueTrouvailles(),
       veille: () => section("Source", "", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], "")), taches: (x) => vueAutomatisations(x, "taches"),
-      mosaika: vueMosaika, crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, trouvailles: () => vueTrouvailles(), problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
+      mosaika: vueMosaika, developpement: () => vueDeveloppement(), crm: vueCrm, courriels: vueCourriels, idees: vueSoutienIdees, trouvailles: () => vueTrouvailles(), problemes: vueProblemes, beta: vueBeta, finance: vueSommaire, revenus: vueRevenus, couts: vueCouts,
       engins: vueEngins, infra: vueInfra, "infra-envois": vueInfra, "infra-courriels": vueInfra, "infra-ou": vueInfra, journal: vueJournal, acces: vueAcces,
       commis: vueCommis, fanion: vueFanion, plumeau: vuePlumeau, tiroir: vueTiroir, gousset: vueGousset, seuil: vueSeuil, voute: vueVoute, reception: vueReception };
     if (!estApp) etat.appOnglet = "";
-    const COMMUNES = ["mosaika", "finance", "revenus", "couts", "engins", "infra", "infra-envois", "infra-courriels", "infra-ou", "journal", "acces"];
+    const COMMUNES = ["developpement", "mosaika", "finance", "revenus", "couts", "engins", "infra", "infra-envois", "infra-courriels", "infra-ou", "journal", "acces"];
     const nomMarque = ((d.espaces || []).find((x) => x.id === etat.espace) || {}).nom || "cette marque";
     const contenu = autreMarque && v === "applications" ? vueMarqueApps(d, nomMarque)
       : autreMarque && (estApp || !COMMUNES.includes(v)) // page d’une autre marque : vide, sans lire les données de L’Établi

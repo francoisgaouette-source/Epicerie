@@ -1017,3 +1017,5 @@ td:has(> .no-tache) { width: 1%; white-space: nowrap; padding-right: 4px; }
 .analyse-trouv { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--doux, var(--tampon-pale)); }
 .analyse-trouv p { margin: 0 0 6px; }
 .analyse-trouv ul.lettre { margin: 0 0 4px; padding-left: 20px; font-size: 15px; }
+/* Développement : la réponse du matin garde ses lignes (18 décembre 2026) */
+.texte-dev { white-space: pre-wrap; line-height: 1.5; margin-top: .5rem; }

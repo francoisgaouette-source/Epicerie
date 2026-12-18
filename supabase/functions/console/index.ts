@@ -211,6 +211,13 @@ Deno.serve(async (req: Request) => {
     if (action === "gtm.synchro") return json(await gtmFanion(admin, jeton));
     // Briefs internes des apps : le propriétaire seulement, même pour lire
     if (action.startsWith("brief.")) return json(await actionBrief(action, b, admin, noter, role));
+    // Développement : la réponse du matin à « on fait quoi » (Francois, 18 décembre 2026); le propriétaire seulement, même pour lire
+    if (action === "developpement") {
+      if (role !== "proprio") throw new Refus("Développement est réservé au propriétaire de la console.", 403);
+      const { data, error } = await admin.from("console_developpement").select("id, cree, texte, par").order("cree", { ascending: false }).limit(30);
+      if (error) throw error;
+      return json({ developpement: data || [] });
+    }
     // Brief de développement d'une trouvaille : le propriétaire seulement, même pour lire
     if (action === "trouvaille.brief" || action === "trouvaille.brief_lire") {
       if (role !== "proprio") throw new Refus("Le brief est réservé au propriétaire de la console.", 403);
