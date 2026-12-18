@@ -2155,7 +2155,7 @@
     const corrForm = ecrire && !tr && ["creation", "produit"].includes(x.etape) && f ? `<label class="anim-note">Ce qu’il faut corriger<textarea id="circ-corr-${esc(x.id)}" rows="3" maxlength="2000" placeholder="ex. Le pointage du crib se compte aussi pendant le jeu; ajoute la règle du talon"></textarea></label>` : "";
     const gestes = ecrire ? `<div class="gestes">${C.gestes(x, tr, true).map(([g, mot, pale]) => `<button class="btn${pale ? " pale" : ""}" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("")}</div>` : "";
     return `<article class="fiche circ-fiche"><div class="tete"><b>${esc(x.nom)}</b><span>${ETAPES_CIRCUIT.find(([e]) => e === x.etape)[1].replace(/^\d\. /, "")}</span>${x.site ? `<a class="lien" href="${esc(x.site)}" target="_blank" rel="noopener">Site donné</a>` : ""}</div>
-      ${encadre}${corr}${f ? C.fiche(f) : ""}${agent}${corrForm}${gestes}</article>`;
+      ${encadre}${corr}${x.demande && typeof x.demande === "object" && x.demande.texte ? `<details class="carte"><summary>Reçu${x.demande.de ? ` de ${esc(x.demande.de)}` : ""}</summary><p style="white-space:pre-wrap">${esc(x.demande.texte)}</p></details>` : ""}${f ? C.fiche(f) : ""}${agent}${corrForm}${gestes}</article>`;
   }
   async function chargerCircuit(k, C) {
     const S = circ(k); S.en = true;
@@ -2233,7 +2233,7 @@
     try {
       if (x.etape !== "creation") { const d = await C.pont({ action: "etape", id: x.id, etape: "creation" }); remplacer(S, d.jeu); x = d.jeu; }
       S.travail.add(x.id); rendre();
-      const r = await C.agent({ nom: x.nom, site: x.site || "", deja: [...C.deja, ...S.existants.map((e) => e.nom)].filter(Boolean), ancienne: x.fiche || undefined, correction: correction || (x.correction || {}).note || "" });
+      const r = await C.agent({ nom: x.nom, site: x.site || "", demande: x.demande && typeof x.demande === "object" ? x.demande : undefined, deja: [...C.deja, ...S.existants.map((e) => e.nom)].filter(Boolean), ancienne: x.fiche || undefined, correction: correction || (x.correction || {}).note || "" });
       const d = await C.pont({ action: "fiche", id: x.id, fiche: r.fiche, prep: { doutes: r.doutes, note: r.note, cout: r.cout } });
       remplacer(S, d.jeu); S.etape = d.jeu.etape;
       toast(d.jeu.etape === "produit" ? `La fiche de « ${x.nom} » est prête à relire (Produits).` : `La fiche de « ${x.nom} » est incomplète : voir ce qui manque.`);
@@ -2242,6 +2242,8 @@
   }
   // La Donne : les jeux (base d’essai du bêta tant que La Donne n’a pas de circuit en ligne)
   const DONNE_PONT = "https://yeunemayvjikivhykzjg.supabase.co/functions/v1/console-jeux";
+  // Le Commis : les recettes (ajouter@lecommis.ai et « Ajouter »). D'abord la base d'essai du bêta; la vraie base au « publie ».
+  const COMMIS_RECETTES = "https://ziexohcbdaisjosfqxwi.supabase.co/functions/v1/console-recettes";
   const JEUX_DE_BASE = ["Rami", "Petit train mexicain", "Dame de pique", "Huit américain", "Cribbage", "Bataille", "Uno", "Canasta", "Yahtzee (Yum)", "Poker Texas Hold’em", "Président", "Paquet voleur", "Pêche", "Solitaire (Klondike)", "Dominos classiques", "Skip-Bo", "Sky Team", "Toy Battle", "7 Wonders Duel", "Bomb Busters", "Heat", "Kronologic : Paris 1920", "Dorfromantik", "Azul", "Trio", "The Gang", "5 Crowns"];
   async function appelFonction(url, corps, cle) {
     const { data: s } = await sb.auth.getSession();
@@ -2278,6 +2280,32 @@
         ${(f.argent || []).length ? `<p><b>L’argent :</b> ${f.argent.map(esc).join(" ")}</p>` : `<p class="manque">L’argent : à compléter</p>`}
         ${(f.verifie || []).length ? `<p><b>Vérifié sur le web :</b></p><ul>${f.verifie.map((v) => `<li>${esc(v.point)}${v.source ? ` <a class="lien" href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">source</a>` : ""}</li>`).join("")}</ul>` : ""}
         ${f.confiance ? `<p class="note">Confiance de Samuel : ${esc(f.confiance)}</p>` : ""}</div>`,
+    },
+    // Le Commis : les recettes envoyées à ajouter@lecommis.ai (Francois, 18 décembre 2026 : « Console, puis tout le monde »).
+    // Publier les met dans recettes_catalogue : tous les foyers les voient dans Recette, à côté des 25 recettes de base.
+    commis: {
+      titre: "Recette", mot: "Recette", exemple: "ex. Pâté chinois",
+      avis: "Base d’essai du bêta du Commis : une recette publiée ici paraît dans beta.lecommis.ai. Les recettes écrites à ajouter-beta@lecommis.ai arrivent dans Reçu.",
+      publierPhrase: "Elle paraîtra dans Recette, pour tous les foyers du Commis.",
+      pont: (corps) => appelFonction(COMMIS_RECETTES, corps, false),
+      agent: (corps) => appelFonction(`${URL_SB}/functions/v1/console-recette-fiche`, corps, true),
+      deja: [],
+      resume: (f) => [f.portions ? `${f.portions} portions` : "", f.temps && f.temps.total ? `${f.temps.total} min` : "", (f.ingredients || []).length ? `${f.ingredients.length} ingrédients` : ""].filter(Boolean).join(" · "),
+      vide: { recu: "Aucune recette reçue. Celles écrites à ajouter@lecommis.ai arrivent ici.", banque: "La banque est vide. Ajoutez une recette avec le bouton « Ajouter ».",
+        creation: "Aucune fiche en préparation.", produit: "Aucune fiche à relire.", publie: "Aucune recette publiée par ce circuit.", ecarte: "Aucune recette écartée." },
+      gestes: (x, tr, fiche) => tr ? [] : ({
+        recu: [["vers-banque", "Banque"], ["preparer", "Préparer"], ["vers-ecarte", "Écarter", true]],
+        banque: [["preparer", "Préparer"], ["vers-ecarte", "Écarter", true]],
+        creation: [["preparer", x.fiche ? "Relancer" : "Lancer"], ["vers-ecarte", "Écarter", true]],
+        produit: [["publier", "Publier"], ["vers-ecarte", "Écarter", true]],
+        publie: [...(fiche ? [] : [["apercu", "Aperçu"]]), ["annuler", "Retirer", true]],
+        ecarte: [["vers-banque", "Remettre"]],
+      })[x.etape] || [],
+      fiche: (f) => `<div class="circ-jeu"><p class="note">${esc([f.portions ? `${f.portions} portions` : "", f.temps && f.temps.preparation ? `préparation ${f.temps.preparation} min` : "", f.temps && f.temps.cuisson ? `cuisson ${f.temps.cuisson} min` : "", f.collection].filter(Boolean).join(" · "))}</p>
+        ${(f.ingredients || []).length ? `<p><b>Ingrédients</b></p><ul>${f.ingredients.map((i) => `<li>${esc([i.quantite, i.unite, i.libelle].filter((v) => v != null && v !== "").join(" "))}${i.preparation ? `, ${esc(i.preparation)}` : ""}${i.facultatif ? " (facultatif)" : ""}${i.au_gout ? " (au goût)" : ""}</li>`).join("")}</ul>` : `<p class="manque">Ingrédients : à compléter</p>`}
+        ${(f.etapes || []).length ? `<p><b>Étapes</b></p><ol class="circ-etapes">${f.etapes.map((e) => `<li>${esc(e)}</li>`).join("")}</ol>` : `<p class="manque">Étapes : à compléter</p>`}
+        ${(f.substitutions || []).length ? `<p><b>Remplacer :</b> ${f.substitutions.map((x) => esc(`${x.remplace} → ${x.par}`)).join(" · ")}</p>` : ""}
+        ${f.provenance && (f.provenance.source || f.provenance.auteur) ? `<p class="note">D’après ${esc(f.provenance.auteur || "")}${f.provenance.source ? ` <a class="lien" href="${esc(f.provenance.source)}" target="_blank" rel="noopener noreferrer">source</a>` : ""}</p>` : ""}</div>`,
     },
     donne: {
       titre: "Jeu", mot: "Jeu", exemple: "ex. Rummikub",
