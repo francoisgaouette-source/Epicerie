@@ -5428,6 +5428,18 @@
     if (!r.ok) throw new Error(d.erreur || `Erreur ${r.status}`);
     return d;
   }
+  // La fiche de l’app remplie par Samuel (Francois, 18 décembre 2026) : on comprend de quoi il s’agit sans rien ouvrir.
+  const lienPr = (u, m) => /^https:\/\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(m)}</a>` : "";
+  function ficheAppPr(fa) {
+    if (!fa) return "";
+    const l = (titre, val) => `<p class="note"><b>${titre} :</b> ${val && val !== "inconnu" ? esc(val) : `<span class="gris">inconnu</span>`}</p>`;
+    const liens = [lienPr(fa.site, "Site"), lienPr(fa.app, "Fiche de l’app")].filter(Boolean).join(" · ");
+    return `<div class="preuve"><p class="note"><b>La fiche de l’app</b> (remplie par Samuel, sources ci-dessous)</p>
+      ${l("Ce qu’elle fait", fa.quoi)}${l("Pour qui", fa.pour_qui)}${l("Le problème réglé", fa.probleme)}${l("Comment elle fait de l’argent", fa.argent)}
+      <p class="note"><b>Signes de succès :</b>${(fa.succes || []).length ? "" : ` <span class="gris">inconnu</span>`}</p>${(fa.succes || []).length ? `<ul class="note-liste">${fa.succes.map((y) => `<li>${esc(y.fait)}${y.source ? ` (${lienPr(y.source, "source")}${y.date ? `, ${esc(y.date)}` : ""})` : y.date ? ` (${esc(y.date)})` : ""}</li>`).join("")}</ul>` : ""}
+      <p class="note"><b>Liens :</b> ${liens || `<span class="gris">inconnu</span>`}</p>
+      <p class="note"><b>Pourquoi au Québec :</b>${(fa.quebec || []).length ? "" : ` <span class="gris">inconnu</span>`}</p>${(fa.quebec || []).length ? `<ul class="note-liste">${fa.quebec.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : ""}</div>`;
+  }
   function ficheProspecteur(d, x, ecrire) {
     const [mot, cls] = STATUTS_PR[x.statut] || [x.statut, "neutre"], o = x.donnees || {};
     const ligne = (titre, val) => val ? `<p class="note"><b>${titre} :</b> ${esc(val)}</p>` : "";
@@ -5437,7 +5449,7 @@
     const verif = (prosDe(d).verifications || []).find((v) => v.fiche_id === x.id), vr = verif ? verif.resultat || {} : null;
     const iaBtn = ecrire && x.sorte === "app" ? `<button class="btn pale" type="button" data-pros-ia="verifier" data-id="${esc(x.id)}" ${occupe}>${PR.enCours.has(x.id) ? "Samuel cherche…" : verif ? "Revérifier" : "Vérifier"}</button>` : "";
     const gestes = !ecrire ? "" : x.statut === "envoyee" ? (iaBtn ? `<div class="gestes">${iaBtn}</div>` : "") : `<div class="gestes">${x.statut === "a_verifier" ? geste("gardee", "Garder") + geste("ecartee", "Écarter") : geste("a_verifier", "Remettre")}${geste("nouvelle", "→ Idée")}${iaBtn}</div>`;
-    const [vMot, vCls] = vr ? VERDICTS_PR[vr.verdict] || VERDICTS_PR.nuance : ["", ""];
+    const [vMot, vCls] = vr ? VERDICTS_PR[vr.verdict] || VERDICTS_PR.nuance : ["", ""], fa = vr && vr.fiche;
     const vSources = vr ? (vr.sources || []).filter((s) => /^https:\/\//.test(s.url || "")) : [];
     const verification = vr ? `<div class="preuve"><p class="note"><span class="tampon ${vCls}">${esc(vMot)}</span> <b>Vérifiée par Samuel</b> ${esc(moment(verif.le))}</p>
       ${vr.resume ? `<p>${esc(vr.resume)}</p>` : ""}${ligne("Prix aujourd’hui", vr.prix)}${ligne("Avis", vr.avis)}${ligne("Ce qui a changé", vr.ecart)}
@@ -5455,10 +5467,10 @@
     return `<article class="fiche" id="pros-${esc(x.id)}">
       <div class="tete"><span class="tampon ${cls}">${esc(mot)}</span>${x.segment ? `<span>${esc(x.segment)}</span>` : ""}${x.score != null ? `<span title="Note d’étude, pas encore vérifiée">Note exploratoire ${esc(x.score)}/100</span>` : x.sorte === "app" ? `<span class="gris">Pas notée</span>` : ""}${x.sorte === "idee" ? `<span class="tampon neutre">Hypothèse</span>` : ""}${vr ? `<span class="tampon ${vCls}" title="Vérification de Samuel">Vérifiée : ${esc(vMot.toLowerCase())}</span>` : ""}${x.destination ? `<span>${esc(DEST_PR[x.destination] || "")}</span>` : ""}</div>
       <h3 class="objet">${esc(x.nom)}</h3>
-      ${x.resume ? `<p>${esc(x.resume)}</p>` : ""}
+      ${fa && fa.quoi && fa.quoi !== "inconnu" ? `<p>${esc(fa.quoi)}</p>` : x.sorte === "app" ? `<p class="note gris">Ce que fait l’app : pas encore complété par Samuel.${x.resume ? ` Ce qui accroche, selon l’étude : ${esc(x.resume)}` : ""}</p>` : x.resume ? `<p>${esc(x.resume)}</p>` : ""}
       ${gestes}
       <details class="plus"${vr && PR.ouvert === x.id ? " open" : ""}><summary>Détail</summary>
-      ${verification}${vr ? `<p class="note gris"><b>Ce que disait l’étude du 17 décembre :</b></p>` : ""}
+      ${ficheAppPr(fa)}${verification}${vr ? `<p class="note gris"><b>Ce que disait l’étude du 17 décembre :</b></p>` : ""}
       ${ligne("Prix observé", o.prix)}${ligne("Signal de demande", o.demande)}${ligne("Ce qui accroche", o.friction)}${ligne("Idée avec l’IA", o.idee_ia)}
       ${ligne("Acquisition (hypothèse)", o.acquisition)}${ligne("Barrières (hypothèse)", o.barrieres)}${notes}
       ${ligne("Problème", o.probleme)}${ligne("Hypothèse", o.hypothese)}${ligne("Pour qui", o.cible)}${ligne("Prix à tester (hypothèse)", o.prix_test)}${ligne("Canal", o.canal)}${ligne("Premier test", o.test)}${ligne("Plan de validation", o.plan)}
@@ -5484,7 +5496,9 @@
       .sort((a, b) => PR.tri === "nom" ? a.nom.localeCompare(b.nom, "fr") : (b.score ?? -1) - (a.score ?? -1) || a.nom.localeCompare(b.nom, "fr"));
     const bouton = (attr, k, m, actif) => `<button class="filtre" type="button" ${attr}="${k}" aria-pressed="${actif}">${m}</button>`;
     const depense = Number(p.depense_mois_usd || 0) * TAUX_PR;
-    const ia = `<p class="note">Samuel ce mois-ci : <b>${esc(cadPr(depense))}</b> sur ${esc(cadPr(PLAFOND_PR_CAD))}. « Vérifier » une app coûte environ 0,20 $; « Proposer des idées », environ 0,05 $.${ecrire && PR.sorte === "idee" ? ` <button class="btn pale" type="button" data-pros-ia="idees" ${PR.idees ? "disabled" : ""}>${PR.idees ? "Samuel réfléchit…" : "Proposer des idées"}</button>` : ""}</p>`;
+    const aCompleter = lotPr(p);
+    const lot = ecrire && PR.sorte === "app" && (aCompleter.length || PR.lot) ? ` <button class="btn pale" type="button" data-pros-lot ${PR.lot ? "disabled" : ""}>${PR.lot ? `Samuel complète ${PR.lot.fait + 1} sur ${PR.lot.total}…` : `${aCompleter.length > 1 ? `Compléter les ${aCompleter.length} meilleures fiches` : "Compléter la dernière fiche"} (≈ ${cadPr(aCompleter.length * 0.25)})`}</button>` : "";
+    const ia = `<p class="note">Samuel ce mois-ci : <b>${esc(cadPr(depense))}</b> sur ${esc(cadPr(PLAFOND_PR_CAD))}. « Vérifier » une app coûte environ 0,25 $; « Proposer des idées », environ 0,05 $.${lot}${ecrire && PR.sorte === "idee" ? ` <button class="btn pale" type="button" data-pros-ia="idees" ${PR.idees ? "disabled" : ""}>${PR.idees ? "Samuel réfléchit…" : "Proposer des idées"}</button>` : ""}</p>`;
     return section("Le Prospecteur", sous,
       ia + `<div class="filtres" role="group" aria-label="Sorte">${SORTES_PR.map(([k, m]) => bouton("data-pros-sorte", k, `${m} (${p.fiches.filter((x) => x.sorte === k).length})`, PR.sorte === k)).join("")}</div>` +
       `<div class="filtres" role="group" aria-label="État">${Object.entries(STATUTS_PR).map(([k, [m]]) => bouton("data-pros-statut", k, `${m} (${filtrees.filter((x) => x.statut === k).length})`, PR.statut === k)).join("")}</div>` +
@@ -5493,6 +5507,24 @@
         <label class="filtre-app">Ordre <select data-pros-tri><option value="note" ${PR.tri === "note" ? "selected" : ""}>Note d’abord</option><option value="nom" ${PR.tri === "nom" ? "selected" : ""}>Nom</option></select></label></div>` +
       liste(vues.slice(0, PR.montre).map((x) => ficheProspecteur(d, x, ecrire)), p.fiches.length ? "Aucune fiche dans cette liste." : "Aucune fiche pour l’instant.") +
       (vues.length > PR.montre ? `<p><button class="btn pale" type="button" data-pros-plus="1">Voir ${Math.min(20, vues.length - PR.montre)} de plus (${vues.length - PR.montre} restantes)</button></p>` : ""));
+  }
+  // Compléter les fiches (Francois, 18 décembre 2026) : les 50 apps les mieux notées dont la fiche n’est pas encore remplie,
+  // une à la fois. S’arrête au plafond de 15 $ par mois (la fonction refuse) ou si on quitte la page.
+  const LOT_PR = 50;
+  const lotPr = (p) => p.fiches.filter((x) => x.sorte === "app").sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).slice(0, LOT_PR)
+    .filter((x) => !((p.verifications || []).find((v) => v.fiche_id === x.id)?.resultat || {}).fiche);
+  async function lotProspecteur() {
+    const l = lotPr(prosDe(etat.d)); if (!l.length) return;
+    if (!(await confirmer({ titre: `Compléter ${l.length} fiches?`, texte: `Samuel remplit la fiche de chaque app (ce qu’elle fait, pour qui, le problème, l’argent, les succès avec leurs sources, les liens, le Québec), une à la fois, les mieux notées d’abord. Environ ${cadPr(l.length * 0.25)} et une minute par fiche : gardez cette page ouverte. Il s’arrête au plafond de 15 $ par mois. Ce qu’il ne trouve pas reste « inconnu ».`, bouton: "Compléter" }))) return;
+    PR.lot = { fait: 0, total: l.length }; rendre();
+    let ok = 0;
+    for (const x of l) {
+      PR.enCours.add(x.id); rendre();
+      try { const r = await appelProspecteur({ action: "verifier", fiche: x.id }); const p = prosDe(etat.d); p.verifications = [r.verification, ...(p.verifications || [])]; ok++; }
+      catch (err) { PR.enCours.delete(x.id); toast(`${x.nom} : ${err.message}`, true); if (/Plafond/.test(err.message)) break; }
+      PR.enCours.delete(x.id); PR.lot.fait++; rendre();
+    }
+    PR.lot = null; rendre(); toast(`${ok} fiche${ok > 1 ? "s" : ""} complétée${ok > 1 ? "s" : ""}.`);
   }
   async function decisionProspecteur(x, geste) {
     const nouvelle = geste === "nouvelle";
@@ -5514,7 +5546,7 @@
   }
   async function samuelProspecteur(geste, x) {
     if (geste === "verifier") {
-      if (!(await confirmer({ titre: `Vérifier « ${x.nom} »?`, texte: "Samuel cherche sur le web le prix, les avis et les concurrents d’aujourd’hui, puis dit si l’étude tient. Environ 0,20 $, compté dans le plafond de 15 $ par mois. Une minute environ. La fiche reste à vérifier : vous décidez.", bouton: "Vérifier" }))) return;
+      if (!(await confirmer({ titre: `Vérifier « ${x.nom} »?`, texte: "Samuel cherche sur le web le prix, les avis et les concurrents d’aujourd’hui, puis dit si l’étude tient. Il remplit aussi la fiche de l’app (ce qu’elle fait, pour qui, l’argent, les succès sourcés, le Québec). Environ 0,25 $, compté dans le plafond de 15 $ par mois. Une minute environ. La fiche reste à vérifier : vous décidez.", bouton: "Vérifier" }))) return;
       PR.enCours.add(x.id); rendre();
       try {
         const r = await appelProspecteur({ action: "verifier", fiche: x.id });
@@ -5536,6 +5568,7 @@
     PR.idees = false; rendre();
   }
   $("#page").addEventListener("click", (e) => {
+    if (e.target.closest("[data-pros-lot]")) { if (!PR.lot) lotProspecteur(); return; }
     const ia = e.target.closest("[data-pros-ia]");
     if (ia) { const x = ia.dataset.id ? prosDe(etat.d).fiches.find((y) => y.id === ia.dataset.id) : null; if (ia.dataset.prosIa === "idees" ? !PR.idees : x && !PR.enCours.has(x.id)) samuelProspecteur(ia.dataset.prosIa, x); return; }
     const b = e.target.closest("[data-pros-sorte],[data-pros-statut],[data-pros-plus],[data-pros-geste],[data-pros-voir],[data-pros-nouvelles]"); if (!b) return;
