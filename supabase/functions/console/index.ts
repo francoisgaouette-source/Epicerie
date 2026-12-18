@@ -18,6 +18,9 @@ const JOUR = 864e5;
 import { actionCourriel, listeBloques, listeCourriels, Refus } from "./courriels.ts";
 import { listeBetas } from "./betas.ts";
 import { actionBrief } from "./briefs.ts";
+import { actionChatgpt } from "./chatgpt.ts";
+import { actionCollab } from "./collab.ts";
+import { actionProduction } from "./production.ts";
 import { deplacer, listeClassement } from "./classement.ts";
 import { actionTrouvaille, briefTrouvaille, listeTrouvailles } from "./trouvailles.ts";
 import { actionPartage } from "./partage.ts";
@@ -212,6 +215,21 @@ Deno.serve(async (req: Request) => {
     // Briefs internes des apps : le propriétaire seulement, même pour lire
     if (action.startsWith("brief.")) return json(await actionBrief(action, b, admin, noter, role));
     // Développement : la réponse du matin à « on fait quoi » (Francois, 18 décembre 2026); le propriétaire seulement, même pour lire
+    // Échanges entre ChatGPT, Claude et Francois : le propriétaire seulement lit, commente et décide
+    if (action === "collab" || action.startsWith("collab.")) {
+      if (role !== "proprio") throw new Refus("Les échanges sont réservés au propriétaire de la console.", 403);
+      return json(await actionCollab(action, b, admin, uid, noter));
+    }
+    // En cours › « Produire » : la file de travail des sessions Claude (Francois, 18 décembre 2026); le propriétaire seulement
+    if (action === "production" || action.startsWith("production.")) {
+      if (role !== "proprio") throw new Refus("« Produire » est réservé au propriétaire de la console.", 403);
+      return json(await actionProduction(action, b, admin, uid, noter));
+    }
+    // ChatGPT (connexion MCP, lecture seulement) : le propriétaire seulement approuve, voit et retire la connexion
+    if (action.startsWith("chatgpt.")) {
+      if (role !== "proprio") throw new Refus("Seul le propriétaire de la console gère la connexion de ChatGPT.", 403);
+      return json(await actionChatgpt(action, b, admin, uid, noter));
+    }
     if (action === "developpement") {
       if (role !== "proprio") throw new Refus("Développement est réservé au propriétaire de la console.", 403);
       const { data, error } = await admin.from("console_developpement").select("id, cree, texte, par").order("cree", { ascending: false }).limit(30);
