@@ -1122,16 +1122,16 @@
           <span class="att-coche" aria-hidden="true">${deja ? "✓" : on ? "✓" : "＋"}</span><span class="att-nom">${esc(a.nom)}</span>${a.qte ? `<span class="att-qte">${esc(a.qte)}</span>` : ""}</button>`;
       };
       return `<article class="att" data-attente="${esc(b.id)}">
-        <header class="att-tete"><span class="att-ico" aria-hidden="true">✉️</span>
-          <div><h3>Reçu par courriel</h3><p class="att-meta">${[qui && `De ${esc(qui)}`, b.sujet && `« ${esc(b.sujet)} »`, heure && `à ${esc(heure)}`].filter(Boolean).join(" · ")}</p></div></header>
+        <div class="att-tete"><span class="att-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m3 7 9 6 9-6"/></svg></span>
+          <div><h3>Reçu par courriel</h3><p class="att-meta">${[qui && `De ${esc(qui)}`, b.sujet && `« ${esc(b.sujet)} »`, heure && `à ${esc(heure)}`].filter(Boolean).join(" · ")}</p></div></div>
         <p class="att-aide">${arts.length} article${arts.length > 1 ? "s" : ""}. Touchez-en un pour le retirer.</p>
         <div class="att-arts">${arts.map((a, k) => (ouvert || k < 12 ? pastille(a, k) : "")).join("")}${ouvert ? "" : `<button type="button" class="att-plus" data-att-plus="${esc(b.id)}">${arts.length - 12} autres</button>`}</div>
         ${(b.recettes || []).length ? `<p class="att-rec">📖 ${b.recettes.length > 1 ? `${b.recettes.length} recettes reçues aussi` : "Une recette reçue aussi"} : ${b.recettes.map(esc).join(", ")}. L’équipe les relit, puis elles paraîtront dans Recette.</p>` : ""}
         <div class="att-dest"><label for="att-l-${esc(b.id)}">Dans la liste</label>
           <select id="att-l-${esc(b.id)}" data-att-liste="${esc(b.id)}">${listesTriees().map((l) => `<option value="${esc(l.id)}" ${l.id === dest ? "selected" : ""}>${esc(l.nom)}</option>`).join("")}<option value="${NOUVELLE}" ${dest === NOUVELLE ? "selected" : ""}>＋ Nouvelle liste</option></select>
-          ${dest === NOUVELLE ? `<input data-att-nom="${esc(b.id)}" value="${esc(att.nom[b.id] || b.sujet || "")}" placeholder="Nom de la liste (ex. Festin de Noël)" maxlength="60" aria-label="Nom de la nouvelle liste">` : ""}</div>
-        <footer class="att-pied"><span class="att-compte">${n} sur ${arts.length}</span>
-          <button class="btn ghost" type="button" data-attente-non="${esc(b.id)}">Refuser</button><button class="btn" type="button" data-attente-ok="${esc(b.id)}" ${n ? "" : "disabled"}>Ajouter</button></footer>
+          ${dest === NOUVELLE ? `<input data-att-nom="${esc(b.id)}" value="${esc(att.nom[b.id] || "")}" placeholder="Nom de la liste (ex. Festin de Noël)" maxlength="60" aria-label="Nom de la nouvelle liste">` : ""}</div>
+        <div class="att-pied"><span class="att-compte">${n} sur ${arts.length}</span>
+          <button class="btn ghost" type="button" data-attente-non="${esc(b.id)}">Refuser</button><button class="btn" type="button" data-attente-ok="${esc(b.id)}" ${n ? "" : "disabled"}>Ajouter</button></div>
       </article>`;
     }).join("");
   }
@@ -1152,7 +1152,7 @@
     if (ok) {
       let lid = attDest(b);
       if (lid === NOUVELLE) { // créer la liste d'abord, comme « ＋ Liste »
-        const nom = String(att.nom[id] != null ? att.nom[id] : b.sujet || "").trim().slice(0, 60);
+        const nom = String(att.nom[id] || "").trim().slice(0, 60);
         if (!nom) { status("Donnez un nom à la nouvelle liste."); bouton.disabled = false; return; }
         const exist = listesTriees().find((x) => norm(x.nom) === norm(nom));
         if (exist) lid = exist.id;
