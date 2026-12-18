@@ -4,7 +4,8 @@
 // Variables d'environnement (secrets GitHub) :
 //   ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 // Facultatives : MODEL (défaut claude-sonnet-5-5), MAX_PRODUITS (défaut 30, par foyer),
-//   MAX_PRODUITS_SEMAINE (défaut 150, pour toute l'app), TAILLE_LOT (défaut 5)
+//   MAX_PRODUITS_SEMAINE (défaut 150, pour toute l'app), TAILLE_LOT (défaut 5),
+//   MAX_RECHERCHES_OFFRES (défaut 18 par semaine, pour les gros rabais hors produits; 0 : aucune)
 //
 // Lecture commune : les circulaires sont les mêmes pour tout le monde. L'agent rassemble les produits
 // de tous les foyers, cherche chaque produit une seule fois par semaine (table veille_prix), puis
@@ -18,6 +19,7 @@ import { pathToFileURL } from "node:url";
 const env = (k, d) => process.env[k] || d;
 const MODEL = env("MODEL", "claude-sonnet-5-5");
 const MAX_PRODUITS = parseInt(env("MAX_PRODUITS", "30"), 10);
+const MAX_RECHERCHES_OFFRES = parseInt(env("MAX_RECHERCHES_OFFRES", "18"), 10);
 const TAILLE_LOT = parseInt(env("TAILLE_LOT", "5"), 10);
 const MAX_PRODUITS_SEMAINE = parseInt(env("MAX_PRODUITS_SEMAINE", "150"), 10);
 for (const k of ["ANTHROPIC_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) {
@@ -45,7 +47,7 @@ async function must(q, what) {
 
 // ---------- Claude (API Messages + recherche web)
 export const usage = { input: 0, output: 0, searches: 0, cacheEcrit: 0, cacheLu: 0 };
-async function claude(messages, model = MODEL) {
+async function claude(messages, model = MODEL, maxRecherches = 12) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -59,7 +61,7 @@ async function claude(messages, model = MODEL) {
         max_tokens: 8000,
         messages,
         tools: [{
-          type: "web_search_20250305", name: "web_search", max_uses: 12,
+          type: "web_search_20250305", name: "web_search", max_uses: maxRecherches,
           user_location: { type: "approximate", city: "Montréal", region: "Québec", country: "CA", timezone: "America/Toronto" },
         }],
       }),
@@ -96,11 +98,13 @@ async function noterCout(foyer_id, avant, fonction = "circulaires") {
   if (error) console.warn(`Coût non noté : ${error.message}`);
 }
 
-export async function demander(prompt, model = MODEL) {
+// maxTotal : plafond de recherches pour toute la demande, reprises comprises
+export async function demander(prompt, model = MODEL, maxTotal = null) {
+  const debut = usage.searches;
   const messages = [{ role: "user", content: prompt }];
   let texte = "";
   for (let tour = 0; tour < 6; tour++) {
-    const r = await claude(messages, model);
+    const r = await claude(messages, model, maxTotal == null ? 12 : Math.max(1, maxTotal - (usage.searches - debut)));
     texte = r.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
     if (r.stop_reason !== "pause_turn") break;
     messages.push({ role: "assistant", content: r.content }); // reprendre une recherche longue
@@ -160,6 +164,10 @@ async function main() {
   let veille = new Map();
   try { veille = await lectureCommune(ctxs); } catch (e) { console.error(`Lecture commune : ${e.message}`); }
   await noterCout(null, avant, "circulaires");
+  // Les gros rabais hors des produits : une recherche par épicerie et par semaine, la même pour tous les foyers
+  const avantOffres = { ...usage };
+  try { await lectureOffres(ctxs); } catch (e) { console.error(`Gros rabais : ${e.message}`); }
+  await noterCout(null, avantOffres, "offres");
 
   // 3. Appliquer à chaque foyer, sans IA
   const nbSpeciaux = {};
@@ -246,6 +254,57 @@ async function lectureCommune(ctxs) {
     await must(sb.from("veille_prix").upsert(lignes, { onConflict: "cle,semaine" }), "enregistrer la veille");
   }
   return veille;
+}
+
+// ---------- les gros rabais de la semaine, hors des produits (table offres_semaine, commune à tous les foyers)
+const promptOffres = (magasin, n) => `Nous sommes le ${TODAY}. Trouve les plus gros rabais de la circulaire de CETTE semaine chez ${magasin} (Québec), du jeudi au mercredi.
+
+Donne au plus 5 articles d'épicerie ou d'entretien courant (pas d'alcool, de tabac, de loterie, de médicaments ni de cartes-cadeaux), chacun à au moins 30 % sous son prix courant.
+
+Règles, sans exception :
+- L'article exact : le nom, la marque s'il y en a une, et le format (ex. « 900 g », « 12 rouleaux », « le kilo »).
+- Le prix courant doit être celui du MÊME article, MÊME format, chez ${magasin}, vu dans une source (circulaire ou épicerie en ligne). Sinon, n'inscris pas l'article.
+- Ne devine jamais un prix, une date ou une adresse. Une liste vide est une bonne réponse.
+- Au plus ${n} recherches. Sources utiles : flipp.com, le site de l'épicerie, les sites de circulaires.
+
+Réponds uniquement avec un bloc \`\`\`json :
+{"offres":[{"produit":"Papier hygiénique Cashmere","format":"12 rouleaux doubles","categorie":"une de : ${CATS.join(", ")}","prix":5.99,"prixCourant":11.99,"memeArticle":true,"debut":"AAAA-MM-JJ","fin":"AAAA-MM-JJ","detail":"condition s'il y en a une (limite, carte de membre), sinon vide","source":"https://... (circulaire)","sourcePrixCourant":"https://..."}]}`;
+
+// Garde seulement une offre vérifiable : même article, format, dates, sources, rabais de 30 à 85 %. Sinon null.
+export function validerOffre(o, magasin) {
+  const url = (u) => /^https:\/\/[^\s]+$/.test(u || "");
+  const prix = num(o?.prix), reg = num(o?.prixCourant), produit = String(o?.produit || "").trim().slice(0, 80), format = String(o?.format || "").trim().slice(0, 60);
+  if (o?.memeArticle !== true || !produit || !format || prix == null || reg == null) return null;
+  const rabais = (reg - prix) / reg;
+  if (rabais < 0.30 || rabais > 0.85) return null; // au-delà, c'est presque toujours deux formats différents
+  if (!isDate(o.fin) || o.fin < TODAY || !url(o.source) || !url(o.sourcePrixCourant)) return null;
+  return { semaine: JEUDI, magasin, produit, format, categorie: CATS.includes(o.categorie) ? o.categorie : "Autre", prix, prix_reg: reg,
+    detail: String(o.detail || "").trim().slice(0, 120), debut: isDate(o.debut) ? o.debut : null, fin: o.fin, lien: o.source, lien_reg: o.sourcePrixCourant };
+}
+
+async function lectureOffres(ctxs) {
+  if (MAX_RECHERCHES_OFFRES <= 0) return;
+  await must(sb.from("offres_semaine").delete().lt("fin", TODAY), "nettoyage des offres");
+  const compte = new Map(); // épicerie (comme le foyer l'écrit) → nombre de foyers
+  for (const c of ctxs) for (const m of c.magasins) { const k = norm(m); const x = compte.get(k) || { m, n: 0 }; x.n++; compte.set(k, x); }
+  const cles = [...compte.keys()].map((k) => "offres|" + k);
+  const lues = new Set(cles.length ? (await must(sb.from("veille_prix").select("cle").eq("semaine", JEUDI).in("cle", cles), "offres déjà lues")).map((r) => r.cle) : []);
+  const aLire = [...compte.entries()].filter(([k]) => !lues.has("offres|" + k)).sort((a, b) => b[1].n - a[1].n);
+  const debut = usage.searches;
+  for (let i = 0; i < aLire.length; i++) {
+    const [k, { m }] = aLire[i];
+    const reste = MAX_RECHERCHES_OFFRES - (usage.searches - debut);
+    if (reste < 2) { console.log(`Gros rabais : plafond de ${MAX_RECHERCHES_OFFRES} recherches atteint, ${aLire.length - i} épicerie(s) sautée(s).`); break; }
+    const n = Math.min(3, reste);
+    let r;
+    try { r = await demander(promptOffres(m, n), MODEL, n); } catch (e) { console.error(`Gros rabais, ${m} : ${e.message}`); continue; }
+    if (!r || !Array.isArray(r.offres)) continue;
+    const vus = new Set();
+    const lignes = r.offres.map((o) => validerOffre(o, m)).filter((o) => { const c = o && norm(o.produit + "|" + o.format); return o && !vus.has(c) && vus.add(c); }).slice(0, 5);
+    console.log(`Gros rabais, ${m} : ${lignes.length} gardé(s) sur ${r.offres.length}.`);
+    if (lignes.length) await must(sb.from("offres_semaine").upsert(lignes, { onConflict: "semaine,magasin,produit,format" }), "enregistrer les offres");
+    await must(sb.from("veille_prix").upsert({ cle: "offres|" + k, semaine: JEUDI, resultat: {}, magasins: [m], maj: new Date().toISOString() }, { onConflict: "cle,semaine" }), "noter la lecture");
+  }
 }
 
 async function appliquerFoyer({ FOYER, magasins, epicerie, surveiller, choisis }, veille) {

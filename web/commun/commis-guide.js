@@ -35,7 +35,7 @@
 .cg-points span{width:8px;height:8px;border-radius:50%;background:#C9CFC6}
 .cg-points span.on{background:#575E21;width:22px;border-radius:999px}
 .cg-actions{display:flex;align-items:center;gap:10px}
-.cg-actions .cg-plein{margin-left:auto}
+.cg-actions .cg-lien{margin-right:auto}
 .cg-btn{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;border-radius:10px;min-height:46px;padding:0 18px;cursor:pointer;border:1.5px solid #575E21;background:#fff;color:#575E21}
 .cg-btn.cg-plein{background:#575E21;color:#fff}
 .cg-btn.cg-jaune{background:#D9662F;border-color:#D9662F;color:#2A2000}
@@ -242,14 +242,14 @@ body:has(.cg-fond) .cg-lanceur{display:none}
 
   // Les concepts du Commis, communs au site et à l'app
   const CONCEPTS = [
-    { puce: "Onglet Lieu", icone: "lieu", titre: "Ce que vous avez, là où c'est rangé",
-      texte: "Frigo, garde-manger, congélateur : je sais ce qui reste et où. À la Maison comme au Chalet. Ce qui va passer date monte en haut, en rouge." },
-    { puce: "Onglet Produit", icone: "produits", titre: "Tout ce que vous achetez, une seule fois",
+    { puce: "Inventaire", icone: "lieu", titre: "Ce que vous avez, là où c'est rangé",
+      texte: "Frigo, garde-manger, congélateur : je sais ce qui reste et où. À la Maison comme au Chalet. Ce qui sera bientôt périmé monte en haut, en rouge." },
+    { puce: "Achats", icone: "produits", titre: "Ce que vous achetez d'habitude",
       texte: "Vos produits habituels ont chacun leur fiche : photo, marque, format et prix dans chaque épicerie. Une photo suffit pour en ajouter un. L'étoile ★ me dit lesquels surveiller." },
-    { puce: "Onglet Liste épicerie", icone: "liste", titre: "Une liste pour toute la maison",
+    { puce: "Liste", icone: "liste", titre: "Une liste pour toute la maison",
       texte: "La même liste sur chaque téléphone, à jour en direct. Quand un produit passe sous son minimum, je l'ajoute moi-même. À l'épicerie, on coche." },
-    { puce: "Onglet Spécial", icone: "speciaux", titre: "Je lis les circulaires pour vous",
-      texte: "Chaque jeudi matin, je parcours IGA, Metro, Maxi, Super C et Provigo. Je vous montre seulement les rabais sur vos produits ★." },
+    { puce: "Spécial", icone: "speciaux", titre: "Je lis les circulaires pour vous",
+      texte: "Chaque jeudi, je parcours les circulaires des épiceries que vous avez choisies. Je vous montre les rabais sur vos produits ★ et sur vos achats habituels." },
     { puce: "Facture", icone: "facture", titre: "Le reçu en photo, et c'est rangé",
       texte: "De retour de l'épicerie, photographiez le reçu. Je range chaque article à sa place, je note les prix… et ce que vous avez économisé." },
     { puce: "Bilan du soir", icone: "soir", titre: "Trente secondes, à 21 h",

@@ -803,6 +803,18 @@ body[data-vue="produits"] #lieu-global{display:none}
 .so-manque{min-height:44px;margin-top:4px}
 .so-etapes summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;display:flex;align-items:center}
 .so-etapes ol{margin:4px 0 0;padding-left:22px;display:grid;gap:4px}
+/* Souper relié (bêta, 13 décembre 2026) */
+.so-maison{margin:8px 0 0;color:var(--muted);font-size:.92rem}
+.so-premier{border-color:var(--accent);border-width:2px}
+.so-rang{margin:0 0 2px!important;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.so-premier .so-rang{color:var(--accent)}
+.so-v{color:var(--ink)}
+.so-actions{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+.so-actions .link{min-height:44px}
+.so-panneau{display:grid;gap:10px;margin-top:8px;padding:12px;border-radius:12px;background:var(--bg)}
+.so-panneau label{display:flex;align-items:center;gap:8px;font-weight:600;flex-wrap:wrap}
+.so-panneau select,.so-panneau input[type=text]{font:inherit;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);flex:1;min-width:0}
+.so-q{color:var(--muted);font-weight:400}
 
 /* « Envoyer cette liste à quelqu'un » : sous la liste ouverte */
 .liste-partager{width:100%;min-height:48px;margin:10px 0 4px}
@@ -1027,6 +1039,9 @@ button.rond{cursor:pointer;font:inherit}
 .sp-raison{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--best);color:var(--best-ink);font:700 .76rem var(--f-body)}
 .sp-raison.feu{background:linear-gradient(135deg,#C8501E,#E07A2E);color:#fff}
 .sp-carte.du-siecle{border:2px solid #D9662F;box-shadow:0 6px 18px rgb(200 80 30 / .18)}
+.sp-raison.exemple{background:#1D1B18;color:#fff}
+.sp-offres{margin-top:26px}
+.sp-dans{font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .sp-eco{color:#3C6B2A;font:700 .8rem var(--f-body);text-align:right}
 .sp-carte .deal-actions .btn{min-height:44px}
 .btn.dans-liste{background:var(--best);color:var(--best-ink);box-shadow:inset 0 0 0 1.5px var(--best-ink)}
@@ -1126,6 +1141,8 @@ body[data-vue="maison"] .lieu-titre:not([hidden]),body[data-vue="speciaux"] .lie
 .ep-chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .ep-gousset{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft,#f3efdd);font-size:.9rem}
 .ep-gousset a{color:var(--accent);font-weight:700}
+/* De l'air entre « Une autre épicerie » et la note du Gousset (Francois, 14 décembre 2026) */
+#f-ep-autre + .ep-gousset{margin-top:28px!important}
 .ep-ok{width:100%;margin-top:14px;min-height:52px}
 .stores-cp{margin:4px 0 8px;font-size:.92rem}
 
@@ -1158,6 +1175,8 @@ h4{font-family:var(--f-body);font-weight:600;font-size:.8125rem;text-transform:u
 .essai-texte h1,.ex-tete h2{color:var(--accent)}
 .essai-nom,.ex-rayon{background:var(--best);color:var(--ink)}
 .essai-connexion{min-height:44px;padding:0}
+.essai-sans{width:100%;max-width:440px;min-height:48px}
+@media (max-width:640px){.essai-sans{max-width:none}}
 .essai-tour{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
 .essai-tour h2{scroll-margin-top:16px;outline:none}
 .essai-tour .tour-col .ex-tete{margin:12px 0 6px}
@@ -1187,6 +1206,7 @@ h4{font-family:var(--f-body);font-weight:600;font-size:.8125rem;text-transform:u
 .tf-tete .icon{min-width:44px;min-height:44px}
 .tf-bas{position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .tf-bas .btn-essai{max-width:none}
+.tf-passer{display:block;width:100%;min-height:44px;margin-top:4px;text-align:center}
 @media (min-width:900px){
   .essai-tour{grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:36px;align-items:start}
   .essai-tour .essai-exemple{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
@@ -1242,3 +1262,36 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .rc-soir-btns .btn{flex:1 1 130px;min-height:48px;max-width:260px}
 @media (max-width:520px){.rc-soir img{aspect-ratio:2/1}.rc-soir-txt{padding:14px;gap:6px}}
 @media (min-width:760px){.rc-soir{grid-template-columns:1.1fr 1fr}.rc-soir-txt{padding:20px 24px}}
+
+/* « Filmer mon garde-manger » (bêta, 13 décembre 2026) */
+.af-filmer{grid-column:1/-1;border-color:var(--accent);border-width:2px}
+.fi-conseils{margin:10px 0;padding-left:20px;color:var(--muted);font-size:.92rem;display:grid;gap:2px}
+.fi-boutons{display:grid;gap:8px;margin:12px 0 6px}
+.fi-boutons .btn{display:flex;align-items:center;justify-content:center;min-height:50px;cursor:pointer}
+.fi-prive,.fi-honnete{font-size:.88rem;color:var(--muted);margin:8px 0 0}
+.fi-honnete{background:var(--bg);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.fi-liste{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.fi-liste li{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--surface)}
+.fi-liste li.fi-off{opacity:.55}
+.fi-liste input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.fi-point{width:12px;height:12px;border-radius:50%;flex:none;background:#3C8D3F}
+.fi-point.fi-orange{background:#D98A1F}
+.fi-nom{flex:1;min-width:0;font:inherit;min-height:40px;border:1px solid transparent;border-radius:8px;padding:4px 6px;background:transparent;color:var(--ink)}
+.fi-nom:focus{border-color:var(--line);background:var(--bg)}
+.fi-q{font:inherit;min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.fi-badge{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.fi-legende{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);align-items:center}
+.fi-legende span{display:inline-flex;align-items:center;gap:6px}
+.fi-fin{display:grid;gap:8px;margin-top:10px}
+
+/* Bouton « Installer l'app » remis à l'Accueil (Francois, 17 décembre 2026) */
+.acc-installer{margin:14px 0}.acc-installer .btn{width:100%}@media(min-width:700px){.acc-installer .btn{width:auto}}
+
+/* App installée sur ordinateur (Windows, Chrome) : la barre verte monte dans la barre de la fenêtre.
+   Les boutons de Windows restent à droite, sur le vert; on tire la fenêtre par la barre verte. */
+@media (display-mode: window-controls-overlay){
+  #app>header{-webkit-app-region:drag;app-region:drag;padding-right:calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px)}
+  #app>header button,#app>header a,#app>header input,[class*="eb-"]{-webkit-app-region:no-drag;app-region:no-drag}
+  /* Avant l'app (connexion) : une bande verte pour tirer la fenêtre, sous les boutons de Windows. */
+  body:not(:has(#app:not([hidden])))::before{content:"";display:block;height:env(titlebar-area-height, 0px);background:var(--marque);-webkit-app-region:drag;app-region:drag}
+}

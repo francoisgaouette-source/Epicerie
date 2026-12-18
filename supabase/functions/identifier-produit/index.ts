@@ -39,6 +39,18 @@ async function noterCout(fonction: string, foyer_id: string | null, modele: stri
 const CATS = ["Fruits et légumes", "Viandes et poissons", "Produits laitiers et œufs", "Boulangerie", "Épicerie sèche",
   "Surgelés", "Boissons", "Collations", "Hygiène et beauté", "Entretien ménager", "Autre"];
 
+// Plafond par foyer et par jour (bêta de décembre 2026, 12 testeurs) : appels des dernières 24 heures dans couts_ia
+async function depasseLimite(fonction: string, foyer_id: string | null, limite: number) {
+  if (!foyer_id) return false;
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await admin.from("couts_ia").select("id", { count: "exact", head: true })
+      .eq("app", "commis").eq("fonction", fonction).eq("foyer_id", foyer_id).gte("cree", depuis);
+    return (count || 0) >= limite;
+  } catch { return false; }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erreur: "Méthode non permise" }, 405);
@@ -50,6 +62,7 @@ Deno.serve(async (req: Request) => {
   });
   const { data: membres } = await sb.from("membres").select("email, foyer_id").limit(1);
   if (!membres || !membres.length) return json({ erreur: "Accès réservé aux membres." }, 403);
+  if (await depasseLimite("photo-produit", membres[0].foyer_id || null, 30)) return json({ erreur: "Vous avez photographié 30 produits aujourd'hui. Revenez demain!" }, 429);
 
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ erreur: "La clé ANTHROPIC_API_KEY n'est pas configurée dans Supabase." }, 500);

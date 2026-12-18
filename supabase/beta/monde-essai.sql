@@ -42,20 +42,20 @@ begin
   -- nom, marque, format, catégorie, rangement (f=frigo, g=garde-manger, c=congélateur), stock, minimum, prix Metro, IGA, Maxi,
   -- surveillé, prix cible, soirées notées (quantité par soirée, 0 = aucune), spécial (magasin, prix), chalet
   for p in select * from (values
-    ('Lait 2 %',          'Natrel',      '2 L',    'Produits laitiers', 'f', 1, 1, 5.79, 5.99, 5.49, false, null::numeric, 0.5, null::text, null::numeric, true),
-    ('Œufs',              'Burnbrae',    '12',     'Produits laitiers', 'f', 4, 6, 4.99, 5.29, 4.79, false, null, 2, null, null, false),
-    ('Beurre',            'Lactantia',   '454 g',  'Produits laitiers', 'f', 1, 1, 6.99, 7.49, 6.79, true, 5.50, 0, 'IGA', 4.99, false),
-    ('Fromage cheddar',   'Black Diamond','400 g', 'Produits laitiers', 'f', 1, null, 7.99, 8.49, 7.49, false, null, 0, 'Metro', 5.49, false),
-    ('Yogourt grec',      'Oikos',       '650 g',  'Produits laitiers', 'f', 2, null, 6.49, 6.99, 5.99, false, null, 0, null, null, false),
+    ('Lait 2 %',          'Natrel',      '2 L',    'Produits laitiers et œufs', 'f', 1, 1, 5.79, 5.99, 5.49, false, null::numeric, 0.5, null::text, null::numeric, true),
+    ('Œufs',              'Burnbrae',    '12',     'Produits laitiers et œufs', 'f', 4, 6, 4.99, 5.29, 4.79, false, null, 2, null, null, false),
+    ('Beurre',            'Lactantia',   '454 g',  'Produits laitiers et œufs', 'f', 1, 1, 6.99, 7.49, 6.79, true, 5.50, 0, 'IGA', 4.99, false),
+    ('Fromage cheddar',   'Black Diamond','400 g', 'Produits laitiers et œufs', 'f', 1, null, 7.99, 8.49, 7.49, false, null, 0, 'Metro', 5.49, false),
+    ('Yogourt grec',      'Oikos',       '650 g',  'Produits laitiers et œufs', 'f', 2, null, 6.49, 6.99, 5.99, false, null, 0, null, null, false),
     ('Pain tranché',      'POM',         '675 g',  'Boulangerie',       'g', 1, null, 3.99, 4.29, 3.49, false, null, 0.25, null, null, true),
-    ('Café moulu',        'Van Houtte',  '340 g',  'Épicerie',          'g', 1, null, 11.99, 12.49, 10.99, true, 8.99, 0.1, 'Metro', 6.99, false),
-    ('Pâtes spaghetti',   'Catelli',     '900 g',  'Épicerie',          'g', 3, 2, 2.99, 3.29, 2.49, false, null, 0, null, null, false),
-    ('Sauce tomate',      'Primo',       '680 ml', 'Épicerie',          'g', 2, null, 2.49, 2.79, 1.99, false, null, 0, 'Maxi', 1.49, false),
-    ('Riz basmati',       'Dainty',      '2 kg',   'Épicerie',          'g', 1, 1, 8.99, 9.49, 7.99, false, null, 0, null, null, false),
+    ('Café moulu',        'Van Houtte',  '340 g',  'Épicerie sèche',    'g', 1, null, 11.99, 12.49, 10.99, true, 8.99, 0.1, 'Metro', 6.99, false),
+    ('Pâtes spaghetti',   'Catelli',     '900 g',  'Épicerie sèche',    'g', 3, 2, 2.99, 3.29, 2.49, false, null, 0, null, null, false),
+    ('Sauce tomate',      'Primo',       '680 ml', 'Épicerie sèche',    'g', 2, null, 2.49, 2.79, 1.99, false, null, 0, 'Maxi', 1.49, false),
+    ('Riz basmati',       'Dainty',      '2 kg',   'Épicerie sèche',    'g', 1, 1, 8.99, 9.49, 7.99, false, null, 0, null, null, false),
     ('Bananes',           '',            '1 kg',   'Fruits et légumes', 'g', 1, null, 1.74, 1.69, 1.52, false, null, 0.3, null, null, false),
     ('Pommes Cortland',   '',            '3 lb',   'Fruits et légumes', 'f', 2, null, 5.99, 4.99, 4.49, false, null, 0, 'IGA', 3.49, false),
-    ('Poitrines de poulet','',           '1 kg',   'Viandes',           'c', 2, 1, 16.99, 17.49, 15.99, true, 12.00, 0, 'Maxi', 11.49, false),
-    ('Papier hygiénique', 'Cashmere',    '12 rouleaux', 'Maison',       'g', 4, 4, 9.99, 10.49, 8.99, false, null, 0, null, null, false)
+    ('Poitrines de poulet','',           '1 kg',   'Viandes et poissons',           'c', 2, 1, 16.99, 17.49, 15.99, true, 12.00, 0, 'Maxi', 11.49, false),
+    ('Papier hygiénique', 'Cashmere',    '12 rouleaux', 'Hygiène et beauté', 'g', 4, 4, 9.99, 10.49, 8.99, false, null, 0, null, null, false)
   ) v(nom, marque, fmt, cat, rang, stock, mini, pm, pi, px, surv, cible, parsoir, spmag, spprix, auchalet) loop
     insert into produits (foyer_id, nom, marque, format, categorie, surveiller, prix_cible, lieux, prix)
     values (f, p.nom, p.marque, p.fmt, p.cat, p.surv, p.cible, case when p.auchalet then array[maison, chalet] else array[maison] end,
@@ -71,7 +71,7 @@ begin
     returning id into pid;
     insert into inventaire (foyer_id, produit_id, lieu_id, espace_id, stock, minimum, peremption)
     values (f, pid, maison, case p.rang when 'f' then frigo when 'c' then conge else gm end, p.stock, p.mini,
-            case when p.cat = 'Produits laitiers' then auj + 6 else null end);
+            case when p.cat = 'Produits laitiers et œufs' then auj + 6 else null end);
     if p.auchalet then insert into inventaire (foyer_id, produit_id, lieu_id, espace_id, stock) values (f, pid, chalet, frigo2, 2); end if;
     -- Trois semaines de soirées « Qu'avez-vous mangé? » : Catherine peut prévoir ce qui va manquer
     if p.parsoir > 0 then

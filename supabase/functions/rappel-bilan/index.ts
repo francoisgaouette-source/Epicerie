@@ -43,11 +43,15 @@ async function membreDe(req: Request): Promise<string | null> {
 }
 
 type Abo = { id: string; endpoint: string; p256dh: string; auth: string; foyer_id?: string };
+// Envoyée depuis la base d'essai (bêta) : le titre le dit, pour que le testeur ne la confonde pas avec la vraie app (13 décembre 2026)
+const BETA = (Deno.env.get("SUPABASE_URL") || "").includes("ziexohcbdaisjosfqxwi");
+const marquerBeta = (p: Record<string, unknown>) => BETA ? { ...p, title: "Bêta du Commis · " + String(p.title || "Le Commis") } : p;
+
 async function pousser(subs: Abo[], payload: Record<string, unknown>) {
   let ok = 0;
   for (const s of subs) {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600 });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(marquerBeta(payload)), { TTL: 3600 });
       ok++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
