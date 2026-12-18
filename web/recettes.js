@@ -508,7 +508,7 @@
       if ("rcInventaire" in d) { ctx.showView("maison"); return scrollTo(0, 0); }
       if (d.rcOuvrir) return ouvrirFiche(d.rcOuvrir);
       if ("rcAjout" in d) return aller("ajout", { retour: S.ecran, erreur: "", lecture: "", url: "", brouillon: null });
-      if ("rcAnnuler" in d) { const mod = S.brouillon && S.brouillon.rangee; S.jeton = null; return aller(mod ? "fiche" : S.ecran === "editer" ? "ajout" : S.retour === "mes" ? "mes" : "biblio", { brouillon: null, erreur: "", lecture: "" }); }
+      if ("rcAnnuler" in d) { const mod = S.brouillon && S.brouillon.rangee, recu = (S.brouillon && S.brouillon.envoi) || S.lecture === "envoi"; S.jeton = null; return aller(mod ? "fiche" : recu ? "biblio" : S.ecran === "editer" ? "ajout" : S.retour === "mes" ? "mes" : "biblio", { brouillon: null, erreur: "", lecture: "" }); }
       if ("rcLireWeb" in d) return lireWeb();
       if ("rcPhotos" in d) return document.getElementById("rc-fichiers").click();
       if ("rcEcrire" in d) return aller("editer", { erreur: "", brouillon: { titre: "", portions: 4, temps: { preparation: "", cuisson: "" }, vegetarien: false, ingredients: [1, 2, 3].map(() => ({ libelle: "", quantite: null, unite: "", preparation: "" })), etapes: [], source: null, rangee: null } });
