@@ -3413,7 +3413,7 @@
       }
     } catch (e) { toast(e.message, true); }
   }
-  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "fanion.terrain": "Terrain", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation", "vigie.decouverte": "Découverte", "prospecteur.decision": "Prospecteur", "gtm.brouillon": "Brouillon GTM" };
+  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "fanion.terrain": "Terrain", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation", "vigie.decouverte": "Découverte", "prospecteur.decision": "Prospecteur", "prospecteur.verification": "Prospecteur", "prospecteur.idees": "Prospecteur", "gtm.brouillon": "Brouillon GTM" };
   const GESTES = { publie: "publié sur le site", attente: "remis en attente", ecarte: "écarté", essai: "essai prolongé", activer: "forfait activé pour 12 mois", retirer: "forfait retiré", traitee: "marquée comme traitée", traite: "marqué comme traité", atraiter: "remis à traiter", repondu: "réponse envoyée", annoncer: "annoncée dans l'app", recue: "à lire", etudiee: "à l'étude", prevue: "prévue", faite: "faite", non: "non retenue" };
   const ROLES = { proprio: "Propriétaire", gestion: "Gestion", lecture: "Consultation" };
   const gesteJournal = (j) => { const x = j.detail || {};
@@ -3422,6 +3422,8 @@
     if (j.action === "gousset.demande") return (ETATS_DEMANDE[x.statut] || [x.statut])[0].toLowerCase();
     if (j.action === "vigie.decouverte") return (STATUTS_DECOUVERTE[x.statut] || [x.statut || ""])[0].toLowerCase();
     if (j.action === "gtm.brouillon") return "brouillon créé depuis La Vigie";
+    if (j.action === "prospecteur.verification") return `vérifiée par Samuel : ${((VERDICTS_PR[x.verdict] || [""])[0]).toLowerCase()}`;
+    if (j.action === "prospecteur.idees") return `${x.nombre || ""} idées de Samuel`;
     if (j.action === "prospecteur.decision") return x.statut === "envoyee" ? "envoyée dans Nouvelle app" : (STATUTS_PR[x.statut] || [x.statut || ""])[0].toLowerCase();
     if (j.action === "plumeau.compte") return x.geste === "bloquer" ? "IA coupée" : "IA rendue";
     if (j.action === "commis.idee" || j.action === "plumeau.idee") return [GESTES[x.statut] || "", x.repondu ? "réponse envoyée" : ""].filter(Boolean).join(", ");
@@ -5322,14 +5324,38 @@
   const STATUTS_PR = { a_verifier: ["À vérifier", "attente"], gardee: ["Gardée", ""], ecartee: ["Écartée", "refus"], envoyee: ["Envoyée", "neutre"] };
   const DEST_PR = { etabli: "L’Établi", independante: "Entreprise indépendante", a_decider: "À décider" };
   const CRITERES_PR = ["Demande", "Douleur", "Économie", "Avantage IA", "Faisabilité", "Acquisition"];
-  const prosDe = (d) => d.prospecteur || { fiches: [], decisions: [] };
+  const prosDe = (d) => d.prospecteur || { fiches: [], decisions: [], verifications: [] };
+  // Étape 2 (Francois, 18 décembre 2026) : Samuel sur clic seulement (fonction console-prospecteur), plafond de 15 $ CA par mois.
+  const VERDICTS_PR = { confirme: ["L’étude tient", ""], nuance: ["En partie", "attente"], contredit: ["L’étude se trompe", "refus"] };
+  const PLAFOND_PR_CAD = 15, TAUX_PR = 1.40;
+  const cadPr = (n) => `${(Math.round(n * 100) / 100).toFixed(2).replace(".", ",")} $`;
+  async function appelProspecteur(corps) {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw new Error("Connexion requise.");
+    const r = await fetch(`${URL_SB}/functions/v1/console-prospecteur`, { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE_SB, Authorization: `Bearer ${s.session.access_token}` }, body: JSON.stringify({ espace: etat.espace || "etabli", ...corps }) });
+    const d = await r.json().catch(() => ({}));
+    if (typeof d.depense_mois_cad === "number") prosDe(etat.d).depense_mois_usd = d.depense_mois_cad / TAUX_PR;
+    if (!r.ok) throw new Error(d.erreur || `Erreur ${r.status}`);
+    return d;
+  }
   function ficheProspecteur(d, x, ecrire) {
     const [mot, cls] = STATUTS_PR[x.statut] || [x.statut, "neutre"], o = x.donnees || {};
     const ligne = (titre, val) => val ? `<p class="note"><b>${titre} :</b> ${esc(val)}</p>` : "";
     const fiches = prosDe(d).fiches, decisions = prosDe(d).decisions.filter((y) => y.fiche_id === x.id);
     const occupe = PR.enCours.has(x.id) ? "disabled" : "";
     const geste = (g, m, pale = true) => `<button class="btn${pale ? " pale" : ""}" type="button" data-pros-geste="${g}" data-id="${esc(x.id)}" ${occupe}>${m}</button>`;
-    const gestes = !ecrire || x.statut === "envoyee" ? "" : `<div class="gestes">${x.statut === "a_verifier" ? geste("gardee", "Garder") + geste("ecartee", "Écarter") : geste("a_verifier", "Remettre")}${geste("nouvelle", "→ Idée")}</div>`;
+    const verif = (prosDe(d).verifications || []).find((v) => v.fiche_id === x.id), vr = verif ? verif.resultat || {} : null;
+    const iaBtn = ecrire && x.sorte === "app" ? `<button class="btn pale" type="button" data-pros-ia="verifier" data-id="${esc(x.id)}" ${occupe}>${PR.enCours.has(x.id) ? "Samuel cherche…" : verif ? "Revérifier" : "Vérifier"}</button>` : "";
+    const gestes = !ecrire ? "" : x.statut === "envoyee" ? (iaBtn ? `<div class="gestes">${iaBtn}</div>` : "") : `<div class="gestes">${x.statut === "a_verifier" ? geste("gardee", "Garder") + geste("ecartee", "Écarter") : geste("a_verifier", "Remettre")}${geste("nouvelle", "→ Idée")}${iaBtn}</div>`;
+    const [vMot, vCls] = vr ? VERDICTS_PR[vr.verdict] || VERDICTS_PR.nuance : ["", ""];
+    const vSources = vr ? (vr.sources || []).filter((s) => /^https:\/\//.test(s.url || "")) : [];
+    const verification = vr ? `<div class="preuve"><p class="note"><span class="tampon ${vCls}">${esc(vMot)}</span> <b>Vérifiée par Samuel</b> ${esc(moment(verif.le))}</p>
+      ${vr.resume ? `<p>${esc(vr.resume)}</p>` : ""}${ligne("Prix aujourd’hui", vr.prix)}${ligne("Avis", vr.avis)}${ligne("Ce qui a changé", vr.ecart)}
+      ${(vr.plaintes || []).length ? `<p class="note"><b>Plaintes qui reviennent :</b></p><ul class="note-liste">${vr.plaintes.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : ""}
+      ${(vr.concurrents || []).length ? `<p class="note"><b>Déjà au Québec ou au Canada :</b></p><ul class="note-liste">${vr.concurrents.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : ""}
+      ${(vr.doutes || []).length ? `<p class="note gris"><b>Pas trouvé ou incertain :</b> ${vr.doutes.map(esc).join(" · ")}</p>` : ""}
+      ${vSources.length ? `<p class="note"><b>Sources de Samuel :</b> ${vSources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.titre || s.url.replace(/^https:\/\//, ""))}</a>`).join(" · ")}</p>` : ""}
+      <p class="note gris">Coût : ${esc(cadPr(Number(verif.cout_usd || 0) * TAUX_PR))} · ${esc(verif.recherches || 0)} recherches web</p></div>` : "";
     const notes = Array.isArray(x.notes) && x.notes.length === 6 ? `<p class="note"><b>Détail de la note :</b> ${CRITERES_PR.map((c, i) => `${c} ${esc(x.notes[i])}/5`).join(" · ")}</p>` : "";
     const liees = (o.apps_liees || []).map((cle) => fiches.find((y) => y.cle === cle)).filter(Boolean);
     const destination = x.sorte === "app" ? "" : ecrire && x.statut !== "envoyee"
@@ -5337,11 +5363,12 @@
       : ligne("Destination", DEST_PR[x.destination]);
     const sources = (x.sources || []).filter((s) => /^https:\/\//.test(s.url || ""));
     return `<article class="fiche" id="pros-${esc(x.id)}">
-      <div class="tete"><span class="tampon ${cls}">${esc(mot)}</span>${x.segment ? `<span>${esc(x.segment)}</span>` : ""}${x.score != null ? `<span title="Note d’étude, pas encore vérifiée">Note exploratoire ${esc(x.score)}/100</span>` : x.sorte === "app" ? `<span class="gris">Pas notée</span>` : ""}${x.sorte === "idee" ? `<span class="tampon neutre">Hypothèse</span>` : ""}${x.destination ? `<span>${esc(DEST_PR[x.destination] || "")}</span>` : ""}</div>
+      <div class="tete"><span class="tampon ${cls}">${esc(mot)}</span>${x.segment ? `<span>${esc(x.segment)}</span>` : ""}${x.score != null ? `<span title="Note d’étude, pas encore vérifiée">Note exploratoire ${esc(x.score)}/100</span>` : x.sorte === "app" ? `<span class="gris">Pas notée</span>` : ""}${x.sorte === "idee" ? `<span class="tampon neutre">Hypothèse</span>` : ""}${vr ? `<span class="tampon ${vCls}" title="Vérification de Samuel">Vérifiée : ${esc(vMot.toLowerCase())}</span>` : ""}${x.destination ? `<span>${esc(DEST_PR[x.destination] || "")}</span>` : ""}</div>
       <h3 class="objet">${esc(x.nom)}</h3>
       ${x.resume ? `<p>${esc(x.resume)}</p>` : ""}
       ${gestes}
-      <details class="plus"><summary>Détail</summary>
+      <details class="plus"${vr && PR.ouvert === x.id ? " open" : ""}><summary>Détail</summary>
+      ${verification}${vr ? `<p class="note gris"><b>Ce que disait l’étude du 17 décembre :</b></p>` : ""}
       ${ligne("Prix observé", o.prix)}${ligne("Signal de demande", o.demande)}${ligne("Ce qui accroche", o.friction)}${ligne("Idée avec l’IA", o.idee_ia)}
       ${ligne("Acquisition (hypothèse)", o.acquisition)}${ligne("Barrières (hypothèse)", o.barrieres)}${notes}
       ${ligne("Problème", o.probleme)}${ligne("Hypothèse", o.hypothese)}${ligne("Pour qui", o.cible)}${ligne("Prix à tester (hypothèse)", o.prix_test)}${ligne("Canal", o.canal)}${ligne("Premier test", o.test)}${ligne("Plan de validation", o.plan)}
@@ -5349,7 +5376,7 @@
       ${x.sorte === "idee" ? `<p class="note alerte"><b>Idée de l’IA :</b> aucun client, prix ni concurrent vérifié. À valider avant tout développement.</p>` : ""}
       ${destination}
       <div class="preuve"><p class="note"><b>Sources :</b> ${sources.length ? sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.titre || s.url.replace(/^https:\/\//, ""))}</a>`).join(" · ") : "aucune (concept ou idée de l’étude)"}</p></div>
-      <p class="note gris">Étude du ${esc(x.observe_le ? jour(`${x.observe_le}T12:00`) : "?")} · à vérifier</p>
+      <p class="note gris">${o.origine && /^Samuel/.test(o.origine) ? `Proposée par ${esc(o.origine)}${o.theme ? ` (thème : ${esc(o.theme)})` : ""}` : `Étude du ${esc(x.observe_le ? jour(`${x.observe_le}T12:00`) : "?")}`} · à vérifier</p>
       ${x.statut === "envoyee" ? `<p class="note"><b>Envoyée :</b> Communication › Idée › Nouvelle app <button class="lien" type="button" data-pros-nouvelles="1">Voir</button></p>` : ""}
       ${decisions.length ? `<p class="note"><b>Historique :</b></p><ul class="note-liste">${decisions.map((y) => `<li>${esc(moment(y.le))} : ${esc((STATUTS_PR[y.apres] || [y.apres])[0])}. ${esc(y.raison)}</li>`).join("")}</ul>` : ""}
       </details></article>`;
@@ -5366,8 +5393,10 @@
     const vues = filtrees.filter((x) => x.statut === PR.statut)
       .sort((a, b) => PR.tri === "nom" ? a.nom.localeCompare(b.nom, "fr") : (b.score ?? -1) - (a.score ?? -1) || a.nom.localeCompare(b.nom, "fr"));
     const bouton = (attr, k, m, actif) => `<button class="filtre" type="button" ${attr}="${k}" aria-pressed="${actif}">${m}</button>`;
+    const depense = Number(p.depense_mois_usd || 0) * TAUX_PR;
+    const ia = `<p class="note">Samuel ce mois-ci : <b>${esc(cadPr(depense))}</b> sur ${esc(cadPr(PLAFOND_PR_CAD))}. « Vérifier » une app coûte environ 0,20 $; « Proposer des idées », environ 0,05 $.${ecrire && PR.sorte === "idee" ? ` <button class="btn pale" type="button" data-pros-ia="idees" ${PR.idees ? "disabled" : ""}>${PR.idees ? "Samuel réfléchit…" : "Proposer des idées"}</button>` : ""}</p>`;
     return section("Le Prospecteur", sous,
-      `<div class="filtres" role="group" aria-label="Sorte">${SORTES_PR.map(([k, m]) => bouton("data-pros-sorte", k, `${m} (${p.fiches.filter((x) => x.sorte === k).length})`, PR.sorte === k)).join("")}</div>` +
+      ia + `<div class="filtres" role="group" aria-label="Sorte">${SORTES_PR.map(([k, m]) => bouton("data-pros-sorte", k, `${m} (${p.fiches.filter((x) => x.sorte === k).length})`, PR.sorte === k)).join("")}</div>` +
       `<div class="filtres" role="group" aria-label="État">${Object.entries(STATUTS_PR).map(([k, [m]]) => bouton("data-pros-statut", k, `${m} (${filtrees.filter((x) => x.statut === k).length})`, PR.statut === k)).join("")}</div>` +
       `<div class="filtres terr-outils"><input type="search" id="pros-cherche" placeholder="Chercher un nom, un métier, une idée" value="${esc(PR.cherche)}" aria-label="Chercher dans Le Prospecteur">
         ${segments.length > 1 ? `<label class="filtre-app">Segment <select data-pros-segment><option value="">Tous</option>${segments.map((s) => `<option ${PR.segment === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>` : ""}
@@ -5393,7 +5422,32 @@
     } catch (err) { toast(err.message, true); }
     PR.enCours.delete(x.id); rendre();
   }
+  async function samuelProspecteur(geste, x) {
+    if (geste === "verifier") {
+      if (!(await confirmer({ titre: `Vérifier « ${x.nom} »?`, texte: "Samuel cherche sur le web le prix, les avis et les concurrents d’aujourd’hui, puis dit si l’étude tient. Environ 0,20 $, compté dans le plafond de 15 $ par mois. Une minute environ. La fiche reste à vérifier : vous décidez.", bouton: "Vérifier" }))) return;
+      PR.enCours.add(x.id); rendre();
+      try {
+        const r = await appelProspecteur({ action: "verifier", fiche: x.id });
+        const p = prosDe(etat.d); p.verifications = [r.verification, ...(p.verifications || [])]; PR.ouvert = x.id;
+        toast(`${x.nom} : ${(VERDICTS_PR[r.verification.resultat.verdict] || VERDICTS_PR.nuance)[0].toLowerCase()}. Le résultat est dans « Détail ».`);
+      } catch (err) { toast(err.message, true); }
+      PR.enCours.delete(x.id); return rendre();
+    }
+    const r = await confirmer({ titre: "Proposer des idées", texte: "Samuel propose 3 idées d’apps nouvelles sur ce thème (sans recherche web, environ 0,05 $). Elles arrivent dans « Idée de l’IA », à vérifier.", bouton: "Proposer", raison: true, raisonMot: "Thème", raisonExemple: "ex. clubs sportifs, petites garderies, propriétaires de chalets" });
+    if (!r) return;
+    if (r.raison.length < 3) return toast("Écrivez un thème (3 caractères au moins).", true);
+    PR.idees = true; rendre();
+    try {
+      const d = await appelProspecteur({ action: "idees", theme: r.raison });
+      const p = prosDe(etat.d); p.fiches = [...(d.idees || []), ...p.fiches];
+      PR.sorte = "idee"; PR.statut = "a_verifier"; PR.cherche = ""; PR.segment = "";
+      toast(`${(d.idees || []).length} idées ajoutées, à vérifier.`);
+    } catch (err) { toast(err.message, true); }
+    PR.idees = false; rendre();
+  }
   $("#page").addEventListener("click", (e) => {
+    const ia = e.target.closest("[data-pros-ia]");
+    if (ia) { const x = ia.dataset.id ? prosDe(etat.d).fiches.find((y) => y.id === ia.dataset.id) : null; if (ia.dataset.prosIa === "idees" ? !PR.idees : x && !PR.enCours.has(x.id)) samuelProspecteur(ia.dataset.prosIa, x); return; }
     const b = e.target.closest("[data-pros-sorte],[data-pros-statut],[data-pros-plus],[data-pros-geste],[data-pros-voir],[data-pros-nouvelles]"); if (!b) return;
     if (b.dataset.prosSorte) { PR.sorte = b.dataset.prosSorte; PR.montre = 20; return rendre(); }
     if (b.dataset.prosStatut) { PR.statut = b.dataset.prosStatut; PR.montre = 20; return rendre(); }
@@ -5665,7 +5719,7 @@
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-ia-texte],[data-ia-changer],[data-ia-modifier],[data-ia-version],[data-ia-produite],[data-idee-anim],[data-gtm-creer],[data-vigie-statut],[data-pros-geste],[data-pros-dest],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source,[data-deplacer],[data-ee-coche],[data-geste^=texte-],#f-texte").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-ia-texte],[data-ia-changer],[data-ia-modifier],[data-ia-version],[data-ia-produite],[data-idee-anim],[data-gtm-creer],[data-vigie-statut],[data-pros-geste],[data-pros-dest],[data-pros-ia],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source,[data-deplacer],[data-ee-coche],[data-geste^=texte-],#f-texte").forEach((b) => b.remove());
     $("#pied").textContent = etat.role === "lecture" ? "Consultation seulement." : ""; // ligne « Connecté : … » retirée (Francois, 15 décembre 2026)
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
@@ -5753,7 +5807,7 @@
     if (!d.espaces.some((x) => x.id === etat.espace)) etat.espace = (d.espaces[0] || {}).id || "";
     if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; d.prospecteur = { fiches: [], decisions: [], erreur: "aucun espace ouvert à ce compte" }; return; }
     const [vi, gt, pr] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace }), rpc("prospecteur_lire", { p_espace: etat.espace })]);
-    d.prospecteur = pr.status === "fulfilled" ? pr.value : { fiches: [], decisions: [], erreur: pr.reason.message }; // La Vigie › Le Prospecteur
+    d.prospecteur = pr.status === "fulfilled" ? pr.value : { fiches: [], decisions: [], verifications: [], erreur: pr.reason.message }; // La Vigie › Le Prospecteur
     // Apps d’une autre marque (console_marque_apps) : nom, état et adresse, lus de la base (Mosaika – Console, 15 décembre 2026)
     if (etat.espace !== "etabli") d.marqueApps = await lireMarqueApps(etat.espace);
     d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
