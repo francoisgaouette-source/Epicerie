@@ -253,7 +253,7 @@
   function vueAjout() {
     const L = S.lecture;
     return `<div class="rc-tete"><button class="link" type="button" data-rc-annuler>← Retour</button></div><h2>Ajouter une recette</h2>
-      ${L ? `<div class="rc-vide" role="status"><p><b>${L === "web" ? "Catherine lit la page…" : "Catherine lit vos photos…"}</b></p><p class="hint">Quelques secondes.</p></div>` : `
+      ${L ? `<div class="rc-vide" role="status"><p><b>${L === "web" ? "Catherine lit la page…" : L === "envoi" ? "Catherine prépare la recette reçue…" : "Catherine lit vos photos…"}</b></p><p class="hint">Quelques secondes.</p></div>` : `
       ${S.erreur ? `<p class="rc-erreur" role="alert">${ctx.esc(S.erreur)}</p>` : ""}
       <div class="rc-ajout">
         <section><h3>Depuis le web</h3><p class="hint">Collez l'adresse de la page où se trouve la recette.</p>
@@ -273,7 +273,7 @@
     S.lecture = "";
     if (!d || !d.recette) { S.erreur = (d && d.erreur) || "La lecture n'a pas fonctionné. Réessayez dans un instant."; return afficher(); }
     S.url = "";
-    aller("editer", { brouillon: { ...d.recette, source: d.source || null, rangee: null, lue: true } });
+    aller("editer", { brouillon: { ...d.recette, source: d.source || null, rangee: null, lue: true, envoi: quoi === "envoi" ? S.envoi : null } });
   }
   const nombre = (v) => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) && x > 0 ? x : null; };
   function vueEditer() {
@@ -305,6 +305,8 @@
     const { data, error } = await q.select("id, fiche, source, cree").single();
     if (error || !data) { S.erreur = "La recette n'a pas été gardée. Réessayez."; return afficher(); }
     const r = versFiche(data); perso = [r].concat(perso.filter((x) => x.id !== r.id)); assembler();
+    // Une recette reçue par courriel : le foyer l'a acceptée (elle sort de la carte « Recette reçue par courriel »)
+    if (b.envoi) { try { await ctx.sb.rpc("decider_recette_envoyee", { p_id: b.envoi, p_decision: "garde" }); } catch (e) { /* rien */ } if (ctx.surEnvoi) ctx.surEnvoi(); }
     S.brouillon = null; S.erreur = ""; ouvrirFiche(r.id); ctx.status("Gardée dans Mon carnet, pour tout le foyer.");
   }
   async function supprimer(r) {
@@ -535,6 +537,8 @@
   window.Recettes = {
     monter(c) { ctx = c; brancher(); },
     ouvrir(id) { if (id) ouvrirFiche(id); else aller("biblio"); },
+    // Accepter une recette reçue par courriel : Catherine la met en fiche, la personne la vérifie puis la garde
+    lireEnvoi(id) { S.envoi = id; S.ecran = "ajout"; return lire("envoi", async () => ({ envoi: id })); },
     rafraichir() { if (document.getElementById("v-recettes") && !document.getElementById("v-recettes").hidden) afficher(); },
     oublierFavoris() { favoris = new Set(); journal = []; perso = []; assembler(); favorisCharges = false; },
   };

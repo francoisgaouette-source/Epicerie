@@ -1103,12 +1103,20 @@
     let rs = [];
     try { const { data, error } = await sb.rpc("mes_recettes_envoyees"); if (!error) rs = data || []; } catch (e) { /* rien */ }
     if (!rs.length) { box.innerHTML = ""; return; }
-    const ETAT = { recu: "reçue", banque: "en relecture", creation: "en relecture", produit: "en relecture", publie: "publiée", ecarte: "pas retenue" };
-    const enCours = rs.filter((r) => !["publie", "ecarte"].includes(r.etape)).length;
+    const aDecider = rs.filter((r) => !r.decision).length;
     box.innerHTML = `<article class="att env"><div class="att-tete"><span class="att-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m3 7 9 6 9-6"/></svg></span>
-      <div><h3>Recette reçue par courriel</h3><p class="att-meta">${enCours ? `${enCours} en relecture par l’équipe du Commis. Une fois publiées, elles paraissent ici, pour tous les foyers.` : "Merci! Elles sont toutes traitées."}</p></div></div>
-      <ul class="env-liste">${rs.map((r) => `<li><span>${esc(r.nom)}</span><span class="env-etat ${esc(r.etape)}">${ETAT[r.etape] || ""}</span></li>`).join("")}</ul></article>`;
+      <div><h3>Recette reçue par courriel</h3><p class="att-meta">${aDecider ? "Acceptez-la pour la garder dans Mon carnet : Catherine la met en fiche, vous la vérifiez." : "Gardée dans Mon carnet, pour tout le foyer."}</p></div></div>
+      <ul class="env-liste">${rs.map((r) => `<li><span class="env-nom">${esc(r.nom)}</span>${r.decision === "garde" ? `<span class="env-etat publie">dans Mon carnet</span>`
+        : `<span class="env-gestes"><button class="btn ghost" type="button" data-env-non="${esc(r.id)}">Refuser</button><button class="btn" type="button" data-env-ok="${esc(r.id)}">Accepter</button></span>`}</li>`).join("")}</ul></article>`;
   }
+  $("#recettes-envoyees").addEventListener("click", async (e) => {
+    const ok = e.target.closest("[data-env-ok]"), non = e.target.closest("[data-env-non]"); if (!ok && !non) return;
+    if (ok) { if (window.Recettes && Recettes.lireEnvoi) Recettes.lireEnvoi(ok.dataset.envOk); return; }
+    non.disabled = true;
+    const { data, error } = await sb.rpc("decider_recette_envoyee", { p_id: non.dataset.envNon, p_decision: "refuse" });
+    if (error || !data) { status("La recette n'a pas été retirée. Réessayez."); non.disabled = false; return; }
+    status("Recette refusée."); chargerEnvoyees();
+  });
 
   // Reçu par courriel (ajouter@lecommis.ai) : les articles attendent l'accord du foyer avant d'entrer dans une liste
   // (Francois, 18 décembre 2026 : « il faudrait approuver avant »; puis « le UI n'est pas beau » et « la liste reçue a disparu »).
@@ -2344,6 +2352,7 @@
     // Une recette cuisinée : retirer de la réserve du lieu ouvert et le noter comme consommé (pour Catherine et le bilan)
     async consommer(pid, n) { await ajusterStock(pid, -n); noterMouvement(pid, "conso", n, "recette"); },
     nomListe: () => nomListe(idListeActive()),
+    surEnvoi: () => chargerEnvoyees(),
     async ajouterListe(noms) {
       const lid = idListeActive(); if (!lid) return 0;
       const nouveaux = [...new Set(noms.map((x) => String(x).trim()).filter(Boolean))].filter((nom) => !dansListe(nom, lid));

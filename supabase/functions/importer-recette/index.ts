@@ -1,4 +1,4 @@
-// Lit une recette (page web ou photos d'un livre, d'une fiche, d'un écran) et propose une fiche à approuver.
+// Lit une recette (page web, photos d'un livre, d'une fiche, d'un écran, ou recette reçue par courriel) et propose une fiche à approuver.
 // Rien n'est enregistré ici : l'app montre la fiche, le membre la corrige et la garde dans recettes_foyer.
 // Réservée aux membres d'un foyer, 20 lectures par jour et par foyer. Secret requis : ANTHROPIC_API_KEY.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ erreur: "La clé ANTHROPIC_API_KEY n'est pas configurée dans Supabase." }, 500);
 
-  let body: { url?: string; images?: string[] };
+  let body: { url?: string; images?: string[]; envoi?: string };
   try { body = await req.json(); } catch { return json({ erreur: "Requête invalide" }, 400); }
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -118,7 +118,16 @@ Deno.serve(async (req: Request) => {
   if ((count || 0) >= MAX_PAR_JOUR) return json({ erreur: "Vous avez lu beaucoup de recettes aujourd'hui. Réessayez demain." });
 
   const content: unknown[] = []; let source: string | null = null, modele = "claude-haiku-5-5";
-  if (body.url) {
+  // Une recette reçue par courriel (ajouter@lecommis.ai), de ce foyer : son texte, sinon la page donnée
+  if (body.envoi) {
+    const { data: env } = await admin.from("recettes_circuit").select("nom, site, texte").eq("id", String(body.envoi)).eq("foyer_id", foyer).maybeSingle();
+    if (!env) return json({ erreur: "Cette recette n'est plus là." });
+    if (env.texte) { source = env.site || null; content.push({ type: "text", text: `<recette>\nTitre : ${env.nom}\n${String(env.texte).slice(0, 20000)}\n</recette>\nTranscris cette recette.` }); }
+    else if (env.site) body.url = env.site;
+    else return json({ erreur: "Cette recette est vide : rien à lire." });
+  }
+  if (content.length) { /* déjà prête : recette reçue par courriel */ }
+  else if (body.url) {
     const u = urlPublique(String(body.url).trim().slice(0, 2000));
     if (!u) return json({ erreur: "Cette adresse n'est pas valide. Copiez l'adresse complète de la page." });
     let html: string | null = null;

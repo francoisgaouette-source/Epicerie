@@ -1333,3 +1333,7 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .env-liste li{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px;border-top:1px solid var(--line);font-size:1rem}
 .env-etat{flex:none;font-size:.875rem;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
 .env-etat.publie{background:var(--best);color:var(--best-ink);font-weight:600}
+.env-liste li{flex-wrap:wrap;padding:8px 0}
+.env-nom{flex:1 1 220px}
+.env-gestes{display:flex;gap:8px;flex:none}
+.env-gestes .btn{min-height:44px;min-width:110px}
