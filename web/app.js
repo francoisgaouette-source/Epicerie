@@ -186,6 +186,7 @@
     // « Gérer les lieux » et « Gérer les rangements » restent cachés, sauf quand on vient d'« Ajouter un rangement »
     document.querySelectorAll("#gerer-lieux, #gerer-espaces").forEach((d) => d.classList.remove("montrer"));
     view = v;
+    if (v === "recettes") chargerEnvoyees();
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === v)));
     document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
     // Menu latéral (ordinateur) et barre d'onglets du bas (téléphone) : même choix que les onglets
@@ -1096,6 +1097,19 @@
   // L'article non coché de ce produit dans une liste du lieu ouvert (s'il y en a un)
   const dansListeLieu = (p) => { const ids = new Set(listesTriees().map((l) => l.id)); return state.liste.find((i) => !i.fait && ids.has(i.liste_id) && norm(i.nom) === norm(p.nom)); };
   const dansListe = (nom, lid) => state.liste.some((i) => !i.fait && i.liste_id === lid && norm(i.nom) === norm(nom));
+  // Les recettes envoyées par courriel : où elles en sont (reçue, en relecture, publiée), au haut de Recette
+  async function chargerEnvoyees() {
+    const box = $("#recettes-envoyees"); if (!box) return;
+    let rs = [];
+    try { const { data, error } = await sb.rpc("mes_recettes_envoyees"); if (!error) rs = data || []; } catch (e) { /* rien */ }
+    if (!rs.length) { box.innerHTML = ""; return; }
+    const ETAT = { recu: "reçue", banque: "en relecture", creation: "en relecture", produit: "en relecture", publie: "publiée", ecarte: "pas retenue" };
+    const enCours = rs.filter((r) => !["publie", "ecarte"].includes(r.etape)).length;
+    box.innerHTML = `<article class="att env"><div class="att-tete"><span class="att-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m3 7 9 6 9-6"/></svg></span>
+      <div><h3>Recette reçue par courriel</h3><p class="att-meta">${enCours ? `${enCours} en relecture par l’équipe du Commis. Une fois publiées, elles paraissent ici, pour tous les foyers.` : "Merci! Elles sont toutes traitées."}</p></div></div>
+      <ul class="env-liste">${rs.map((r) => `<li><span>${esc(r.nom)}</span><span class="env-etat ${esc(r.etape)}">${ETAT[r.etape] || ""}</span></li>`).join("")}</ul></article>`;
+  }
+
   // Reçu par courriel (ajouter@lecommis.ai) : les articles attendent l'accord du foyer avant d'entrer dans une liste
   // (Francois, 18 décembre 2026 : « il faudrait approuver avant »; puis « le UI n'est pas beau » et « la liste reçue a disparu »).
   // Chaque article est une pastille (touchée = retirée); on choisit la liste, ou on en crée une, avant d'ajouter.

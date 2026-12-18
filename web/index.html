@@ -279,7 +279,7 @@
       <h3>Liste épicerie</h3>
       <p>La liste commune : ce que l'un ajoute ou coche apparaît aussitôt chez l'autre.</p>
       <ul>
-        <li><b>Ajouter</b> : dans Achats, touchez 🛒 à côté d'un produit. « Ajouter à : » choisit la liste, et « ＋ Créer » en crée une.</li>
+        <li><b>Ajouter</b> : dans Achats, touchez 🛒 à côté d'un produit. L’article va dans la liste ouverte dans Liste.</li>
         <li><b>Faire le tour du garde-manger</b> : dites ce que vous avez; ce qui manque entre dans la liste.</li>
         <li><b>Le samedi à 8 h</b> : Catherine ajoute ce qui va probablement manquer (✨). Ça se coupe dans Réglage.</li>
         <li><b>À l'épicerie</b> : cochez les articles achetés, puis touchez « Retirer ce qui est coché ».</li>
@@ -513,7 +513,7 @@
         <button class="facon" type="button" data-facon="manuel"><span aria-hidden="true">✏️</span> Manuel</button>
         <button class="facon" type="button" data-facon="web"><span aria-hidden="true">🌐</span> Web</button>
       </div>
-      <div class="ajouter-a" id="prod-ajouter-a" role="group" aria-label="Ajouter à quelle liste"></div>
+      <div class="ajouter-a" id="prod-ajouter-a" role="group" aria-label="Ajouter à quelle liste" hidden></div>
       <form class="add" id="f-prod-liste" hidden>
         <input id="in-prod-liste" placeholder="Nom de la nouvelle liste (ex. Costco)" autocomplete="off" aria-label="Nom de la nouvelle liste" maxlength="60">
         <button class="btn" type="submit">Créer</button>
