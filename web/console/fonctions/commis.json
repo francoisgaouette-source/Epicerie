@@ -15,6 +15,7 @@
       {"nom": "Ajout par photo", "quoi": "On photographie un produit : le nom, la marque, le format et la catégorie se remplissent.", "etat": "ligne"},
       {"nom": "Lecture de facture", "quoi": "Une photo de la facture met à jour les prix et la réserve, après approbation.", "etat": "ligne"},
       {"nom": "Ajout à la main ou depuis le web", "quoi": "Écrire le nom, ou envoyer la page du produit depuis le site de l’épicerie.", "etat": "ligne"},
+      {"nom": "Ajouter par courriel", "quoi": "Écrire à ajouter@lecommis.ai (ou demander à son Claude de le faire) : une liste va dans la liste du foyer, une recette passe par l’équipe, puis paraît dans Recette pour tous.", "etat": "beta"},
       {"nom": "Inventaire par rangement", "quoi": "Garde-manger, frigo, congélateur : ce qui reste, le minimum à garder et les dates de péremption.", "etat": "ligne"},
       {"nom": "Bilan du soir", "quoi": "À 21 h, Catherine propose ce qui a été mangé ; on corrige et on confirme.", "etat": "ligne"}
     ] },
