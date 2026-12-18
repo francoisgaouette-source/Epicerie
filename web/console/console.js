@@ -52,7 +52,7 @@
 
   // ---------- serveur
   // Idées, sondages et nouveautés : fonctions de la base, réservées aux comptes de la console
-  const MSG_RPC = { acces_refuse: "Votre accès permet seulement de consulter.", site_invalide: "Adresse du site invalide (ex. : golfpass.com).", nom_invalide: "Le nom doit avoir de 2 à 60 caractères.", site_deja_la: "Ce site est déjà dans la liste.", trop_de_sources: "Maximum de 30 sources : retirez-en une d’abord.", source_introuvable: "Source introuvable.", titre_requis: "Donnez un titre à la nouveauté.", introuvable: "Idée introuvable.", statut_invalide: "État invalide." };
+  const MSG_RPC = { acces_refuse: "Votre accès permet seulement de consulter.", raison_requise: "Écrivez une raison (3 caractères au moins).", deja_envoyee: "Cette fiche est déjà dans Nouvelle app.", statut_invalide: "Choix invalide.", destination_invalide: "Destination invalide.", site_invalide: "Adresse du site invalide (ex. : golfpass.com).", nom_invalide: "Le nom doit avoir de 2 à 60 caractères.", site_deja_la: "Ce site est déjà dans la liste.", trop_de_sources: "Maximum de 30 sources : retirez-en une d’abord.", source_introuvable: "Source introuvable.", titre_requis: "Donnez un titre à la nouveauté.", introuvable: "Idée introuvable.", statut_invalide: "État invalide." };
   async function rpc(nom, args) {
     const { data, error } = await sb.rpc(nom, args);
     if (error) throw Object.assign(new Error(MSG_RPC[error.message] || error.message), { code: 400 });
@@ -157,12 +157,14 @@
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, err ? 6000 : 2600);
   }
   // autre : un deuxième choix facultatif (ex. « Envoyer à démêler »), qui rend { autre: true }
-  function confirmer({ titre, texte, bouton, raison, autre, non }) {
+  // raisonMot, raisonExemple : l’étiquette et l’exemple du champ de raison, quand elle est obligatoire (Le Prospecteur)
+  function confirmer({ titre, texte, bouton, raison, autre, non, raisonMot, raisonExemple }) {
     return new Promise((res) => {
       const dlg = $("#dlg");
       $("#dlg-titre").textContent = titre; $("#dlg-texte").textContent = texte; $("#dlg-ok").textContent = bouton;
       $("#dlg-autre").hidden = !autre; $("#dlg-autre").textContent = autre || ""; $("#dlg-non").textContent = non || "Annuler";
       $("#dlg-raison-l").hidden = !raison; $("#dlg-raison").value = "";
+      $("#dlg-raison-l").firstChild.textContent = raisonMot || "Note pour le journal (facultatif)"; $("#dlg-raison").placeholder = raisonExemple || "ex. payé par Stripe le 14 nov.";
       dlg.onclose = () => res(dlg.returnValue === "ok" ? { raison: $("#dlg-raison").value.trim() } : dlg.returnValue === "autre" ? { autre: true } : null);
       dlg.returnValue = ""; dlg.showModal();
     });
@@ -3411,7 +3413,7 @@
       }
     } catch (e) { toast(e.message, true); }
   }
-  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "fanion.terrain": "Terrain", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation", "vigie.decouverte": "Découverte", "gtm.brouillon": "Brouillon GTM" };
+  const MOTS = { "crm.ajout": "CRM", "crm.suppression": "CRM", "crm.etape": "CRM", "crm.courriel": "CRM", "crm.import": "CRM", "commis.idee": "Idée", "commis.nouveaute": "Nouveauté", "fanion.idee": "Idée", "fanion.nouveaute": "Nouveauté", "plumeau.idee": "Idée", "plumeau.nouveaute": "Nouveauté", "plumeau.compte": "Compte", "tiroir.foyer": "Foyer", "gousset.demande": "Demande d'accès", "commis.avis": "Avis", "commis.foyer": "Foyer", "fanion.avis": "Avis", "fanion.groupe": "Groupe", "fanion.demande": "Demande de jeu", "fanion.terrain": "Terrain", "acces.inviter": "Accès", "acces.role": "Accès", "acces.retirer": "Accès", "courriel.etat": "Courriel", "courriel.repondre": "Courriel", "compte.testeurs": "Testeurs bêta", "compte.testeur": "Testeur bêta", "compte.avis_testeur": "Avis de testeur", "compte.animation": "Animation", "vigie.decouverte": "Découverte", "prospecteur.decision": "Prospecteur", "gtm.brouillon": "Brouillon GTM" };
   const GESTES = { publie: "publié sur le site", attente: "remis en attente", ecarte: "écarté", essai: "essai prolongé", activer: "forfait activé pour 12 mois", retirer: "forfait retiré", traitee: "marquée comme traitée", traite: "marqué comme traité", atraiter: "remis à traiter", repondu: "réponse envoyée", annoncer: "annoncée dans l'app", recue: "à lire", etudiee: "à l'étude", prevue: "prévue", faite: "faite", non: "non retenue" };
   const ROLES = { proprio: "Propriétaire", gestion: "Gestion", lecture: "Consultation" };
   const gesteJournal = (j) => { const x = j.detail || {};
@@ -3420,6 +3422,7 @@
     if (j.action === "gousset.demande") return (ETATS_DEMANDE[x.statut] || [x.statut])[0].toLowerCase();
     if (j.action === "vigie.decouverte") return (STATUTS_DECOUVERTE[x.statut] || [x.statut || ""])[0].toLowerCase();
     if (j.action === "gtm.brouillon") return "brouillon créé depuis La Vigie";
+    if (j.action === "prospecteur.decision") return x.statut === "envoyee" ? "envoyée dans Nouvelle app" : (STATUTS_PR[x.statut] || [x.statut || ""])[0].toLowerCase();
     if (j.action === "plumeau.compte") return x.geste === "bloquer" ? "IA coupée" : "IA rendue";
     if (j.action === "commis.idee" || j.action === "plumeau.idee") return [GESTES[x.statut] || "", x.repondu ? "réponse envoyée" : ""].filter(Boolean).join(", ");
     return GESTES[x.etat || x.geste] || ""; };
@@ -3813,7 +3816,7 @@
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
     contenu: "Les outils de production et de révision du contenu des applications.", terrains: "Les terrains de golf du Fanion, du club reçu jusqu’à l’app : le même parcours que les animations.", textes: "Les textes des applications.",
-    vigie: "Missions, découvertes et sources.",
+    vigie: "Missions, découvertes, Le Prospecteur et sources.",
     veille: "Les sites que La Vigie surveille.",
     gtm: "Campagnes, brouillons et résultats commerciaux.", viralite: "Invitations, recommandations et inscriptions qu’elles amènent, et le sondage de recommandation.",
     automatisations: "Dernier et prochain passage, erreurs et dépenses des services automatiques.", taches: "Les tâches planifiées dans les bases : dernier et prochain passage, erreurs.",
@@ -5307,8 +5310,113 @@
       section("Découverte", "Un clic l’envoie dans Contenu : une animation, un texte ou une idée d’app. La preuve et la source sont dans « Détail ».",
         `<div class="filtres" role="group" aria-label="Filtre">${F.map(([k, mot]) => `<button class="filtre" data-filtre-vigie="${k}" aria-pressed="${f === k}">${mot} (${toutes.filter((x) => groupe(x) === k).length})</button>`).join("")}</div>` +
         liste(vues.map((x) => ficheDecouverte(d, x)), f === "a_examiner" ? "Aucune découverte à examiner." : "Aucune découverte dans cette liste.")) +
+      sectionProspecteur(d) +
       section("Source", "Les sites que La Vigie surveille.", table([{ t: "Source" }, { t: "État" }], [["Sites publics (RSS et pages web)", tamponRaccord]], ""));
   }
+  // ---------- La Vigie › Le Prospecteur, étape 1 (Francois, 18 décembre 2026) : sans IA et sans coût.
+  // Des apps qui marchent déjà (à refaire mieux et moins cher), des concepts tirés de ces apps et des idées originales de l’IA,
+  // importés de l’étude du 17 décembre 2026 : tout est « à vérifier ». Francois garde, écarte ou envoie dans Nouvelle app,
+  // toujours avec une raison; chaque décision reste dans l’historique (prospecteur_decisions). Lus par prospecteur_lire.
+  const PR = { sorte: "app", statut: "a_verifier", cherche: "", segment: "", tri: "note", montre: 20, enCours: new Set() };
+  const SORTES_PR = [["app", "App existante"], ["concept", "Concept"], ["idee", "Idée de l’IA"]];
+  const STATUTS_PR = { a_verifier: ["À vérifier", "attente"], gardee: ["Gardée", ""], ecartee: ["Écartée", "refus"], envoyee: ["Envoyée", "neutre"] };
+  const DEST_PR = { etabli: "L’Établi", independante: "Entreprise indépendante", a_decider: "À décider" };
+  const CRITERES_PR = ["Demande", "Douleur", "Économie", "Avantage IA", "Faisabilité", "Acquisition"];
+  const prosDe = (d) => d.prospecteur || { fiches: [], decisions: [] };
+  function ficheProspecteur(d, x, ecrire) {
+    const [mot, cls] = STATUTS_PR[x.statut] || [x.statut, "neutre"], o = x.donnees || {};
+    const ligne = (titre, val) => val ? `<p class="note"><b>${titre} :</b> ${esc(val)}</p>` : "";
+    const fiches = prosDe(d).fiches, decisions = prosDe(d).decisions.filter((y) => y.fiche_id === x.id);
+    const occupe = PR.enCours.has(x.id) ? "disabled" : "";
+    const geste = (g, m, pale = true) => `<button class="btn${pale ? " pale" : ""}" type="button" data-pros-geste="${g}" data-id="${esc(x.id)}" ${occupe}>${m}</button>`;
+    const gestes = !ecrire || x.statut === "envoyee" ? "" : `<div class="gestes">${x.statut === "a_verifier" ? geste("gardee", "Garder") + geste("ecartee", "Écarter") : geste("a_verifier", "Remettre")}${geste("nouvelle", "→ Idée")}</div>`;
+    const notes = Array.isArray(x.notes) && x.notes.length === 6 ? `<p class="note"><b>Détail de la note :</b> ${CRITERES_PR.map((c, i) => `${c} ${esc(x.notes[i])}/5`).join(" · ")}</p>` : "";
+    const liees = (o.apps_liees || []).map((cle) => fiches.find((y) => y.cle === cle)).filter(Boolean);
+    const destination = x.sorte === "app" ? "" : ecrire && x.statut !== "envoyee"
+      ? `<p class="note"><label>Destination <select data-pros-dest="${esc(x.id)}"><option value="">—</option>${Object.entries(DEST_PR).map(([k, m]) => `<option value="${k}" ${x.destination === k ? "selected" : ""}>${m}</option>`).join("")}</select></label></p>`
+      : ligne("Destination", DEST_PR[x.destination]);
+    const sources = (x.sources || []).filter((s) => /^https:\/\//.test(s.url || ""));
+    return `<article class="fiche" id="pros-${esc(x.id)}">
+      <div class="tete"><span class="tampon ${cls}">${esc(mot)}</span>${x.segment ? `<span>${esc(x.segment)}</span>` : ""}${x.score != null ? `<span title="Note d’étude, pas encore vérifiée">Note exploratoire ${esc(x.score)}/100</span>` : x.sorte === "app" ? `<span class="gris">Pas notée</span>` : ""}${x.sorte === "idee" ? `<span class="tampon neutre">Hypothèse</span>` : ""}${x.destination ? `<span>${esc(DEST_PR[x.destination] || "")}</span>` : ""}</div>
+      <h3 class="objet">${esc(x.nom)}</h3>
+      ${x.resume ? `<p>${esc(x.resume)}</p>` : ""}
+      ${gestes}
+      <details class="plus"><summary>Détail</summary>
+      ${ligne("Prix observé", o.prix)}${ligne("Signal de demande", o.demande)}${ligne("Ce qui accroche", o.friction)}${ligne("Idée avec l’IA", o.idee_ia)}
+      ${ligne("Acquisition (hypothèse)", o.acquisition)}${ligne("Barrières (hypothèse)", o.barrieres)}${notes}
+      ${ligne("Problème", o.probleme)}${ligne("Hypothèse", o.hypothese)}${ligne("Pour qui", o.cible)}${ligne("Prix à tester (hypothèse)", o.prix_test)}${ligne("Canal", o.canal)}${ligne("Premier test", o.test)}${ligne("Plan de validation", o.plan)}
+      ${liees.length ? `<p class="note"><b>Apps d’où vient le concept :</b> ${liees.map((y) => `<button class="lien" type="button" data-pros-voir="${esc(y.nom)}">${esc(y.nom)}</button>`).join(", ")}</p>` : ""}
+      ${x.sorte === "idee" ? `<p class="note alerte"><b>Idée de l’IA :</b> aucun client, prix ni concurrent vérifié. À valider avant tout développement.</p>` : ""}
+      ${destination}
+      <div class="preuve"><p class="note"><b>Sources :</b> ${sources.length ? sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.titre || s.url.replace(/^https:\/\//, ""))}</a>`).join(" · ") : "aucune (concept ou idée de l’étude)"}</p></div>
+      <p class="note gris">Étude du ${esc(x.observe_le ? jour(`${x.observe_le}T12:00`) : "?")} · à vérifier</p>
+      ${x.statut === "envoyee" ? `<p class="note"><b>Envoyée :</b> Communication › Idée › Nouvelle app <button class="lien" type="button" data-pros-nouvelles="1">Voir</button></p>` : ""}
+      ${decisions.length ? `<p class="note"><b>Historique :</b></p><ul class="note-liste">${decisions.map((y) => `<li>${esc(moment(y.le))} : ${esc((STATUTS_PR[y.apres] || [y.apres])[0])}. ${esc(y.raison)}</li>`).join("")}</ul>` : ""}
+      </details></article>`;
+  }
+  function sectionProspecteur(d) {
+    const p = prosDe(d), sous = "Des apps qui marchent déjà, à refaire mieux et moins cher, et des idées d’apps nouvelles. Tout vient d’une étude du 17 décembre 2026 : prix, avis et notes sont à vérifier avant de décider.";
+    if (p.erreur) return section("Le Prospecteur", sous, `<div class="bandeau">Le Prospecteur n’a pas pu être lu : ${esc(p.erreur)}. <button class="lien" data-aller="actualiser">Réessayer</button></div>`);
+    const ecrire = etat.role !== "lecture", dansSorte = p.fiches.filter((x) => x.sorte === PR.sorte);
+    const segments = [...new Set(dansSorte.map((x) => x.segment).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+    if (PR.segment && !segments.includes(PR.segment)) PR.segment = "";
+    const mots = sansAccent(PR.cherche).split(/\s+/).filter(Boolean);
+    const trouve = (x) => { const t = sansAccent([x.nom, x.segment, x.resume, ...Object.values(x.donnees || {}).flat()].join(" ")); return mots.every((m) => t.includes(m)); };
+    const filtrees = dansSorte.filter((x) => (!PR.segment || x.segment === PR.segment) && trouve(x));
+    const vues = filtrees.filter((x) => x.statut === PR.statut)
+      .sort((a, b) => PR.tri === "nom" ? a.nom.localeCompare(b.nom, "fr") : (b.score ?? -1) - (a.score ?? -1) || a.nom.localeCompare(b.nom, "fr"));
+    const bouton = (attr, k, m, actif) => `<button class="filtre" type="button" ${attr}="${k}" aria-pressed="${actif}">${m}</button>`;
+    return section("Le Prospecteur", sous,
+      `<div class="filtres" role="group" aria-label="Sorte">${SORTES_PR.map(([k, m]) => bouton("data-pros-sorte", k, `${m} (${p.fiches.filter((x) => x.sorte === k).length})`, PR.sorte === k)).join("")}</div>` +
+      `<div class="filtres" role="group" aria-label="État">${Object.entries(STATUTS_PR).map(([k, [m]]) => bouton("data-pros-statut", k, `${m} (${filtrees.filter((x) => x.statut === k).length})`, PR.statut === k)).join("")}</div>` +
+      `<div class="filtres terr-outils"><input type="search" id="pros-cherche" placeholder="Chercher un nom, un métier, une idée" value="${esc(PR.cherche)}" aria-label="Chercher dans Le Prospecteur">
+        ${segments.length > 1 ? `<label class="filtre-app">Segment <select data-pros-segment><option value="">Tous</option>${segments.map((s) => `<option ${PR.segment === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>` : ""}
+        <label class="filtre-app">Ordre <select data-pros-tri><option value="note" ${PR.tri === "note" ? "selected" : ""}>Note d’abord</option><option value="nom" ${PR.tri === "nom" ? "selected" : ""}>Nom</option></select></label></div>` +
+      liste(vues.slice(0, PR.montre).map((x) => ficheProspecteur(d, x, ecrire)), p.fiches.length ? "Aucune fiche dans cette liste." : "Aucune fiche pour l’instant.") +
+      (vues.length > PR.montre ? `<p><button class="btn pale" type="button" data-pros-plus="1">Voir ${Math.min(20, vues.length - PR.montre)} de plus (${vues.length - PR.montre} restantes)</button></p>` : ""));
+  }
+  async function decisionProspecteur(x, geste) {
+    const nouvelle = geste === "nouvelle";
+    const r = await confirmer({ titre: nouvelle ? `« ${x.nom} » vers Nouvelle app` : `${geste === "gardee" ? "Garder" : geste === "ecartee" ? "Écarter" : "Remettre à vérifier"} « ${x.nom} »`,
+      texte: nouvelle ? "Une idée sera ajoutée dans Communication › Idée › Nouvelle app, onglet « Reçu », avec les sources. Rien n’est lancé ni validé. Pourquoi?" : "Pourquoi? La raison reste dans l’historique de la fiche.",
+      bouton: nouvelle ? "Envoyer" : geste === "gardee" ? "Garder" : geste === "ecartee" ? "Écarter" : "Remettre", raison: true,
+      raisonMot: "Raison (obligatoire)", raisonExemple: nouvelle ? "ex. marché prouvé, à valider avec 10 entrevues" : geste === "ecartee" ? "ex. trop loin de nos clients" : "ex. prix élevé, clients mécontents" });
+    if (!r) return;
+    if (r.raison.length < 3) return toast("Écrivez une raison (3 caractères au moins).", true);
+    PR.enCours.add(x.id); rendre();
+    try {
+      const f = nouvelle ? await rpc("prospecteur_vers_nouvelle", { p_id: x.id, p_raison: r.raison }) : await rpc("prospecteur_decider", { p_id: x.id, p_statut: geste, p_raison: r.raison });
+      const p = prosDe(etat.d), i = p.fiches.findIndex((y) => y.id === x.id); if (i >= 0) p.fiches[i] = f;
+      if (f.statut !== x.statut) p.decisions.unshift({ fiche_id: x.id, avant: x.statut, apres: f.statut, raison: r.raison, le: new Date().toISOString() });
+      if (nouvelle) { etat.trouv = undefined; } // la liste Nouvelle app sera relue à la prochaine ouverture
+      toast(nouvelle ? "Ajoutée dans Communication › Idée › Nouvelle app." : `${x.nom} : ${STATUTS_PR[f.statut][0].toLowerCase()}.`);
+    } catch (err) { toast(err.message, true); }
+    PR.enCours.delete(x.id); rendre();
+  }
+  $("#page").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pros-sorte],[data-pros-statut],[data-pros-plus],[data-pros-geste],[data-pros-voir],[data-pros-nouvelles]"); if (!b) return;
+    if (b.dataset.prosSorte) { PR.sorte = b.dataset.prosSorte; PR.montre = 20; return rendre(); }
+    if (b.dataset.prosStatut) { PR.statut = b.dataset.prosStatut; PR.montre = 20; return rendre(); }
+    if (b.dataset.prosPlus) { PR.montre += 20; return rendre(); }
+    if (b.dataset.prosVoir) { PR.sorte = "app"; PR.cherche = b.dataset.prosVoir; PR.segment = ""; const x = prosDe(etat.d).fiches.find((y) => y.sorte === "app" && y.nom === b.dataset.prosVoir); if (x) PR.statut = x.statut; rendre(); const el = x && document.getElementById(`pros-${x.id}`); if (el) el.scrollIntoView({ block: "center" }); return; }
+    if (b.dataset.prosNouvelles) { NA.etape = "recu"; return aller("nouvelles"); }
+    const x = prosDe(etat.d).fiches.find((y) => y.id === b.dataset.id); if (x && !PR.enCours.has(x.id)) decisionProspecteur(x, b.dataset.prosGeste);
+  });
+  $("#page").addEventListener("change", async (e) => {
+    if (e.target.matches("[data-pros-segment]")) { PR.segment = e.target.value; PR.montre = 20; return rendre(); }
+    if (e.target.matches("[data-pros-tri]")) { PR.tri = e.target.value; return rendre(); }
+    const id = e.target.dataset && e.target.dataset.prosDest; if (!id) return;
+    try {
+      const f = await rpc("prospecteur_destination", { p_id: id, p_destination: e.target.value || null });
+      const p = prosDe(etat.d), i = p.fiches.findIndex((y) => y.id === id); if (i >= 0) p.fiches[i] = f;
+      toast("Destination changée."); rendre();
+    } catch (err) { toast(err.message, true); rendre(); }
+  });
+  $("#page").addEventListener("input", (e) => {
+    if (e.target.id !== "pros-cherche") return;
+    PR.cherche = e.target.value; PR.montre = 20; const pos = e.target.selectionStart; rendre();
+    const f = document.getElementById("pros-cherche"); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
+  });
   function ficheBrouillon(d, b) {
     const dec = vigieDe(d).decouvertes.find((x) => x.id === b.decouverte_id), ouvert = etat.brouillonOuvert === b.id;
     const champ = (mot, val) => `<p><b>${mot} :</b> ${esc(val || "—")}</p>`;
@@ -5557,7 +5665,7 @@
     // Un état vide qui annonce une erreur de lecture porte un avertissement, pas le crochet du « tout va bien »
     $("#page").querySelectorAll(".vide").forEach((p) => { if (/pas pu être lu|illisible/i.test(p.textContent)) p.classList.add("alerte"); });
     // Consultation seulement : aucun bouton de geste (le serveur les refuserait de toute façon)
-    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-ia-texte],[data-ia-changer],[data-ia-modifier],[data-ia-version],[data-ia-produite],[data-idee-anim],[data-gtm-creer],[data-vigie-statut],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source,[data-deplacer],[data-ee-coche],[data-geste^=texte-],#f-texte").forEach((b) => b.remove());
+    if (etat.role === "lecture") $("#page").querySelectorAll("[data-trouv],.choix-app,[data-avis],[data-debloquer],[data-foyer],[data-groupe],[data-demande],[data-courriel],[data-idee],[data-nouveaute],[data-plumeau-compte],[data-tiroir],[data-gousset],#f-nouveaute,[data-crm-ecrit],[data-statut-app],[data-testeur-actif],#f-testeurs,[data-avis-testeur-statut],[data-avis-testeur-claude],[data-animation],.anim-note,[data-idanim],#f-idanim,[data-trouv-creation],[data-ia-texte],[data-ia-changer],[data-ia-modifier],[data-ia-version],[data-ia-produite],[data-idee-anim],[data-gtm-creer],[data-vigie-statut],[data-pros-geste],[data-pros-dest],#f-terrain,[data-terr=nouveau],[data-terr=modifier],[data-terr=retirer],[data-terr=remettre],[data-terr=refuser],[data-terr=ouvrir-demande],[data-terr=rep-regions],[data-terr=rep-une-region],[data-terr=rep-fiches],[data-terr=rep-une-fiche],[data-terr=rep-creer],[data-terr=rep-ecarter],[data-terr=rep-remettre],[data-terr=rep-crm],[data-src-retirer],[data-src-portee],#f-source,[data-deplacer],[data-ee-coche],[data-geste^=texte-],#f-texte").forEach((b) => b.remove());
     $("#pied").textContent = etat.role === "lecture" ? "Consultation seulement." : ""; // ligne « Connecté : … » retirée (Francois, 15 décembre 2026)
     document.title = "Console";  // seulement « Console » dans l’onglet (demande de Francois)
     // Adresse de l’écran (#crm/suivis, #couts…) : on peut la garder en favori ou revenir avec le bouton Précédent
@@ -5643,8 +5751,9 @@
     try { d.espaces = await rpc("console_espaces"); } catch (e) { d.espaces = []; }
     try { d.auto = await rpc("console_automatisations"); d.autoErreur = ""; } catch (e) { d.auto = []; d.autoErreur = e.message; }
     if (!d.espaces.some((x) => x.id === etat.espace)) etat.espace = (d.espaces[0] || {}).id || "";
-    if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; return; }
-    const [vi, gt] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace })]);
+    if (!etat.espace) { d.vigie = { missions: [], decouvertes: [], erreur: "aucun espace ouvert à ce compte" }; d.gtm = { produits: [], brouillons: [], erreur: "aucun espace ouvert à ce compte" }; d.prospecteur = { fiches: [], decisions: [], erreur: "aucun espace ouvert à ce compte" }; return; }
+    const [vi, gt, pr] = await Promise.allSettled([rpc("vigie_lire", { p_espace: etat.espace }), rpc("gtm_lire", { p_espace: etat.espace }), rpc("prospecteur_lire", { p_espace: etat.espace })]);
+    d.prospecteur = pr.status === "fulfilled" ? pr.value : { fiches: [], decisions: [], erreur: pr.reason.message }; // La Vigie › Le Prospecteur
     // Apps d’une autre marque (console_marque_apps) : nom, état et adresse, lus de la base (Mosaika – Console, 15 décembre 2026)
     if (etat.espace !== "etabli") d.marqueApps = await lireMarqueApps(etat.espace);
     d.vigie = vi.status === "fulfilled" ? vi.value : { missions: [], decouvertes: [], erreur: vi.reason.message };
