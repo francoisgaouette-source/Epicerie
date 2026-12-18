@@ -46,7 +46,7 @@
     }
     return "Autre";
   }
-  const state = { liste: [], listes: [], lieux: [], inv: [], spec: [], offres: [], offresMasquees: new Set(), prod: [], espaces: [], panier: [], eco: [], config: null, membres: [], email: null };
+  const state = { liste: [], listes: [], lieux: [], inv: [], spec: [], offres: [], offresMasquees: new Set(), prod: [], espaces: [], panier: [], eco: [], attente: [], config: null, membres: [], email: null };
   let openProd = null, search = "", channel = null, filtre = "tous";
   let editListe = null, brouillonListe = null; // article de la liste en cours de correction
   const surveilles = () => state.prod.filter((p) => p.surveiller && dansLieu(p));
@@ -1097,6 +1097,48 @@
   // L'article non coché de ce produit dans une liste du lieu ouvert (s'il y en a un)
   const dansListeLieu = (p) => { const ids = new Set(listesTriees().map((l) => l.id)); return state.liste.find((i) => !i.fait && ids.has(i.liste_id) && norm(i.nom) === norm(p.nom)); };
   const dansListe = (nom, lid) => state.liste.some((i) => !i.fait && i.liste_id === lid && norm(i.nom) === norm(nom));
+  // Reçu par courriel (ajouter@lecommis.ai) : les articles attendent l'accord du foyer avant d'entrer dans la liste
+  // (Francois, 18 décembre 2026 : « il faudrait approuver avant »). Tout est coché, sauf ce qui est déjà dans la liste.
+  const attenteDecoche = new Set();
+  function renderAttente() {
+    const box = $("#ajouts-attente"); if (!box) return;
+    box.innerHTML = state.attente.map((b) => {
+      const lid = b.liste_id && state.listes.some((l) => l.id === b.liste_id) ? b.liste_id : (listesTriees()[0] || {}).id;
+      const arts = Array.isArray(b.articles) ? b.articles : [];
+      const qui = (state.membres.find((m) => m.email && b.de && m.email.toLowerCase() === b.de.toLowerCase()) || {}).nom || b.par || b.de || "";
+      return `<div class="attente-carte" data-attente="${esc(b.id)}">
+        <p class="attente-tete"><b>Reçu par courriel</b>${qui ? ` de ${esc(qui)}` : ""}${b.sujet ? ` · « ${esc(b.sujet)} »` : ""}<br><span class="hint">${arts.length} article${arts.length > 1 ? "s" : ""} pour « ${esc(nomListe(lid))} ». Décochez ce que vous ne voulez pas.</span></p>
+        <ul class="attente-arts">${arts.map((a, k) => { const deja = dansListe(a.nom, lid), on = !deja && !attenteDecoche.has(b.id + ":" + k);
+          return `<li><label${deja ? ' class="deja"' : ""}><input type="checkbox" data-attente-art="${esc(b.id)}:${k}" ${on ? "checked" : ""} ${deja ? "disabled" : ""}> ${esc(a.nom)}${a.qte ? ` <span class="hint">${esc(a.qte)}</span>` : ""}${deja ? ' <span class="hint">déjà dans la liste</span>' : ""}</label></li>`; }).join("")}</ul>
+        ${(b.recettes || []).length ? `<p class="hint">Recettes reçues dans le même courriel : ${b.recettes.map(esc).join(", ")}. L’équipe les relit, puis elles paraîtront dans Recette.</p>` : ""}
+        <div class="attente-actions"><button class="btn" type="button" data-attente-ok="${esc(b.id)}">Ajouter</button><button class="btn ghost" type="button" data-attente-non="${esc(b.id)}">Refuser</button></div>
+      </div>`;
+    }).join("");
+  }
+  $("#ajouts-attente").addEventListener("change", (e) => {
+    const c = e.target.closest("[data-attente-art]"); if (!c) return;
+    if (c.checked) attenteDecoche.delete(c.dataset.attenteArt); else attenteDecoche.add(c.dataset.attenteArt);
+  });
+  $("#ajouts-attente").addEventListener("click", async (e) => {
+    const ok = e.target.closest("[data-attente-ok]"), non = e.target.closest("[data-attente-non]");
+    const id = ok ? ok.dataset.attenteOk : non ? non.dataset.attenteNon : null; if (!id) return;
+    const b = state.attente.find((x) => x.id === id); if (!b) return;
+    (ok || non).disabled = true;
+    if (ok) {
+      const lid = b.liste_id && state.listes.some((l) => l.id === b.liste_id) ? b.liste_id : (listesTriees()[0] || {}).id;
+      const vus = new Set(), lignes = (b.articles || []).filter((a, k) => !attenteDecoche.has(id + ":" + k) && !dansListe(a.nom, lid))
+        .filter((a) => { const n = norm(a.nom); if (vus.has(n)) return false; vus.add(n); return true; })
+        .map((a) => ({ nom: a.nom, qte: a.qte || "", liste_id: lid }));
+      if (lignes.length && !(await run(sb.from("epicerie").insert(lignes), `${lignes.length} article${lignes.length > 1 ? "s ajoutés" : " ajouté"} à « ${nomListe(lid)} ».`))) { ok.disabled = false; return; }
+      if (!lignes.length) status("Rien de nouveau : tout était déjà dans la liste.");
+    }
+    const { error } = await sb.from("ajouts_attente").delete().eq("id", id);
+    if (error) { status("L’envoi n’a pas été retiré. Réessayez."); (ok || non).disabled = false; return; }
+    if (non) status("Envoi refusé : rien n’a été ajouté.");
+    state.attente = state.attente.filter((x) => x.id !== id);
+    [...attenteDecoche].filter((x) => x.startsWith(id + ":")).forEach((x) => attenteDecoche.delete(x));
+    scheduleReload("epicerie"); render();
+  });
   let listeEnEdition = false, listeASupprimer = null;
   function choisirListe(id) { listeActive = id; try { localStorage.setItem("liste-active", id); } catch (e) {} render(); }
   function renderListes() {
@@ -1126,6 +1168,7 @@
 
     // LISTE (la liste choisie)
     renderListes();
+    renderAttente();
     const lid = idListeActive();
     $("#in-liste").placeholder = `Ajouter à « ${state.listes.length ? nomListe(lid) : "la liste"} »`;
     // Rangée par rayon (ordre des rayons de CATS), les articles achetés à la fin
@@ -2203,7 +2246,7 @@
   majMenu();
 
   // ---------- data
-  const TABLES = { epicerie: "liste", speciaux: "spec", produits: "prod", espaces: "espaces", panier: "panier", listes: "listes", lieux: "lieux", inventaire: "inv", economies: "eco" };
+  const TABLES = { epicerie: "liste", speciaux: "spec", produits: "prod", espaces: "espaces", panier: "panier", listes: "listes", lieux: "lieux", inventaire: "inv", economies: "eco", ajouts_attente: "attente" };
   async function load(table) {
     if (table === "foyers") {
       const { data } = await sb.from("foyers").select("*").maybeSingle();
@@ -2237,7 +2280,7 @@
     } catch (e) { state.offres = []; }
   }
   async function loadAll() {
-    await Promise.all(["epicerie", "produits", "espaces", "panier", "listes", "lieux", "inventaire", "config", "economies"].map(load).concat(
+    await Promise.all(["epicerie", "produits", "espaces", "panier", "listes", "lieux", "inventaire", "config", "economies", "ajouts_attente"].map(load).concat(
       sb.from("speciaux").select("*").limit(2000).then(({ data }) => { state.spec = data || []; }), chargerOffres()));
     render();
   }
@@ -2271,7 +2314,7 @@
   function subscribe() {
     if (channel) sb.removeChannel(channel);
     channel = sb.channel("epicerie-live");
-    ["epicerie", "speciaux", "produits", "espaces", "panier", "listes", "lieux", "inventaire", "config", "membres", "foyers", "economies"].forEach((t) =>
+    ["epicerie", "speciaux", "produits", "espaces", "panier", "listes", "lieux", "inventaire", "config", "membres", "foyers", "economies", "ajouts_attente"].forEach((t) =>
       channel.on("postgres_changes", { event: "*", schema: "public", table: t }, () => scheduleReload(t)));
     channel.subscribe();
   }

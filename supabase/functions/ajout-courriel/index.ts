@@ -1,8 +1,8 @@
 // Ajouter au Commis par courriel (Francois, 18 décembre 2026) : ajouter@lecommis.ai (vraie base) et ajouter-beta@lecommis.ai (base d'essai).
 // Le Worker Cloudflare (worker/index.js, email) transmet le message brut ici, avec le secret AJOUT_SECRET.
 // Catherine lit le message (texte, photos, et pièces jointes Excel, CSV, texte ou PDF) et le classe :
-//   * une liste d'épicerie : les articles vont dans la liste du foyer de l'expéditeur (celle nommée dans l'objet, sinon la première);
-//   * une recette : elle part dans la console, Catalogue du Commis, étape « Reçu » (Francois la publie pour tous les foyers).
+//   * une liste d'épicerie : les articles attendent l'accord du foyer (ajouts_attente, carte en haut de Liste), puis vont dans la liste nommée dans l'objet, sinon la première;
+//   * une ou plusieurs recettes (dans le même courriel aussi) : elles partent dans la console, Catalogue du Commis, étape « Reçu » (Francois la publie pour tous les foyers).
 // L'expéditeur doit être membre d'un foyer actif, et le message vraiment de lui (DKIM ou DMARC, comme trouvailles@letabli.ai).
 // Retour : { ok, type, reponse: { sujet, texte } } que le Worker renvoie par courriel (vraie base seulement), ou { ignore: raison }.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -98,15 +98,11 @@ Deno.serve(async (req: Request) => {
     admin.from("produits").select("nom").eq("foyer_id", foyer.id).limit(400),
   ]);
   const consigne = `Tu es Catherine, la commis d'épicerie de l'app Le Commis (Québec). Un membre du foyer t'écrit par courriel.
-Décide ce que c'est :
-- "liste" : des articles à acheter (une liste, même d'un seul article, une photo de liste écrite à la main, ou un tableur ou un PDF en pièce jointe);
-La signature du courriel (nom, titres, coordonnées) ne compte pas. Les pièces jointes comptent autant que le texte. Dans un tableur, ignore les titres, les totaux et les colonnes de prix; si une colonne donne la quantité, mets-la dans "qte".
-- "recette" : une recette (ingrédients et étapes, ou le lien d'une page de recette);
-- "autre" : rien de ça (question, remerciement, publicité).
-Pour une liste, donne chaque article : "nom" court au singulier, avec la majuscule (ex. « Lait 2 % », « Œufs »), et "qte" seulement si le message la donne (« 2 », « 1 kg »), sinon "".
-Si un article correspond à un produit déjà connu du foyer, reprends exactement son nom. Produits connus : ${(produits || []).map((p) => p.nom).slice(0, 300).join(" | ") || "(aucun)"}.
-Pour une recette, donne "titre" et "lien" (la page web si le message en donne une, sinon "").
-Réponds seulement en JSON : {"type":"liste|recette|autre","articles":[{"nom":"","qte":""}],"titre":"","lien":""}`;
+Le message peut contenir une liste d'épicerie, une ou plusieurs recettes, les deux, ou rien de ça. Le texte et les pièces jointes (tableur, PDF, photos) comptent autant. La signature du courriel (nom, titres, coordonnées) ne compte pas.
+- Articles à acheter (une liste, même d'un seul article, une photo de liste écrite à la main, un tableur) : pour chacun, "nom" court au singulier, avec la majuscule (ex. « Lait 2 % », « Œufs »), et "qte" seulement si le message la donne (« 2 », « 1 kg »), sinon "". Dans un tableur, ignore les titres, les totaux et les colonnes de prix. Si un article correspond à un produit déjà connu du foyer, reprends exactement son nom. Produits connus : ${(produits || []).map((p) => p.nom).slice(0, 300).join(" | ") || "(aucun)"}.
+- Recettes (ingrédients et étapes, ou le lien d'une page de recette) : une entrée par recette, avec "titre", "lien" (la page web si le message en donne une, sinon "") et "texte" : la recette telle que reçue (ingrédients avec quantités, puis étapes), sans rien inventer.
+Les ingrédients d'une recette ne sont pas des articles à acheter, sauf s'ils sont aussi dans une liste d'épicerie.
+Réponds seulement en JSON : {"articles":[{"nom":"","qte":""}],"recettes":[{"titre":"","lien":"","texte":""}]}`;
   // deno-lint-ignore no-explicit-any
   const contenu: any[] = images.map((p: any) => ({ type: "image", source: { type: "base64", media_type: p.mimeType.toLowerCase(), data: b64(p.content) } }));
   // deno-lint-ignore no-explicit-any
@@ -115,7 +111,7 @@ Réponds seulement en JSON : {"type":"liste|recette|autre","articles":[{"nom":""
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELE, max_tokens: 6000, system: consigne, messages: [{ role: "user", content: contenu }] }),
+    body: JSON.stringify({ model: MODELE, max_tokens: 16000, system: consigne, messages: [{ role: "user", content: contenu }] }),
   });
   if (!r.ok) { console.error("Claude", r.status, (await r.text()).slice(0, 300)); return json({ erreur: "Catherine n'a pas pu lire le message" }, 502); }
   const rep = await r.json();
@@ -125,37 +121,37 @@ Réponds seulement en JSON : {"type":"liste|recette|autre","articles":[{"nom":""
   let lu: any = {};
   try { const t = (rep.content || []).map((c: { text?: string }) => c.text || "").join(""); lu = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { lu = { type: "autre" }; }
 
-  console.log("ajout-courriel", lu.type, Array.isArray(lu.articles) ? lu.articles.length : 0, rep.stop_reason);
-  if (lu.type === "recette") {
-    const titre = String(lu.titre || sujet || "Recette").slice(0, 120);
-    const { error } = await admin.from("recettes_circuit").insert({ nom: titre, site: /^https?:\/\//i.test(String(lu.lien || "")) ? String(lu.lien).slice(0, 1000) : null, texte: texte.slice(0, 20000) || null, de, foyer_id: foyer.id, etape: "recu" });
+  const articles = (Array.isArray(lu.articles) ? lu.articles : []).slice(0, 120)
+    .map((a: { nom?: unknown; qte?: unknown }) => ({ nom: String(a?.nom || "").trim().slice(0, 80), qte: String(a?.qte || "").trim().slice(0, 30) })).filter((a: { nom: string }) => a.nom);
+  const recettes = (Array.isArray(lu.recettes) ? lu.recettes : []).slice(0, 10)
+    .map((r: { titre?: unknown; lien?: unknown; texte?: unknown }) => ({ titre: String(r?.titre || "").trim().slice(0, 120), lien: String(r?.lien || "").trim(), texte: String(r?.texte || "").trim() }))
+    .filter((r: { titre: string; lien: string; texte: string }) => r.titre || r.lien);
+  console.log("ajout-courriel", articles.length, "articles", recettes.length, "recettes", rep.stop_reason);
+  if (!articles.length && !recettes.length) {
+    return json({ ok: false, type: "autre", reponse: { sujet: "Le Commis : rien n'a été ajouté", texte: "Catherine n'a trouvé ni liste d'épicerie ni recette dans votre message. Écrivez les articles un par ligne (« lait », « 2 pains »), joignez votre liste (Excel, PDF, photo) ou envoyez une recette." } });
+  }
+  const par = String(membre.nom || "").trim() || "Courriel";
+  // Les recettes : dans la console (Catalogue du Commis, « Reçu »)
+  if (recettes.length) {
+    const { error } = await admin.from("recettes_circuit").insert(recettes.map((r: { titre: string; lien: string; texte: string }) => ({
+      nom: r.titre || "Recette", site: /^https?:\/\//i.test(r.lien) ? r.lien.slice(0, 1000) : null,
+      texte: (r.texte || (recettes.length === 1 ? texte : "")).slice(0, 20000) || null, de, foyer_id: foyer.id, etape: "recu" })));
     if (error) { console.error(error); return json({ erreur: "Écriture impossible" }, 500); }
-    return json({ ok: true, type: "recette", reponse: { sujet: `Le Commis : recette reçue`, texte: `Merci! « ${titre} » est reçue. L'équipe du Commis la relit, puis elle paraîtra dans Recette, pour tous les foyers.` } });
   }
-  if (lu.type !== "liste" || !Array.isArray(lu.articles) || !lu.articles.length) {
-    return json({ ok: false, type: "autre", reponse: { sujet: "Le Commis : rien n'a été ajouté", texte: "Catherine n'a trouvé ni liste d'épicerie ni recette dans votre message. Écrivez les articles un par ligne (« lait », « 2 pains ») ou envoyez une recette." } });
-  }
-  // La liste : celle nommée dans l'objet (« Costco »), sinon la première
+  // Les articles : ils attendent l'accord du foyer (carte « Reçu par courriel » en haut de Liste), dans la liste nommée dans l'objet, sinon la première
   const liste = (listes || []).find((l) => sujet && plat(sujet).includes(plat(l.nom))) || (listes || [])[0];
-  if (!liste) return json({ ok: false, reponse: { sujet: "Le Commis : rien n'a été ajouté", texte: "Votre foyer n'a pas encore de liste dans Le Commis." } });
-  const { data: deja } = await admin.from("epicerie").select("nom").eq("liste_id", liste.id).eq("fait", false);
-  const presents = new Set((deja || []).map((x) => plat(x.nom)));
-  const nouveaux: { nom: string; qte: string }[] = [];
-  for (const a of lu.articles.slice(0, 120)) {
-    const nom = String(a?.nom || "").trim().slice(0, 80), qte = String(a?.qte || "").trim().slice(0, 30);
-    if (!nom || presents.has(plat(nom))) continue;
-    presents.add(plat(nom)); nouveaux.push({ nom, qte });
-  }
-  if (nouveaux.length) {
-    const par = String(membre.nom || "").trim() || "Courriel";
-    const { error } = await admin.from("epicerie").insert(nouveaux.map((n) => ({ nom: n.nom, qte: n.qte || "", fait: false, par, liste_id: liste.id, foyer_id: foyer.id })));
+  if (articles.length) {
+    const { error } = await admin.from("ajouts_attente").insert({ foyer_id: foyer.id, liste_id: liste?.id || null, de, par, sujet: sujet || null, articles,
+      recettes: recettes.map((r: { titre: string }) => r.titre || "Recette") });
     if (error) { console.error(error); return json({ erreur: "Écriture impossible" }, 500); }
   }
-  const n = nouveaux.length, dej = lu.articles.length - n;
-  return json({ ok: true, type: "liste", ajoutes: nouveaux.map((x) => x.nom), liste: liste.nom, reponse: {
-    sujet: n ? `Le Commis : ${n} article${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""} à « ${liste.nom} »` : `Le Commis : déjà dans « ${liste.nom} »`,
-    texte: (n ? `Ajouté à « ${liste.nom} » :\n${nouveaux.map((x) => `- ${x.nom}${x.qte ? ` (${x.qte})` : ""}`).join("\n")}` : "Tout était déjà dans la liste.")
-      + (n && dej > 0 ? `\n\nDéjà dans la liste : ${dej}.` : "") } });
+  const morceaux = [
+    articles.length ? `${articles.length} article${articles.length > 1 ? "s" : ""} attend${articles.length > 1 ? "ent" : ""} votre accord dans l'app (Liste, en haut) avant d'aller dans « ${liste?.nom || "votre liste"} ».` : "",
+    recettes.length ? `${recettes.length > 1 ? `${recettes.length} recettes reçues` : `« ${recettes[0].titre || "La recette"} » est reçue`} : l'équipe du Commis les relit, puis elles paraîtront dans Recette, pour tous les foyers.\n${recettes.map((r: { titre: string }) => `- ${r.titre || "Recette"}`).join("\n")}` : "",
+  ].filter(Boolean);
+  return json({ ok: true, type: articles.length && recettes.length ? "les deux" : articles.length ? "liste" : "recette", reponse: {
+    sujet: `Le Commis : ${[articles.length ? `${articles.length} article${articles.length > 1 ? "s" : ""} à approuver` : "", recettes.length ? `${recettes.length} recette${recettes.length > 1 ? "s" : ""} reçue${recettes.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ")}`,
+    texte: morceaux.join("\n\n") } });
 });
 
 function b64(buf: ArrayBuffer | Uint8Array) {

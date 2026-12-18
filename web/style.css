@@ -1295,3 +1295,14 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
   /* Avant l'app (connexion) : une bande verte pour tirer la fenêtre, sous les boutons de Windows. */
   body:not(:has(#app:not([hidden])))::before{content:"";display:block;height:env(titlebar-area-height, 0px);background:var(--marque);-webkit-app-region:drag;app-region:drag}
 }
+
+/* Reçu par courriel : en attente d'accord (haut de Liste) */
+#ajouts-attente:empty{display:none}
+.attente-carte{background:#FCE3D2;border-radius:14px;padding:12px 16px;display:grid;gap:8px}
+.attente-tete{margin:0}
+.attente-arts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 14px;max-height:340px;overflow:auto}
+.attente-arts label{display:flex;gap:8px;align-items:baseline;min-height:32px;cursor:pointer}
+.attente-arts label.deja{opacity:.55}
+.attente-actions{display:flex;gap:10px;flex-wrap:wrap}
+.attente-actions .btn{min-height:44px}
+@media (prefers-color-scheme:dark){.attente-carte{background:var(--soft)}}
