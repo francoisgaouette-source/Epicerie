@@ -1,6 +1,6 @@
 // Ajouter au Commis par courriel (Francois, 18 décembre 2026) : ajouter@lecommis.ai (vraie base) et ajouter-beta@lecommis.ai (base d'essai).
 // Le Worker Cloudflare (worker/index.js, email) transmet le message brut ici, avec le secret AJOUT_SECRET.
-// Catherine lit le message (texte et photos) et le classe :
+// Catherine lit le message (texte, photos, et pièces jointes Excel, CSV, texte ou PDF) et le classe :
 //   * une liste d'épicerie : les articles vont dans la liste du foyer de l'expéditeur (celle nommée dans l'objet, sinon la première);
 //   * une recette : elle part dans la console, Catalogue du Commis, étape « Reçu » (Francois la publie pour tous les foyers).
 // L'expéditeur doit être membre d'un foyer actif, et le message vraiment de lui (DKIM ou DMARC, comme trouvailles@letabli.ai).
@@ -8,6 +8,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import PostalMime from "npm:postal-mime@4.2.1";
+import * as XLSX from "npm:xlsx@0.18.5";
 
 const MODELE = "claude-haiku-5-5";
 const PRIX = [0.10, 0.50]; // $ US par million de jetons (entrée, sortie)
@@ -71,7 +72,26 @@ Deno.serve(async (req: Request) => {
   const texte = sansCitation(m.text && m.text.trim() ? m.text : m.html ? texteDe(m.html) : "").slice(0, 20000);
   // deno-lint-ignore no-explicit-any
   const images = (m.attachments || []).filter((p: any) => /^image\/(jpeg|png|webp|gif)$/i.test(p.mimeType || "") && (p.content?.byteLength || 0) < 5e6).slice(0, 3);
-  if (!texte && !sujet && !images.length) return json({ ok: false, reponse: { sujet: "Le Commis : message vide", texte: "Votre message était vide : rien n'a été ajouté." } });
+  // Les pièces jointes : un tableur (Excel, CSV) ou un texte devient du texte; un PDF est lu tel quel par Catherine
+  // deno-lint-ignore no-explicit-any
+  const nomPj = (p: any) => String(p.filename || "").toLowerCase(), typePj = (p: any) => String(p.mimeType || "").toLowerCase();
+  let pieces = "";
+  // deno-lint-ignore no-explicit-any
+  for (const p of (m.attachments || []).slice(0, 5) as any[]) {
+    const taille = p.content?.byteLength || 0; if (!taille || taille > 5e6) continue;
+    try {
+      if (/\.(xlsx|xlsm|xls|ods)$/.test(nomPj(p)) || /spreadsheet|ms-excel/.test(typePj(p))) {
+        const classeur = XLSX.read(new Uint8Array(p.content), { type: "array" });
+        for (const f of classeur.SheetNames.slice(0, 5)) pieces += `\n\n[${p.filename || "tableur"} : ${f}]\n` + XLSX.utils.sheet_to_csv(classeur.Sheets[f], { blankrows: false });
+      } else if (/\.(csv|txt)$/.test(nomPj(p)) || /^text\/(csv|plain)/.test(typePj(p))) {
+        pieces += `\n\n[${p.filename || "texte"}]\n` + new TextDecoder().decode(p.content);
+      }
+    } catch (e) { console.error("pièce jointe illisible", (e as Error).message); }
+  }
+  pieces = pieces.slice(0, 20000);
+  // deno-lint-ignore no-explicit-any
+  const pdfs = (m.attachments || []).filter((p: any) => (/\.pdf$/.test(nomPj(p)) || typePj(p) === "application/pdf") && (p.content?.byteLength || 0) < 5e6).slice(0, 2);
+  if (!texte && !sujet && !images.length && !pieces && !pdfs.length) return json({ ok: false, reponse: { sujet: "Le Commis : message vide", texte: "Votre message était vide : rien n'a été ajouté." } });
 
   const [{ data: listes }, { data: produits }] = await Promise.all([
     admin.from("listes").select("id, nom, ordre").eq("foyer_id", foyer.id).order("ordre"),
@@ -79,7 +99,8 @@ Deno.serve(async (req: Request) => {
   ]);
   const consigne = `Tu es Catherine, la commis d'épicerie de l'app Le Commis (Québec). Un membre du foyer t'écrit par courriel.
 Décide ce que c'est :
-- "liste" : des articles à acheter (une liste, même d'un seul article, ou une photo de liste écrite à la main);
+- "liste" : des articles à acheter (une liste, même d'un seul article, une photo de liste écrite à la main, ou un tableur ou un PDF en pièce jointe);
+La signature du courriel (nom, titres, coordonnées) ne compte pas. Les pièces jointes comptent autant que le texte. Dans un tableur, ignore les titres, les totaux et les colonnes de prix; si une colonne donne la quantité, mets-la dans "qte".
 - "recette" : une recette (ingrédients et étapes, ou le lien d'une page de recette);
 - "autre" : rien de ça (question, remerciement, publicité).
 Pour une liste, donne chaque article : "nom" court au singulier, avec la majuscule (ex. « Lait 2 % », « Œufs »), et "qte" seulement si le message la donne (« 2 », « 1 kg »), sinon "".
@@ -88,11 +109,13 @@ Pour une recette, donne "titre" et "lien" (la page web si le message en donne un
 Réponds seulement en JSON : {"type":"liste|recette|autre","articles":[{"nom":"","qte":""}],"titre":"","lien":""}`;
   // deno-lint-ignore no-explicit-any
   const contenu: any[] = images.map((p: any) => ({ type: "image", source: { type: "base64", media_type: p.mimeType.toLowerCase(), data: b64(p.content) } }));
-  contenu.push({ type: "text", text: `Objet : ${sujet || "(aucun)"}\n\n${texte || "(seulement des photos)"}` });
+  // deno-lint-ignore no-explicit-any
+  for (const p of pdfs as any[]) contenu.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64(p.content) } });
+  contenu.push({ type: "text", text: `Objet : ${sujet || "(aucun)"}\n\n${texte || "(seulement des pièces jointes)"}${pieces ? `\n\nPièces jointes :${pieces}` : ""}` });
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELE, max_tokens: 2000, system: consigne, messages: [{ role: "user", content: contenu }] }),
+    body: JSON.stringify({ model: MODELE, max_tokens: 6000, system: consigne, messages: [{ role: "user", content: contenu }] }),
   });
   if (!r.ok) { console.error("Claude", r.status, (await r.text()).slice(0, 300)); return json({ erreur: "Catherine n'a pas pu lire le message" }, 502); }
   const rep = await r.json();
@@ -118,7 +141,7 @@ Réponds seulement en JSON : {"type":"liste|recette|autre","articles":[{"nom":""
   const { data: deja } = await admin.from("epicerie").select("nom").eq("liste_id", liste.id).eq("fait", false);
   const presents = new Set((deja || []).map((x) => plat(x.nom)));
   const nouveaux: { nom: string; qte: string }[] = [];
-  for (const a of lu.articles.slice(0, 60)) {
+  for (const a of lu.articles.slice(0, 120)) {
     const nom = String(a?.nom || "").trim().slice(0, 80), qte = String(a?.qte || "").trim().slice(0, 30);
     if (!nom || presents.has(plat(nom))) continue;
     presents.add(plat(nom)); nouveaux.push({ nom, qte });
