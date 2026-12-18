@@ -102,6 +102,7 @@ Réponds seulement en JSON : {"type":"liste|recette|autre","articles":[{"nom":""
   let lu: any = {};
   try { const t = (rep.content || []).map((c: { text?: string }) => c.text || "").join(""); lu = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { lu = { type: "autre" }; }
 
+  console.log("ajout-courriel", lu.type, Array.isArray(lu.articles) ? lu.articles.length : 0, rep.stop_reason);
   if (lu.type === "recette") {
     const titre = String(lu.titre || sujet || "Recette").slice(0, 120);
     const { error } = await admin.from("recettes_circuit").insert({ nom: titre, site: /^https?:\/\//i.test(String(lu.lien || "")) ? String(lu.lien).slice(0, 1000) : null, texte: texte.slice(0, 20000) || null, de, foyer_id: foyer.id, etape: "recu" });
@@ -124,7 +125,7 @@ Réponds seulement en JSON : {"type":"liste|recette|autre","articles":[{"nom":""
   }
   if (nouveaux.length) {
     const par = String(membre.nom || "").trim() || "Courriel";
-    const { error } = await admin.from("epicerie").insert(nouveaux.map((n) => ({ nom: n.nom, qte: n.qte || null, fait: false, par, liste_id: liste.id, foyer_id: foyer.id })));
+    const { error } = await admin.from("epicerie").insert(nouveaux.map((n) => ({ nom: n.nom, qte: n.qte || "", fait: false, par, liste_id: liste.id, foyer_id: foyer.id })));
     if (error) { console.error(error); return json({ erreur: "Écriture impossible" }, 500); }
   }
   const n = nouveaux.length, dej = lu.articles.length - n;
