@@ -1124,8 +1124,8 @@
       return `<article class="att" data-attente="${esc(b.id)}">
         <div class="att-tete"><span class="att-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m3 7 9 6 9-6"/></svg></span>
           <div><h3>Reçu par courriel</h3><p class="att-meta">${[qui && `De ${esc(qui)}`, b.sujet && `« ${esc(b.sujet)} »`, heure && `à ${esc(heure)}`].filter(Boolean).join(" · ")}</p></div></div>
-        <p class="att-aide">${arts.length} article${arts.length > 1 ? "s" : ""}. Touchez-en un pour le retirer.</p>
-        <div class="att-arts">${arts.map((a, k) => (ouvert || k < 12 ? pastille(a, k) : "")).join("")}${ouvert ? "" : `<button type="button" class="att-plus" data-att-plus="${esc(b.id)}">${arts.length - 12} autres</button>`}</div>
+        <p class="att-aide">${arts.length} article${arts.length > 1 ? "s" : ""}${ouvert ? "" : `, dont ${arts.length - 12} cachés`}. Touchez un article pour le retirer.</p>
+        <div class="att-arts">${arts.map((a, k) => (ouvert || k < 12 ? pastille(a, k) : "")).join("")}${ouvert ? "" : `<button type="button" class="att-plus" data-att-plus="${esc(b.id)}" aria-label="Afficher les ${arts.length - 12} autres articles">Afficher</button>`}</div>
         ${(b.recettes || []).length ? `<p class="att-rec">📖 ${b.recettes.length > 1 ? `${b.recettes.length} recettes reçues aussi` : "Une recette reçue aussi"} : ${b.recettes.map(esc).join(", ")}. L’équipe les relit, puis elles paraîtront dans Recette.</p>` : ""}
         <div class="att-dest"><label for="att-l-${esc(b.id)}">Dans la liste</label>
           <select id="att-l-${esc(b.id)}" data-att-liste="${esc(b.id)}">${listesTriees().map((l) => `<option value="${esc(l.id)}" ${l.id === dest ? "selected" : ""}>${esc(l.nom)}</option>`).join("")}<option value="${NOUVELLE}" ${dest === NOUVELLE ? "selected" : ""}>＋ Nouvelle liste</option></select>
