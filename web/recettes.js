@@ -318,6 +318,36 @@
     perso = perso.filter((x) => x.id !== r.id); assembler(); aller("mes"); ctx.status("Recette supprimée.");
   }
 
+  // « ? » et « ⇄ » d'un ingrédient (Francois, 18 décembre 2026) : la photo et la description, ou par quoi le remplacer.
+  // Catherine prépare la fiche une seule fois par ingrédient, pour tous les foyers (fonction ingredient-info).
+  const infos = new Map();
+  async function chargerInfo(nom) {
+    const k = nom.toLowerCase().trim(); if (infos.has(k)) return;
+    infos.set(k, { attente: true });
+    let d = null;
+    try { const { data, error } = await ctx.sb.functions.invoke("ingredient-info", { body: { nom } }); d = error ? null : data; } catch (e) { console.error(e); }
+    infos.set(k, d && !d.erreur ? d : { erreur: (d && d.erreur) || "Catherine n'a pas pu répondre. Réessayez dans un instant." });
+    if (S.info && S.ecran === "fiche") afficher();
+  }
+  function vueInfo(r, i) {
+    if (!S.info || S.info.id !== i.id || S.info.rid !== r.id) return "";
+    const esc = ctx.esc, d = infos.get(i.libelle.toLowerCase().trim()) || { attente: true };
+    const fermer = `<button class="rc-x rc-info-x" type="button" data-rc-info-fermer aria-label="Fermer">✕</button>`;
+    if (d.attente) return `<span class="rc-info" role="status">${fermer}<span class="hint">Catherine regarde…</span></span>`;
+    if (S.info.quoi === "quoi") {
+      if (d.erreur) return `<span class="rc-info">${fermer}<span class="hint">${esc(d.erreur)}</span></span>`;
+      return `<span class="rc-info rc-info-quoi">${fermer}${d.image ? `<img src="${esc(d.image)}" alt="${esc(i.libelle)}" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        <span><b>${esc(i.libelle)}</b><span>${esc(d.description)}</span>${d.image_source ? `<small>Photo : <a href="${esc(d.image_source)}" target="_blank" rel="noopener noreferrer">Wikipédia</a></small>` : ""}</span></span>`;
+    }
+    const propres = r.substitutions.filter((s) => s.remplace === i.id);
+    const sub = S.subs[r.id + ":" + i.id];
+    const deRecette = propres.map((s) => `<li><button class="rc-sub" type="button" data-rc-sub="${esc(i.id)}" data-par="${esc(s.par)}" aria-pressed="${sub === s.par}">${esc(s.par)}</button>${s.note ? `<small>${esc(s.note)}</small>` : ""}</li>`).join("");
+    const deCatherine = (d.remplacements || []).filter((x) => !propres.some((s) => s.par.toLowerCase() === x.par.toLowerCase()))
+      .map((x) => `<li><b>${esc(x.par)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}</li>`).join("");
+    return `<span class="rc-info rc-info-remp">${fermer}<b>Par quoi remplacer ${esc(i.libelle.toLowerCase())}?</b>
+      ${deRecette || deCatherine ? `<ul>${deRecette}${deCatherine}</ul>` : `<span class="hint">${d.erreur ? esc(d.erreur) : "Pas de bon remplacement pour celui-là."}</span>`}</span>`;
+  }
+
   // Les étapes en barres (Francois, 18 décembre 2026 : « des barres qu'on peut faire disparaître quand terminé »)
   function vueEtapes(r) {
     const esc = ctx.esc, faites = new Set((S.faites || {})[r.id] || []), reste = r.etapes.map((x, k) => [x, k]).filter(([, k]) => !faites.has(k));
@@ -335,7 +365,8 @@
         : (e === "manque" || e === "verifier") ? subs.map((s) => `<button class="rc-sub" type="button" data-rc-sub="${esc(i.id)}" data-par="${esc(s.par)}">Remplacer par ${esc(s.par.toLowerCase())}${s.note ? " · " + esc(s.note.toLowerCase().replace(/\.$/, "")) : ""}</button>`).join("") : "";
       return `<li class="rc-ing"><span class="rc-etat ${e === "base" ? "neutre" : e}" aria-hidden="true">${{ ok: "✓", verifier: "?", manque: "✕", base: "·", neutre: "·" }[e]}</span>
         <span><b>${esc(qte(i, r))}</b> ${sub ? `<s>${esc(i.libelle)}</s> ${esc(sub)}` : esc(i.libelle)}${i.preparation ? ", " + esc(prepa(i.preparation, r)) : ""}
-        ${note || i.deja_cuit ? `<small>${esc(note)}${i.deja_cuit ? (note ? " · " : "") + "restant déjà cuit" : ""}</small>` : ""}${boutons ? `<span class="rc-subs">${boutons}</span>` : ""}</span></li>`;
+        ${note || i.deja_cuit ? `<small>${esc(note)}${i.deja_cuit ? (note ? " · " : "") + "restant déjà cuit" : ""}</small>` : ""}${boutons ? `<span class="rc-subs">${boutons}</span>` : ""}${vueInfo(r, i)}</span>
+        <span class="rc-ing-aide"><button type="button" class="rc-aide" data-rc-info="${esc(i.id)}" data-quoi="quoi" aria-pressed="${S.info && S.info.id === i.id && S.info.quoi === "quoi"}" aria-label="C'est quoi, ${esc(i.libelle)}?" title="C'est quoi?">?</button><button type="button" class="rc-aide" data-rc-info="${esc(i.id)}" data-quoi="remplacer" aria-pressed="${S.info && S.info.id === i.id && S.info.quoi === "remplacer"}" aria-label="Par quoi remplacer ${esc(i.libelle)}?" title="Par quoi le remplacer?">⇄</button></span></li>`;
     }).join("");
     const nb = a.manque.length;
     return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recette</button></div>
@@ -486,6 +517,13 @@
       // La fiche : une étape touchée est terminée et disparaît; « Réafficher » les ramène
       if (d.rcEtapeFaite != null) { const f = (S.faites[S.id] = S.faites[S.id] || []); f.push(Number(d.rcEtapeFaite)); return afficher(); }
       if ("rcEtapesRevoir" in d) { delete S.faites[S.id]; return afficher(); }
+      if (d.rcInfo) {
+        const r = catalogue.find((x) => x.id === S.id), i = r && r.ingredients.find((x) => x.id === d.rcInfo); if (!i) return;
+        S.info = S.info && S.info.id === i.id && S.info.quoi === d.quoi ? null : { id: i.id, rid: r.id, quoi: d.quoi };
+        if (S.info) chargerInfo(i.libelle);
+        return afficher();
+      }
+      if ("rcInfoFermer" in d) { S.info = null; return afficher(); }
       if ("rcIngPlus" in d) { S.brouillon.ingredients.push({ libelle: "", quantite: null, unite: "", preparation: "" }); await afficher(); const q = document.querySelectorAll('[data-ed-i][data-c="quantite"]'); if (q.length) q[q.length - 1].focus(); return; }
       if ("rcCuisine" in d) { b.disabled = true; return cuisine(); }
       if (d.rcNote) { const k = Number(d.rcNote), e = journal.find((x) => x.id === S.noter); if (e && await modifier(e.id, { note: e.note === k ? null : k })) afficher(); return; }
