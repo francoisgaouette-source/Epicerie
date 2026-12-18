@@ -1337,3 +1337,6 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .env-nom{flex:1 1 220px}
 .env-gestes{display:flex;gap:8px;flex:none}
 .env-gestes .btn{min-height:44px;min-width:110px}
+/* Épicerie d'un lieu : le rayon choisi */
+.ep-rayon{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:1rem}
+.ep-rayon .fchip{min-height:44px}

@@ -1554,8 +1554,16 @@
   // Demandées pour le lieu ouvert seulement, jamais pour un autre; « Plus tard » ferme, et on redemande à la prochaine ouverture (11 décembre 2026).
   // Catherine propose celles du coin (fonction epiceries-proches, recherche web, environ 2 ¢ par code postal) et les grandes chaînes.
   const CHAINES = ["Metro", "IGA", "Maxi", "Super C", "Provigo", "Walmart", "Costco"];
-  const cpValide = (v) => /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(String(v || "").trim());
-  const cpFormat = (v) => { const c = String(v || "").toUpperCase().replace(/\s+/g, ""); return c.slice(0, 3) + " " + c.slice(3); };
+  // Une adresse ou un code postal (Francois, 18 décembre 2026 : « quand tu entres ton adresse, on te propose des commerces dans un rayon déterminé par toi »)
+  const estCp = (v) => /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(String(v || "").trim());
+  const cpValide = (v) => String(v || "").trim().length >= 3;
+  const cpFormat = (v) => { const t = String(v || "").trim().replace(/\s+/g, " ").slice(0, 120); if (!estCp(t)) return t; const c = t.toUpperCase().replace(/\s+/g, ""); return c.slice(0, 3) + " " + c.slice(3); };
+  let epRayon = 5;
+  $("#f-ep-cp").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ep-rayon]"); if (!b) return;
+    epRayon = +b.dataset.epRayon;
+    document.querySelectorAll("#f-ep-cp [data-ep-rayon]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  });
   let epLieu = null, epChoisis = [], epProposees = [], epCherche = false;
   const proposeesCache = new Map();
   const epPlusTard = new Set();
@@ -1566,7 +1574,7 @@
   }
   function ouvrirEpiceries(id, changer) {
     const l = state.lieux.find((x) => x.id === id); if (!l) return;
-    epLieu = l.id; epChoisis = Array.isArray(l.magasins) ? [...l.magasins] : []; epProposees = proposeesCache.get(l.code_postal) || [];
+    epLieu = l.id; epChoisis = Array.isArray(l.magasins) ? [...l.magasins] : []; epProposees = proposeesCache.get((l.code_postal || "") + "|" + epRayon) || [];
     $("#ep-titre").textContent = state.lieux.length > 1 ? `Épicerie de « ${l.nom} »` : "Épicerie";
     $("#in-ep-cp").value = l.code_postal || ""; $("#ep-etat").textContent = "";
     renderEpChoix();
@@ -1590,18 +1598,19 @@
   $("#f-ep-cp").addEventListener("submit", async (e) => {
     e.preventDefault();
     const v = $("#in-ep-cp").value;
-    if (!cpValide(v)) { $("#ep-etat").textContent = "Ce code postal ne semble pas valide. Exemple : H2X 1Y4."; return; }
+    if (!cpValide(v)) { $("#ep-etat").textContent = "Écrivez une adresse ou un code postal. Exemple : 1150 av. Laurier O, Montréal."; return; }
     const cp = cpFormat(v); $("#in-ep-cp").value = cp;
-    if (proposeesCache.has(cp)) { epProposees = proposeesCache.get(cp); renderEpChoix(); return; }
+    const cle = cp + "|" + epRayon;
+    if (proposeesCache.has(cle)) { epProposees = proposeesCache.get(cle); renderEpChoix(); return; }
     epCherche = true; $("#ep-trouver").disabled = true; renderEpChoix();
-    $("#ep-etat").textContent = `Catherine cherche les épiceries près de ${cp}… (une vingtaine de secondes)`;
+    $("#ep-etat").textContent = `Catherine cherche les épiceries à ${epRayon} km de ${cp}… (une vingtaine de secondes)`;
     try {
       const jeton = await HoldingAI.jeton();
       const r = await fetch(cfg.supabaseUrl + "/functions/v1/epiceries-proches", { method: "POST",
-        headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey, Authorization: "Bearer " + jeton }, body: JSON.stringify({ code_postal: cp }) });
+        headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey, Authorization: "Bearer " + jeton }, body: JSON.stringify({ adresse: cp, rayon: epRayon }) });
       const out = await r.json();
-      epProposees = Array.isArray(out.epiceries) ? out.epiceries : []; proposeesCache.set(cp, epProposees);
-      $("#ep-etat").textContent = epProposees.length ? `Près de ${cp}${out.ville ? " (" + out.ville + ")" : ""} : touchez celles que vous fréquentez.`
+      epProposees = Array.isArray(out.epiceries) ? out.epiceries : []; if (!out.erreur) proposeesCache.set(cle, epProposees);
+      $("#ep-etat").textContent = out.erreur ? out.erreur : epProposees.length ? `À ${epRayon} km de ${cp}${out.ville ? " (" + out.ville + ")" : ""} : touchez celles que vous fréquentez.`
         : "Catherine n'a rien trouvé de précis. Choisissez parmi les grandes chaînes ou ajoutez la vôtre.";
     } catch (err) { console.error(err); $("#ep-etat").textContent = "La recherche n'a pas marché. Choisissez parmi les grandes chaînes ou ajoutez la vôtre."; }
     epCherche = false; $("#ep-trouver").disabled = false; renderEpChoix();

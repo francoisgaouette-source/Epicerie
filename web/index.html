@@ -186,7 +186,7 @@
     <section class="rg-commis" aria-labelledby="stores-titre">
       <h3 id="stores-titre">Épicerie</h3>
       <p class="hint">Catherine lit les circulaires de ces épiceries chaque jeudi et compare leurs prix dans Achats.</p>
-      <p class="stores-cp" id="stores-cp" hidden>Code postal : <b id="stores-cp-val"></b> · <button class="link" type="button" data-ep-changer>Changer le code postal</button></p>
+      <p class="stores-cp" id="stores-cp" hidden>Adresse : <b id="stores-cp-val"></b> · <button class="link" type="button" data-ep-changer>Changer</button></p>
       <div class="stores" id="stores"></div>
       <form class="add" id="f-store">
         <input id="in-store" placeholder="Ajouter une épicerie" autocomplete="off" aria-label="Épicerie">
@@ -358,11 +358,12 @@
   <!-- Pour le lieu ouvert : son code postal et les épiceries à surveiller (demande de Francois, 9 décembre 2026) -->
   <dialog class="lieu-demande ep-lieu" id="ep-lieu" aria-labelledby="ep-titre">
     <div class="tf-tete"><h2 id="ep-titre">Épicerie</h2><button class="icon" type="button" id="ep-fermer" aria-label="Fermer">✕</button></div>
-    <p>Chaque jeudi, Catherine lit les circulaires des épiceries que vous choisissez et vous montre les spéciaux. Donnez le code postal du lieu : elle vous propose celles du coin.</p>
+    <p>Chaque jeudi, Catherine lit les circulaires des épiceries que vous choisissez et vous montre les spéciaux. Donnez l’adresse du lieu (ou son code postal) et la distance : elle vous propose les épiceries dans ce rayon.</p>
     <form class="ep-cp" id="f-ep-cp">
-      <label for="in-ep-cp">Code postal</label>
-      <div class="add"><input id="in-ep-cp" placeholder="Ex. H2X 1Y4" maxlength="7" autocomplete="postal-code" autocapitalize="characters" required>
+      <label for="in-ep-cp">Adresse ou code postal</label>
+      <div class="add"><input id="in-ep-cp" placeholder="Ex. 1150 av. Laurier O, Montréal, ou H2V 2L1" maxlength="120" autocomplete="street-address" required>
       <button class="btn" type="submit" id="ep-trouver">Chercher</button></div>
+      <div class="ep-rayon" role="group" aria-label="Distance"><span>Dans un rayon de</span><button type="button" class="fchip" data-ep-rayon="2" aria-pressed="false">2 km</button><button type="button" class="fchip" data-ep-rayon="5" aria-pressed="true">5 km</button><button type="button" class="fchip" data-ep-rayon="10" aria-pressed="false">10 km</button><button type="button" class="fchip" data-ep-rayon="25" aria-pressed="false">25 km</button></div>
     </form>
     <p class="hint" id="ep-etat" aria-live="polite"></p>
     <div class="ep-choix" id="ep-choix" role="group" aria-label="Épicerie à surveiller"></div>
