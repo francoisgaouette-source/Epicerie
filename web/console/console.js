@@ -767,7 +767,7 @@
         table([{ t: "Famille" }, { t: "État" }, { t: "Fin" }, { t: "Dernière utilisation" }, { t: "Membres", n: 1 }, { t: "Produits", n: 1 }, { t: "Inscrite" }, { t: "Geste" }],
           fo.map(({ f, e }) => [celluleFoyer(f), `${tamponForfait(e)}<small>${esc(e.detail)}</small>`, esc(finFamille(f, e)), f.activite ? esc(ilYA(f.activite)) : "jamais", f.membres.length, f.produits, esc(jour(f.cree)),
             `<div class="gestes"><button class="lien" data-foyer="${esc(f.id)}" data-geste="essai">Prolonger</button><button class="lien" data-foyer="${esc(f.id)}" data-geste="activer">Activer</button>${t(f.paye_jusqua) > Date.now() ? `<button class="lien" data-foyer="${esc(f.id)}" data-geste="retirer">Retirer</button>` : ""}</div>`]),
-          "Aucun foyer inscrit pour l'instant.")) +
+          "Aucune famille inscrite pour l’instant.")) +
       section("Paiement reçu", "", table([{ t: "Client" }, { t: "Foyer" }, { t: "Reçu" }, { t: "Montant", n: 1 }, { t: "État" }],
         c.paiements.map((p) => [`<span class="nom">${esc(p.nom || p.courriel || "Inconnu")}</span><small>${esc(p.courriel || "")}</small>`, esc(p.foyer || "Non relié"), esc(moment(p.cree)), esc(argent(p.montant, p.devise)), p.active ? `<span class="tampon">Activé</span>` : `<span class="tampon attente">À relier</span>`]),
         "Aucun paiement pour l'instant. Les paiements Stripe du Commis s'inscriront ici dès l'ouverture des ventes.")) +
@@ -3813,7 +3813,7 @@
   const DESCRIPTIONS = {
     standards: "", // phrase retirée (Francois, 12 décembre 2026)
     travail: "Tout le travail qui reste, app par app, avec une estimation de temps.",
-    developpement: "Ce que Claude vous répond le matin quand vous demandez ce qu’on fait : le travail de développement par app et ce qui attend votre décision.",
+    developpement: "Publié par Claude chaque matin à 7 h : le travail de développement par app et ce qui attend votre décision.",
     aujourdhui: "Ce qui demande un geste : les décisions à prendre, les suivis du CRM, puis les essais à documenter.",
     applications: "Inscriptions, activations et taux par application, avec la liste des utilisateurs dans le CRM.",
     nouvelles: "Vos idées pour les apps, nouvelles ou actuelles, de la première phrase jusqu’à la vraie fonction.",
@@ -3983,7 +3983,7 @@
     return etat.trouv.filter((x) => x.destination === "encours" && trouvActive(x) && (apps.includes(x.app) ? x.app : "plateforme") === k)
       .map((x) => ({ quoi: x.titre || "Trouvaille", qui: "Francois", taille: null, ou: "Communication › Trouvaille", trouv: x.id, lien: ((x.liens || [])[0] || {}).url || "" }));
   }
-  // Développement (Francois, 18 décembre 2026) : la réponse du matin à « on fait quoi », la plus récente en haut; les autres repliées
+  // Développement (Francois, 18 décembre 2026) : la liste que Claude publie chaque matin à 7 h, la plus récente en haut; les autres repliées
   async function chargerDeveloppement() {
     if (etat.devCharge) return; etat.devCharge = true;
     try { etat.dev = (await appel({ action: "developpement" })).developpement || []; etat.devErreur = ""; }
@@ -3997,7 +3997,7 @@
     if (etat.dev === undefined) { chargerDeveloppement(); return `<p class="charge">Lecture…</p>`; }
     const [dernier, ...avant] = etat.dev;
     return (etat.devErreur ? `<div class="bandeau">Développement n'a pas pu être lu : ${esc(etat.devErreur)}.</div>` : "") +
-      section("Aujourd’hui", "", dernier ? ficheDev(dernier) : `<p class="vide">Rien encore. Demandez à Claude « on fait quoi? » : sa réponse s’ajoutera ici.</p>`) +
+      section("Aujourd’hui", "", dernier ? ficheDev(dernier) : `<p class="vide">La liste de demain matin arrivera ici vers 7 h.</p>`) +
       (avant.length ? section("Avant", "", `<details><summary>${pl(avant.length, "réponse précédente", "réponses précédentes")}</summary>${avant.map(ficheDev).join("")}</details>`) : "");
   }
   function vueTravail(d) {
