@@ -43,7 +43,7 @@ async function photoWiki(titre: string): Promise<{ image: string | null; source:
     if (!r.ok) return vide;
     const d = await r.json();
     const img = d?.thumbnail?.source || d?.originalimage?.source || null;
-    if (d?.type === "disambiguation" || !img || !/^https:\/\/upload\.wikimedia\.org\//.test(img)) return vide;
+    if (d?.type === "disambiguation" || !img || !/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(img)) return vide;
     return { image: img, source: d?.content_urls?.desktop?.page || null };
   } catch { return vide; }
 }
@@ -65,6 +65,11 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: deja } = await admin.from("ingredients_info").select("nom, description, image, image_source, remplacements").eq("cle", cle).maybeSingle();
+  if (deja && !deja.image) {
+    // Fiche sans photo : on la cherche encore sous le nom de l'ingrédient (Wikipédia), sans IA
+    const photo = await photoWiki(nom.charAt(0).toUpperCase() + nom.slice(1));
+    if (photo.image) { await admin.from("ingredients_info").update({ image: photo.image, image_source: photo.source }).eq("cle", cle); Object.assign(deja, { image: photo.image, image_source: photo.source }); }
+  }
   if (deja) return json(deja);
 
   const { count } = await admin.from("couts_ia").select("id", { count: "exact", head: true })
@@ -91,7 +96,8 @@ Deno.serve(async (req: Request) => {
   let r: any = {};
   try { r = JSON.parse((out.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("")); } catch { r = {}; }
   if (!r.reconnu || !r.description) return json({ erreur: "Catherine ne connaît pas cet ingrédient." });
-  const photo = await photoWiki(String(r.wiki || "").slice(0, 100)) ;
+  let photo = await photoWiki(String(r.wiki || "").slice(0, 100));
+  if (!photo.image) photo = await photoWiki(nom.charAt(0).toUpperCase() + nom.slice(1));
   const fiche = {
     cle, nom, description: String(r.description).slice(0, 300), image: photo.image, image_source: photo.source,
     // deno-lint-ignore no-explicit-any
