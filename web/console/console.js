@@ -2176,7 +2176,7 @@
     const corrForm = ecrire && !tr && ["creation", "produit"].includes(x.etape) && f ? `<label class="anim-note">Ce qu’il faut corriger<textarea id="circ-corr-${esc(x.id)}" rows="3" maxlength="2000" placeholder="ex. Le pointage du crib se compte aussi pendant le jeu; ajoute la règle du talon"></textarea></label>` : "";
     const gestes = ecrire ? `<div class="gestes">${C.gestes(x, tr, true).map(([g, mot, pale]) => `<button class="btn${pale ? " pale" : ""}" type="button" data-circ="${g}" data-app="${k}" data-id="${esc(x.id)}">${mot}</button>`).join("")}</div>` : "";
     return `<article class="fiche circ-fiche"><div class="tete"><b>${esc(x.nom)}</b><span>${ETAPES_CIRCUIT.find(([e]) => e === x.etape)[1].replace(/^\d\. /, "")}</span>${x.site ? `<a class="lien" href="${esc(x.site)}" target="_blank" rel="noopener">Site donné</a>` : ""}</div>
-      ${encadre}${corr}${x.demande && typeof x.demande === "object" && x.demande.texte ? `<details class="carte"><summary>Reçu${x.demande.de ? ` de ${esc(x.demande.de)}` : ""}</summary><p style="white-space:pre-wrap">${esc(x.demande.texte)}</p></details>` : ""}${f ? C.fiche(f) : ""}${agent}${corrForm}${gestes}</article>`;
+      ${encadre}${corr}${x.demande && typeof x.demande === "object" && x.demande.texte ? `<details class="carte"><summary>Reçu${x.demande.de ? ` de ${esc(x.demande.de)}` : ""}</summary><p style="white-space:pre-wrap">${esc(x.demande.texte)}</p></details>` : ""}${f ? C.fiche(f, x) : ""}${agent}${corrForm}${gestes}</article>`;
   }
   async function chargerCircuit(k, C) {
     const S = circ(k); S.en = true;
@@ -2294,13 +2294,14 @@
         publie: [...(fiche ? [] : [["apercu", "Revoir"]]), ["annuler", "Retirer", true]],
         ecarte: [["vers-banque", "Remettre"]],
       })[x.etape] || [],
-      fiche: (f) => `<div class="circ-jeu"><p class="note">${esc([f.kind, f.joueurs, f.handicap].filter(Boolean).join(" · "))}</p>
+      fiche: (f, x) => `<div class="circ-jeu"><p class="note">${esc([f.kind, f.joueurs, f.handicap].filter(Boolean).join(" · "))}</p>
         ${f.but ? `<p><b>Le but :</b> ${esc(f.but)}</p>` : `<p class="manque">Le but : à compléter</p>`}
         <ol class="circ-etapes">${(f.etapes || []).map((e) => `<li><b>${esc(e.titre)}</b> ${esc(e.texte)}</li>`).join("")}</ol>
         ${f.exemple ? `<p><b>Exemple :</b> ${esc(f.exemple)}</p>` : ""}
         ${(f.argent || []).length ? `<p><b>L’argent :</b> ${f.argent.map(esc).join(" ")}</p>` : `<p class="manque">L’argent : à compléter</p>`}
         ${(f.verifie || []).length ? `<p><b>Vérifié sur le web :</b></p><ul>${f.verifie.map((v) => `<li>${esc(v.point)}${v.source ? ` <a class="lien" href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">source</a>` : ""}</li>`).join("")}</ul>` : ""}
-        ${f.confiance ? `<p class="note">Confiance de Samuel : ${esc(f.confiance)}</p>` : ""}</div>`,
+        ${f.confiance ? `<p class="note">Confiance de Samuel : ${esc(f.confiance)}</p>` : ""}
+        ${(f.anim && (f.anim.scenes || []).length) ? `<p><b>L’animation (${f.anim.scenes.length} scènes) :</b> ${x ? `<a class="btn pale" href="https://beta.lefanion.ai/?apercu=jeu-fiche-${encodeURIComponent(x.id)}" target="_blank" rel="noopener">Revoir</a>` : ""}</p><ol class="circ-etapes">${f.anim.scenes.map((c) => `<li>${esc(c.texte)}${[...(c.joueurs || []).map((j) => `${j.nom} ${j.note}`), ...(c.boites || []), c.gros].filter(Boolean).length ? ` <small class="note">[${esc([...(c.joueurs || []).map((j) => `${j.nom} ${j.note}`.trim()), ...(c.boites || []), c.gros].filter(Boolean).join(" · "))}]</small>` : ""}</li>`).join("")}</ol>` : `<p class="manque">L’animation : Samuel la prépare.</p>`}</div>`,
     },
     // Le Commis : les recettes envoyées à ajouter@lecommis.ai (Francois, 18 décembre 2026 : « Console, puis tout le monde »).
     // Publier les met dans recettes_catalogue : tous les foyers les voient dans Recette, à côté des 25 recettes de base.
