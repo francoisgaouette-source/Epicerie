@@ -1,6 +1,6 @@
 {
   "app": "commis",
-  "maj": "2026-12-14",
+  "maj": "2026-12-19",
   "depot": "epicerie",
   "commit": "9d899f3da2",
   "themes": [
@@ -15,7 +15,7 @@
       {"nom": "Ajout par photo", "quoi": "On photographie un produit : le nom, la marque, le format et la catégorie se remplissent.", "etat": "ligne"},
       {"nom": "Lecture de facture", "quoi": "Une photo de la facture met à jour les prix et la réserve, après approbation.", "etat": "ligne"},
       {"nom": "Ajout à la main ou depuis le web", "quoi": "Écrire le nom, ou envoyer la page du produit depuis le site de l’épicerie.", "etat": "ligne"},
-      {"nom": "Ajouter par courriel", "quoi": "Écrire à ajouter@lecommis.ai (ou demander à son Claude de le faire) : une liste va dans la liste du foyer, une recette passe par l’équipe, puis paraît dans Recette pour tous.", "etat": "beta"},
+      {"nom": "Ajouter par courriel", "quoi": "Écrire à ajouter@lecommis.ai (ou demander à son Claude de le faire) : une liste attend l’accord du foyer (carte « Reçu par courriel » : on retire des articles et on choisit la liste) ; une recette se voit, s’accepte ou se refuse en haut de Recette, et passe aussi par l’équipe pour tous.", "etat": "ligne"},
       {"nom": "Inventaire par rangement", "quoi": "Garde-manger, frigo, congélateur : ce qui reste, le minimum à garder et les dates de péremption.", "etat": "ligne"},
       {"nom": "Bilan du soir", "quoi": "À 21 h, Catherine propose ce qui a été mangé ; on corrige et on confirme.", "etat": "ligne"}
     ] },
@@ -23,14 +23,17 @@
       {"nom": "Spéciaux du jeudi", "quoi": "Les circulaires d’IGA, Metro, Maxi, Super C et Provigo, lues chaque jeudi.", "etat": "ligne"},
       {"nom": "Produits surveillés et prix cible", "quoi": "L’étoile surveille un produit, au besoin sous un prix choisi.", "etat": "ligne"},
       {"nom": "Spécial du siècle", "quoi": "Un rabais d’au moins 30 % ressort sur l’accueil.", "etat": "ligne"},
-      {"nom": "Épiceries du coin", "quoi": "À partir du code postal, l’app propose les épiceries à surveiller.", "etat": "ligne"}
+      {"nom": "Épiceries du coin", "quoi": "À partir de l’adresse ou du code postal, et d’un rayon choisi (2, 5, 10 ou 25 km), l’app propose les épiceries à surveiller.", "etat": "ligne"}
     ] },
     { "titre": "Cuisine", "fonctions": [
       {"nom": "Qu’est-ce qu’on mange ce soir ?", "quoi": "Trois idées de souper avec ce qu’il y a à la maison, et ce qui manque.", "etat": "ligne"},
       {"nom": "Ce soir, Catherine a trouvé", "quoi": "Un souper proposé d’après l’inventaire, surtout ce qui passe date bientôt.", "etat": "ligne"},
       {"nom": "Bibliothèque de recettes", "quoi": "25 recettes : recherche, favoris, portions, remplacements et « Ajouter ce qui manque ».", "etat": "ligne"},
       {"nom": "Ajouter ses recettes", "quoi": "D’une page web, de photos ou à la main ; tout le foyer les voit et peut les corriger.", "etat": "ligne"},
-      {"nom": "On l’a cuisiné", "quoi": "On note la recette, et Catherine propose ce qu’il faut retirer de la réserve.", "etat": "ligne"}
+      {"nom": "On l’a cuisiné", "quoi": "On note la recette, et Catherine propose ce qu’il faut retirer de la réserve.", "etat": "ligne"},
+      {"nom": "Étapes en barres", "quoi": "Chaque étape est une barre ; touchée quand c’est fait, elle disparaît (« Réafficher » les ramène).", "etat": "ligne"},
+      {"nom": "C’est quoi? Par quoi le remplacer?", "quoi": "À côté de chaque ingrédient : « ? » montre une photo et une description, « ⇄ » dit par quoi le remplacer.", "etat": "ligne"},
+      {"nom": "Mon carnet", "quoi": "Les recettes mises en favori ; les recettes du foyer restent avec les autres.", "etat": "ligne"}
     ] },
     { "titre": "Foyer et partage", "fonctions": [
       {"nom": "Foyer jusqu’à 4 personnes", "quoi": "On invite par texto, chacun avec son compte.", "etat": "ligne"},

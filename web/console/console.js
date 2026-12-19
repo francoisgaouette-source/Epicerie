@@ -2263,8 +2263,8 @@
   }
   // La Donne : les jeux (base d’essai du bêta tant que La Donne n’a pas de circuit en ligne)
   const DONNE_PONT = "https://yeunemayvjikivhykzjg.supabase.co/functions/v1/console-jeux";
-  // Le Commis : les recettes (ajouter@lecommis.ai et « Ajouter »). D'abord la base d'essai du bêta; la vraie base au « publie ».
-  const COMMIS_RECETTES = "https://ziexohcbdaisjosfqxwi.supabase.co/functions/v1/console-recettes";
+  // Le Commis : les recettes (ajouter@lecommis.ai et « Ajouter »), dans la vraie base depuis le « publie » du 19 décembre 2026.
+  const COMMIS_RECETTES = "https://gandliltstmtfsmsjaew.supabase.co/functions/v1/console-recettes";
   const JEUX_DE_BASE = ["Rami", "Petit train mexicain", "Dame de pique", "Huit américain", "Cribbage", "Bataille", "Uno", "Canasta", "Yahtzee (Yum)", "Poker Texas Hold’em", "Président", "Paquet voleur", "Pêche", "Solitaire (Klondike)", "Dominos classiques", "Skip-Bo", "Sky Team", "Toy Battle", "7 Wonders Duel", "Bomb Busters", "Heat", "Kronologic : Paris 1920", "Dorfromantik", "Azul", "Trio", "The Gang", "5 Crowns"];
   async function appelFonction(url, corps, cle) {
     const { data: s } = await sb.auth.getSession();
