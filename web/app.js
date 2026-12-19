@@ -1545,8 +1545,12 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#lt-menu").hidden) fermerMenuLieu(); });
   let lieuDemande = false;
   try { lieuDemande = sessionStorage.getItem("lieu-demande") === "1"; } catch (e) {}
+  // Catherine d'abord (Francois, 19 décembre 2026, Banc d'essai CM2) : tant que sa visite n'est pas faite, ni le lieu ni les épiceries
+  // ne sont demandés; ils viennent après « Commencer ». Arrivé par un tour partagé, la visite attend : rien ne bloque alors.
+  let sansVisite = false;
+  const visiteDAbord = () => !sansVisite && !!state.userId && !!window.CommisGuide && !lsGet(cleAccueil());
   function demanderLieu(ls) {
-    if (lieuDemande || ls.length < 2 || !state.userId) return;
+    if (visiteDAbord() || lieuDemande || ls.length < 2 || !state.userId) return;
     const d = $("#lieu-demande"); if (!d || d.open) return;
     lieuDemande = true;
     try { sessionStorage.setItem("lieu-demande", "1"); } catch (e) {}
@@ -1580,7 +1584,7 @@
   const proposeesCache = new Map();
   const epPlusTard = new Set();
   function verifierEpiceries() {
-    const d = $("#ep-lieu"); if (!d || d.open || arriveTour || !state.userId || ($("#lieu-demande") && $("#lieu-demande").open)) return;
+    const d = $("#ep-lieu"); if (!d || d.open || arriveTour || visiteDAbord() || !state.userId || ($("#lieu-demande") && $("#lieu-demande").open)) return;
     const l = state.lieux.find((x) => x.id === idLieu());
     if (l && !epPlusTard.has(l.id) && (!l.code_postal || !Array.isArray(l.magasins) || !l.magasins.length)) ouvrirEpiceries(l.id);
   }
@@ -2564,7 +2568,7 @@
     CommisGuide.ouvrir({
       etapes: [{ puce: "Bonjour!", icone: "bonjour", titre: `Bienvenue${nom ? ", " + nom : ""}! Moi, c'est Catherine, votre commis.`, texte: intro }].concat(CommisGuide.CONCEPTS),
       fin: { titre: "À vous de jouer!", texte: "Commencez par votre liste : écrivez trois articles dans Liste, ou touchez « Trouver » pour votre souper. Une question? Touchez mon visage, en bas à droite : je réponds.", bouton: "Commencer" },
-      onFermer: () => { lsSet(cleAccueil(), String(Date.now())); renderDemarrer(); window.scrollTo({ top: 0, behavior: "smooth" }); },
+      onFermer: () => { lsSet(cleAccueil(), String(Date.now())); renderDemarrer(); window.scrollTo({ top: 0, behavior: "smooth" }); setTimeout(renderLieuTitre, 400); },
     });
     return true;
   }
@@ -4094,6 +4098,7 @@
     }
     traiterAjoutWeb();
     // Arrivé par le tour : sa liste d'abord. La visite de Catherine attend la prochaine ouverture, les épiceries attendent qu'on quitte la Liste.
+    if (tourRecu) { sansVisite = true; }
     if (!tourRecu) { if (arriveTour) { arriveTour = false; verifierEpiceries(); } maybeBienvenue(); }
     renderDemarrer(); renderAvis(); renderOffrirCarte(); chargerRetour();
     accueilCatherine();
