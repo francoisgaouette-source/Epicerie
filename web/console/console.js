@@ -2639,15 +2639,19 @@
     return String(f.texte).split(/\r?\n/).map((l) => /^\s*[-*]\s+(?:\[ \]\s+)?(.+)$/.exec(l)).filter(Boolean).map((m) => {
       const tags = etiquettes(m[1]), [quoi, ...reste] = m[1].split(/\s+(?:→|->)\s+/), ou = sansEtiquettes(reste.join(" → ").split(/\s+(?:→|->)\s+/).pop() || "");
       return { texte: sansEtiquettes(quoi), vue: endroitPlateforme(ou), ou, taille: tags.map(tailleDe).find(Boolean) || null, qui: tags.includes("session") ? "Une session" : "Francois", urgent: tags.includes("urgent") };
-    }).filter((l) => l.texte && !faits.includes(cleLigne(l.texte)));
+    }).filter((l) => l.texte && !faits.includes(cleLigne(l.texte)) && !prodFaite(liste, l.texte));
   }
-  async function plateformeFait(texte, liste = "plateforme") {
+  // « Produire » : une tâche que Claude a terminée (statut « faite ») quitte la liste toute seule (Francois, 19 décembre 2026)
+  const PROD_NOTEES = new Set(); // tâches faites déjà notées dans le brief pendant cette visite
+  let PROD = null; // la file « Produire » (console_production), lue par chargerProd
+  const prodFaite = (liste, texte) => !!(PROD && PROD.taches || []).find((y) => y.statut === "faite" && y.liste === liste && cleLigne(y.tache) === cleLigne(texte));
+  async function plateformeFait(texte, liste = "plateforme", discret = false) {
     const x = BRIEFS[liste] || {}, f = (x.fiche || {}).brief; if (!f) return;
     let faits = []; try { faits = JSON.parse(((x.fiche || {}).feuille || {}).texte || "[]"); } catch { faits = []; }
     const dans = new Set(String(f.texte).split(/\r?\n/).map((l) => cleLigne(sansEtiquettes(l.replace(/^\s*[-*]\s+(?:\[ \]\s+)?/, "").split(/\s+(?:→|->)\s+/)[0]))));
     faits = [...new Set([...faits.filter((t) => dans.has(t)), cleLigne(texte)])];
     const r = await appel({ action: "brief.envoyer", app: liste, docs: { feuille: { texte: JSON.stringify(faits), modifie: new Date().toISOString() } } });
-    BRIEFS[liste] = { ...x, fiche: r.fiche }; rendre(); toast("C’est noté comme fait.");
+    BRIEFS[liste] = { ...x, fiche: r.fiche }; rendre(); if (!discret) toast("C’est noté comme fait.");
   }
   $("#page").addEventListener("click", async (e) => { const b = e.target.closest("[data-plateforme-fait]"); if (!b) return; b.disabled = true;
     try { await plateformeFait(b.dataset.plateformeFait, b.dataset.liste || "plateforme"); } catch (err) { b.disabled = false; toast(err.message, true); } });
@@ -3897,11 +3901,17 @@
   // La file « À traiter » : une ligne par app et par raison, avec le geste à faire
   // En cours › « Produire » (Francois, 18 décembre 2026) : une tâche « Une session » va dans la file de travail (console_production).
   // La tâche planifiée « Produire les tâches » la fait sans rien publier, puis la marque prête; le résumé revient ici et dans À décider.
-  let PROD = null;
+  // PROD : déclarée plus haut, près de lignesPlateforme
   const ETATS_PROD = { demandee: ["Demandée", "attente"], en_cours: ["En cours", "neutre"], prete: ["Prête : à approuver", ""], bloquee: ["Bloquée", "refus"] };
   async function chargerProd() {
     PROD = { en: true, taches: [] };
     try { PROD = await appel({ action: "production" }); } catch (e) { PROD = { erreur: e.message, taches: [] }; }
+    // Les tâches faites par Claude sont aussi notées « faites » dans la liste du brief, pour qu’elles n’y reviennent pas
+    for (const y of (PROD.taches || []).filter((y) => y.statut === "faite")) {
+      const f = ((BRIEFS[y.liste] || {}).fiche || {}); if (!f.brief) continue;
+      let faits = []; try { faits = JSON.parse((f.feuille || {}).texte || "[]"); } catch { faits = []; }
+      if (!faits.includes(cleLigne(y.tache)) && !PROD_NOTEES.has(y.id) && String(f.brief.texte).toLowerCase().includes(cleLigne(y.tache).slice(0, 40))) { PROD_NOTEES.add(y.id); try { await plateformeFait(y.tache, y.liste, true); } catch { /* réessayé au prochain chargement */ } }
+    }
     if (["travail", "aujourdhui"].includes(etat.vue)) rendre();
   }
   const prodPret = () => { if (etat.role !== "proprio") return null; if (!PROD) setTimeout(chargerProd, 0); return PROD && !PROD.en && !PROD.erreur ? PROD : null; };
@@ -4155,7 +4165,7 @@
     const tampon = (x) => x.taille ? ((t) => `<span class="tampon neutre">${esc(t[1])}</span><small>${esc(t[2])}</small>`)(TAILLES.find(([k]) => k === x.taille)) : `<span class="tampon attente">À estimer</span>`;
     const rang = (x) => [`<span class="nom">${x.lien ? `<a href="${esc(x.lien)}" target="_blank" rel="noopener noreferrer">${esc(x.quoi)}</a>` : esc(x.quoi)}</span>${x.attente && x.cond ? `<small>Attend : ${esc(x.cond)}</small>` : x.ou ? `<small>Où : ${esc(x.ou)}</small>` : ""}`,
       esc(x.qui), tampon(x), celluleProd(x), x.trouv ? `<button class="btn pale" type="button" data-trouv="${esc(x.trouv)}" data-statut="utilisee">Fait</button>`
-        : x.fait ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
+        : x.fait && x.qui !== "Une session" ? `<button class="btn pale" type="button" data-plateforme-fait="${esc(x.quoi)}" data-liste="${esc(x.fait)}">Fait</button>` : ""];
     // Tâches numérotées 1, 2, 3… dans chaque section, dans l’ordre affiché (Francois, 17 décembre 2026)
     const no = (i) => `<span class="no-tache">${i + 1}</span>`, COL_NO = { t: "N°", html: `<span class="no-tache-tete">N°</span>` };
     // « Attendent une condition » : une section à part, sous les autres; ces tâches quittent les blocs des apps (Francois, 16 décembre 2026)
