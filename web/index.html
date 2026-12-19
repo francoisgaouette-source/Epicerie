@@ -570,7 +570,7 @@
 
 <div class="ajout-fond" id="ajout-feuille" hidden>
   <section class="ajout-boite" role="dialog" aria-modal="true" aria-labelledby="af-titre">
-    <div class="af-tete"><h2 id="af-titre">Ajouter un article</h2><button class="icon" type="button" data-ajout-fermer aria-label="Fermer">✕</button></div>
+    <div class="af-tete"><h2 id="af-titre">Ajouter</h2><button class="icon" type="button" data-ajout-fermer aria-label="Fermer">✕</button></div>
     <p class="hint af-intro">Quatre façons, au choix. L'article s'ajoute au lieu ouvert.</p>
     <div class="af-grille">
       <button class="af-choix af-filmer" type="button" data-ajout-choix="filmer" hidden><span class="af-ico" aria-hidden="true">🎥</span><b>Filmer mon garde-manger</b><small>Quelques secondes de vidéo : Catherine reconnaît vos articles, vous confirmez.</small></button>
@@ -583,9 +583,7 @@
       <button class="link af-retour" type="button" data-ajout-retour>← Retour</button>
       <h3>Depuis le site de votre épicerie</h3>
       <p><b>Sur téléphone (Android)</b> : sur la page du produit, touchez « Partager », puis « Le Commis ».</p>
-      <p><b>Sur ordinateur</b> : glissez ce bouton dans votre barre de favoris, une seule fois. Ensuite, sur la page d'un produit, cliquez dessus.</p>
-      <p><a class="btn af-favori" href="javascript:(function(){var t=(document.querySelector('meta[property=&quot;og:title&quot;]')||{}).content||document.title;window.open('https://app.lecommis.ai/?ajouter='+encodeURIComponent(t)+'&lien='+encodeURIComponent(location.href));})();" onclick="return false">＋ Ajouter</a></p>
-      <p><b>Partout, iPhone compris</b> : copiez le lien de la page du produit et collez-le ici.</p>
+      <p><b>Partout ailleurs</b> : copiez le lien de la page du produit et collez-le ici.</p>
       <form class="add" id="f-ajout-lien"><input id="in-ajout-lien" type="url" inputmode="url" placeholder="Collez le lien du produit" autocomplete="off" aria-label="Lien du produit"><button class="btn" type="submit">Ajouter</button></form>
     </div>
   </section>
