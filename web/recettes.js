@@ -342,7 +342,13 @@
   function vueAjout() {
     const L = S.lecture;
     return `<div class="rc-tete"><button class="link" type="button" data-rc-annuler>← Retour</button></div><h2>Ajouter</h2>
-      ${L ? `<div class="rc-vide" role="status"><p><b>${L === "web" ? "Catherine lit la page…" : L === "envoi" ? "Catherine prépare la recette reçue…" : "Catherine lit votre fichier…"}</b></p><p class="hint">Quelques secondes.</p></div>` : `
+      ${L ? `<div class="rc-ecrit" aria-hidden="true"><img class="rc-ecrit-cath" src="https://compte.letabli.ai/personnages/catherine.webp" alt="" width="96" height="96">
+        <svg class="rc-ecrit-livre" viewBox="0 0 220 140" width="220" height="140"><path d="M10 22 Q60 8 110 22 Q160 8 210 22 V128 Q160 114 110 128 Q60 114 10 128 Z" fill="#fff" stroke="#55602A" stroke-width="3"/><path d="M110 22 V128" stroke="#55602A" stroke-width="2"/>
+          <text x="60" y="42" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="12" fill="#55602A">Recette</text>
+          ${[0, 1, 2, 3].map((k) => `<path class="rc-ecrit-l l${k}" d="M${k < 2 ? 24 : 124} ${k % 2 ? 84 : 62} h72" stroke="#8a8170" stroke-width="3" stroke-linecap="round" fill="none"/>`).join("")}
+          <path class="rc-ecrit-l l4" d="M24 104 h50" stroke="#8a8170" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <g class="rc-ecrit-plume"><path d="M0 0 L22 -22 L26 -18 L4 4 Z" fill="#D9662F"/><path d="M0 0 L4 4 L-2 6 Z" fill="#1D1B18"/></g></svg></div>
+      <div class="rc-vide" role="status"><p><b>${L === "web" ? "Catherine lit la page…" : L === "envoi" ? "Catherine prépare la recette reçue…" : "Catherine lit votre fichier…"}</b></p><p class="hint">Quelques secondes.</p></div>` : `
       ${S.erreur ? `<p class="rc-erreur" role="alert">${ctx.esc(S.erreur)}</p>` : ""}
       <div class="rc-ajout">
         <section><h3>Depuis le web</h3><p class="hint">Collez l'adresse de la page où se trouve la recette.</p>

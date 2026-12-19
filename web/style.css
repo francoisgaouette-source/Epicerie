@@ -1408,3 +1408,13 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .fichier-quoi .btn,.fichier-quoi .link{min-height:44px}
 .rc-facons{margin:12px 0 10px}.rc-lien-web{display:flex;gap:8px;margin:0 0 10px}.rc-lien-web input{flex:1 1 auto;min-width:0;min-height:44px}
 .rc-lien.rc-lien-web{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch}.rc-lien.rc-lien-web .btn{flex:0 0 auto;margin:0}
+/* Catherine écrit dans le livre de recettes pendant la lecture (19 décembre 2026) */
+.rc-ecrit{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0 6px}
+.rc-ecrit-cath{width:96px;height:96px;border-radius:50%;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.rc-ecrit-livre{max-width:60vw;height:auto}
+.rc-ecrit-l{stroke-dasharray:72;stroke-dashoffset:72;animation:rcEcrire 6s linear infinite}
+.rc-ecrit-l.l1{animation-delay:1.1s}.rc-ecrit-l.l2{animation-delay:2.2s}.rc-ecrit-l.l3{animation-delay:3.3s}.rc-ecrit-l.l4{animation-delay:4.4s}
+@keyframes rcEcrire{0%{stroke-dashoffset:72}15%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:72}}
+.rc-ecrit-plume{animation:rcPlume 6s linear infinite}
+@keyframes rcPlume{0%{transform:translate(24px,62px)}16%{transform:translate(96px,62px)}18%{transform:translate(24px,84px)}34%{transform:translate(96px,84px)}36%{transform:translate(124px,62px)}52%{transform:translate(196px,62px)}54%{transform:translate(124px,84px)}70%{transform:translate(196px,84px)}72%{transform:translate(24px,104px)}86%{transform:translate(74px,104px)}100%{transform:translate(24px,62px)}}
+@media (prefers-reduced-motion:reduce){.rc-ecrit-l{animation:none;stroke-dashoffset:0}.rc-ecrit-plume{animation:none;transform:translate(74px,104px)}}
