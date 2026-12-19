@@ -420,15 +420,15 @@
     const p = partiesDe(r), choisie = (S.partie || {})[r.id] || "";
     if (!p.length) return enveloppe(partiesDesItems.map((x, k) => html(k)).join(""));
     return ["", ...p].filter((x) => !choisie || x === choisie).map((x) => {
-      const h = partiesDesItems.map((y, k) => (y === x ? html(k) : "")).join(""); if (!h) return "";
+      let n = 0; const h = partiesDesItems.map((y, k) => (y === x ? html(k, ++n) : "")).join(""); if (!h) return "";
       return (x ? `<h4 class="rc-partie">${ctx.esc(x)}</h4>` : "") + enveloppe(h);
     }).join("");
   }
-  const etapeLi = (x, k) => `<li><button type="button" class="rc-etape" data-rc-etape-faite="${k}" aria-label="Étape ${k + 1} terminée"><span class="rc-num" aria-hidden="true">${k + 1}</span><span>${ctx.esc(x)}</span><span class="rc-etape-ok" aria-hidden="true">✓</span></button></li>`;
+  const etapeLi = (x, k, n = k + 1) => `<li><button type="button" class="rc-etape" data-rc-etape-faite="${k}" aria-label="Étape ${n} terminée"><span class="rc-num" aria-hidden="true">${n}</span><span>${ctx.esc(x)}</span><span class="rc-etape-ok" aria-hidden="true">✓</span></button></li>`;
   function vueEtapes(r) {
     const esc = ctx.esc, faites = new Set((S.faites || {})[r.id] || []), reste = r.etapes.map((x, k) => [x, k]).filter(([, k]) => !faites.has(k));
     return `<h3>Étape</h3>${faites.size ? `<p class="hint rc-etapes-fait">${faites.size} sur ${r.etapes.length} terminée${faites.size > 1 ? "s" : ""} · <button class="link" type="button" data-rc-etapes-revoir>Réafficher</button></p>` : `<p class="hint">Touchez une étape quand elle est terminée.</p>`}
-      ${reste.length ? groupes(r, r.etapes.map((x, k) => (r.etapes_parties || [])[k] || ""), (k) => (faites.has(k) ? "" : etapeLi(r.etapes[k], k)), (h) => `<ol class="rc-etapes">${h}</ol>`) : `<p class="rc-etapes-fin">Toutes les étapes sont terminées. Bon appétit!</p>`}`;
+      ${reste.length ? groupes(r, r.etapes.map((x, k) => (r.etapes_parties || [])[k] || ""), (k, n) => (faites.has(k) ? "" : etapeLi(r.etapes[k], k, n)), (h) => `<ol class="rc-etapes">${h}</ol>`) : `<p class="rc-etapes-fin">Toutes les étapes sont terminées. Bon appétit!</p>`}`;
   }
   function vueFiche(maison) {
     const esc = ctx.esc, r = catalogue.find((x) => x.id === S.id); if (!r) { S.ecran = "biblio"; return vueBiblio(maison); }
