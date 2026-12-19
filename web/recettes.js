@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   // Livres de recettes (19 décembre 2026) : livres = [{ id, nom }], dans = Map(livre_id → Set(recette_id)); « Mon carnet » = les favoris
-  let livres = [], dans = new Map();
+  let livres = [], dans = new Map(), entreeFichiers = null;
   let ctx = null, base = [], perso = [], catalogue = null, chargement = null, favoris = new Set(), favorisCharges = false, journal = [];
   // Où on est dans la bibliothèque
   const S = { faites: {}, partie: {}, ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null, retrait: null, brouillon: null, lecture: "", erreur: "", retour: "biblio", vues: [] };
@@ -220,7 +220,6 @@
     // Ajouter une recette comme on ajoute un article (Francois, 19 décembre 2026) : Fichier, Manuel, Web, directement sur Recette
     return `<h2 class="rc-titre">Recette</h2>
       <div class="facons rc-facons" role="group" aria-label="Ajouter une recette"><button class="facon" type="button" data-rc-photos><span aria-hidden="true">📎</span> Fichier</button><button class="facon" type="button" data-rc-ecrire><span aria-hidden="true">✏️</span> Manuel</button><button class="facon" type="button" data-rc-web aria-pressed="${!!S.webOuvert}"><span aria-hidden="true">🌐</span> Web</button></div>
-      <input id="rc-fichiers" type="file" accept="image/*" multiple hidden>
       ${S.webOuvert ? `<div class="rc-lien rc-lien-web"><input id="rc-url" type="url" inputmode="url" placeholder="Collez l'adresse de la recette (https://…)" aria-label="Adresse de la recette" autocomplete="off" value="${ctx.esc(S.url || "")}"><button class="btn" type="button" data-rc-lire-web>Lire</button></div>` : ""}
       ${S.erreur && S.ecran === "biblio" ? `<p class="rc-erreur" role="alert">${ctx.esc(S.erreur)}</p>` : ""}
       ${q || S.f30 || S.fveg || S.fai || S.fne || S.fpref || S.coll ? "" : vueCeSoir(maison)}
@@ -343,7 +342,7 @@
   function vueAjout() {
     const L = S.lecture;
     return `<div class="rc-tete"><button class="link" type="button" data-rc-annuler>← Retour</button></div><h2>Ajouter</h2>
-      ${L ? `<div class="rc-vide" role="status"><p><b>${L === "web" ? "Catherine lit la page…" : L === "envoi" ? "Catherine prépare la recette reçue…" : "Catherine lit vos photos…"}</b></p><p class="hint">Quelques secondes.</p></div>` : `
+      ${L ? `<div class="rc-vide" role="status"><p><b>${L === "web" ? "Catherine lit la page…" : L === "envoi" ? "Catherine prépare la recette reçue…" : "Catherine lit votre fichier…"}</b></p><p class="hint">Quelques secondes.</p></div>` : `
       ${S.erreur ? `<p class="rc-erreur" role="alert">${ctx.esc(S.erreur)}</p>` : ""}
       <div class="rc-ajout">
         <section><h3>Depuis le web</h3><p class="hint">Collez l'adresse de la page où se trouve la recette.</p>
@@ -637,7 +636,7 @@
       if ("rcWeb" in d) { S.webOuvert = !S.webOuvert; S.erreur = ""; await afficher(); const u = document.getElementById("rc-url"); if (u) u.focus(); return; }
       if ("rcAnnuler" in d) { const mod = S.brouillon && S.brouillon.rangee, recu = (S.brouillon && S.brouillon.envoi) || S.lecture === "envoi"; S.jeton = null; return aller(mod ? "fiche" : recu ? "biblio" : S.ecran === "editer" ? "ajout" : S.retour === "mes" ? "mes" : "biblio", { brouillon: null, erreur: "", lecture: "" }); }
       if ("rcLireWeb" in d) return lireWeb();
-      if ("rcPhotos" in d) return document.getElementById("rc-fichiers").click();
+      if ("rcPhotos" in d) return entreeFichiers().click();
       if ("rcEcrire" in d) return aller("editer", { erreur: "", brouillon: { titre: "", portions: 4, temps: { preparation: "", cuisson: "" }, vegetarien: false, ingredients: [1, 2, 3].map(() => ({ libelle: "", quantite: null, unite: "", preparation: "" })), etapes: [], source: null, rangee: null } });
       if ("rcModifier" in d) { const r = perso.find((x) => x.id === S.id) || catalogue.find((x) => x.id === S.id); return aller("editer", { erreur: "", brouillon: { titre: r.titre, portions: r.portions, temps: { ...r.temps }, vegetarien: r.etiquettes.includes("vegetarien"), ingredients: r.ingredients.map((i) => ({ ...i })), etapes: r.etapes.slice(), etapes_parties: r.etapes.map((x, k) => (r.etapes_parties || [])[k] || ""), rangee: r.rangee } }); }
       if ("rcSupprimer" in d) return supprimer(catalogue.find((x) => x.id === S.id));
@@ -707,11 +706,22 @@
     }
     box.addEventListener("submit", (e) => { if (!e.target.closest("[data-rc-livre-form]")) return; e.preventDefault(); creerLivre((document.getElementById("rc-livre-nom") || {}).value); });
     box.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "rc-url") { e.preventDefault(); lireWeb(); } });
-    box.addEventListener("change", (e) => {
-      if (e.target.id !== "rc-fichiers") return;
-      const fs = [...e.target.files].slice(0, 4); if (!fs.length) return;
-      lire("photos", async () => ({ images: await Promise.all(fs.map(async (f) => (await ctx.shrink(f, 1600)).b64)) }));
-    });
+    // Le champ de fichiers vit hors de la page Recette : celle-ci se redessine souvent, et un champ remplacé pendant que le choix
+    // est ouvert ne prévient plus personne (« Fichier ne fonctionne pas », Francois, 19 décembre 2026). Photos et PDF.
+    let champFichiers = null;
+    entreeFichiers = () => {
+      if (champFichiers) return champFichiers;
+      champFichiers = Object.assign(document.createElement("input"), { type: "file", multiple: true, hidden: true, accept: "image/*,application/pdf,.pdf" });
+      document.body.appendChild(champFichiers);
+      champFichiers.addEventListener("change", (e) => {
+        const fs = [...e.target.files].slice(0, 4); e.target.value = ""; if (!fs.length) return;
+        const pdf = fs.filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name)), img = fs.filter((f) => !pdf.includes(f));
+        if (pdf.some((f) => f.size > 10e6)) { S.erreur = "Ce PDF est trop lourd (10 Mo au plus)."; return afficher(); }
+        const b64 = (f) => new Promise((ok, non) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = non; r.readAsDataURL(f); });
+        lire("photos", async () => ({ images: await Promise.all(img.map(async (f) => (await ctx.shrink(f, 1600)).b64)), pdfs: await Promise.all(pdf.slice(0, 2).map(b64)) }));
+      });
+      return champFichiers;
+    };
     box.addEventListener("input", (e) => {
       // Le formulaire d'une recette : chaque frappe est gardée dans le brouillon, pour survivre à un rafraîchissement
       const c = e.target.dataset, B = S.brouillon;

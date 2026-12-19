@@ -111,7 +111,7 @@ Deno.serve(async (req: Request) => {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ erreur: "La clé ANTHROPIC_API_KEY n'est pas configurée dans Supabase." }, 500);
 
-  let body: { url?: string; images?: string[]; envoi?: string };
+  let body: { url?: string; images?: string[]; pdfs?: string[]; envoi?: string };
   try { body = await req.json(); } catch { return json({ erreur: "Requête invalide" }, 400); }
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -139,10 +139,13 @@ Deno.serve(async (req: Request) => {
     content.push({ type: "text", text: "<page>\n" + (st ? JSON.stringify(st) : texteDe(html)).slice(0, 24000) + "\n</page>\nTranscris la recette principale de cette page." });
   } else {
     const images = (Array.isArray(body.images) ? body.images : []).map((s) => String(s).replace(/^data:[^,]+,/, "")).slice(0, 4);
-    if (!images.length || images.some((i) => !i || i.length > 7_000_000)) return json({ erreur: "Photo manquante ou trop lourde." });
+    // Un fichier PDF aussi (Francois, 19 décembre 2026 : « peut-être un fichier ou une photo »)
+    const pdfs = (Array.isArray(body.pdfs) ? body.pdfs : []).map((s) => String(s).replace(/^data:[^,]+,/, "")).slice(0, 2);
+    if ((!images.length && !pdfs.length) || images.some((i) => !i || i.length > 7_000_000) || pdfs.some((i) => !i || i.length > 14_000_000)) return json({ erreur: "Fichier manquant ou trop lourd." });
     modele = Deno.env.get("MODEL_RECETTE") || "claude-sonnet-5-5";
+    for (const data of pdfs) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data } });
     for (const data of images) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
-    content.push({ type: "text", text: images.length > 1 ? "Ces photos montrent une même recette. Transcris-la." : "Transcris la recette de cette photo." });
+    content.push({ type: "text", text: images.length + pdfs.length > 1 ? "Ces fichiers montrent une même recette. Transcris-la." : "Transcris la recette de ce fichier." });
   }
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
