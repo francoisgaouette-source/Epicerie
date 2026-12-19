@@ -1396,3 +1396,9 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .rc-ed-partie:first-child{border-top:0;padding-top:0;margin-top:0}
 .rc-ed-partie-nom input{font-weight:700}
 .rc-ed-partie-plus{margin-top:14px;min-height:44px}
+/* Ce que Catherine surveille, allégé (19 décembre 2026) */
+.agent .surv-puces{align-items:center}
+.agent .surv-puces .link{min-height:44px;padding:0 6px}
+.agent .surv-prochaine{margin:8px 0 4px;font-size:1rem}
+.agent .surv-plus{margin-top:6px}
+.agent .surv-plus summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--marque,#55602A);font-weight:600}

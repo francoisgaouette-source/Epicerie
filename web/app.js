@@ -1301,21 +1301,22 @@
     $("#c-speciaux").textContent = spec.length;
     $("#c-speciaux").classList.toggle("hot", spec.length > 0);
     const c = state.config;
-    // Comment ça marche : ce que Catherine surveille, son jeudi, et où en est la dernière vérification
+    // Ce que Catherine surveille : les puces et la prochaine lecture; « Comment ça marche » replié (Francois, 19 décembre 2026 : « trop d'info »)
     const surv = surveilles(), mags = stores();
     const jeudi = (() => { const d = new Date(); d.setDate(d.getDate() + ((4 - d.getDay() + 7) % 7 || (d.getHours() >= 8 ? 7 : 0))); return d.toISOString().slice(0, 10); })();
     $("#agent-info").innerHTML = `
       <div class="surv-titre">Ce que Catherine surveille <span class="meta">${surv.length} produit${surv.length > 1 ? "s" : ""} ★</span></div>
-      ${surv.length ? `<div class="surv-puces">${surv.map((p) => `<button class="fchip" type="button" data-survopen="${p.id}">★ ${esc(p.nom)}${p.prix_cible != null ? ` <span class="meta">sous ${money(num(p.prix_cible))}</span>` : ""}</button>`).join("")}</div>`
-        : `<p class="hint">Rien pour l'instant. Dans l'onglet Achats, touchez l'étoile ☆ d'un produit que vous achetez souvent : je guetterai ses rabais.</p>`}
-      <button class="link" type="button" data-survajout>${surv.length ? "Changer" : "Choisir"}</button>
-      <ol class="surv-etapes">
-        <li><b>Chaque jeudi matin,</b> je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (choisissez-les dans Réglage)"}.</li>
-        <li><b>Je mets à jour vos prix :</b> jusqu'à 30 produits par semaine. Vos produits ★ d'abord, puis ceux de la liste, puis ceux dont le prix est le plus ancien.</li>
-        <li><b>Je vous montre ici</b> une seule liste : vos produits ★ sous leur prix cible, vos autres produits ★ en spécial et vos achats habituels en rabais, chacun avec sa raison.</li>
-      </ol>
-      <p class="surv-etat">${c && c.derniere_verif ? `Dernière vérification : <b>${fmtDate(c.derniere_verif)}</b>${c.semaine ? ` (circulaires ${esc(c.semaine)})` : ""}.${c.resume ? ` ${esc(c.resume.split(".")[0])}.` : ""}` : "Première vérification à venir."} Prochaine : <b>jeudi ${fmtDate(jeudi)}</b>, en matinée.</p>
-      <p class="hint">Vos prix changent aussi quand vous approuvez une facture (onglet Achats) ou quand vous les tapez dans la fiche d'un produit.</p>`;
+      ${surv.length ? `<div class="surv-puces">${surv.map((p) => `<button class="fchip" type="button" data-survopen="${p.id}">★ ${esc(p.nom)}${p.prix_cible != null ? ` <span class="meta">sous ${money(num(p.prix_cible))}</span>` : ""}</button>`).join("")}<button class="link" type="button" data-survajout>Changer</button></div>`
+        : `<p class="hint">Touchez l'étoile ☆ d'un produit dans Achats : je guetterai ses rabais. <button class="link" type="button" data-survajout>Choisir</button></p>`}
+      <p class="surv-prochaine">Prochaine lecture des circulaires : <b>jeudi ${fmtDate(jeudi)}</b>${mags.length ? ` (${esc(mags.join(", "))})` : ""}.</p>
+      <details class="surv-plus"><summary>Comment ça marche</summary>
+        <ol class="surv-etapes">
+          <li>Chaque jeudi matin, je lis les circulaires de ${mags.length ? esc(mags.join(", ")) : "vos épiceries (choisissez-les dans Réglage)"}.</li>
+          <li>Je mets à jour jusqu'à 30 prix : vos produits ★ d'abord, puis ceux de la liste.</li>
+          <li>Je vous montre ici les rabais qui vous concernent, chacun avec sa raison.</li>
+        </ol>
+        <p class="hint">${c && c.derniere_verif ? `Dernière lecture : ${fmtDate(c.derniere_verif)}.${c.resume ? ` ${esc(c.resume.split(".")[0])}.` : ""}` : "Première lecture à venir."} Vos prix changent aussi quand vous approuvez une facture ou les tapez dans la fiche d'un produit.</p>
+      </details>`;
     // Une seule liste (maquettes de déc. 2026) : chaque spécial dit pourquoi il est là (★ sous votre prix cible, ★ vous le surveillez,
     // vous l'achetez souvent), le spécial du siècle en tête avec 🔥, et « ↗ Partager » sur chaque carte (60 jours gratuits avec le lien).
     const prodDe = (s) => pmSp.get(norm(s.item));
