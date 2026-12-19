@@ -2119,7 +2119,10 @@
         : "Ce navigateur ne permet pas les notifications. Utilisez l'app installée sur l'écran d'accueil.";
       on.hidden = true; off.hidden = true; return;
     }
-    const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    // Au plus 4 secondes : si sw.js ne s'installe pas, .ready ne répond jamais (Banc d'essai, CM1, 19 décembre 2026)
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 4000, null))]);
+    if (!reg) { etat.textContent = "Les notifications ne sont pas encore prêtes. Revenez ici dans un moment."; on.hidden = true; off.hidden = true; return; }
+    const sub = await reg.pushManager.getSubscription();
     if (Notification.permission === "denied") { etat.textContent = "Les notifications sont bloquées pour cette app. Autorisez-les dans les réglages du téléphone, puis revenez ici."; on.hidden = true; off.hidden = true; return; }
     etat.textContent = sub ? "Rappel activé sur cet appareil." : "Rappel non activé sur cet appareil.";
     majCloche(!!sub);
@@ -2560,7 +2563,7 @@
       : "Voici comment je travaille, en six petites étapes.";
     CommisGuide.ouvrir({
       etapes: [{ puce: "Bonjour!", icone: "bonjour", titre: `Bienvenue${nom ? ", " + nom : ""}! Moi, c'est Catherine, votre commis.`, texte: intro }].concat(CommisGuide.CONCEPTS),
-      fin: { titre: "À vous de jouer!", texte: "Commencez par photographier trois ou quatre produits que vous achetez souvent. Une question? Touchez mon visage, en bas à droite : je réponds.", bouton: "Commencer" },
+      fin: { titre: "À vous de jouer!", texte: "Commencez par votre liste : écrivez trois articles dans Liste, ou touchez « Trouver » pour votre souper. Une question? Touchez mon visage, en bas à droite : je réponds.", bouton: "Commencer" },
       onFermer: () => { lsSet(cleAccueil(), String(Date.now())); renderDemarrer(); window.scrollTo({ top: 0, behavior: "smooth" }); },
     });
     return true;
@@ -4081,7 +4084,7 @@
     arriveTour = Tour.lire().garder && Tour.choixGardes().length > 0;
     await loadAll();
     const tourRecu = await recevoirTour(); // avant le reste : rien (notifications, réseau lent) ne doit retarder la liste
-    await etatRappel().catch(() => {});
+    etatRappel().catch(() => {}); // sans attendre : rien ne doit retarder l'ouverture (CM1)
     if (ssGet("apres") === "acheter") {
       ssSet("apres", null);
       if (etatForfait().type === "ouvert") status("Rien à acheter pour l'instant : Le Commis est gratuit.");
