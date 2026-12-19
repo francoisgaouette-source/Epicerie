@@ -4009,7 +4009,7 @@
       plateforme.length ? `<div class="taches">${plateforme.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span>Rien à faire pour la plateforme.</span></p></div>`);
     // Ordre de la page (Francois, 16 décembre 2026) : À jour, Décisions, Suivis, Plateforme, Infra
     return (aJour.length ? section("À jour", "", `<div class="taches">${aJour.map(([, m]) => `<p class="calme">${ok}<span>${m}</span></p>`).join("")}</div>`) : "") +
-      section(`Décision à prendre${tout.length ? ` <span class="compte-titre">${tout.length}</span>` : ""}`, "Ce qui touche une app. Le geste est sur la ligne.",
+      section("Décision", "Ce qui touche une app. Le bouton pour décider est au bout de chaque ligne.", // titre court, sans chiffre : le chiffre reste dans le menu (Francois, 19 décembre 2026)
         tout.length ? `<div class="taches">${tout.map(ligne).join("")}</div>` : `<div class="taches"><p class="calme">${ok}<span><b>Tout est fait.</b> Rien n’attend de geste${pour} aujourd’hui.</span></p></div>`) +
       suivis + secPlateforme + (etat.app ? "" : sectionInfraAFaire());
   }
