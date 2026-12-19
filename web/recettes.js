@@ -217,7 +217,12 @@
           && (!S.fne || !historique(r.id).n) && (!S.fpref || prefere(r.id)) && dansLivre(r.id))
       .sort((x, y) => y.a.score - x.a.score);
     // « Livres de recettes » au-dessus de la recherche (Francois, 19 décembre 2026) : Toutes, les livres du foyer, ＋ Livre; « Mon carnet » et ☆ Favori retirés (Francois, 19 décembre 2026)
-    return `<div class="rc-barre"><h2 class="rc-titre">Recette</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div>
+    // Ajouter une recette comme on ajoute un article (Francois, 19 décembre 2026) : Fichier, Manuel, Web, directement sur Recette
+    return `<h2 class="rc-titre">Recette</h2>
+      <div class="facons rc-facons" role="group" aria-label="Ajouter une recette"><button class="facon" type="button" data-rc-photos><span aria-hidden="true">📎</span> Fichier</button><button class="facon" type="button" data-rc-ecrire><span aria-hidden="true">✏️</span> Manuel</button><button class="facon" type="button" data-rc-web aria-pressed="${!!S.webOuvert}"><span aria-hidden="true">🌐</span> Web</button></div>
+      <input id="rc-fichiers" type="file" accept="image/*" multiple hidden>
+      ${S.webOuvert ? `<div class="rc-lien rc-lien-web"><input id="rc-url" type="url" inputmode="url" placeholder="Collez l'adresse de la recette (https://…)" aria-label="Adresse de la recette" autocomplete="off" value="${ctx.esc(S.url || "")}"><button class="btn" type="button" data-rc-lire-web>Lire</button></div>` : ""}
+      ${S.erreur && S.ecran === "biblio" ? `<p class="rc-erreur" role="alert">${ctx.esc(S.erreur)}</p>` : ""}
       ${q || S.f30 || S.fveg || S.fai || S.fne || S.fpref || S.coll ? "" : vueCeSoir(maison)}
       ${vueLivres()}
       <input id="rc-q" class="rc-rech" type="search" placeholder="Chercher un plat ou un ingrédient (ex. brocoli, pâtes)" aria-label="Chercher un plat ou un ingrédient" value="${esc(S.q)}" autocomplete="off">
@@ -337,7 +342,7 @@
   // ---------- Ajouter une recette : une page web, des photos ou à la main. Rien n'est gardé avant « Garder ».
   function vueAjout() {
     const L = S.lecture;
-    return `<div class="rc-tete"><button class="link" type="button" data-rc-annuler>← Retour</button></div><h2>Ajouter une recette</h2>
+    return `<div class="rc-tete"><button class="link" type="button" data-rc-annuler>← Retour</button></div><h2>Ajouter</h2>
       ${L ? `<div class="rc-vide" role="status"><p><b>${L === "web" ? "Catherine lit la page…" : L === "envoi" ? "Catherine prépare la recette reçue…" : "Catherine lit vos photos…"}</b></p><p class="hint">Quelques secondes.</p></div>` : `
       ${S.erreur ? `<p class="rc-erreur" role="alert">${ctx.esc(S.erreur)}</p>` : ""}
       <div class="rc-ajout">
@@ -350,13 +355,13 @@
       </div>`}`;
   }
   async function lire(quoi, corps) {
-    S.lecture = quoi; S.erreur = ""; await afficher();
+    S.lecture = quoi; S.erreur = ""; S.ecran = "ajout"; await afficher();
     const jeton = (S.jeton = {}); // si la personne quitte pendant la lecture, on ne la ramène pas de force
     let d = null;
     try { const b = await corps(); const { data, error } = await ctx.sb.functions.invoke("importer-recette", { body: b }); d = error ? null : data; } catch (e) { console.error(e); }
     if (S.jeton !== jeton) return;
     S.lecture = "";
-    if (!d || !d.recette) { S.erreur = (d && d.erreur) || "La lecture n'a pas fonctionné. Réessayez dans un instant."; return afficher(); }
+    if (!d || !d.recette) { S.erreur = (d && d.erreur) || "La lecture n'a pas fonctionné. Réessayez dans un instant."; S.ecran = "biblio"; S.webOuvert = quoi === "web"; return afficher(); }
     S.url = "";
     aller("editer", { brouillon: { ...d.recette, source: d.source || null, rangee: null, lue: true, envoi: quoi === "envoi" ? S.envoi : null } });
   }
@@ -381,7 +386,7 @@
     return ["", ...partiesB(b)].map(bloc).join("") + `<button class="btn ghost rc-ed-partie-plus" type="button" data-rc-partie-plus>＋ Une partie</button>`;
   }
   function vueEditer() {
-    const esc = ctx.esc, b = S.brouillon; if (!b) { S.ecran = "ajout"; return vueAjout(); }
+    const esc = ctx.esc, b = S.brouillon; if (!b) { S.ecran = "biblio"; setTimeout(afficher, 0); return ""; }
     const val = (x) => esc(x == null ? "" : String(x).replace(".", ","));
     return `<div class="rc-tete"><button class="link" type="button" data-rc-annuler>← Retour</button></div><h2>${b.rangee ? "Modifier la recette" : b.lue ? "Vérifiez la recette" : "Votre recette"}</h2>
       ${b.lue ? '<p class="hint">Catherine peut se tromper : corrigez ce qui doit l\'être, puis gardez-la.</p>' : ""}
@@ -605,7 +610,7 @@
     // La carte des recettes reçues ne paraît qu'à l'accueil de Recette : « Accepter » ouvre la préparation en haut de la page (18 décembre 2026 : « il ne se passe rien »)
     const env = document.getElementById("recettes-envoyees"); if (env) env.hidden = S.ecran !== "biblio";
     const maison = aLaMaison();
-    box.innerHTML = S.ecran === "fiche" ? vueFiche(maison) : S.ecran === "mes" ? vueMes(maison) : S.ecran === "ajout" ? vueAjout() : S.ecran === "editer" ? vueEditer() : vueBiblio(maison);
+    box.innerHTML = S.ecran === "fiche" ? vueFiche(maison) : S.ecran === "mes" ? vueMes(maison) : S.ecran === "ajout" && S.lecture ? vueAjout() : S.ecran === "editer" ? vueEditer() : vueBiblio(maison);
   }
   function aller(ecran, extra) { Object.assign(S, { ecran }, extra || {}); afficher().then(() => scrollTo(0, 0)); }
 
@@ -628,7 +633,8 @@
       if (d.rcAutre) { S.vues.push(d.rcAutre); await afficher(); const q = document.querySelector("[data-rc-autre]"); if (q) q.focus({ preventScroll: true }); return; }
       if ("rcInventaire" in d) { ctx.showView("maison"); return scrollTo(0, 0); }
       if (d.rcOuvrir) return ouvrirFiche(d.rcOuvrir);
-      if ("rcAjout" in d) return aller("ajout", { retour: S.ecran, erreur: "", lecture: "", url: "", brouillon: null });
+      if ("rcAjout" in d) { S.webOuvert = true; return aller("biblio", { erreur: "", lecture: "", url: "", brouillon: null }); }
+      if ("rcWeb" in d) { S.webOuvert = !S.webOuvert; S.erreur = ""; await afficher(); const u = document.getElementById("rc-url"); if (u) u.focus(); return; }
       if ("rcAnnuler" in d) { const mod = S.brouillon && S.brouillon.rangee, recu = (S.brouillon && S.brouillon.envoi) || S.lecture === "envoi"; S.jeton = null; return aller(mod ? "fiche" : recu ? "biblio" : S.ecran === "editer" ? "ajout" : S.retour === "mes" ? "mes" : "biblio", { brouillon: null, erreur: "", lecture: "" }); }
       if ("rcLireWeb" in d) return lireWeb();
       if ("rcPhotos" in d) return document.getElementById("rc-fichiers").click();
