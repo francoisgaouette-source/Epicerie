@@ -329,7 +329,7 @@
     const bloc = (p) => {
       const ings = b.ingredients.map((i, k) => ((i.partie || "") === p ? ingRang(i, k) : "")).join("");
       const ets = b.etapes.map((x, k) => (b.etapes_parties[k] === p ? etRang(x, k) : "")).join("");
-      return `<div class="rc-ed-partie">${p ? `<label class="rc-ed-partie-nom"><span>Partie (une recette en soi, ex. Gratin dauphinois)</span><input data-ed-partie="${esc(p)}" maxlength="60" value="${esc(p)}"></label>` : ""}
+      return `<div class="rc-ed-partie">${!p && partiesB(b).length ? `<h4 class="rc-partie">Plat principal</h4>` : ""}${p ? `<label class="rc-ed-partie-nom"><span>Partie (une recette en soi, ex. Gratin dauphinois)</span><input data-ed-partie="${esc(p)}" maxlength="60" value="${esc(p)}"></label>` : ""}
         <h3>Ingrédient</h3><span class="rc-et">Quantité, unité, ingrédient</span>${ings}
         <button class="link" type="button" data-rc-ing-plus data-partie="${esc(p)}">＋ Un ingrédient</button>
         <h3>Étape</h3>${ets ? `<ol class="rc-ed-etapes">${ets}</ol>` : ""}
@@ -421,7 +421,7 @@
     if (!p.length) return enveloppe(partiesDesItems.map((x, k) => html(k)).join(""));
     return ["", ...p].filter((x) => !choisie || x === choisie).map((x) => {
       let n = 0; const h = partiesDesItems.map((y, k) => (y === x ? html(k, ++n) : "")).join(""); if (!h) return "";
-      return (x ? `<h4 class="rc-partie">${ctx.esc(x)}</h4>` : "") + enveloppe(h);
+      return `<h4 class="rc-partie">${ctx.esc(x || "Plat principal")}</h4>` + enveloppe(h);
     }).join("");
   }
   const etapeLi = (x, k, n = k + 1) => `<li><button type="button" class="rc-etape" data-rc-etape-faite="${k}" aria-label="Étape ${n} terminée"><span class="rc-num" aria-hidden="true">${n}</span><span>${ctx.esc(x)}</span><span class="rc-etape-ok" aria-hidden="true">✓</span></button></li>`;
