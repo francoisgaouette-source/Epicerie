@@ -1407,3 +1407,4 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .fichier-quoi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .fichier-quoi .btn,.fichier-quoi .link{min-height:44px}
 .rc-facons{margin:12px 0 10px}.rc-lien-web{display:flex;gap:8px;margin:0 0 10px}.rc-lien-web input{flex:1 1 auto;min-width:0;min-height:44px}
+.rc-lien.rc-lien-web{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch}.rc-lien.rc-lien-web .btn{flex:0 0 auto;margin:0}
