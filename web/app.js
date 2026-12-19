@@ -1472,7 +1472,7 @@
     box.innerHTML = `<span class="ajouter-a-tete">Ajouter à :</span>${ls.map((l) => `<button class="fchip" type="button" data-prod-liste="${l.id}" aria-pressed="${l.id === act}">${esc(l.nom)}</button>`).join("")}<button class="fchip ajouter-a-nouvelle" type="button" data-prod-nouvelle-liste>＋ Créer</button>`;
     epuisesAAjouter = epuises.filter((p) => !dansListe(p.nom, act));
     const n = epuisesAAjouter.length;
-    $("#prod-epuises").innerHTML = n && act ? `<div class="bandeau-ajout"><span><b>${n}</b> produit${n > 1 ? "s" : ""} que vous n'avez plus ne ${n > 1 ? "sont" : "est"} pas dans « ${esc(nomListe(act))} ».</span><button class="btn" type="button" data-tout-ajouter>🛒 Ajouter</button></div>` : "";
+    $("#prod-epuises").innerHTML = n && act ? `<div class="bandeau-ajout"><span>${n > 1 ? "Vous n'avez plus" : "Vous n'avez plus de"} <b>${esc(epuisesAAjouter.slice(0, 3).map((p) => p.nom).join(", "))}</b>${n > 3 ? ` et ${n - 3} autre${n > 4 ? "s" : ""}` : ""} : pas encore dans « ${esc(nomListe(act))} ».</span><button class="btn" type="button" data-tout-ajouter>🛒 Ajouter</button></div>` : "";
   }
 
   // ---------- maison : espaces et réserves
