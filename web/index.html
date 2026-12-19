@@ -507,13 +507,14 @@
         <input id="in-lieu-prod" placeholder="Nom du nouveau lieu (ex. Chalet)" autocomplete="off" aria-label="Nom du nouveau lieu" maxlength="60">
         <button class="btn" type="submit">Créer</button>
       </form>
-      <!-- Ajouter des articles de quatre façons (maquettes de décembre 2026) : Facture, Photo, Manuel, Web -->
+      <!-- Ajouter des articles : Fichier (facture ou produit, Francois, 19 décembre 2026 : « enlever [Facture et Photo] et remplacer par Fichier »), Manuel, Web -->
       <div class="facons" role="group" aria-label="Ajouter un article">
-        <label class="facon" for="in-facture" data-facon="facture"><span aria-hidden="true">🧾</span> Facture</label>
-        <label class="facon" for="in-pphoto" data-facon="photo"><span aria-hidden="true">📷</span> Photo</label>
+        <label class="facon" for="in-fichier" data-facon="fichier"><span aria-hidden="true">📎</span> Fichier</label>
         <button class="facon" type="button" data-facon="manuel"><span aria-hidden="true">✏️</span> Manuel</button>
         <button class="facon" type="button" data-facon="web"><span aria-hidden="true">🌐</span> Web</button>
       </div>
+      <input id="in-fichier" type="file" accept="image/*" multiple hidden>
+      <div class="fichier-quoi" id="fichier-quoi" role="group" aria-label="Ce fichier est" hidden><span>C'est…</span><button class="btn" type="button" data-fichier-quoi="facture">Une facture</button><button class="btn" type="button" data-fichier-quoi="produit">Un produit</button><button class="link" type="button" data-fichier-quoi="">Annuler</button></div>
       <div class="ajouter-a" id="prod-ajouter-a" role="group" aria-label="Ajouter à quelle liste" hidden></div>
       <form class="add" id="f-prod-liste" hidden>
         <input id="in-prod-liste" placeholder="Nom de la nouvelle liste (ex. Costco)" autocomplete="off" aria-label="Nom de la nouvelle liste" maxlength="60">

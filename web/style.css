@@ -1001,13 +1001,13 @@ button.rond{cursor:pointer;font:inherit}
 
 /* Produits (maquettes de déc. 2026) : quatre façons d'ajouter, sans titre; « Ajouter à : » la liste choisie; « Tout ajouter » */
 #v-produits #lbl-facture{display:none!important}
-.facons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.facons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .facon{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:8px 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--accent);font:800 1rem var(--f-display);cursor:pointer;text-align:center}
 .facon:hover{border-color:var(--accent)}
 .facon:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
 .facon span{font-size:1.2rem}
 .facon.busy{opacity:.6;pointer-events:none}
-@media (max-width:420px){.facons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:360px){.facons{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ajouter-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ajouter-a-tete{font-weight:700;color:var(--muted);margin-right:2px}
 .ajouter-a .fchip{min-height:40px}
@@ -1404,3 +1404,5 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .agent .surv-plus summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--marque,#55602A);font-weight:600}
 .agent details.surv-plus{background:none;border:0;box-shadow:none;padding:0}
 .rc-lien-q{margin:12px 0;padding:12px 14px;border-radius:12px}.rc-lien-q p{margin:0 0 8px}.rc-lien{margin:8px 0}
+.fichier-quoi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.fichier-quoi .btn,.fichier-quoi .link{min-height:44px}

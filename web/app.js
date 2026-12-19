@@ -1824,11 +1824,24 @@
   };
 
   // Lecture d'une facture
+  // « Fichier » : une ou plusieurs photos; plusieurs = une facture (un long reçu), une seule = on demande facture ou produit
+  let fichiersEnAttente = [];
+  const versEntree = (id, files) => { const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f)); const i = $(id); i.files = dt.files; i.dispatchEvent(new Event("change")); };
+  $("#in-fichier").addEventListener("change", (e) => {
+    const files = [...(e.target.files || [])]; e.target.value = ""; if (!files.length) return;
+    if (files.length > 1) { versEntree("#in-facture", files); return; }
+    fichiersEnAttente = files; $("#fichier-quoi").hidden = false;
+  });
+  $("#fichier-quoi").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fichier-quoi]"); if (!b) return;
+    $("#fichier-quoi").hidden = true; const f = fichiersEnAttente; fichiersEnAttente = [];
+    if (b.dataset.fichierQuoi === "facture") versEntree("#in-facture", f); else if (b.dataset.fichierQuoi === "produit") { montrerChampAjout(); versEntree("#in-pphoto", f); }
+  });
   $("#in-facture").addEventListener("change", async (e) => {
     const files = [...(e.target.files || [])].slice(0, 4); e.target.value = "";
     if (!files.length) return;
     status(`Lecture de la facture… (${files.length} photo${files.length > 1 ? "s" : ""}, environ 30 secondes)`);
-    document.querySelectorAll("#lbl-facture, [data-facon=\"facture\"]").forEach((x) => x.classList.add("busy"));
+    document.querySelectorAll("#lbl-facture, [data-facon=\"facture\"], [data-facon=\"fichier\"]").forEach((x) => x.classList.add("busy"));
     try {
       const imgs = await Promise.all(files.map((f) => shrink(f, 1800)));
       const paths = await Promise.all(imgs.map((i) => uploadPhoto(i.blob, "factures")));
@@ -1847,7 +1860,7 @@
     } catch (err) {
       console.error(err);
       status("La facture n'a pas pu être lue. Vérifiez votre connexion et réessayez, ou prenez une photo plus nette.");
-    } finally { document.querySelectorAll("#lbl-facture, [data-facon=\"facture\"]").forEach((x) => x.classList.remove("busy")); }
+    } finally { document.querySelectorAll("#lbl-facture, [data-facon=\"facture\"], [data-facon=\"fichier\"]").forEach((x) => x.classList.remove("busy")); }
   });
   // ---------- bilan du soir (consommation)
   let bilanOuvert = false; const conso = {}; // id -> quantité consommée
