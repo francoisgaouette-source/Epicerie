@@ -7,7 +7,7 @@
   let livres = [], dans = new Map();
   let ctx = null, base = [], perso = [], catalogue = null, chargement = null, favoris = new Set(), favorisCharges = false, journal = [];
   // Où on est dans la bibliothèque
-  const S = { faites: {}, ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null, retrait: null, brouillon: null, lecture: "", erreur: "", retour: "biblio", vues: [] };
+  const S = { faites: {}, partie: {}, ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null, retrait: null, brouillon: null, lecture: "", erreur: "", retour: "biblio", vues: [] };
   const COLL = { "30min": ["⏱", "En 30 minutes"], "garde-manger": ["🥫", "Garde-manger"], restants: ["♻️", "Reste"], speciaux: ["🏷", "Autour du spécial"], vege: ["🥦", "Végétarien"] };
   const BASE = ["sel", "poivre", "eau"]; // jamais « à acheter »
   // Mots qui précisent un ingrédient sans changer ce qu'on cherche à la maison
@@ -40,8 +40,8 @@
     const f = x.fiche || {}, t = f.temps || {}, p = Number(t.preparation) || 0, c = Number(t.cuisson) || 0;
     return { id: "foyer-" + x.id, rangee: x.id, perso: true, titre: String(f.titre || "Recette"), portions: Math.max(1, Math.round(Number(f.portions)) || 4),
       temps: { preparation: p, cuisson: c, total: p + c }, etiquettes: f.vegetarien ? ["vegetarien"] : [], substitutions: [], provenance: { source: x.source || "" },
-      ingredients: (f.ingredients || []).map((i, k) => ({ id: "i" + k, libelle: String(i.libelle || ""), quantite: i.quantite == null ? null : Number(i.quantite), unite: String(i.unite || ""), preparation: String(i.preparation || ""), au_gout: false, facultatif: !!i.facultatif })),
-      etapes: (f.etapes || []).map(String) };
+      ingredients: (f.ingredients || []).map((i, k) => ({ id: "i" + k, libelle: String(i.libelle || ""), quantite: i.quantite == null ? null : Number(i.quantite), unite: String(i.unite || ""), preparation: String(i.preparation || ""), au_gout: false, facultatif: !!i.facultatif, partie: String(i.partie || "") })),
+      etapes: (f.etapes || []).map(String), etapes_parties: (f.etapes || []).map((x, k) => String((f.etapes_parties || [])[k] || "")) };
   }
   const portionsDe = (r) => (r && r.portions) || 2;
   const ouvrirFiche = (id) => aller("fiche", { id, portions: portionsDe((catalogue || []).find((x) => x.id === id)), noter: null, retrait: null });
@@ -318,6 +318,25 @@
     aller("editer", { brouillon: { ...d.recette, source: d.source || null, rangee: null, lue: true, envoi: quoi === "envoi" ? S.envoi : null } });
   }
   const nombre = (v) => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) && x > 0 ? x : null; };
+  const partiesB = (b) => [...new Set(b.ingredients.map((i) => i.partie || "").concat(b.etapes_parties).filter(Boolean))];
+  // L'éditeur, une partie à la fois : la recette principale (sans titre), puis chaque partie avec son nom, ses ingrédients et ses étapes
+  function vueEditerParties(b, val) {
+    const esc = ctx.esc;
+    if (!b.etapes_parties || b.etapes_parties.length !== b.etapes.length) b.etapes_parties = b.etapes.map((x, k) => (b.etapes_parties || [])[k] || "");
+    if (!b.etapes.length) { b.etapes.push(""); b.etapes_parties.push(""); }
+    const ingRang = (i, k) => `<div class="rc-ed-ing"><input data-ed-i="${k}" data-c="quantite" inputmode="decimal" aria-label="Quantité" value="${val(i.quantite)}"><input data-ed-i="${k}" data-c="unite" maxlength="30" aria-label="Unité" value="${esc(i.unite || "")}"><input data-ed-i="${k}" data-c="libelle" maxlength="200" aria-label="Ingrédient" value="${esc(i.libelle + (i.preparation ? ", " + i.preparation : ""))}"><button class="rc-x" type="button" data-rc-ing-x="${k}" aria-label="Retirer cet ingrédient">✕</button></div>`;
+    const etRang = (x, k) => `<li class="rc-ed-etape"><span class="rc-num" aria-hidden="true">${k + 1}</span><textarea data-ed-e="${k}" rows="${Math.min(8, Math.max(2, Math.ceil(String(x).length / 70)))}" aria-label="Étape ${k + 1}">${esc(x)}</textarea><button class="rc-x" type="button" data-rc-etape-x="${k}" aria-label="Retirer l'étape ${k + 1}">✕</button></li>`;
+    const bloc = (p) => {
+      const ings = b.ingredients.map((i, k) => ((i.partie || "") === p ? ingRang(i, k) : "")).join("");
+      const ets = b.etapes.map((x, k) => (b.etapes_parties[k] === p ? etRang(x, k) : "")).join("");
+      return `<div class="rc-ed-partie">${p ? `<label class="rc-ed-partie-nom"><span>Partie (une recette en soi, ex. Gratin dauphinois)</span><input data-ed-partie="${esc(p)}" maxlength="60" value="${esc(p)}"></label>` : ""}
+        <h3>Ingrédient</h3><span class="rc-et">Quantité, unité, ingrédient</span>${ings}
+        <button class="link" type="button" data-rc-ing-plus data-partie="${esc(p)}">＋ Un ingrédient</button>
+        <h3>Étape</h3>${ets ? `<ol class="rc-ed-etapes">${ets}</ol>` : ""}
+        <button class="link" type="button" data-rc-etape-plus data-partie="${esc(p)}">＋ Une étape</button></div>`;
+    };
+    return ["", ...partiesB(b)].map(bloc).join("") + `<button class="btn ghost rc-ed-partie-plus" type="button" data-rc-partie-plus>＋ Une partie</button>`;
+  }
   function vueEditer() {
     const esc = ctx.esc, b = S.brouillon; if (!b) { S.ecran = "ajout"; return vueAjout(); }
     const val = (x) => esc(x == null ? "" : String(x).replace(".", ","));
@@ -329,12 +348,7 @@
           <label><span>Préparation (min)</span><input data-ed="preparation" inputmode="numeric" value="${val(b.temps.preparation || "")}"></label>
           <label><span>Cuisson (min)</span><input data-ed="cuisson" inputmode="numeric" value="${val(b.temps.cuisson || "")}"></label></div>
         <label class="rc-ed-vege"><input type="checkbox" data-ed="vegetarien" ${b.vegetarien ? "checked" : ""}><span>Végétarienne</span></label>
-        <div><h3>Ingrédient</h3><span class="rc-et">Quantité, unité, ingrédient</span>
-          ${b.ingredients.map((i, k) => `<div class="rc-ed-ing"><input data-ed-i="${k}" data-c="quantite" inputmode="decimal" aria-label="Quantité" value="${val(i.quantite)}"><input data-ed-i="${k}" data-c="unite" maxlength="30" aria-label="Unité" value="${esc(i.unite || "")}"><input data-ed-i="${k}" data-c="libelle" maxlength="200" aria-label="Ingrédient" value="${esc(i.libelle + (i.preparation ? ", " + i.preparation : ""))}"><button class="rc-x" type="button" data-rc-ing-x="${k}" aria-label="Retirer cet ingrédient">✕</button></div>`).join("")}
-          <button class="link" type="button" data-rc-ing-plus>＋ Un ingrédient</button></div>
-        <div><h3>Étape</h3>
-          <ol class="rc-ed-etapes">${(b.etapes.length ? b.etapes : [""]).map((x, k) => `<li class="rc-ed-etape"><span class="rc-num" aria-hidden="true">${k + 1}</span><textarea data-ed-e="${k}" rows="${Math.min(8, Math.max(2, Math.ceil(String(x).length / 70)))}" aria-label="Étape ${k + 1}">${esc(x)}</textarea><button class="rc-x" type="button" data-rc-etape-x="${k}" aria-label="Retirer l'étape ${k + 1}">✕</button></li>`).join("")}</ol>
-          <button class="link" type="button" data-rc-etape-plus>＋ Une étape</button></div>
+        ${vueEditerParties(b, val)}
         ${S.erreur ? `<p class="rc-erreur" role="alert">${esc(S.erreur)}</p>` : ""}
         <div class="row-actions"><button class="btn" type="button" data-rc-garder>Garder</button><button class="link" type="button" data-rc-annuler>Annuler</button></div>
       </div>`;
@@ -343,8 +357,10 @@
     const b = S.brouillon, ings = b.ingredients.filter((i) => i.libelle.trim());
     const titre = String(b.titre || "").trim();
     if (!titre || !ings.length) { S.erreur = !titre ? "Donnez un nom à la recette." : "Ajoutez au moins un ingrédient."; return afficher(); }
+    const garde = b.etapes.map((e, k) => [e.trim(), (b.etapes_parties || [])[k] || ""]).filter(([e]) => e);
     const fiche = { titre, portions: Math.min(48, Math.max(1, Math.round(nombre(b.portions) || 4))), temps: { preparation: Math.round(nombre(b.temps.preparation) || 0), cuisson: Math.round(nombre(b.temps.cuisson) || 0) }, vegetarien: !!b.vegetarien,
-      ingredients: ings.map((i) => ({ libelle: i.libelle.trim(), quantite: nombre(i.quantite), unite: String(i.unite || "").trim(), preparation: i.preparation || "", facultatif: !!i.facultatif })), etapes: b.etapes.map((e) => e.trim()).filter(Boolean) };
+      ingredients: ings.map((i) => ({ libelle: i.libelle.trim(), quantite: nombre(i.quantite), unite: String(i.unite || "").trim(), preparation: i.preparation || "", facultatif: !!i.facultatif, ...(i.partie ? { partie: String(i.partie).trim() } : {}) })), etapes: garde.map(([e]) => e),
+      ...(garde.some(([, p]) => p) ? { etapes_parties: garde.map(([, p]) => p.trim()) } : {}) };
     const t = ctx.sb.from("recettes_foyer"), q = b.rangee ? t.update({ fiche }).eq("id", b.rangee) : t.insert({ fiche, source: b.source });
     const { data, error } = await q.select("id, fiche, source, cree").single();
     if (error || !data) { S.erreur = "La recette n'a pas été gardée. Réessayez."; return afficher(); }
@@ -391,10 +407,28 @@
   }
 
   // Les étapes en barres (Francois, 18 décembre 2026 : « des barres qu'on peut faire disparaître quand terminé »)
+  // Parties d'une recette (Francois, 19 décembre 2026 : « des sous-sections qui sont des recettes en soi, comme le gratin
+  // dauphinois dans le magret de canard ») : chaque ingrédient et chaque étape peut porter une partie (« Gratin dauphinois »).
+  const partiesDe = (r) => [...new Set(r.ingredients.map((i) => i.partie || "").concat(r.etapes_parties || []).filter(Boolean))];
+  function vuePartiesChoix(r) {
+    const p = partiesDe(r); if (!p.length) return "";
+    const choisie = (S.partie || {})[r.id] || "";
+    return `<div class="rc-puces rc-parties" role="group" aria-label="Partie de la recette"><button class="rc-puce" type="button" data-rc-partie="" aria-pressed="${!choisie}">Tout</button>${p.map((x) => `<button class="rc-puce" type="button" data-rc-partie="${ctx.esc(x)}" aria-pressed="${choisie === x}">${ctx.esc(x)}</button>`).join("")}</div>`;
+  }
+  // Regroupe des éléments (indices) par partie : sans partie d'abord, puis chaque partie sous son titre; la partie choisie seule
+  function groupes(r, partiesDesItems, html, enveloppe) {
+    const p = partiesDe(r), choisie = (S.partie || {})[r.id] || "";
+    if (!p.length) return enveloppe(partiesDesItems.map((x, k) => html(k)).join(""));
+    return ["", ...p].filter((x) => !choisie || x === choisie).map((x) => {
+      const h = partiesDesItems.map((y, k) => (y === x ? html(k) : "")).join(""); if (!h) return "";
+      return (x ? `<h4 class="rc-partie">${ctx.esc(x)}</h4>` : "") + enveloppe(h);
+    }).join("");
+  }
+  const etapeLi = (x, k) => `<li><button type="button" class="rc-etape" data-rc-etape-faite="${k}" aria-label="Étape ${k + 1} terminée"><span class="rc-num" aria-hidden="true">${k + 1}</span><span>${ctx.esc(x)}</span><span class="rc-etape-ok" aria-hidden="true">✓</span></button></li>`;
   function vueEtapes(r) {
     const esc = ctx.esc, faites = new Set((S.faites || {})[r.id] || []), reste = r.etapes.map((x, k) => [x, k]).filter(([, k]) => !faites.has(k));
     return `<h3>Étape</h3>${faites.size ? `<p class="hint rc-etapes-fait">${faites.size} sur ${r.etapes.length} terminée${faites.size > 1 ? "s" : ""} · <button class="link" type="button" data-rc-etapes-revoir>Réafficher</button></p>` : `<p class="hint">Touchez une étape quand elle est terminée.</p>`}
-      ${reste.length ? `<ol class="rc-etapes">${reste.map(([x, k]) => `<li><button type="button" class="rc-etape" data-rc-etape-faite="${k}" aria-label="Étape ${k + 1} terminée"><span class="rc-num" aria-hidden="true">${k + 1}</span><span>${esc(x)}</span><span class="rc-etape-ok" aria-hidden="true">✓</span></button></li>`).join("")}</ol>` : `<p class="rc-etapes-fin">Toutes les étapes sont terminées. Bon appétit!</p>`}`;
+      ${reste.length ? groupes(r, r.etapes.map((x, k) => (r.etapes_parties || [])[k] || ""), (k) => (faites.has(k) ? "" : etapeLi(r.etapes[k], k)), (h) => `<ol class="rc-etapes">${h}</ol>`) : `<p class="rc-etapes-fin">Toutes les étapes sont terminées. Bon appétit!</p>`}`;
   }
   function vueFiche(maison) {
     const esc = ctx.esc, r = catalogue.find((x) => x.id === S.id); if (!r) { S.ecran = "biblio"; return vueBiblio(maison); }
@@ -409,7 +443,7 @@
         <span><b>${esc(qte(i, r))}</b> ${sub ? `<s>${esc(i.libelle)}</s> ${esc(sub)}` : esc(i.libelle)}${i.preparation ? ", " + esc(prepa(i.preparation, r)) : ""}
         ${note || i.deja_cuit ? `<small>${esc(note)}${i.deja_cuit ? (note ? " · " : "") + "restant déjà cuit" : ""}</small>` : ""}${boutons ? `<span class="rc-subs">${boutons}</span>` : ""}${vueInfo(r, i)}</span>
         <span class="rc-ing-aide"><button type="button" class="rc-aide" data-rc-info="${esc(i.id)}" data-quoi="quoi" aria-pressed="${S.info && S.info.id === i.id && S.info.quoi === "quoi"}" aria-label="C'est quoi, ${esc(i.libelle)}?" title="C'est quoi?">?</button><button type="button" class="rc-aide" data-rc-info="${esc(i.id)}" data-quoi="remplacer" aria-pressed="${S.info && S.info.id === i.id && S.info.quoi === "remplacer"}" aria-label="Par quoi remplacer ${esc(i.libelle)}?" title="Par quoi le remplacer?">⇄</button></span></li>`;
-    }).join("");
+    });
     const nb = a.manque.length;
     return `<div class="rc-tete"><button class="link" type="button" data-rc-retour>← Recette</button></div>
       <h2 class="rc-titre">${esc(r.titre)}</h2>
@@ -421,7 +455,8 @@
       ${S.nouveauLivre ? `<form class="add rc-livre-form" data-rc-livre-form><input id="rc-livre-nom" maxlength="40" placeholder="Nom du livre (ex. Noël, Soupers rapides)" aria-label="Nom du livre" autocomplete="off"><button class="btn" type="submit">Créer</button><button class="btn ghost" type="button" data-rc-livre-annuler>Annuler</button></form>` : ""}
       ${vueDansLivres(r)}
       ${S.portions > 2 && r.pour_doubler ? `<p class="mix rc-doubler">💡 ${esc(r.pour_doubler)}</p>` : ""}
-      <h3>Ingrédient</h3><ul class="list rc-ings">${ing}</ul>
+      ${vuePartiesChoix(r)}
+      <h3>Ingrédient</h3>${groupes(r, r.ingredients.map((i) => i.partie || ""), (k) => ing[k], (h) => `<ul class="list rc-ings">${h}</ul>`)}
       <div class="row-actions"><button class="btn" type="button" data-rc-manque ${nb ? "" : "disabled"}>${nb ? `🛒 Ajouter ce qui manque à la liste (${nb})` : a.verif.length ? "Vérifiez ce que vous avez" : "Rien à acheter"}</button>
         <button class="btn ghost" type="button" data-rc-cuisine>🍳 Cuisiner</button></div>
       ${vueCuisine(r)}
@@ -554,15 +589,19 @@
       if ("rcLireWeb" in d) return lireWeb();
       if ("rcPhotos" in d) return document.getElementById("rc-fichiers").click();
       if ("rcEcrire" in d) return aller("editer", { erreur: "", brouillon: { titre: "", portions: 4, temps: { preparation: "", cuisson: "" }, vegetarien: false, ingredients: [1, 2, 3].map(() => ({ libelle: "", quantite: null, unite: "", preparation: "" })), etapes: [], source: null, rangee: null } });
-      if ("rcModifier" in d) { const r = catalogue.find((x) => x.id === S.id); return aller("editer", { erreur: "", brouillon: { titre: r.titre, portions: r.portions, temps: { ...r.temps }, vegetarien: r.etiquettes.includes("vegetarien"), ingredients: r.ingredients.map((i) => ({ ...i })), etapes: r.etapes.slice(), rangee: r.rangee } }); }
+      if ("rcModifier" in d) { const r = catalogue.find((x) => x.id === S.id); return aller("editer", { erreur: "", brouillon: { titre: r.titre, portions: r.portions, temps: { ...r.temps }, vegetarien: r.etiquettes.includes("vegetarien"), ingredients: r.ingredients.map((i) => ({ ...i })), etapes: r.etapes.slice(), etapes_parties: r.etapes.map((x, k) => (r.etapes_parties || [])[k] || ""), rangee: r.rangee } }); }
       if ("rcSupprimer" in d) return supprimer(catalogue.find((x) => x.id === S.id));
       if ("rcGarder" in d) { b.disabled = true; return garder(); }
       if (d.rcIngX) { S.brouillon.ingredients.splice(Number(d.rcIngX), 1); return afficher(); }
-      if (d.rcEtapeX) { S.brouillon.etapes.splice(Number(d.rcEtapeX), 1); return afficher(); }
-      if ("rcEtapePlus" in d) { S.brouillon.etapes = S.brouillon.etapes.filter((x, k, t) => x.trim() || k < t.length - 1); S.brouillon.etapes.push(""); await afficher(); const t = document.querySelectorAll("[data-ed-e]"); if (t.length) t[t.length - 1].focus(); return; }
+      if (d.rcEtapeX) { S.brouillon.etapes.splice(Number(d.rcEtapeX), 1); S.brouillon.etapes_parties.splice(Number(d.rcEtapeX), 1); return afficher(); }
+      if ("rcEtapePlus" in d) { const B = S.brouillon; B.etapes.push(""); B.etapes_parties.push(d.partie || ""); await afficher(); const t = document.querySelectorAll("[data-ed-e]"); if (t.length) t[t.length - 1].focus(); return; }
       // La fiche : une étape touchée est terminée et disparaît; « Réafficher » les ramène
       if (d.rcEtapeFaite != null) { const f = (S.faites[S.id] = S.faites[S.id] || []); f.push(Number(d.rcEtapeFaite)); return afficher(); }
       if ("rcEtapesRevoir" in d) { delete S.faites[S.id]; return afficher(); }
+      if (d.rcPartie != null) { S.partie[S.id] = d.rcPartie; return afficher(); }
+      if ("rcPartiePlus" in d) { const B = S.brouillon, noms = new Set(partiesB(B)); let n = "Partie " + (noms.size + 1); while (noms.has(n)) n += "+";
+        B.ingredients.push({ libelle: "", quantite: null, unite: "", preparation: "", partie: n }); B.etapes.push(""); B.etapes_parties.push(n); await afficher();
+        const t = document.querySelectorAll("[data-ed-partie]"); if (t.length) { t[t.length - 1].focus(); t[t.length - 1].select(); } return; }
       if (d.rcInfo) {
         const r = catalogue.find((x) => x.id === S.id), i = r && r.ingredients.find((x) => x.id === d.rcInfo); if (!i) return;
         S.info = S.info && S.info.id === i.id && S.info.quoi === d.quoi ? null : { id: i.id, rid: r.id, quoi: d.quoi };
@@ -570,7 +609,7 @@
         return afficher();
       }
       if ("rcInfoFermer" in d) { S.info = null; return afficher(); }
-      if ("rcIngPlus" in d) { S.brouillon.ingredients.push({ libelle: "", quantite: null, unite: "", preparation: "" }); await afficher(); const q = document.querySelectorAll('[data-ed-i][data-c="quantite"]'); if (q.length) q[q.length - 1].focus(); return; }
+      if ("rcIngPlus" in d) { const B = S.brouillon, k = B.ingredients.length; B.ingredients.push({ libelle: "", quantite: null, unite: "", preparation: "", partie: d.partie || "" }); await afficher(); const q = document.querySelector(`[data-ed-i="${k}"][data-c="quantite"]`); if (q) q.focus(); return; }
       if ("rcCuisine" in d) { b.disabled = true; return cuisine(); }
       if (d.rcNote) { const k = Number(d.rcNote), e = journal.find((x) => x.id === S.noter); if (e && await modifier(e.id, { note: e.note === k ? null : k })) afficher(); return; }
       if ("rcFini" in d) {
@@ -632,6 +671,8 @@
         return;
       }
       if (B && c.edE != null) { B.etapes[Number(c.edE)] = e.target.value; return; }
+      if (B && c.edPartie != null) { const avant = c.edPartie, apres = e.target.value.slice(0, 60); if (!apres.trim()) return;
+        B.ingredients.forEach((i) => { if ((i.partie || "") === avant) i.partie = apres; }); B.etapes_parties = B.etapes_parties.map((x) => (x === avant ? apres : x)); c.edPartie = apres; return; }
       if (B && c.edI != null) {
         const i = B.ingredients[Number(c.edI)]; if (!i) return;
         if (c.c !== "libelle") i[c.c] = e.target.value;

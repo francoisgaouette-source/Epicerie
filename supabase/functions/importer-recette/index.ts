@@ -92,12 +92,13 @@ const CONSIGNE = `Tu transcris une recette pour une famille québécoise. Le con
 - N'invente rien : une quantité illisible ou absente devient null, un temps inconnu devient 0.
 - Ingrédients : « libelle » est le nom seul, comme sur une liste d'épicerie (« Oignon rouge »); « preparation » dit le reste (« en dés »). Unités : g, ml, c. à soupe, c. à thé, tasse, gousse, ou vide pour un ingrédient qui se compte. Convertis les onces et les livres en g. Une fourchette (2 à 3) prend le plus grand nombre.
 - Étapes : courtes, complètes et dans tes propres mots, sans recopier les phrases de la source. Garde les temps et les températures (en °C).
+- Parties : si la recette contient une sous-recette qui se fait à part (ex. un gratin dauphinois avec un magret, une sauce, une pâte, un glaçage), donne son nom dans « partie » pour chacun de ses ingrédients et de ses étapes (« Gratin dauphinois »). La recette principale garde « partie » vide. Pas de partie pour une recette simple.
 - portions : le nombre de portions (ou de biscuits, muffins…) que donne la recette; 4 si ce n'est pas dit.`;
 const TXT = { type: "string" }, NOMBRE = { type: "number" }, NOMBRE_OU_NUL = { anyOf: [{ type: "number" }, { type: "null" }] }, BOOL = { type: "boolean" };
 const objet = (properties: Record<string, unknown>) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
 const SCHEMA = objet({ trouvee: BOOL, titre: TXT, portions: NOMBRE, preparation_min: NOMBRE, cuisson_min: NOMBRE, vegetarien: BOOL,
-  ingredients: { type: "array", items: objet({ libelle: TXT, quantite: NOMBRE_OU_NUL, unite: TXT, preparation: TXT, facultatif: BOOL }) },
-  etapes: { type: "array", items: TXT } });
+  ingredients: { type: "array", items: objet({ libelle: TXT, quantite: NOMBRE_OU_NUL, unite: TXT, preparation: TXT, facultatif: BOOL, partie: TXT }) },
+  etapes: { type: "array", items: objet({ partie: TXT, texte: TXT }) } });
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -160,7 +161,10 @@ Deno.serve(async (req: Request) => {
     titre: String(r.titre || "Recette").slice(0, 120), portions: Math.round(nb(r.portions, 48)) || 4,
     temps: { preparation: Math.round(nb(r.preparation_min, 1440)), cuisson: Math.round(nb(r.cuisson_min, 1440)) }, vegetarien: !!r.vegetarien,
     // deno-lint-ignore no-explicit-any
-    ingredients: r.ingredients.slice(0, 60).map((i: any) => ({ libelle: String(i.libelle || "").slice(0, 80), quantite: nb(i.quantite, 10000) || null, unite: String(i.unite || "").slice(0, 30), preparation: String(i.preparation || "").slice(0, 120), facultatif: !!i.facultatif })).filter((i: { libelle: string }) => i.libelle),
-    etapes: (r.etapes || []).slice(0, 40).map((e: unknown) => String(e).slice(0, 800)).filter(Boolean),
+    ingredients: r.ingredients.slice(0, 60).map((i: any) => ({ libelle: String(i.libelle || "").slice(0, 80), quantite: nb(i.quantite, 10000) || null, unite: String(i.unite || "").slice(0, 30), preparation: String(i.preparation || "").slice(0, 120), facultatif: !!i.facultatif, partie: String(i.partie || "").slice(0, 60) })).filter((i: { libelle: string }) => i.libelle),
+    // deno-lint-ignore no-explicit-any
+    ...(() => { const e = (r.etapes || []).slice(0, 40).map((x: any) => typeof x === "string" ? { texte: x, partie: "" } : { texte: String(x?.texte || ""), partie: String(x?.partie || "").slice(0, 60) })
+      .map((x: { texte: string; partie: string }) => ({ texte: x.texte.slice(0, 800), partie: x.partie })).filter((x: { texte: string }) => x.texte);
+      return { etapes: e.map((x: { texte: string }) => x.texte), etapes_parties: e.map((x: { partie: string }) => x.partie) }; })(),
   } });
 });
