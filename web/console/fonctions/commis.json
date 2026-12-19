@@ -33,8 +33,8 @@
       {"nom": "On l’a cuisiné", "quoi": "On note la recette, et Catherine propose ce qu’il faut retirer de la réserve.", "etat": "ligne"},
       {"nom": "Étapes en barres", "quoi": "Chaque étape est une barre ; touchée quand c’est fait, elle disparaît (« Réafficher » les ramène).", "etat": "ligne"},
       {"nom": "C’est quoi? Par quoi le remplacer?", "quoi": "À côté de chaque ingrédient : « ? » montre une photo et une description, « ⇄ » dit par quoi le remplacer.", "etat": "ligne"},
-      {"nom": "Mon carnet", "quoi": "Les recettes mises en favori ; les recettes du foyer restent avec les autres.", "etat": "ligne"},
-      {"nom": "Livres de recettes", "quoi": "Au-dessus de la recherche : Toutes, Mon carnet et les livres que le foyer crée (Noël, Soupers rapides…) ; une recette s’ajoute à un livre depuis sa fiche.", "etat": "beta"},
+      {"nom": "Mon carnet", "quoi": "Les recettes mises en favori. Au bêta : retiré, remplacé par les livres de recettes (19 décembre 2026).", "etat": "ligne"},
+      {"nom": "Livres de recettes", "quoi": "Au-dessus de la recherche : Toutes et les livres que le foyer crée (Noël, Soupers rapides…) ; une recette s’ajoute à un livre depuis sa fiche.", "etat": "beta"},
       {"nom": "Parties d’une recette", "quoi": "Une sous-recette en soi (le gratin dauphinois du magret, la sauce) : on voit toute la recette ou une seule partie, et on l’écrit partie par partie.", "etat": "beta"}
     ] },
     { "titre": "Foyer et partage", "fonctions": [

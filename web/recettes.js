@@ -163,7 +163,7 @@
     return `<li><button class="rc-carte" type="button" data-rc-ouvrir="${esc(r.id)}"><span class="rc-pic" aria-hidden="true">${ico}</span>
       <span class="rc-txt"><b>${esc(r.titre)}</b><small>${[duree(r), r.etiquettes.includes("vegetarien") ? "végétarien" : "", r.perso ? "la vôtre" : ""].filter(Boolean).join(" · ")}</small>
       <span>${a.raisons.slice(0, 2).map(([c, t]) => `<span class="rc-chip ${c}">${esc(t)}</span>`).join("")}${(() => { const t = resume(historique(r.id)); return t ? `<span class="rc-chip cuisine">${esc(t)}</span>` : ""; })()}</span></span>
-      ${favoris.has(r.id) ? '<span class="rc-etoile" aria-label="Favori">★</span>' : ""}</button></li>`;
+      </button></li>`;
   }
 
   function vueBiblio(maison) {
@@ -173,7 +173,7 @@
         && (!S.f30 || (r.temps.total && r.temps.total <= 30)) && (!S.fveg || r.etiquettes.includes("vegetarien")) && (!S.fai || !a.manque.length) && (!S.coll || r.collection === S.coll)
           && (!S.fne || !historique(r.id).n) && (!S.fpref || prefere(r.id)) && dansLivre(r.id))
       .sort((x, y) => y.a.score - x.a.score);
-    // « Livres de recettes » au-dessus de la recherche (Francois, 19 décembre 2026) : Toutes, ★ Mon carnet, les livres du foyer, ＋ Livre
+    // « Livres de recettes » au-dessus de la recherche (Francois, 19 décembre 2026) : Toutes, les livres du foyer, ＋ Livre; « Mon carnet » et ☆ Favori retirés (Francois, 19 décembre 2026)
     return `<div class="rc-barre"><h2 class="rc-titre">Recette</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div>
       ${q || S.f30 || S.fveg || S.fai || S.fne || S.fpref || S.coll ? "" : vueCeSoir(maison)}
       ${vueLivres()}
@@ -254,7 +254,7 @@
     const puce = (id, nom) => `<button class="rc-puce" type="button" data-rc-livre="${id}" aria-pressed="${(S.livre || "") === id}">${nom}${id ? ` <small>${nb(id)}</small>` : ""}</button>`;
     const choisi = livres.find((l) => l.id === S.livre);
     return `<h2 class="rc-livres-titre">Livres de recettes</h2>
-      <div class="rc-puces rc-livres" role="group" aria-label="Livre de recettes">${puce("", "Toutes")}${puce("carnet", "★ Mon carnet")}${livres.map((l) => puce(l.id, esc(l.nom))).join("")}<button class="rc-puce rc-livre-plus" type="button" data-rc-livre-nouveau>＋ Livre</button></div>
+      <div class="rc-puces rc-livres" role="group" aria-label="Livre de recettes">${puce("", "Toutes")}${livres.map((l) => puce(l.id, esc(l.nom))).join("")}<button class="rc-puce rc-livre-plus" type="button" data-rc-livre-nouveau>＋ Livre</button></div>
       ${S.nouveauLivre ? `<form class="add rc-livre-form" data-rc-livre-form><input id="rc-livre-nom" maxlength="40" placeholder="Nom du livre (ex. Noël, Soupers rapides)" aria-label="Nom du livre" autocomplete="off"><button class="btn" type="submit">Créer</button><button class="btn ghost" type="button" data-rc-livre-annuler>Annuler</button></form>` : ""}
       ${choisi ? `<p class="hint rc-livre-aide">Ajoutez une recette à « ${esc(choisi.nom)} » depuis sa fiche. <button class="link danger-txt" type="button" data-rc-livre-suppr="${choisi.id}">Supprimer</button></p>` : S.livre === "carnet" && !favoris.size ? `<p class="hint rc-livre-aide">Touchez ☆ Favori sur une recette pour la mettre ici.</p>` : ""}`;
   }
@@ -367,7 +367,7 @@
     const r = versFiche(data); perso = [r].concat(perso.filter((x) => x.id !== r.id)); assembler();
     // Une recette reçue par courriel : le foyer l'a acceptée (elle sort de la carte « Recette reçue par courriel »)
     if (b.envoi) { try { await ctx.sb.rpc("decider_recette_envoyee", { p_id: b.envoi, p_decision: "garde" }); } catch (e) { /* rien */ } if (ctx.surEnvoi) ctx.surEnvoi(); }
-    S.brouillon = null; S.erreur = ""; ouvrirFiche(r.id); ctx.status("Gardée avec les recettes, pour tout le foyer. Touchez ☆ Favori pour la mettre dans Mon carnet.");
+    S.brouillon = null; S.erreur = ""; ouvrirFiche(r.id); ctx.status("Gardée avec les recettes, pour tout le foyer. Touchez « ＋ Livre » pour la ranger dans un livre.");
   }
   async function supprimer(r) {
     if (!confirm(`Supprimer « ${r.titre} » pour tout le foyer? On ne pourra pas la reprendre.`)) return;
@@ -451,7 +451,7 @@
       <div>${a.raisons.map(([c, t]) => `<span class="rc-chip ${c}">${esc(t)}</span>`).join("")}</div>
       <div class="rc-actions">
         <div class="rc-port" role="group" aria-label="Portions"><button type="button" data-rc-port="${r.perso ? -1 : -2}" aria-label="Une portion de moins">−</button><b>${S.portions} portion${S.portions > 1 ? "s" : ""}</b><button type="button" data-rc-port="${r.perso ? 1 : 2}" aria-label="Une portion de plus">+</button></div>
-        <button class="rc-fav" type="button" data-rc-fav aria-pressed="${fav}">${fav ? "★ Favori" : "☆ Favori"}</button><button class="rc-fav" type="button" data-rc-livre-nouveau>＋ Livre</button></div>
+        <button class="rc-fav" type="button" data-rc-livre-nouveau>＋ Livre</button></div>
       ${S.nouveauLivre ? `<form class="add rc-livre-form" data-rc-livre-form><input id="rc-livre-nom" maxlength="40" placeholder="Nom du livre (ex. Noël, Soupers rapides)" aria-label="Nom du livre" autocomplete="off"><button class="btn" type="submit">Créer</button><button class="btn ghost" type="button" data-rc-livre-annuler>Annuler</button></form>` : ""}
       ${vueDansLivres(r)}
       ${S.portions > 2 && r.pour_doubler ? `<p class="mix rc-doubler">💡 ${esc(r.pour_doubler)}</p>` : ""}
@@ -621,7 +621,7 @@
       if ("rcRetOk" in d) { b.disabled = true; return retirer(); }
       if ("rcRetNon" in d) { S.retrait = null; return afficher(); }
       if (d.rcEffacer) return effacer(d.rcEffacer);
-      if ("rcMes" in d) { S.livre = "carnet"; return aller("biblio"); }
+      if ("rcMes" in d) { S.livre = null; return aller("biblio"); }
       if (d.rcLivre != null) { S.livre = d.rcLivre || null; return afficher(); }
       if ("rcLivreNouveau" in d) { S.nouveauLivre = !S.nouveauLivre; await afficher(); const i = document.getElementById("rc-livre-nom"); if (i) i.focus(); return; }
       if ("rcLivreAnnuler" in d) { S.nouveauLivre = false; return afficher(); }
