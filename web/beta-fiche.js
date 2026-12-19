@@ -77,6 +77,27 @@
         ["commis-aide", "Qu’est-ce qui vous a le plus aidé : la liste, le souper ou Filmer?"],
         ["hesite", "Où avez-vous hésité ou décidé d’arrêter?"],
       ],
+      // Le parcours d'arrivée commun en 7 étapes (approuvé par Francois le 16 décembre 2026, « on fait ça »), pour le bêta du 2 janvier 2027.
+      // L'enveloppe (branche « parcours » de letabli-enveloppe) reprend l'accueil, les bénéfices et l'animation de cette fiche.
+      // Les mots de l'app : foyer, lieu, Liste, Achats, Inventaire, Spécial. L'inventaire reste facultatif (règle du 11 décembre 2026).
+      parcours: {
+        objectifs: "Chaque soir, la même question : qu’est-ce qu’on mange, et qu’est-ce qui manque? Le Commis y répond avec ce que vous avez déjà, et garde une seule liste pour toute la maison.",
+        concepts: [
+          ["Foyer", "Les personnes qui partagent la maison : chacun voit et remplit la même liste."],
+          ["Lieu", "Maison, chalet… Chaque lieu a ses épiceries et ce qu’on y garde."],
+          ["Liste", "Ce qu’il faut acheter, rangé par rayon, à jour pour tout le monde."],
+          ["Achats", "Les produits que vous achetez d’habitude, avec leur prix à chaque épicerie."],
+          ["Inventaire", "Ce que vous avez à la maison. Facultatif : Catherine s’en sert si vous le remplissez."],
+          ["Spécial", "Les rabais des circulaires du jeudi sur vos produits, dans vos épiceries."],
+        ],
+        fonctions: [
+          ["Trouver mon souper", "Catherine propose un premier choix et deux options avec ce que vous avez, en 20 minutes s’il le faut."],
+          ["Une liste pour la maison", "Chacun ajoute de son côté; la liste se range par rayon et vous suit à l’épicerie."],
+          ["Catherine prévoit", "Elle voit venir ce qui va manquer, par le rythme de vos achats, même sans inventaire."],
+          ["Les spéciaux du jeudi", "Les rabais sur ce que vous achetez vraiment, et où c’est le moins cher."],
+          ["Ajouter par photo", "Une facture ou une photo du frigo : Catherine note les produits pour vous."],
+        ],
+      },
       benefices: [
         { titre: "Le souper, réglé à 17 h", texte: "Un premier choix et deux options avec ce que vous avez, en 20 minutes s’il le faut." },
         { titre: "Une liste pour toute la maison", texte: "Chacun ajoute de son côté; la liste se range par rayon et vous suit à l’épicerie." },
