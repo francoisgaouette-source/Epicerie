@@ -3241,7 +3241,7 @@
         <label>Profil<select name="profil"><option value="">–</option>${PROFILS_BETA.map(([k, m]) => `<option value="${k}"${c && c.profil === k ? " selected" : ""}>${m}</option>`).join("")}</select></label>
         <label>Aisance avec le numérique<select name="aisance"><option value="">–</option>${AISANCE_BETA.map(([k, m]) => `<option value="${k}"${c && c.aisance === k ? " selected" : ""}>${m}</option>`).join("")}</select></label>
         <label>Cohorte<input name="cohorte" maxlength="40" value="${v("cohorte")}" placeholder="ex. famille, amis"></label>
-        <label>Campagne<input name="campagne" maxlength="40" value="${v("campagne")}" placeholder="ex. pilote-19-dec" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+        <label>Campagne<input name="campagne" maxlength="40" value="${v("campagne")}" placeholder="ex. pilote-2-jan" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
       </fieldset>
       <div class="dlg-actions"><button class="btn" type="submit">${c && c.id ? "Enregistrer" : "Ajouter"}</button><button class="btn pale" type="button" data-crm="annuler">Annuler</button></div>
     </form>`;
@@ -5001,7 +5001,7 @@
     return vueIdees({ ...d, retour: { ...r, idees: (r.idees || []).filter((x) => x.type !== "question" && x.source !== "beta") } });
   }
   // Bêta : les commentaires des testeurs (Francois, 12 décembre 2026) : avis de vive voix (menu de Philippe) et idées envoyées depuis un bêta
-  // ---------- Programme bêta (brief de Francois, pilote Le Fanion du 19 décembre 2026; lot 1, 13 décembre 2026)
+  // ---------- Programme bêta (brief de Francois, pilote Le Fanion du 2 au 9 janvier 2027, reporté le 18 décembre; lot 1, 13 décembre 2026)
   // Missions et profils du pilote : configuration dans le code (version « pilote-1 »), comme le permet le lot 1 du brief.
   const PROFILS_BETA = [["organisateur-gang", "Organisateur de gang"], ["joueur-invite", "Joueur invité"], ["joueur-ligue", "Joueur de ligue ou de club"], ["pro-club", "Pro ou gérant de club"]];
   const AISANCE_BETA = [["a-l-aise", "À l’aise avec le numérique"], ["moyenne", "Moyennement à l’aise"], ["peu-a-l-aise", "Peu à l’aise"]];
