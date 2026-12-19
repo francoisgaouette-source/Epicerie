@@ -1402,3 +1402,4 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .agent .surv-prochaine{margin:8px 0 4px;font-size:1rem}
 .agent .surv-plus{margin-top:6px}
 .agent .surv-plus summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--marque,#55602A);font-weight:600}
+.agent details.surv-plus{background:none;border:0;box-shadow:none;padding:0}
