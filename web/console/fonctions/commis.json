@@ -35,7 +35,7 @@
       {"nom": "C’est quoi? Par quoi le remplacer?", "quoi": "À côté de chaque ingrédient : « ? » montre une photo et une description, « ⇄ » dit par quoi le remplacer.", "etat": "ligne"},
       {"nom": "Mon carnet", "quoi": "Les recettes mises en favori. Au bêta : retiré, remplacé par les livres de recettes (19 décembre 2026).", "etat": "ligne"},
       {"nom": "Livres de recettes", "quoi": "Au-dessus de la recherche : Toutes et les livres que le foyer crée (Noël, Soupers rapides…) ; une recette s’ajoute à un livre depuis sa fiche.", "etat": "beta"},
-      {"nom": "Parties d’une recette", "quoi": "Une sous-recette en soi (le gratin dauphinois du magret, la sauce) : on voit toute la recette ou une seule partie, et on l’écrit partie par partie.", "etat": "beta"}
+      {"nom": "Parties d’une recette", "quoi": "Une sous-recette en soi (le gratin dauphinois du magret, la sauce) : on voit toute la recette ou une seule partie, et on l’écrit partie par partie. Si le foyer a déjà sa recette pour une partie, on peut utiliser la sienne à la place.", "etat": "beta"}
     ] },
     { "titre": "Foyer et partage", "fonctions": [
       {"nom": "Foyer jusqu’à 4 personnes", "quoi": "On invite par texto, chacun avec son compte.", "etat": "ligne"},
