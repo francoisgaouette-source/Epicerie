@@ -3,6 +3,8 @@
 // Monté par app.js avec Recettes.monter(ctx); ctx donne l'accès à la base, à l'état et aux petits outils de l'app.
 (function () {
   "use strict";
+  // Livres de recettes (19 décembre 2026) : livres = [{ id, nom }], dans = Map(livre_id → Set(recette_id)); « Mon carnet » = les favoris
+  let livres = [], dans = new Map();
   let ctx = null, base = [], perso = [], catalogue = null, chargement = null, favoris = new Set(), favorisCharges = false, journal = [];
   // Où on est dans la bibliothèque
   const S = { faites: {}, ecran: "biblio", q: "", f30: false, fveg: false, fai: false, fne: false, fpref: false, coll: null, id: null, portions: 2, subs: {}, noter: null, retrait: null, brouillon: null, lecture: "", erreur: "", retour: "biblio", vues: [] };
@@ -49,11 +51,15 @@
   const chargerFavoris = () => lectureFoyer || (lectureFoyer = lireFoyer().finally(() => { lectureFoyer = null; }));
   async function lireFoyer() {
     const lire = async (q) => { try { const { data, error } = await q; return error ? null : data; } catch (e) { return null; } }; // table absente : on continue sans
-    const [mien, fav, jour] = await Promise.all([
+    const [mien, fav, jour, lv, li] = await Promise.all([
       lire(ctx.sb.from("recettes_foyer").select("id, fiche, source, cree").order("cree", { ascending: false })),
       lire(ctx.sb.from("recettes_favoris").select("recette_id")),
       lire(ctx.sb.from("recettes_journal").select("id, recette_id, membre_id, jour, note, commentaire, cree").order("jour", { ascending: false }).order("cree", { ascending: false })),
+      lire(ctx.sb.from("recettes_livres").select("id, nom").order("cree")),
+      lire(ctx.sb.from("recettes_livre_items").select("livre_id, recette_id")),
     ]);
+    if (lv) livres = lv;
+    if (li) { dans = new Map(); li.forEach((x) => { if (!dans.has(x.livre_id)) dans.set(x.livre_id, new Set()); dans.get(x.livre_id).add(x.recette_id); }); }
     if (mien) { perso = mien.map(versFiche); assembler(); }
     if (fav) favoris = new Set(fav.map((x) => x.recette_id));
     if (jour) journal = jour;
@@ -165,14 +171,13 @@
     const res = catalogue.map((r) => ({ r, a: analyse(r, maison) }))
       .filter(({ r, a }) => (!q || n(r.titre).includes(q) || r.ingredients.some((i) => n(i.libelle).includes(q)))
         && (!S.f30 || (r.temps.total && r.temps.total <= 30)) && (!S.fveg || r.etiquettes.includes("vegetarien")) && (!S.fai || !a.manque.length) && (!S.coll || r.collection === S.coll)
-          && (!S.fne || !historique(r.id).n) && (!S.fpref || prefere(r.id)))
+          && (!S.fne || !historique(r.id).n) && (!S.fpref || prefere(r.id)) && dansLivre(r.id))
       .sort((x, y) => y.a.score - x.a.score);
-    // « ＋ Ajouter » descend à côté de Mon carnet, loin de la carte des recettes reçues (Francois, 18 décembre 2026)
-    return `<h2 class="rc-titre">Recette</h2>
-      <div class="rc-barre"><button class="link" type="button" data-rc-mes>★ Mon carnet (${mesRecettes().length})</button><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div>
+    // « Livres de recettes » au-dessus de la recherche (Francois, 19 décembre 2026) : Toutes, ★ Mon carnet, les livres du foyer, ＋ Livre
+    return `<div class="rc-barre"><h2 class="rc-titre">Recette</h2><button class="btn" type="button" data-rc-ajout>＋ Ajouter</button></div>
       ${q || S.f30 || S.fveg || S.fai || S.fne || S.fpref || S.coll ? "" : vueCeSoir(maison)}
-      <label class="hint" for="rc-q">Chercher un plat ou un ingrédient</label>
-      <input id="rc-q" class="rc-rech" type="search" placeholder="ex. brocoli, pâtes, tacos" value="${esc(S.q)}" autocomplete="off">
+      ${vueLivres()}
+      <input id="rc-q" class="rc-rech" type="search" placeholder="Chercher un plat ou un ingrédient (ex. brocoli, pâtes)" aria-label="Chercher un plat ou un ingrédient" value="${esc(S.q)}" autocomplete="off">
       <div class="rc-puces" role="group" aria-label="Filtre">
         <button class="rc-puce" type="button" data-rc-f="f30" aria-pressed="${S.f30}">30 min ou moins</button>
         <button class="rc-puce" type="button" data-rc-f="fveg" aria-pressed="${S.fveg}">Végétarien</button>
@@ -243,6 +248,41 @@
   }
 
   // Mon carnet : seulement les favoris (Francois, 18 décembre 2026 : « c'est seulement quand je choisis Favori qu'elle va dans Mon carnet »)
+  const dansLivre = (id) => !S.livre || (S.livre === "carnet" ? favoris.has(id) : (dans.get(S.livre) || new Set()).has(id));
+  function vueLivres() {
+    const esc = ctx.esc, nb = (id) => id === "carnet" ? favoris.size : (dans.get(id) || new Set()).size;
+    const puce = (id, nom) => `<button class="rc-puce" type="button" data-rc-livre="${id}" aria-pressed="${(S.livre || "") === id}">${nom}${id ? ` <small>${nb(id)}</small>` : ""}</button>`;
+    const choisi = livres.find((l) => l.id === S.livre);
+    return `<h2 class="rc-livres-titre">Livres de recettes</h2>
+      <div class="rc-puces rc-livres" role="group" aria-label="Livre de recettes">${puce("", "Toutes")}${puce("carnet", "★ Mon carnet")}${livres.map((l) => puce(l.id, esc(l.nom))).join("")}<button class="rc-puce rc-livre-plus" type="button" data-rc-livre-nouveau>＋ Livre</button></div>
+      ${S.nouveauLivre ? `<form class="add rc-livre-form" data-rc-livre-form><input id="rc-livre-nom" maxlength="40" placeholder="Nom du livre (ex. Noël, Soupers rapides)" aria-label="Nom du livre" autocomplete="off"><button class="btn" type="submit">Créer</button><button class="btn ghost" type="button" data-rc-livre-annuler>Annuler</button></form>` : ""}
+      ${choisi ? `<p class="hint rc-livre-aide">Ajoutez une recette à « ${esc(choisi.nom)} » depuis sa fiche. <button class="link danger-txt" type="button" data-rc-livre-suppr="${choisi.id}">Supprimer</button></p>` : S.livre === "carnet" && !favoris.size ? `<p class="hint rc-livre-aide">Touchez ☆ Favori sur une recette pour la mettre ici.</p>` : ""}`;
+  }
+  // Dans la fiche : à quels livres appartient la recette (un toucher l'ajoute ou la retire)
+  function vueDansLivres(r) {
+    const esc = ctx.esc;
+    if (!livres.length) return "";
+    return `<div class="rc-dans" role="group" aria-label="Livres de recettes"><span class="hint">Livre :</span>${livres.map((l) => { const on = (dans.get(l.id) || new Set()).has(r.id);
+      return `<button class="rc-puce" type="button" data-rc-dans="${l.id}" aria-pressed="${on}">${on ? "✓ " : ""}${esc(l.nom)}</button>`; }).join("")}</div>`;
+  }
+  async function creerLivre(nom) {
+    nom = String(nom || "").trim().slice(0, 40); if (!nom) return;
+    if (livres.some((l) => l.nom.toLowerCase() === nom.toLowerCase())) { ctx.status("Ce livre existe déjà."); return; }
+    const { data, error } = await ctx.sb.from("recettes_livres").insert({ nom }).select("id, nom").single();
+    if (error || !data) { ctx.status("Le livre n'a pas été créé. Réessayez."); return; }
+    livres.push(data); S.nouveauLivre = false;
+    if (S.ecran === "fiche" && S.id) { await basculerDans(data.id); return; }
+    S.livre = data.id; afficher(); ctx.status(`Livre « ${nom} » créé. Ajoutez-y des recettes depuis leur fiche.`);
+  }
+  async function basculerDans(livreId) {
+    const id = S.id, set = dans.get(livreId) || new Set(), avait = set.has(id); dans.set(livreId, set);
+    if (avait) set.delete(id); else set.add(id);
+    afficher();
+    const { error } = avait ? await ctx.sb.from("recettes_livre_items").delete().eq("livre_id", livreId).eq("recette_id", id)
+      : await ctx.sb.from("recettes_livre_items").upsert({ livre_id: livreId, recette_id: id }, { onConflict: "livre_id,recette_id", ignoreDuplicates: true });
+    if (error) { if (avait) set.add(id); else set.delete(id); afficher(); ctx.status("Le livre n'a pas été mis à jour. Réessayez."); return; }
+    const l = livres.find((x) => x.id === livreId); ctx.status(avait ? `Retirée de « ${l.nom} ».` : `Ajoutée à « ${l.nom} ».`);
+  }
   const mesRecettes = () => catalogue.filter((r) => favoris.has(r.id));
   function vueMes(maison) {
     const fs = mesRecettes();
@@ -317,7 +357,7 @@
     if (!confirm(`Supprimer « ${r.titre} » pour tout le foyer? On ne pourra pas la reprendre.`)) return;
     const { error } = await ctx.sb.from("recettes_foyer").delete().eq("id", r.rangee);
     if (error) return ctx.status("La recette n'a pas été supprimée. Réessayez.");
-    perso = perso.filter((x) => x.id !== r.id); assembler(); aller("mes"); ctx.status("Recette supprimée.");
+    perso = perso.filter((x) => x.id !== r.id); assembler(); aller("biblio"); ctx.status("Recette supprimée.");
   }
 
   // « ? » et « ⇄ » d'un ingrédient (Francois, 18 décembre 2026) : la photo et la description, ou par quoi le remplacer.
@@ -377,7 +417,9 @@
       <div>${a.raisons.map(([c, t]) => `<span class="rc-chip ${c}">${esc(t)}</span>`).join("")}</div>
       <div class="rc-actions">
         <div class="rc-port" role="group" aria-label="Portions"><button type="button" data-rc-port="${r.perso ? -1 : -2}" aria-label="Une portion de moins">−</button><b>${S.portions} portion${S.portions > 1 ? "s" : ""}</b><button type="button" data-rc-port="${r.perso ? 1 : 2}" aria-label="Une portion de plus">+</button></div>
-        <button class="rc-fav" type="button" data-rc-fav aria-pressed="${fav}">${fav ? "★ Favori" : "☆ Favori"}</button></div>
+        <button class="rc-fav" type="button" data-rc-fav aria-pressed="${fav}">${fav ? "★ Favori" : "☆ Favori"}</button><button class="rc-fav" type="button" data-rc-livre-nouveau>＋ Livre</button></div>
+      ${S.nouveauLivre ? `<form class="add rc-livre-form" data-rc-livre-form><input id="rc-livre-nom" maxlength="40" placeholder="Nom du livre (ex. Noël, Soupers rapides)" aria-label="Nom du livre" autocomplete="off"><button class="btn" type="submit">Créer</button><button class="btn ghost" type="button" data-rc-livre-annuler>Annuler</button></form>` : ""}
+      ${vueDansLivres(r)}
       ${S.portions > 2 && r.pour_doubler ? `<p class="mix rc-doubler">💡 ${esc(r.pour_doubler)}</p>` : ""}
       <h3>Ingrédient</h3><ul class="list rc-ings">${ing}</ul>
       <div class="row-actions"><button class="btn" type="button" data-rc-manque ${nb ? "" : "disabled"}>${nb ? `🛒 Ajouter ce qui manque à la liste (${nb})` : a.verif.length ? "Vérifiez ce que vous avez" : "Rien à acheter"}</button>
@@ -540,7 +582,18 @@
       if ("rcRetOk" in d) { b.disabled = true; return retirer(); }
       if ("rcRetNon" in d) { S.retrait = null; return afficher(); }
       if (d.rcEffacer) return effacer(d.rcEffacer);
-      if ("rcMes" in d) return aller("mes");
+      if ("rcMes" in d) { S.livre = "carnet"; return aller("biblio"); }
+      if (d.rcLivre != null) { S.livre = d.rcLivre || null; return afficher(); }
+      if ("rcLivreNouveau" in d) { S.nouveauLivre = !S.nouveauLivre; await afficher(); const i = document.getElementById("rc-livre-nom"); if (i) i.focus(); return; }
+      if ("rcLivreAnnuler" in d) { S.nouveauLivre = false; return afficher(); }
+      if (d.rcDans) return basculerDans(d.rcDans);
+      if (d.rcLivreSuppr) {
+        const l = livres.find((x) => x.id === d.rcLivreSuppr); if (!l) return;
+        if (!confirm(`Supprimer le livre « ${l.nom} »? Les recettes restent dans Toutes.`)) return;
+        const { error } = await ctx.sb.from("recettes_livres").delete().eq("id", l.id);
+        if (error) return ctx.status("Le livre n'a pas été supprimé. Réessayez.");
+        livres = livres.filter((x) => x.id !== l.id); dans.delete(l.id); S.livre = null; afficher(); return ctx.status("Livre supprimé.");
+      }
       if ("rcRetour" in d) return aller("biblio");
       if (d.rcF) { S[d.rcF] = !S[d.rcF]; return afficher(); }
       if (d.rcColl) { S.coll = S.coll === d.rcColl ? null : d.rcColl; return afficher(); }
@@ -562,6 +615,7 @@
       if (!url) return document.getElementById("rc-url").focus();
       return lire("web", async () => ({ url }));
     }
+    box.addEventListener("submit", (e) => { if (!e.target.closest("[data-rc-livre-form]")) return; e.preventDefault(); creerLivre((document.getElementById("rc-livre-nom") || {}).value); });
     box.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "rc-url") { e.preventDefault(); lireWeb(); } });
     box.addEventListener("change", (e) => {
       if (e.target.id !== "rc-fichiers") return;
@@ -596,6 +650,6 @@
     // Accepter une recette reçue par courriel : Catherine la met en fiche, la personne la vérifie puis la garde
     lireEnvoi(id) { S.envoi = id; S.ecran = "ajout"; scrollTo(0, 0); return lire("envoi", async () => ({ envoi: id })); },
     rafraichir() { if (document.getElementById("v-recettes") && !document.getElementById("v-recettes").hidden) afficher(); },
-    oublierFavoris() { favoris = new Set(); journal = []; perso = []; assembler(); favorisCharges = false; },
+    oublierFavoris() { favoris = new Set(); journal = []; perso = []; livres = []; dans = new Map(); assembler(); favorisCharges = false; },
   };
 })();

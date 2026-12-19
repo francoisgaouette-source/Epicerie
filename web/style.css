@@ -1380,3 +1380,12 @@ body.en-reglages .view,body.en-reglages #forfait,body.en-reglages #demarrer,body
 .env-gestes .btn{min-width:96px}
 @media (max-width:520px){.env-gestes{width:100%}.env-gestes .btn{flex:1;min-width:0}}
 #recettes-envoyees[hidden]{display:none}
+/* Livres de recettes (19 décembre 2026) */
+.rc-barre .rc-titre{margin:0}
+.rc-livres-titre{margin:22px 0 8px;font:700 1.375rem/1.2 var(--f-display)}
+.rc-livres .rc-puce small{opacity:.7;margin-left:2px}
+.rc-livre-plus{border-style:dashed}
+.rc-livre-form{margin:8px 0}
+.rc-livre-aide{margin:6px 0 10px}
+.rc-dans{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.rc-rech{margin-top:10px}
